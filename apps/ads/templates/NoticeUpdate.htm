@@ -1,0 +1,1048 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<title>${tr.EverSuite} - ${tr.TopicMapRecord}</title>
+<META http-equiv=Content-Language content=fr>
+<LINK id="csslink" href="css/default.css" type="text/css" rel="stylesheet">
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<style>
+.TabCommon {FONT: 10px Verdana; COLOR: #6D6D6D; PADDING: 2px; FONT-WEIGHT: bold; TEXT-ALIGN: center; HEIGHT: 10px; ZZWIDTH: 10px;}
+.TabContent {PADDING: 5px;}
+.TabContentBottom {PADDING: 25px; BORDER-BOTTOM: 2px outset #99ccff;}
+.TabOff {CURSOR: pointer; BACKGROUND-COLOR: #E2E2E3; BORDER-LEFT: 1px solid #BBBBBB;}
+.TabOn {CURSOR: default; BORDER-TOP: 2px outset #D1D1D1; COLOR: #000000;}
+.TabBorderBottom{BORDER-BOTTOM: 2px inset #D1D1D1;}
+.TabActiveBorderLeftRight{BORDER-RIGHT: 2px outset #D1D1D1; BORDER-LEFT: 2px outset #D1D1D1;}
+.TabActiveBackground {BACKGROUND-COLOR: #F7F8F3;}
+.blinking {text-decoration: blink;}
+input[disabled] {opacity: 0.5;}
+#NA_html {background-color: #EEEEEE;
+    border: 1px solid gray;
+    left: 10%;
+    opacity: 0.9;
+    position: absolute;
+    padding: 10px 0;
+    top: 10%;
+    width: 300px;}
+#NA_html textarea {width: 220px;}
+#NA_html table {width: 100%}
+</style>
+
+<script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/DragDrop.js"></script>
+<script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></script>
+<!--[if lt IE 10]>
+<script type="text/javascript" language="JavaScript" src="apps/ads/scripts/html5shiv.js"></script>
+<![endif]--> 
+<script type="text/javascript" language="JavaScript" src="scripts/jquery/jquery-1.5.1.js"></script>
+
+<script language="JavaScript" type="text/javascript">
+
+//---------------------------------
+  function OpenXmlHttpSync(urlToOpen) {
+    var xmlHttp = XmlHttp.create();
+    var async = false;
+    xmlHttp.open("POST", urlToOpen, async);
+    xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    xmlHttp.setRequestHeader('charset', 'UTF-8');
+    xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+    xmlHttp.send(null);
+    var fctXMLDoc = XmlDocument.create();
+    fctXMLDoc.async=false;
+    fctXMLDoc.loadXML(xmlHttp.responseText);
+//alert("xmlHttp.responseText \n\n" + xmlHttp.responseText);
+    return fctXMLDoc;
+  }
+//---------------------------------
+
+
+
+function fDeleteNotice(strKey) {
+	if ("${DBName}" == ""){
+		var vDBName = "${sd.dPortalDBName}";
+	}else{
+		var vDBName = "${DBName}";
+	}
+
+  var k = document.getElementById('DKEY').value;
+  var MicroTM = document.getElementById('MICROTM').value;
+  var vType = document.getElementById('TYPE_').value;
+  var vCommand = "select COUNT(DISTINCT(L.RECORDKEY)) AS NBRE from CSLINKS L, CSTABLES T where RELTABLEKEY IN (";
+  vCommand = vCommand  + "select DKEY from CSTABLES WHERE TABLENAME='CSTM_T' AND DBNAME='" + vDBName + "')";
+  vCommand = vCommand  + " AND RELRECORDKEY = '${key}'";
+  vContent = "GetRecords?Mode=QUERY&DBName=" + vDBName + "&TableName=CSLINKS" ;
+  vContent = vContent + "&command= " + vCommand + " ";
+  // *  ------------------------------------------------------------------------  *//
+  // *  verification du nombre de liens sur la notice en cours avant suppression  *//
+  var vRet = verifLinkedDocs(vContent) ;
+  // *  ------------------------------------------------------------------------  *//
+//    alert("vRet : \n\n\n" + vRet);
+/*    if (vRet == false) {
+        showMsg("TermExistsAlreadyCannotUpdate", "", "Info");
+        return;
+    }
+*/
+  var vNb = eval(vRet);
+	var vMsg = "" ;
+	if (vNb > 0){
+      vMsg = vRet + " ${tr.LinkedRecords} \n\n${tr.SureYouWantToDeleteTermAndRelations}\n \n${tr.ClickOKHitEnterToConfirm} \n${tr.IfNotClickCancelHitEsc}" ;
+  }else{
+      vMsg = "${tr.SureYouWantToDeleteTermAndRelations}\n \n${tr.ClickOKHitEnterToConfirm} \n${tr.IfNotClickCancelHitEsc}" ;
+  }
+  var vQuery = confirm (vMsg);
+  if (vQuery == true ){
+    var vRedirect2 = "ShowPage?UseFM=yes&Template=apps/ads/templates/Notice1&";
+    var vRedirect = window.location.pathname + window.location.search ;
+    vRedirect = escape(vRedirect);
+    vRedirect2 = escape(vRedirect2);
+		//Delete Notice
+    window.open("TopicMap?Relation=DELETE_ALL&DBName=${DBName}&T1=" + strKey + "&redirect=" + vRedirect + "&redirect2=" + vRedirect2 , "part1");
+		//Refresh screens
+		window.open("ShowPage?UseFM=yes&Template=apps/ads/templates/videTM", "part3");
+  }
+}
+
+
+function fRefresh(){
+//	document.location = document.location ;     // :-(
+  var vRefresh = document.location;
+	window.open(vRefresh, "part1");             // :-)
+  /* Mise &agrave; jour de l'affichage des relations */
+	vWhere = window.parent.frames[0].document.forms[0].RELATIONS.value; //Avec le template NoticeTM
+	window.open("GetRecords?Template=apps/ads/templates/RelTM&relation=${key}&DBName=${DBName}&lan=${lan}&ter=${NewTerm}&TMRelationsKeys=" + vWhere ,"part3");
+}
+
+
+function fSelectType(Val){
+  var vDESC = document.getElementById('cmdDESC');
+  var vLEXI = document.getElementById('cmdLEXI_UPDATE');
+  var vCmdLinks = document.getElementById('cmdLinks');
+	if (Val != ""){
+		if (Val == "DESC"){
+      vDESC.style.display="inline";
+      vLEXI.style.display="block";
+			document.forms[0].INDEX_.checked = true;
+			document.forms[0].LEARNABLE.checked = true;
+      if(vCmdLinks) { vCmdLinks.style.display="block"; }
+		}
+		if (Val == "LEXI"){
+      vDESC.style.display="none";
+      vLEXI.style.display="none";
+			document.forms[0].INDEX_.checked = false;
+			document.forms[0].LEARNABLE.checked = false;
+      if(vCmdLinks) { vCmdLinks.style.display="block"; }
+		}
+    if (Val == "MASTER_CANDIDAT" ){
+      vLEXI.style.display="none";
+			document.forms[0].INDEX_.checked = false;
+      if(vCmdLinks) { vCmdLinks.style.display="none"; }
+    }
+	}else{
+    document.forms[0].INDEX_.checked = false;
+    document.forms[0].LEARNABLE.checked = false;
+    vDESC.style.display="inline";
+    vLEXI.style.display="block";
+    if(vCmdLinks) { vCmdLinks.style.display="block"; }
+	}
+}
+
+var langLabels = [];
+langLabels["FR"] = "${tr.FR_Lang}";
+langLabels["EN"] = "${tr.EN_Lang}";
+langLabels["ES"] = "${tr.ES_Lang}";
+langLabels["DE"] = "${tr.DE_Lang}";
+langLabels["IT"] = "${tr.IT_Lang}";
+langLabels["SV"] = "${tr.SV_Lang}";
+langLabels["NO"] = "${tr.NO_Lang}";
+langLabels["NL"] = "${tr.NL_Lang}";
+langLabels["AR"] = "${tr.AR_Lang}";
+langLabels["HE"] = "${tr.HE_Lang}";
+langLabels["JA"] = "${tr.JA_Lang}";
+langLabels["FI"] = "${tr.FI_Lang}";
+langLabels["DA"] = "${tr.DA_Lang}";
+langLabels["PT"] = "${tr.PT_Lang}";
+langLabels["EL"] = "${tr.EL_Lang}";
+langLabels["EU"] = "${tr.EU_Lang}";
+langLabels["CA"] = "${tr.CA_Lang}";
+
+function showScopeNote() {
+	$("#NA_data").empty();
+	var table = $("<table>");
+	for (var i = 0; i < spU.length; i++) {
+		var langCode = spU[i];
+		var row = $("<tr>").appendTo(table);
+		row.append("<td>" + langLabels[langCode] + "</td>");
+		var ta = $("<textarea>");
+		ta.attr("id", "TM_NA_" + langCode);
+		ta.val($("TM_NA_" + langCode, "#NA").text());
+		var noteTD = $("<td>").append(ta);
+		row.append(noteTD);
+	}
+	$("#NA_data").append(table);
+	$("#NA_html").show("slow");
+}
+
+function saveScopeNote() {
+	var na = "<TM_NA_ROOT><TM_NA>";
+	for (var i = 0; i < spU.length; i++) {
+		var langCode = spU[i];
+		var id = "TM_NA_" + langCode;
+		na += "<" + id + ">" + $("#" + id).val() + "</" + id + ">";   
+	}
+	na += "</TM_NA></TM_NA_ROOT>";
+	$("#NA").html(na);
+	$("#NA").attr("csChanged", "true");
+	$("#NA_html").hide("slow");
+	window.es_na = na;
+	enableConfButton();
+}
+
+function cancelScopeNote() {
+	$("#NA_html").hide("slow");
+}
+
+function enableConfButton() {
+	$("#btn-confirm").removeAttr("disabled");
+	$("#btn-confirm").fadeOut().fadeIn().fadeOut().fadeIn().fadeOut().fadeIn().fadeOut().fadeIn().fadeOut().fadeIn();
+}
+
+function fFusionTM(event, vObject, vT2){
+	event.returnValue = false;
+	event.dataTransfer.dropEffect = "copy";
+	var tmp = event.dataTransfer.getData("Text");
+	var vT1 = tmp.substring(0,tmp.indexOf("|") );
+	var vValue = tmp.substring(tmp.indexOf("|") + 1,tmp.length);
+	if (vT1 == vT2 ){
+		alert("${tr.CannotMergeTermWithItself}");
+	}
+	if (vT1 && vT1 != "" && vT2 && vT2 != "" && vT1 != vT2 ){
+		var vWhere = window.parent.frames[0].document.forms[0].RELATIONS.value;
+		var vRedirect = "GetRecords?Template=apps/ads/templates/RelTM&relation=${key}&DBName=${DBName}&lan=${lan}&TMRelationsKeys=" + vWhere;
+    vRedirect = escape(vRedirect);
+		var wnd = window.open("TopicMap?Relation=FUSION&DBName=${DBName}&T1=" + vT1 + "&T2=" + vT2 + "&redirect=" + vRedirect, "part3");
+
+		//refresh Search frames
+		wnd = window.open("ShowPage?UseFM=yes&Template=apps/ads/templates/SearchTM&DBName=${DBName}", "part4");
+		wnd = window.open("ShowPage?UseFM=yes&Template=apps/ads/templates/SearchResultTM", "part5");
+	}
+}
+
+function fCreateHeadTree(){
+/* Creation de la tete d'arbre Thesaurus a partir du terme courant */
+    var dKey = "${key}";
+  var vMICROTM = document.getElementById('MICROTM').value;
+    if (dKey != ""){
+    window.open("ThezoSrv?Action=spreadMTValue&DescId=" + dKey + "&MICROTM=" + vMICROTM, "part6");
+    }
+}
+
+
+function sendXmlHttp() {
+  var xmlHttp = XmlHttp.create();
+  var bAsync = false;
+  var vMsgDiv;
+  if (document.getElementById('MsgDiv') == null) {
+    var vNew = document.createElement('<div id="MsgDiv" />');
+    document.body.appendChild(vNew);
+  }
+  vMsgDiv = document.getElementById('MsgDiv');
+  vMsgDiv.innerHTML = '';
+  vMsgDiv.style.display = 'none';
+  xmlHttp.open('POST', 'Modify', bAsync);
+  xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+  xmlHttp.setRequestHeader('charset', 'UTF-8');
+  xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+  xmlHttp.send(document.forms.insertion.notice.value);
+  var vStr = xmlHttp.responseText;
+  if (vStr.substr(0, 2) == 'OK' || vStr.substr(0, 6) == 'NewKey') {
+    vChangesSaved = true;
+    window.open(document.forms.insertion.redirect.value, '_self');
+  } else {
+    if (vIE) {
+      vMsgBody.innerHTML = vStr;
+      vMsgPopup.show((screen.width - 600) / 2, (screen.height - 400) / 2, 600, 400);
+    } else {
+      vMsgDiv.innerHTML = vStr;
+      vMsgDiv.style.display = 'block';
+    }
+  }
+}
+
+
+// * ---------------------------------------------- * //
+//   fonction (XmlHttp) de verification de doublons
+function verifExistDbl(vContent) {
+  var xmlHttp = XmlHttp.create();
+  var bAsync = false;
+  var vMsgDiv;
+  if (document.getElementById('MsgDiv') == null) {
+    var vNew = document.createElement('<div id="MsgDiv" />');
+    document.body.appendChild(vNew);
+  }
+  vMsgDiv = document.getElementById('MsgDiv');
+  vMsgDiv.innerHTML = '';
+  vMsgDiv.style.display = 'none';
+  var vExisting = false;
+  var vUrlGetRecord = vContent ;
+//alert("vUrlGetRecord : \n\n" + vUrlGetRecord);
+  var tmpXMLDoc = OpenXmlHttpSync(vUrlGetRecord);
+  if (tmpXMLDoc.documentElement != null) {
+//alert("tmpXMLDoc.documentElement.childNodes.length : \n\n" + tmpXMLDoc.documentElement.childNodes.length);
+    for(var i=0; i < tmpXMLDoc.documentElement.childNodes.length; i++) {
+      if (tmpXMLDoc.documentElement.childNodes[i].nodeName == "record") {
+        //Il y a des reponses
+        var rec = tmpXMLDoc.documentElement.childNodes[i];
+        if (rec.childNodes.length){
+          var vDKey = "";
+          var vDocPath = "";
+          var vDocName = "";
+          for(var j=0; j < rec.childNodes.length; j++) {
+            if (rec.childNodes[j].nodeName == "UniqueKeyValue"){
+              var vNode = rec.childNodes[j].firstChild ;
+              if (vNode.nodeType == 3){
+                vDKey = vNode.nodeValue;
+                vExisting = true;
+              }
+            }
+          }//for j
+        }
+      }
+    }//for i
+    return vExisting;
+  }else{
+    return vExisting;
+  }
+  var vStr = xmlHttp.responseText;
+  if (vIE) {
+    vMsgBody.innerHTML = vStr;
+    vMsgPopup.show((screen.width - 600) / 2, (screen.height - 400) / 2, 600, 400);
+  } else {
+    vMsgDiv.innerHTML = vStr;
+    vMsgDiv.style.display = 'block';
+  }
+  return vExisting;
+}
+// * ---------------------------------------------- * //
+
+
+// * ------------------------------------------------ * //
+//   fonction (XmlHttp) de comptage des notices liees
+function verifLinkedDocs(vContent){
+    var nbrNoticeLinked = "0" ;
+    var xmlHttp = XmlHttp.create();
+    var bAsync = false;
+    var vMsgDiv;
+    if (document.getElementById('MsgDiv') == null) {
+        var vNew = document.createElement('<div id="MsgDiv" />');
+        document.body.appendChild(vNew);
+    }
+    vMsgDiv = document.getElementById('MsgDiv');
+    vMsgDiv.innerHTML = '';
+    vMsgDiv.style.display = 'none';
+    var vExisting = false;
+    var vUrlGetRecord = vContent ;
+//window.open(vUrlGetRecord,"_new");
+//alert("vUrlGetRecord : \n\n" + vUrlGetRecord);
+    var tmpXMLDoc = OpenXmlHttpSync(vUrlGetRecord);
+    if (tmpXMLDoc.documentElement != null) {
+      for(var i=0; i < tmpXMLDoc.documentElement.childNodes.length; i++) {
+        if (tmpXMLDoc.documentElement.childNodes[i].nodeName == "record") {
+          //Il y a des reponses
+          var rec = tmpXMLDoc.documentElement.childNodes[i];
+          if (rec.childNodes.length){
+            var vDKey = "";
+            var vDocPath = "";
+            var vDocName = "";
+            for(var j=0; j < rec.childNodes.length; j++) {
+              if (rec.childNodes[j].nodeName == "NBRE"){
+                if(rec.childNodes[j].firstChild != null){ //debug 200401
+                  var vNode = rec.childNodes[j].firstChild ;
+                  if (vNode.nodeType == 3){
+                    vDKey = vNode.nodeValue;
+                    nbrNoticeLinked = vDKey;
+                    return nbrNoticeLinked;
+                  }
+                }
+              }
+            }//for j
+          }
+        }
+      }//for i
+    }else{
+      return false;
+    }
+    var vStr = "";
+//    var vStr = xmlHttp.responseText;
+    if (vIE) {
+      vMsgBody.innerHTML = vStr;
+      vMsgPopup.show((screen.width - 600) / 2, (screen.height - 400) / 2, 600, 400);
+    } else {
+      vMsgDiv.innerHTML = vStr;
+      vMsgDiv.style.display = 'block';
+    }
+    return nbrNoticeLinked;
+}
+// * ------------------------------------------------ * //
+
+
+<!-- (affichage des liens)  -->
+function fAction(vTmpl, vKey){
+  var vUrl = "GetRecords?Template=" + vTmpl + "&DBName=${DBName}&TableName=CSTM_T&Code=" + vKey + "&Action=this&Version=1&AlphaKey=no";
+<if KEY_CSTM_T>
+  <list KEY_CSTM_T as record>
+    vUrl += "&TableKey=${record.DKEY}" ;
+  </list>
+</if>
+  var Wnd = window.open(vUrl ,"_ViewLinks");
+  Wnd.focus();
+  Wnd = null;
+}
+<!-- (affichage des liens)  -->
+
+
+/* Afficher les relations pour la cr&eacute;ation de nouveau terme */
+<if "${ViewRel}" == "YES">
+	//Affichage selon les realtions s&eacute;lectionn&eacute;es :
+	vWhere = window.parent.frames[0].document.forms[0].RELATIONS.value;
+	window.open("GetRecords?Template=apps/ads/templates/RelTM&relation=${key}&DBName=${DBName}&lan=${lan}&ter=${NewTerm}&CSRFId=${se.CSRFId}&TMRelationsKeys=" + vWhere ,"part3");
+</if>
+
+</script>
+
+<script type="text/javascript" language="JavaScript">
+// ----------  Onglets  ---------- //
+function TabClick( nTab ){
+  if(nTab == ""){
+    nTab = 0;
+  }
+  var Content = document.getElementsByName('Content');
+  var tabs    = document.getElementsByName('tabs');
+  var MContent= document.getElementsByName('MContent');
+
+  if(document.getElementById('Content') != null){
+    if(Content.length >1){
+      for (i = 0; i < Content.length; i++){
+        tabs[i].className = "TabBorderBottom TabCommon TabOff";
+        Content[i].style.display = "none";
+        if(MContent.length != null && MContent.length > 1){
+          MContent[i].style.display = "none";
+        }
+      }
+      Content[nTab].style.display = "block";
+      if(MContent.length != null && MContent.length > 1){
+        MContent[nTab].style.display = "block";
+      }
+      tabs[nTab].className = "TabCommon TabOn TabActiveBackground TabActiveBorderLeftRight";
+    }
+  }
+}
+
+
+function testKeySubmit(obj, e){
+    var ret = true;    
+    var message = "";
+    var keycode;
+
+    if (window.event) keycode = window.event.keyCode;
+    else if (e) keycode = e.which;
+
+    if (keycode == 47){
+        message = "${tr.NonAuthorizedCharater}";
+        ret = false;
+    }
+    
+    document.getElementById("crit_message_" + obj.name).innerHTML = message;
+    return ret;
+}
+
+// ------  Gestion des langues  -----//
+  var langs = "${sd.TM_Languages}";
+  var spL = langs.toLowerCase().split(',');
+  var spU = langs.toUpperCase().split(',');
+  
+// ------ event handlers ------------//
+$(document).ready(function() {
+	$("input").change(enableConfButton);
+	$("select").change(enableConfButton);
+});
+</script>
+<compress>
+<assign CPT = 1>
+<assign car2 = "\", \"">
+<assign car3 = " ">
+
+<function countN(src,car,n)>
+  <if n &lt; src?length>
+    <if src[n]==car>
+      <assign CPT=CPT + 1>
+      <assign dest=dest+car3>
+    <else>
+      <assign dest=dest+src[n]>
+      <comment> </comment>
+    </if>
+    <call countN(src,car,n+1)>
+  </if>
+</function>
+
+<function countW(src,car)>
+  <call countN(src,car,0)>
+</function>
+
+<assign LANGSPARAM = "${sd.TM_Languages}">
+<call countW(LANGSPARAM, ",")>
+
+<assign LANGS = dest?word_list >
+</compress>
+
+
+<!--<?xml version="1.0"?>
+<params>
+
+  <param>
+    <rs>Terme</rs>
+    <DBName>${DBName}</DBName>
+    <TableName>CSTM_T</TableName>
+    <Keys>'${key}'</Keys>
+    <Count>yes</Count>
+	  <Mode>update</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <LinkType>both</LinkType>
+  </param>
+
+  <param>
+  <if "${sd.${DBName}-DBType}"=="PostgreSQL">
+    <command>SELECT M.*, T.DKEY FROM CSTM_M M, CSTM_T T WHERE T.DKEY = '${key}' and (M.DKEY = T.MICROTM::int)</command>
+  <else>
+    <command>SELECT M.*, T.DKEY FROM CSTM_M M, CSTM_T T WHERE T.DKEY = '${key}' and M.DKEY = T.MICROTM</command>
+  </if>
+    <rs>CSTM_M</rs>
+    <DBName>${DBName}</DBName>
+    <TableName>CSTM_M</TableName>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <LinkType>both</LinkType>
+  </param>
+
+<if "${T_RM}" != "">
+	<param>
+    <command>Select T${se.language1} as NAME from CSTM_T where DKEY = ${T_RM} </command>
+    <rs>T1Name</rs>
+    <DBName>${DBName}</DBName>
+    <TableName>CSTM_T</TableName>
+	</param>
+</if>
+
+	<param>
+    <command>select COUNT(A.DKEY) AS TEST  from CSTM_T A, CSTM_RT B, CSTM_R C
+        where A.DKEY = ${key} and A.DKEY = B.T1  and  C.DKEY = B.R_DKEY and C.REL_CODE = 'TG'</command>
+    <rs>HeadTreePossible</rs>
+    <DBName>${DBName}</DBName>
+    <TableName>CSTM_T</TableName>
+	</param>
+
+	<param>
+    <command>select COUNT(A.DKEY) AS COULD_MOD_TYPE  from CSTM_T A, CSTM_RT B
+         where A.DKEY = ${key} and A.DKEY = B.T1  </command>
+    <rs>ModTypePossible</rs>
+    <DBName>${DBName}</DBName>
+    <TableName>CSTM_T</TableName>
+	</param>
+
+	<param>
+    <command>select COUNT(A.DKEY) AS TEST  from CSTM_T A, CSTM_RT B, CSTM_R C
+         where A.DKEY = ${key} and A.DKEY = B.T1  and  C.DKEY = B.R_DKEY </command>
+    <rs>DeletePossible</rs>
+    <DBName>${DBName}</DBName>
+    <TableName>CSTM_T</TableName>
+	</param>
+
+  <param>
+<if "${DBName}" != "" >
+    <command>SELECT DKEY FROM CSTABLES WHERE DBTABLE='CSTM_T' and DBNAME = '${DBName}' </command>
+<else>
+    <command>SELECT DKEY FROM CSTABLES WHERE DBTABLE='CSTM_T' and DBNAME = '${sd.dPortalDBName}'</command>
+</if>
+    <rs>KEY_CSTM_T</rs>
+    <DBName>dPortal</DBName>
+    <TableName>CSTABLES</TableName>
+  </param>
+
+</params>
+-->
+</head>
+<BODY contentEditable="false" topmargin="4" leftmargin="4"
+ csTableName="CSTM_T" csDBName="${DBName}" csTemplate="${Template}" onload="">
+
+<if Terme >
+  <list Terme as record>
+    <table width="100%">
+      <tr align="center" style="background-color:#f2f2f2">
+        <td width="50%"><p align="left"><font size="-1" ><strong>${tr.Record} &nbsp;&nbsp;<small>(</small><a href="#" onclick="fRefresh();" title="${tr.Refresh}">${key}</a><small>)</small></strong></font></p></td>
+        <td width="50%" ><font size="-1" ><strong><a href="GetRecords?Template=apps/ads/templates/treeViewTM&DBName=${DBName}&key=${key}&lan=${lan}" target="_self" >${tr.TreeView}</a></strong></font></td>
+      </tr>
+      <tr align="center" style="background-color:#f2f2f2">
+        <td></td>
+        <td></td>
+      </tr>
+    </table>
+    <div id="MsgDiv"></div>
+
+<!-- //*****************************************************************// -->
+<!-- //   Formulaire de visualisation, modification d'un Terme de CSTMT    -->
+<!-- //*****************************************************************// -->
+<FORM id="work" name="work">
+<TABLE class="TableDefault" style="BORDER-COLLAPSE: collapse; width: 100%" border=0 csUKValue="${record.UniqueKeyValue}">
+  <TBODY>
+  <tr>
+    <td colspan="2" ><p>&nbsp;<br/>
+
+  <!-- Tableau onglets -->
+      <TABLE CELLPADDING="0" CELLSPACING="0" ALIGN="center" width="100%" >
+        <tr>
+           <script type="text/javascript" language="JavaScript">
+             /* Barre des icons (drapeaux)   */
+             for (var i = 0; i < spL.length; i++) {
+               document.writeln("<TD CLASS=\"TabBorderBottom TabCommon TabOff\" ID=\"tabs\" name=\"tabs\" ONCLICK=\"TabClick(" + i + ");\" title=\"" + spU[i] + "\"><p><img src=\"images/flags/drap_" + spL[i] + ".gif\" /></p></TD>");
+             }
+          </script>
+      </tr>
+
+<!-- Texte onglets -->
+        <TR>
+          <TD COLSPAN="${CPT}" CLASS="TabContent TabActiveBackground TabActiveBorderLeftRight ">
+            <if CPT != 0 > <!-- Terme langues -->
+            <assign y = 1..CPT>
+              <list LANGS as rec>
+                <assign LAN = rec>
+                <assign TLAN = "T" + LAN>
+                <div id="Content" name="Content" style="display:block">
+                  <table width="100%" border="0">
+                    <tr>
+                    	<td width="50px">${tr.Term} ${LAN}</td>
+                    	<td width="10px" ><INPUT  class="tbmunchecked" id="${TLAN}" size=30 style="font-size:10pt" value="${record[TLAN]}"  name="${TLAN}" csFieldName="${TLAN}" csMandatory="unchecked" csMulti="unchecked" csType="String" onkeyup="this.setAttribute('csChanged', 'true');" onkeypress="return testKeySubmit(this, event);" /></td>
+                        <td>
+                            <div id="crit_message_${TLAN}" style="color:#FF0000" ></div>
+                        </td>
+                    </tr>
+                  </table>
+                </div>
+              </list>
+            </if>
+
+          <INPUT  class="tbmunchecked" id="MICROTM" size="10" style="font-size:10pt" value="${record.MICROTM}"
+            name="MICROTM" csFieldName="MICROTM" csMandatory="unchecked" csMulti="unchecked" csType="String"
+            onkeyup="this.setAttribute('csChanged', 'true');"  type="Hidden"
+            csControl="link:DBName=${DBName};TableName=CSTM_M;OpenerField=MICROTM;ReturnField=DKEY;SrcFields=MFR,MEN,MES;MDE;DestFields=MFR,MEN,MES;MDE;" />
+<!-- TODO : retour des valeurs de MicroTM sur chaque champ correspondant DYNAMIQUEMENT -->
+          <INPUT  class="tbmunchecked" id="MICROTM_lbl" size="10" style="font-size:10pt" value="" type="Hidden"
+            name="MICROTM_lbl" csFieldName="MICROTM_lbl" csMandatory="unchecked" csMulti="unchecked" csType="String" />
+
+<if CSTM_M > <!-- MicroTM langues -->
+  <list CSTM_M as record>
+    <list LANGS as rec>
+      <assign LAN = rec>
+      <assign MLAN = "M" + LAN>
+          <div id="MContent" name="MContent" style="display:block"><table width="100%" border="0">
+            <tr>
+            	<td>${tr.MicroTM}</td>
+            	<td><INPUT  class="tbmunchecked" id="${MLAN}" size=30 style="font-size:10pt" value="${record[MLAN]}"
+                    name="${MLAN}" csMandatory="unchecked" csMulti="unchecked" csType="String" />
+                <list HeadTreePossible as headT>
+                    <if !(headT.TEST != "0" || record.TYPE_ == "LEXI")>
+                        <list DeletePossible as rec>
+                            <if record.TYPE_ == "MASTER_CANDIDAT" >
+                                <if rec.TEST == "0" >
+                                  <img onclick="showHelpPage(document.getElementById('MICROTM'));" src="images/assist_thes.gif" align="absBottom" />
+                                </if>
+                            <else>
+                                  <img onclick="showHelpPage(document.getElementById('MICROTM'));" src="images/assist_thes.gif" align="absBottom" />
+                            </if>
+                        </list>
+                    </if>
+                </list>
+              </td>
+            </tr>
+          </table></div>
+    </list>
+  </list>
+<else>
+    <div id="MContent" name="MContent" style="display:block"></div>
+</if>
+
+          </TD>
+        </TR>
+  <!-- Texte onglets fin -->
+
+<!-- Texte commun -->
+<INPUT class="tbmunchecked" id="DKEY"  style="font-size:10pt" value="${record.UniqueKeyValue}" name="DKEY" csFieldName="DKEY" csMandatory="unchecked" csMulti="unchecked" csType="String" type="hidden" />
+        <TR>
+          <TD COLSPAN="${CPT}" CLASS="TabContent TabActiveBackground TabActiveBorderLeftRight TabContentBottom">
+            <table class="TableDefault" style="BORDER-COLLAPSE: collapse" border=0 width="100%" >
+            <TBODY>
+
+<!-- Notes d'application (NA) -->
+            <if record.TYPE_ == "DESC" ><!-- 200401 -->
+              <tr>
+              <script>
+              function  open2(elt) {
+        		  var vUrl = 'ShowPage?UseFM=yes&Template=apps/xes/templates/XMLEditor.htm&DBName=' + document.body.getAttribute('csDBName') + '&TableName=' + document.body.getAttribute('csTableName');
+        		  vUrl += '&Key=' + document.getElementById('DKEY').value + '&Store=db&Format=normal&Action=Update' + '&Root=' + getControlParam(elt.getAttribute('csControl'), 'Root') + '&FieldName=NA&ReturnMode=ReturnXML';
+            		window.open(vUrl, '_blank'); 
+                }
+              </script>
+              	<td>${tr.ScopeNote}</td>
+              	<td><div style="display: none" id="NA" name="NA" csFieldName="NA" >${record.NA}</div>
+              		<img src="icons/icon16/doc_write.gif" csControl="xml:Root=TM_NA_ROOT;XMLEdit=yes;raw:" style="cursor:pointer;" onclick="showScopeNote();"  title="${tr.ScopeNote}" />
+              		<div style="display: none" id="NA_html" csModif="true">
+                      <div id="NA_data"></div>
+                      <div style="text-align: center; padding: 10px;">
+                       <input onclick="saveScopeNote()" type="button" value="${tr.OK}" title="${tr.OK}" class="commandButton" />
+                       <input onclick="cancelScopeNote()" type="button" value="${tr.Cancel}" title="${tr.Cancel}" class="commandButton" />
+                      </div>
+                    </div>
+              		<br/>
+              		<p></p>
+              	</td>
+              </tr>
+            </if> <!-- 200401 -->
+<!-- /Notes d'application (NA) -->
+
+
+
+          <list ModTypePossible as rec>
+            <if rec.COULD_MOD_TYPE != "0">
+              <tr>
+                <td>${tr.Type}</td>
+                <td><INPUT type="Hidden" readonly class="tbmunchecked" id="TYPE_" size="0"  value="${record.TYPE_}" name="TYPE_" csFieldName="" csMandatory="unchecked" csMulti="unchecked" csType="String" csControl="" />
+            			<if record.TYPE_ == "DESC"><strong>${tr.Descriptor}</strong></if>
+            			<if record.TYPE_ == "LEXI"><strong>${tr.LexicalItem}</strong></if>
+            			<if record.TYPE_ == "MASTER_CANDIDAT"><strong>${tr.CandidateMaster}</strong></if>
+            			<if record.TYPE_ != "LEXI" && record.TYPE_ != "DESC" && record.TYPE_ != "MASTER_CANDIDAT" ><strong>${record.TYPE_}</strong></if>
+                </td>
+              </tr>
+              <else>
+              <tr>
+              	<td>${tr.Type}</td>
+              	<td><p><SELECT NAME="TYPE_" id="TYPE_" onChange="fSelectType(this.value);" >
+              			<OPTION value="" <if record.TYPE_ == "">selected</if> >${tr.No_TermType_}</OPTION>
+              			<OPTION value="DESC" <if record.TYPE_ == "DESC">selected</if> >${tr.Descriptor}</OPTION>
+              			<OPTION value="LEXI" <if record.TYPE_ == "LEXI">selected</if> >${tr.LexicalItem}</OPTION>
+              			<OPTION value="MASTER_CANDIDAT" <if record.TYPE_ == "MASTER_CANDIDAT">selected</if> >${tr.CandidateMaster}</OPTION>
+            	    </SELECT>&nbsp;</p></td>
+              </tr>
+            </if>
+          </list>
+
+              <tr>
+                <td colspan="2"><div id="cmdLEXI_UPDATE" style="display:block;">
+                    <p><input id="INDEX_" type="checkbox" <if record.INDEX_ == "1">checked</if> value="${record.INDEX_}" /> ${tr.UsedForIndexing}<br/>&nbsp;<br/>
+                    <input id="LEARNABLE" type="checkbox" <if record.LEARNABLE == "1">checked</if> value="${record.LEARNABLE}" /> ${tr.LearnableYesNo}<br/>
+                    </p></div>
+                </td>
+              </tr>
+
+            </TBODY>
+            </table>
+
+          </TD>
+        </TR>
+
+      </TABLE>
+
+      </p>
+    </td>
+  </tr>
+<!-- Texte commun fin -->
+
+
+    <!-- (affichage des liens)  -->
+    <tr><td colspan="2" align="left">
+      <div id="cmdLinks" style="display:block;"><p><br/>
+        <table>
+          <tr>
+            <td align="left" width=20 class="GridContentCenter"><a href="javascript: fAction('Records/gRecord', ${record.UniqueKeyValue});"><img class="ImgButton" border=0 src="icons/icon16/doc.gif" /></a></td>
+            <td align="left" class="GridContentCenter">${tr.ViewLinks}</td>
+          </tr>
+        </table>
+      </p></div></td>
+    </tr>
+    <!-- (affichage des liens)  -->
+
+</TBODY>
+</TABLE>
+  <!-- Tableau onglets fin -->
+</p>
+
+<!-- affichage des champs necessaires en fonction du TYPE_   -->
+<script type="text/javascript" language="JavaScript">
+    var vLEXI = document.getElementById('cmdLEXI_UPDATE');
+    var vCmdLinks = document.getElementById('cmdLinks');
+    if ("${record.TYPE_}" != "LEXI"){
+        vLEXI.style.display="block";
+    }
+    if ("${record.TYPE_}" == "LEXI"){
+        vLEXI.style.display="none";
+    }
+    if ("${record.TYPE_}" == "MASTER_CANDIDAT"){
+        vLEXI.style.display="none";
+        vCmdLinks.style.display="none";
+    }
+</script>
+
+  <table align="center">
+  	<tr>
+  		<td>
+		<INPUT id="btn-confirm" onclick="fInsertion('0');" type="button" value="${tr.Confirm}" title="${tr.CreateRecord}" disabled="disabled" class="commandButton" />&nbsp;&nbsp;
+    	<div id="cmdDESC" style="display:inline;">
+    		<list HeadTreePossible as headT>
+        		<if headT.TEST == "0" && (record.TYPE_ == "DESC" || record.TYPE_ == "MASTER_CANDIDAT")>
+    				<INPUT onclick="fInsertion('3');" type="button" value="${tr.ConfirmAndPropagate}" title="${tr.ConfirmAndPropagate}" class="commandButton" />&nbsp;&nbsp;
+        		</if>
+    		</list>
+    	</div>
+		<INPUT type="reset" value="${tr.Reset}" name="reset" class="commandButton" />&nbsp;<br/>&nbsp;<br/>
+    		<list DeletePossible as rec>
+        		<if record.TYPE_ == "MASTER_CANDIDAT" >
+            		<if rec.TEST == "0" >
+    					<INPUT type="button" value="${tr.DeleteRecordAndRelations}" name="suppr" onclick="fDeleteNotice('${key}');" class="commandButton" />
+            		</if>
+        		<else>
+    				<INPUT type="button" value="${tr.DeleteRecordAndRelations}" name="suppr" onclick="fDeleteNotice('${key}');" class="commandButton" />
+        		</if>
+    		</list>
+		</td>
+	</tr>
+  </table>
+
+    <table width="100%">
+    	<tr valign="top">
+    	  <td width="10%">&nbsp;</td>
+    	  <td width="90%" align="left" colspan="2" valign="top"><p><b><font color="#2E8B57" size="2" >
+    	    <a href="#" onclick="javascript: alert('${tr.DragAndDropMergeWithCurrentTerm}');">
+    		  <img src="icons/icon16/folder_fusion0.gif"
+            ondragenter="fnCancelDefault(event); this.src='apps/ads/images/fusion1.gif'; return false;"
+            ondrop="fFusionTM(event, this,'${key}'); this.src='apps/ads/images/fusion0.gif'; "
+            ondragover="fnCancelDefault(event); return false;"
+            ondragend="this.src='icons/icon16/folder_fusion0.gif';"
+            ondragleave="this.src='icons/icon16/folder_fusion0.gif';"
+            border="0" title="${tr.Drop}" name="ImgFus" /></a>&nbsp;${tr.Merge}</font></b></p></td>
+    	</tr>
+    </table>
+    </FORM>
+
+  </list>
+</if>
+
+<if !Terme >
+<table width="100%">
+  <tr align="center">
+  	<td width="20%"></td>
+      <td width="60%" align="center" valign="middle" >
+  		<p>&nbsp;</p>
+  		<p align="center"><font size="5" color="#FF8000">${tr.TopicMap}</font></p>
+  		<p>&nbsp;</p>
+  		<p align="center"><font size="2">${tr.TermNoLongerExists}<br/>
+  		${tr.RunQueryAgain}<br/></p>
+  		<p>&nbsp;</p>
+  		<p>&nbsp;</p>
+  		<p>&nbsp;</p>
+  		<p>&nbsp;</p>
+  	</td>
+  	<td width="20%"></td>
+  </tr>
+</table>
+<script type="text/javascript" language="JavaScript">
+		//refresh RelTM frame
+		window.open("GetRecords?Template=apps/ads/templates/videTM", "part3");
+		//refresh Search frames
+		window.open("ShowPage?UseFM=yes&Template=apps/ads/templates/SearchTM&DBName=${DBName}", "part4");
+		window.open("ShowPage?UseFM=yes&Template=apps/ads/templates/SearchResultTM", "part5");
+</script>
+</if>
+
+
+<if "${NODELETE}" == "OK">
+<p align="center"><strong><font color="#ff0000">${tr.CannotDelete}</font></strong></p>
+<script type="text/javascript" language="JavaScript">
+	vWhere = window.parent.frames[0].document.forms[0].RELATIONS.value; //Avec le template NoticeTM
+	window.open("GetRecords?Template=apps/ads/templates/RelTM&relation=${key}&DBName=${DBName}&lan=${lan}&ter=${NewTerm}&CSRFId=${se.CSRFId}&TMRelationsKeys=" + vWhere ,"part3");
+</script>
+</if>
+
+
+<FORM id="insertion" action="Modify" method="post" target="part1">
+    <input id="redirect" name ="redirect" type="hidden" value="GetRecords?Template=apps/ads/templates/NoticeUpdate&DBName=${DBName}&T_RM=${T_RM}&key=${key}&lan=${lan}&" />
+    <input type="hidden" name="Action" value="UpdateData" />
+    <input id="notice" name="xmlrpc" type="hidden" value="" />
+    <input id="xmldata0" name="xmlrpc" type="hidden" value="" />
+    <input id="xmldata1" name="xmlrpc" type="hidden" value="" />
+</FORM>
+<script type="text/javascript" language="JavaScript">
+/* ------------------------------------------------------------------------  */
+/* Selection automatique de l'onglet de la langue courante de l'utilisateur  */
+  for (var i = 0; i < spU.length-1; i++) {
+    if ("${se.language1}" == spU[i]){
+      TabClick(i);
+      break;
+    }
+  }
+/* ------------------------------------------------------------------------  */
+
+/* ------------------------------------------------------------------------  */
+/* Fonction de validation  et/ou  validation + propagation    */
+function fInsertion(niv){
+/*  niv peut contenir 1,2 ou 3
+  0 : cas d'une validation simple
+  1 : cas non utilise en mode update
+  2 : cas non utilise en mode update
+  3 : cas d'une validation avec propagation propage le MicroTM sur tous les 'descendants' du termes.
+*/
+	var vTrm = "${T_RM}";
+	var NbUKValues = 0;
+	var xml = '';
+	var indx = '';
+	var LEARNABLE = '';
+
+	if ("${DBName}" == ""){
+		vDBName = "${sd.dPortalDBName}";
+	}else{
+		vDBName = "${DBName}";
+	}
+
+    // * ------------------------------------------------------- *//
+    // *   verification du terme si doublons avant validation    *//
+    var t = document.getElementById('T${se.language1}').value;
+    var MicroTM = "";
+    if (document.getElementById('MICROTM') != null) MicroTM = document.getElementById('MICROTM').value;
+    var vType = document.getElementById('TYPE_').value;
+    vContent = "GetRecords?Mode=QUERY&DBName=" + vDBName + "&TableName=CSTM_T&Where= DKEY <> ${key}  AND T${se.language1}='" + t + "' " ;
+    vContent = vContent + " AND TYPE_ ='" + vType + "' ";
+    if (MicroTM != "" ){
+      vContent = vContent + " AND MicroTM ='" + MicroTM + "'";
+    }
+    var vRet = verifExistDbl(vContent) ;
+    if (vRet == true) {
+      showMsg("TermExistsAlreadyCannotUpdate", t, "Info");
+      return;
+    }
+    // * ------------------------------------------------------- *//
+
+
+    // * -------------------------------------------------------- *//
+    // *  verification unicite du Terme en type_ MASTER_CANDIDAT  *//
+    var t = document.getElementById('T${se.language1}').value;
+    var MicroTM = "";
+    if (document.getElementById('MICROTM') != null) MicroTM = document.getElementById('MICROTM').value;
+    var vType = document.getElementById('TYPE_').value;
+    if(vType == "MASTER_CANDIDAT" ){
+        vContent = "GetRecords?Mode=QUERY&DBName=" + vDBName + "&TableName=CSTM_T&Where= TYPE_='MASTER_CANDIDAT' " ;
+        if (MicroTM != "" ){
+          vContent = vContent + " AND MICROTM ='" + MicroTM + "' ";
+        }else{
+          vContent = vContent + " AND MICROTM = '0'";
+        }
+        var vRet = verifExistDbl(vContent) ;
+        if (vRet == true) {
+          showMsg("CandidateMasterExistsAlreadyCannotUpdate", t, "Info");
+          return;
+        }
+    }
+    // * -------------------------------------------------------- *//
+
+	if(document.getElementById('INDEX_').checked == true){
+		indx = 1;
+	}else{
+		indx = 0;
+	}
+
+	if(document.getElementById('LEARNABLE').checked == true){
+		LEARNABLE = 1;
+	}else{
+		LEARNABLE = 0;
+	}
+
+  var objNA = document.getElementById('NA'); //recuperation Object NA (Notes d'application)
+  //creation d'un object par lang utilise
+  <list LANGS as rec><compress>
+    <assign LAN = rec>
+    <assign TLAN = "T" + LAN></compress>
+	var ter${LAN} = document.getElementById('${TLAN}').value;
+  </list>
+
+  // construction du XML a envoyer
+  xml = getXmlPrcHeader('UpdateData', 'CSTM_T');
+  xml += '  <record UniqueKeyValue="' + document.getElementById('DKEY').value + '">\n';
+
+  if (niv=='3'){  // cas validation + propagation
+  	var tMICROTM = document.getElementById('MICROTM').value;
+  	xml += '  <MICROTM>' + tMICROTM + '</MICROTM>\n';
+  }
+
+	xml += '  <INDEX_>' + indx + '</INDEX_>\n';
+	xml += '  <TYPE_>' + document.getElementById('TYPE_').value + '</TYPE_>\n';
+	xml += '  <LEARNABLE>' + LEARNABLE + '</LEARNABLE>\n';
+
+// Champs NA (XML)
+  if (objNA != null && window.es_na){
+    if (objNA.getAttribute("csChanged") == "true" ){
+      objNA.setAttribute('csDone', 'yes');
+      objNA.setAttribute('csType', 'XML');
+      xml += '  <NA>[[[[[[' + window.es_na + ']]]]]]</NA>\n';
+    }
+  }
+
+  <list LANGS as rec><compress>
+    <assign LAN = rec>
+    <assign TLAN = "T" + LAN></compress>
+	if(ter${LAN} != "" || document.getElementById('${TLAN}').getAttribute("csChanged") == "true"){
+    xml += '  <${TLAN}>' + ter${LAN} + '</${TLAN}>\n';
+  }
+  </list>
+
+	xml += '  </record>\n';
+
+	if (niv=='1' || niv=='2' ){
+		NbUKValues = 2;
+		xml += getXmlPrcFooter2('InsertData', 'CSTM_T', vDBName, NbUKValues);
+	}else{
+		xml += getXmlPrcFooter('InsertData', 'CSTM_T', vDBName);
+	}
+	document.forms.insertion.notice.value = xml;
+
+
+
+//Test validation par xmlhttp lors de la validation + propagation
+    if (niv=='3'){  // cas validation + propagation
+    //    document.forms.insertion.submit();
+        sendXmlHttp();
+    }else{
+        document.forms.insertion.submit();
+    }
+
+	//refresh Search frames
+	window.open("ShowPage?UseFM=yes&Template=apps/ads/templates/SearchTM&DBName=${DBName}", "part4");
+	window.open("ShowPage?UseFM=yes&Template=apps/ads/templates/SearchResultTM", "part5");
+
+  /* Mise a jour de l'affichage des relations */
+  if( niv == '0'){
+    var vWhere = window.parent.frames[0].document.forms[0].RELATIONS.value; //Avec le template NoticeTM
+    var Wnd = window.open("GetRecords?Template=apps/ads/templates/RelTM&relation=${key}&DBName=${DBName}&lan=${lan}&ter=${NewTerm}&TMRelationsKeys=" + vWhere ,"part3");
+  }
+
+  /* Propagation du MicroTM a partir du terme courant */
+  if (niv == '3'){
+      fCreateHeadTree();
+  }
+
+} //function
+/* --------------------------------------------------------------- */
+
+</script>
+
+<script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></script>
+<script type="text/javascript" language="JavaScript" src="scripts/XMLFunctions.js"></script>
+
+</BODY>
+</HTML>

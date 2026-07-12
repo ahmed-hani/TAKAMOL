@@ -1,0 +1,312 @@
+<!-- Version : $Revision: 1.23 $ -->
+<!-- Template : ${Template} -->
+<SCRIPT LANGUAGE="JavaScript" SRC="apps/spl/scripts/SPLTree.js"></SCRIPT>
+<script type="text/javascript">
+  <assign Ksep = " - ">
+
+
+  <assign pgIdx = 0>
+  <assign lineIdx = 0>
+  <function treatInfos(obj)>
+    var sAlt;
+    <assign hasLines = obj.@hasLines._text>
+
+    <list obj.Page as pg>
+      <assign pgLabel = "">
+      sAlt = "";
+      <list pg.Zones.Zone as zone>
+        <assign pgLabel = pgLabel + zone.@Value2._text + Ksep>
+        sAlt = sAlt + "${zone.@Label._text} ${Ksep} ${zone.@Value2._text}" + retourligne;
+      </list>
+      <if pgLabel != "">
+        _tabPg[${pgIdx}] = new WebFXTreeItem("${pgLabel}",
+                                            sAlt,
+                                            'javascript: onPage(${pgIdx})',
+                                            _Root,
+                                            webFXTreeConfig.folderIcon,
+                                            webFXTreeConfig.openFolderIcon,${hasLines});
+        _tabPg[${pgIdx}]._splLevel = 1;
+        _tabPg[${pgIdx}]._splPageID = ${pg.@SPLPageID._text};
+        _tabPg[${pgIdx}]._splDocMapSPL = "${pg.@DocMapSPL._text}";
+        _tabPg[${pgIdx}]._splLoad = false;
+        <list pg.Lines.Line as line>
+          <assign lineLabel = "">
+          sAlt = "";
+          <list line.Zones.Zone as zone>
+            <assign lineLabel = lineLabel + zone.@Value2._text + Ksep>
+            sAlt = sAlt + "${zone.@Label._text} ${Ksep} ${zone.@Value2._text}" + retourligne;
+          </list>
+          _tabLn[${lineIdx}] = new WebFXTreeItem("${lineLabel}",
+                                                sAlt,
+                                                'javascript: onLine(${lineIdx})',
+                                                _tabPg[${pgIdx}],
+                                                webFXTreeConfig.fileIcon,
+                                                webFXTreeConfig.fileIcon);
+          _tabLn[${lineIdx}]._splLevel = 2;
+          _tabPg[${pgIdx}]._splLoad = true;
+          _tabLn[${lineIdx}]._splLoad = false;
+          _tabLn[${lineIdx}]._splPageID = ${pg.@SPLPageID._text};
+          <assign lineIdx = lineIdx + 1>
+        </list>
+        <assign pgIdx = pgIdx + 1>
+      </if>
+    </list>
+  </function>
+
+
+            var vIE = true;
+            var LikeNetScape = /Netscape/i;
+            if (LikeNetScape.exec (navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) {
+               vIE = false; // Netscape Browser
+            } else {
+               vIE = true;
+            }
+
+            // global variables
+            var retourligne = "\n";
+            var separateur = "${Ksep}";
+            var _tabPg = new Array();
+            var _tabLn = new Array();
+            var _Root;
+            var _current;
+            var _ctrlPressed=0;
+            var _altPressed=0;
+            var _shiftPressed=0;
+
+            // DIPLAY AND MANAGE THE TOOLBAR //
+            function fSelect(obj) {
+              _current = obj;
+            }
+
+            function shortLabel(sLabel,lMaxLgth) {
+              return sLabel;
+            }
+
+              ///////////////////////
+             //     XMLHTTP       //
+            ///////////////////////
+            var bDebug = 0;
+            var xmlHttpHdsTpl = XmlHttp.create();
+            var asyncHdsTpl = false;
+            var xmlResponseText;
+            var fctXMLDoc = XmlDocument.create();
+            fctXMLDoc.async=false;
+            var curDCharset = '${se.dcharset}';
+            if (curDCharset == '') {
+              curDCharset = 'UTF-8';
+            }
+
+            // EXECUTE URL IN THE SAME FRAME (RETURN A XMLDocument) //
+            function OpenXmlHttpSync(urlToOpen) {
+              xmlHttpHdsTpl.open("POST", urlToOpen, asyncHdsTpl);
+              xmlHttpHdsTpl.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+              xmlHttpHdsTpl.setRequestHeader('charset', curDCharset);
+              xmlHttpHdsTpl.setRequestHeader('RequestType', 'XmlHttpStream');
+              xmlHttpHdsTpl.send(null);
+              fctXMLDoc.loadXML(xmlHttpHdsTpl.responseText);
+              xmlResponseText = xmlHttpHdsTpl.responseText;
+              if (bDebug) {
+                alert(xmlResponseText);
+              }
+              // Tester le retour
+              var resReturn = null;
+              if (fctXMLDoc.documentElement != null) {
+                  if (fctXMLDoc.documentElement.nodeName == "SplAPI") {
+                    alert(fctXMLDoc.documentElement.getAttribute("Status"));
+                  } else {
+                    resReturn = fctXMLDoc.documentElement;
+                  }
+              }
+              return resReturn;
+            }
+
+              ////////////////////
+             // ACTION ON CLIC //
+            ////////////////////
+            function dispDocument() {
+              if ("${sd.splRestitMode}" == "WS" || "${sd.splRestitMode}" == "JNI" || "${sd.splRestitMode}" == "IText") {
+                var sURL = "AisManager?Action=ViewDoc"
+                         + "&Format=application/pdf"
+                         + "&Location="
+                         + "esspl://${SPL.Pages.@SPLBaseID._text}"
+                         + "/${SPL.Pages.@SPLSpoolID._text}"
+                         + "/${SPL.Pages.@SPLDocumentID._text}";
+                window.open (sURL,'splFrmDoc');
+              } else {
+                var url= 'Doc?Action=MergeFromRecord';
+                url+= '&DBName=${DBName}';
+                url+= '&TableName=${TableName}';
+                url+= '&Code=${Code}';
+                window.open (url,'splFrmDoc');
+              }
+            }
+            // ACTION TO DO ON FOLDER CLIC //
+            function onPage(idxPg) {
+                var sURL = "AisManager?Action=ViewDoc"
+                         + "&Format=application/pdf"
+                         + "&Location="
+                         + "esspl://${SPL.Pages.@SPLBaseID._text}"
+                         + "/${SPL.Pages.@SPLSpoolID._text}"
+                         + "/${SPL.Pages.@SPLDocumentID._text}"
+                         + "/"+_tabPg[idxPg]._splPageID;
+                window.open (sURL,'splFrmDoc');
+              /*
+              var sURL = "ShowPage?UseFM=yes&Template=ais/frmAis.htm"
+                       + "&Location="+_tabPg[idxPg]._splDocMapSPL
+                       + "&Scale_=FULLWIDTH"
+                       + "&Format=application/pdf";
+              */
+              window.open (sURL,'splFrmDoc');
+            }
+            // ACTION TO DO ON OBJECT CLIC //
+            function onLine(idxLine) {
+            }
+
+              ///////////////////////
+             //       TOGGLE      //
+            ///////////////////////
+            function loadPage(obj) {
+              var sURL = "ColdQuery?SPLService=API"
+                       + "&Action=GetSubLevels"
+                       + "&URI=esspl://${SPL.Pages.@SPLBaseID._text}"
+                       + "/${SPL.Pages.@SPLSpoolID._text}"
+                       + "/${SPL.Pages.@SPLDocumentID._text}"
+                       + "/"+obj._splPageID;
+              var objLines = OpenXmlHttpSync(sURL);
+              var objLine,objZones,objZone;
+              var sLineLabel,sLineAlt;
+              if (objLines != null) {
+                obj.EraseTextHTML();
+                for(var i=0; i < objLines.childNodes.length; i++) {
+                  objLine = objLines.childNodes[i];
+                  if (objLine.nodeName == "Line") {
+                      objZones = null;
+                    for(var k=0; k < objLine.childNodes.length; k++) {
+                      if (objLine.childNodes[k].nodeName == "Zones") {
+                        objZones = objLine.childNodes[k];
+
+                    sLineLabel = "";
+                    sLineAlt = "";
+                    for(var j=0; j < objZones.childNodes.length; j++) {
+                      objZone = objZones.childNodes[j];
+                      if (objZone.nodeName == "Zone") {
+                        sLineLabel = sLineLabel + objZone.getAttribute("Value2") + separateur;
+                        sLineAlt = sLineAlt + objZone.getAttribute("Label") + " "+separateur+" " + objZone.getAttribute("Value2") + retourligne;
+                      }
+                    }
+                    _tabLn[IndiceLines] = new WebFXTreeItem(sLineLabel,
+                                                           sLineAlt,
+                                                           'javascript: onLine(${lineIdx})',
+                                                           obj,
+                                                           webFXTreeConfig.fileIcon,
+                                                           webFXTreeConfig.fileIcon);
+                    _tabLn[IndiceLines]._splLevel = 2;
+                    obj._splLoad = true;
+                    _tabLn[IndiceLines]._splLoad = false;
+                    _tabLn[IndiceLines]._splPageID = obj._splPageID;
+                    IndiceLines = IndiceLines + 1;
+
+                        break;
+                      }
+                    }
+                  }
+                }
+                obj.insertHTMLBeforeEnd();
+              }
+            }
+            function beforeToggleOpen(obj) {
+              // unqiuement pour les pages
+              if (obj._splLoad == false && obj._splLevel == 1) {
+                loadPage(obj);
+              }
+            }
+            function beforeToggleClose(obj) {
+            }
+            function afterToggleOpen(obj) {
+            }
+            function afterToggleClose(obj) {
+            }
+
+
+            // BEFORE TOOGLE //
+            function doBeforeToggle(obj) {
+              if (!obj.open) {
+                beforeToggleOpen(obj);
+              } else {
+                beforeToggleClose(obj);
+              }
+            }
+
+            // AFTER TOGGLE //
+            function doAfterToggle(obj) {
+              if (obj.open)
+                afterToggleOpen(obj);
+              else
+                afterToggleClose(obj);
+            }
+
+            function doBeforeKeyExpand(obj) {
+              beforeToggleOpen(obj);
+            }
+            function doAfterKeyExpand(obj) {
+              afterToggleOpen(obj);
+            }
+            function doBeforeKeyCollapse(obj) {
+              beforeToggleClose(obj);
+            }
+            function doAfterKeyCollapse(obj) {
+              afterToggleClose(obj);
+            }
+
+              ///////////////////////
+             //   DRAG & DROP     //
+            ///////////////////////
+            var _objDragged = null;
+            function doDragStart(obj) {
+              _objDragged = obj;
+            }
+            function doDrop(obj) {
+            }
+
+            function mouseDown(e) {
+              _shiftPressed = 0;
+              _altPressed   = 0;
+              _ctrlPressed  = 0;
+              if (parseInt(navigator.appVersion)>3) {
+                if (vIE == true) {
+                  _shiftPressed = event.shiftKey;
+                  _altPressed   = event.altKey;
+                  _ctrlPressed  = event.ctrlKey;
+                } else {
+                  var mString =(e.modifiers+32).toString(2).substring(3,6);
+                  _shiftPressed = (mString.charAt(0)=="1");
+                  _ctrlPressed  = (mString.charAt(1)=="1");
+                  _altPressed   = (mString.charAt(2)=="1");
+                }
+              }
+            }
+
+              ///////////////////////////////
+             // tree creation and display //
+            ///////////////////////////////
+            if (parseInt(navigator.appVersion)>3) {
+              document.onmousedown = mouseDown;
+              if (vIE == false)
+                document.captureEvents(Event.MOUSEDOWN);
+            }
+            _Root = new WebFXTree('Document','','javascript:dispDocument()','classic',webFXTreeConfig.rootIcon,webFXTreeConfig.openRootIcon);
+
+            webFXTreeHandler.onSelect = fSelect;
+            <call treatInfos(SPL.Pages)>
+            var IndicePages = ${pgIdx} + 1;
+            var IndiceLines = ${lineIdx} + 1;
+            if (IndicePages == 1) {
+                // it seems that the function is accessed directly following the replacement of frames per divs
+                // window.parent.hideTree();
+                hideTree();
+            }
+            document.getElementById("frmSplTree").innerHTML = _Root;
+            ///////////////////////////////
+</script>
+
+

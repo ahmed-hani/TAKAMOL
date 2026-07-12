@@ -1,0 +1,222 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+   <!-- Version : $Revision$ -->
+   <!-- Template : ${Template}      -->
+<title>${tr.EverSuite} - ${tr.Menus}</title>
+<meta http-equiv="pragma" content="no-cache">
+
+<link rel="stylesheet" id="IDCSS" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<style>
+.parent { margin: 0 0 0 10; }
+.root { height: 1.5em }
+.item { text-overflow : ellipsis; overflow : hidden; width: 180; }
+
+</style>
+<script>
+
+
+	var vSel;
+
+	function doMenuClick(vElt) {
+
+	  try {
+
+		if (vElt.tagName == 'IMG') vElt = vElt.parentElement;
+
+		if (vElt.className != 'parent' && vElt.className != 'item' && vElt.className != 'root') return;
+		var vSib = vElt.nextSibling;
+		if (vSib != null && vSib.nodeType == 3) vSib = vSib.nextSibling;
+		if (vSib != null && vSib.className == 'parent') {
+		  var t = vElt.id;
+		  var imgname = eval("document.images.chip_" + t.substring(4,t.length));
+
+		  if (vSib.style.display == 'none') {
+			vSib.style.display = 'block';
+					var o = imgname.getAttribute('levelid');
+					var p = o + ".gif";
+			imgname.setAttribute("src", p);
+
+		  } else {
+
+			vSib.style.display = 'none';
+					var q = imgname.getAttribute('levelid');
+					var r = q + "_C.gif";
+			imgname.setAttribute("src", r);
+		  }
+		}
+	  } catch (e) {
+	//    alert(e.description);
+	  }
+	}
+
+
+	function add_menu (parentmenu) {
+	  var form;
+	  form                  = document.forms.menu_add;
+	  form.parentmenu.value = parentmenu;
+	  form.target           = window.parent.menu_item.name;
+	  form.submit ();
+	}
+
+
+		function edit_menu (dkey) {
+		  var form;
+		  form            = document.forms.menu_edit;
+		  form.Code.value = dkey;
+		  form.target     = window.parent.menu_item.name;
+		  form.submit ();
+		}
+
+		function delete_menu_favori(name) {
+		  var form;
+		  form = document.forms.menu_delete;
+		  form.menuNAME.value  = name;
+		  form.submit();
+		}
+
+		function refreshFrame () {
+			frames["menu_tree"].location.reload();
+		}
+
+
+</script>
+<style>
+  body{
+    font-size : 0.7em;
+    background-color:#F2F2F2;
+  }
+  div{
+    color : #000000;
+  }
+</style>
+</head>
+
+<body csTableName="CSMENU">
+<!--input type=button name="addtop" value="${tr.addtop}" onclick="add_menu_top()" /-->
+
+<form name="menu_edit" action="GetRecords" >
+   <input type="hidden" name="Template"  value="favorite/frm_update_menu_favori.htm" />
+   <input type="hidden" name="DBName"    value="dPortal" />
+   <input type="hidden" name="TableName" value="CSMENU" />
+   <input type="hidden" name="Code" />
+</form>
+
+<form name="menu_add" action="GetRecords">
+   <input type="hidden" name="Template"  value="favorite/frm_add_menu_favori.htm" />
+   <input type="hidden" name="DBName"    value="dPortal" />
+   <input type="hidden" name="TableName" value="CSMENU" />
+   <input type="hidden" name="parentmenu" />
+</form>
+
+<form name="menu_delete" action="BookMark" target = "main">
+   <input type="hidden" name="redirect"  value="Template=favorite/frm_menu_favori.htm" />
+   <input type="hidden" name="menuNAME" />
+   <input type="hidden" name="doAction" value="delete"/>
+</form>
+
+
+<form method="POST" action="">
+
+<table width="100%" height="20" valign="top" border="0">
+<tr>
+<td valign="bottom" >
+  <font><b><i>${se.firstname} ${se.lastname}</i></b></font>
+</td>
+    <td>
+	<a href="javascript:void((function(){var s,d=document; s=d.createElement('script'); window.eshost='${sd.core-contexturl}/'; s.setAttribute('src', '${sd.core-contexturl}/ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/favorite/addBookmark.js&UserCode=${se.usercode}'); d.body.appendChild(s)})())">${tr.Bookmarklet}</a>
+	</td>
+</tr>
+</table>
+
+<assign csLevel = 1>
+<assign csFirst = "yes">
+<assign inBookMarkMenu = "false">
+<div align="left">
+  <foreach record in allmenus>
+
+    <if record.NAME == "${se.usercode}" + "_" + record.CAPTION>
+    <if record.int_level \gt csLevel>
+      <div class="parent" <if record.int_level != 1>style="display: none"</if>>
+    </if>
+
+    <if record.int_level \lt csLevel>
+      <assign csLevel = csLevel - 1 >
+      <assign COUNT = record.int_level..csLevel>
+      <foreach i in COUNT></div></foreach>
+    </if>
+
+    <assign csLevel = record.int_level>
+    <br/>
+    <img src="images/mnuTree_plus.gif"    onclick="add_menu('${record.NAME}');" title="${tr.addChildMenu}"/>
+
+	<if record.NAME != "BookMark"><!--disabling the bokmark menu from being deleted-->
+    <img src="images/mnuTree_minus.gif" onclick="delete_menu_favori('${record.NAME}');"  title="${tr.deleteThisMenu}"/>
+	</if>
+	<div style="display:inline" nowrap title="${record.TITLE}" <if record.int_level == 1>class="root" <else>class="item"</if> csTarget="${record.TARGET}" csAction="${record.ACTION}" onclick="doMenuClick(this);" id="div_${record.DKEY}" DKEY="${record.DKEY}" >
+            <if record.NAME == "BookMark"><!-- give an icon to bookmark menu-->
+			<img name="BookMark_name" id="BookMark_id" src="icons/icon22/favorite.gif"/>
+			</if>
+			&nbsp;&nbsp;<if record.NAME != "BookMark"> <!--disabling the bokmark menu from being edited-->
+						<a href="#" onclick="edit_menu(${record.DKEY})">${record.CAPTION}</a>
+						<else>
+						<a href="#" >${record.CAPTION}</a>
+						</if>
+		</div>
+	</if>
+  </foreach>
+  <assign COUNT = 2..csLevel>
+  <foreach i in COUNT></div></foreach></div>
+
+
+</form>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+<SCRIPT LANGUAGE="JavaScript">
+var vInp = document.getElementsByTagName("DIV");
+for (var i=0; i<vInp.length; i++)
+{
+//	if(vInp[i].style.display!='none') vInp[i].innerHTML='';
+}
+
+function fnFlip(vObj, vObj1, vObjAct) {
+  var vInp = document.getElementsByTagName("DIV");
+  for (var i=0; i<vInp.length; i++) {
+    if(vInp[i].style.display!='none') vInp[i].innerHTML='';
+  }
+	if (vObj.innerHTML!='') {
+		vObj.innerHTML=''
+	} else {
+		vObj.innerHTML=vObj1.innerHTML;
+    }
+
+  var vName = vObj.id + '2';
+  if (document.getElementById(vName).childNodes.length <= 1) {
+    var vAct = vObjAct.getAttribute('csAction');
+    if (vAct != undefined && vAct != null && vAct != '') doAction(vObjAct);
+    return;
+  }
+}
+</SCRIPT>
+<!--
+<A HREF="ShowPage?Template=Special&UseFM=yes" TARGET="main"><FONT SIZE="2" COLOR="#FFFFFF">special</FONT></A>
+-->
+<div id='UserMenus_div01' style="display:none">
+  <form id="Memo" name="Memo">
+    <input type="button" value="${tr.LastQuery}" onclick="javascript: fLastQuery('main');"/>
+    <input type="text" id="LastQuery" name="LastQuery" />
+    <input type="text" id="LastQueryID" name="LastQueryID" />
+    <input type="text" id="LastUrl" name="LastUrl" />
+    <input type="text" id="LastTarget" name="LastTarget" />
+    <input type="text" id="DBName" name="DBName" />
+    <input type="text" id="TableName" name="TableName" />
+    <textarea id="TextArea" name="TextArea" /></textarea>
+  </form>
+</div>
+</body>
+</html>

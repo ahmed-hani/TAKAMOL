@@ -1,0 +1,270 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- version : $Revision: 1.18 $  -->
+<title>${tr.NewArticle}</title>
+<link id="page-skin-1" rel="stylesheet" type="text/css" href="${fmroot.el.@css._text}" />	
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="scripts/ckeditor/ckeditor.js"></script>
+<script type="text/javascript" src="apps/everlinked/scripts/tools.js"></script> 
+<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/wiki/viewEdition/viewEdition.js&UseFM=yes"></script>
+<script language="javascript" type="text/javascript">
+var _SPACEID="${SpaceId}";
+
+function reset(){
+   document.location=location;
+}
+function getBaseURL() {
+  	var a = document.createElement("a");
+	a.href=location.href;
+	
+	var ret=a.protocol+"//"+a.hostname+":"+a.port+"/";
+	
+	var paths=a.pathname.split("/");
+	if(paths[0].length>0){
+		ret+=paths[0];
+	}else{
+		ret+=paths[1];
+	}
+	ret+="/"
+	return ret;
+
+}
+function resizeEditor() {
+  var newHeight = document.documentElement.clientHeight-150; 
+  CKEDITOR.instances.wiki_content.resize('100%',newHeight);
+}
+window.onresize = function() {
+  resizeEditor();
+}
+
+function init(){
+	CKEDITOR.replace( 'wiki_content', {
+			toolbar : 'wiki',
+			uiColor : '#CEDFF2',
+			skin:'kama',
+			SPACE_ID:_SPACEID,
+			extraPlugins :"wiki",
+			filebrowserBrowseUrl: getBaseURL()+'ELUtilities?Service=Documents&action=getDocuments&Template=apps/everlinked/templates/blog/viewEdition/blogDocumentsList.htm&SpaceId='+_SPACEID+"&",
+			language : '${se.language}',
+			baseHref : getBaseURL(),
+			on:
+			{
+			  instanceReady: function(ev)
+			  {
+				resizeEditor();
+			  }
+			}
+			 } );
+}
+
+function checkWikiCode(){
+	var code = document.getElementById('input_code').value;
+	var url = "ELUtilities?Service=Wiki&action=checkWikiCode&wikiCode="+code+"&SpaceId="+_SPACEID;
+	var retemp = SendXmlHttp(url);
+	var xmlDoc = XmlDocument.create();
+	ret=false;
+	try{
+		 xmlDoc.loadXML(retemp);
+		  var root=xmlDoc.getElementsByTagName('el')[0];
+		  if(root){
+			var error=root.getAttribute("error");
+			if(error==""&&error.length<1){
+				ret=true;
+				document.getElementById("wikiNameAvailable").style.display="none";
+			}else{
+				document.getElementById("wikiNameAvailable").style.display="block";
+				document.getElementById("wikiNameAvailable").innerHTML="<img src='apps/everlinked/images/i_warn.gif'/> "+error;
+			}
+		  }
+		}catch(e){
+            alert(e); 
+        }
+	return ret;
+}
+
+function saveWiki(){
+	try{
+		var plainContent =  CKEDITOR.instances.wiki_content.getData();
+		var title = document.getElementById('input_title').value;
+		var code = document.getElementById('input_code').value;	
+		var bContinue = true;
+		if(plainContent.indexOf('<script')!=-1 || plainContent.indexOf("</script")!=-1 || plainContent.indexOf("<input")!=-1 || plainContent.indexOf("&lt;/script")!=-1 || plainContent.indexOf("&lt;input")!=-1 || plainContent.indexOf("&lt;script")!=-1){
+			if(confirm("${tr.ThisContentContainsIllegalTags}(<script,<input...)${tr.AndTheyWillBeReplacedBy} #BLOCKED# ${tr.DoYouWantToContinueAnyways?}")){
+				plainContent=plainContent.replace(/<script/g,"#BLOCKED#");
+				plainContent=plainContent.replace(/<\/script/g,"#BLOCKED#");
+				plainContent=plainContent.replace(/<input/g,"#BLOCKED#");
+				plainContent=plainContent.replace(/&lt;\/script/g,"#BLOCKED#");
+				plainContent=plainContent.replace(/&lt;input/g,"#BLOCKED#");
+				plainContent=plainContent.replace(/&lt;script/g,"#BLOCKED#");
+			}else{
+				bContinue=false;
+			}
+		}
+		if(bContinue){
+			if(title.replace(/^\s+|\s+$/g, '') == "" || code.replace(/^\s+|\s+$/g, '') == "" || plainContent.replace(/\<br>/g, '').replace(/\&nbsp;/g, '').replace(/^\s+|\s+$/g, '') == ""){
+				throw "${tr.PleaseMakeSureToFillInATitleAndABodyForYourArticle}";
+				
+			}
+			if(!checkWikiCode()){
+				throw "${tr.ArticleCodeAlreadyExist}";
+			}
+			var catIds = "";
+			
+			var Categories = document.getElementById('cat_body').getElementsByTagName('INPUT');
+			for (var i = 0 ; i < Categories.length ; i++){
+				var catInput = Categories[i];
+				if(catInput.checked == true){
+					catIds +=catInput.id +"/";
+				}
+			}
+			if(catIds.length == 0){
+				if("${fmroot.el.@wikiDefaultCat._text}" == ""){
+					throw "${tr.PleaseConfigureTheCategoriesFirst!}";
+					togglecats();
+				}else{
+					catIds +="${fmroot.el.@wikiDefaultCat._text}";
+				}
+				
+			}
+			var frm = document.forms.addwiki;
+			frm.CATEGORIES_ID.value = catIds;
+			frm.WIKI_TITLE.value = title;
+			frm.CODE.value = code;
+			frm.PLAIN_CONTENT.value = plainContent;
+			frm.TAGED_CONTENT.value = plainContent;
+			frm.submit();
+		}
+	}catch(e){
+		alert(e);
+	}
+}
+
+function checkUncheck(id){
+	if(document.getElementById(id).checked==true){
+		document.getElementById(id).checked=false;
+	}else{
+		document.getElementById(id).checked=true;
+	}
+}
+
+function restrict(input, alphanumeric, event){
+	var regex =  /^[0-9A-Za-z]+$/; 
+	var code = event.which ? event.which : event.keyCode;
+	return regex.test(String.fromCharCode(code));
+ } 
+function fillCode(){
+	var title = document.getElementById('input_title').value;	
+	title=title.replace(/\//g,"");
+	title=title.replace(/\\/g,"");
+	title=title.replace(/:/g,"");
+	title=title.replace(/\*/g,"");
+	title=title.replace(/\?/g,"");
+	title=title.replace(/\"/g,"");
+	title=title.replace(/\'/g,"");	
+	title=title.replace(/ /g,"_");
+	title=title.replace(/>/g,"");
+	title=title.replace(/</g,"");
+	title=title.replace(/|/g,"");
+	title=title.replace(/\^/g,"");	
+	title=title.replace(/\$/g,"");
+	title=title.replace(/\%/g,"");
+	title=title.replace(/#/g,"");
+	title=title.replace(/&/g,"");	
+	document.getElementById('input_code').value=title;
+}
+
+function togglecats(btn){
+			if(document.getElementById("tab_cats").style.display=="none"){
+					document.getElementById("tab_cats").style.display="block";
+					document.getElementById("icon_cat_show_hide").src="icons/icon16/application_go.gif";
+					btn.title="${tr.HideCategories}";
+				}else{
+					document.getElementById("tab_cats").style.display="none";
+					document.getElementById("icon_cat_show_hide").src="icons/icon16/application_get.gif";
+					btn.title="${tr.ShowCategories}";
+				}
+
+			}
+		
+</script>
+</head>
+<body onload="init();" style="margin:0 0 0 0">
+	<div id="toolbar-new-wiki">
+		<button id="btn_save"   type='submit' name='button' onclick="saveWiki()" title="${tr.Save}"><img   src="apps/everlinked/images/save.gif" /></button>
+		<button id="btn_reset"   type='submit' name='button' onclick="reset()" title="${tr.Reset}"><img   src="apps/everlinked/images/table_refresh.png" /></button>
+		<img src="apps/everlinked/images/wiki/div.gif">
+		<button id="btn_showHide"   type='submit' name='button' onclick="togglecats(this)" title="${tr.ShowCategories}"><img  id="icon_cat_show_hide" src="icons/icon16/application_get.gif" /></button>
+	</div>
+	
+<div id="wikiNameAvailable" class="error-div" style="display:none;"></div>
+<table id="tab" width="100%" border="0" cellspacing="0" cellpadding="0">	
+	<tr><td colspan="2" height="5px"></td></tr>
+	<tr>
+		<td class="wiki_title"><b>&nbsp;${tr.Title}&nbsp;</b></td>
+		<td><input type="text" onKeyUp="fillCode()" onchange="checkWikiCode()" id="input_title" value="${subject}" name="txt_subject" maxlength="100"/></td>
+	</tr>
+	<tr><td>&nbsp;</td></tr>
+	<tr>
+		<td class="wiki_title"><b>&nbsp;${tr.Code}&nbsp;</b></td>
+		<td><input disabled type="text" id="input_code" maxlength="100"/></td>
+	</tr>
+	<tr>
+		<td colspan="2"><br/>
+			<table width="100%">
+				<tr>
+					<td width="*">
+						<textarea name="wiki_content" id="wiki_content" style="width:98%;background-color:white;"></textarea>
+					</td>
+					<td id="tab_cats" valign="top" width="100px" style="display:none">
+						<table width="100%">
+						<tbody id = "cat_body" align="left">
+							<tr class="newWiki-tr-style">
+								<td >
+									<img src="apps/everlinked/images/folder_wrench.png"><b>${tr.Categories}</b>
+								</td>
+							</tr>
+							<list fmroot.el.TAGS.TAGGED.TAG as tag>
+								<if tag.@HASRIGHT._text=="true">
+									<tr>
+										<td style="font-size:11px;font-family:sans-serif;"title="${tag.LABEL._text}">
+											<input id="${tag.DKEY._text}" type="checkbox" name="categories" value="${tag.DKEY._text}">
+											<assign catName = tag.LABEL._text + " ">
+											<span style="cursor:pointer" onclick="checkUncheck('${tag.DKEY._text}')">
+												<if catName?length &gt; 18 >${catName[0..18]}...<else>${catName}</if>
+												<if tag.DKEY._text == fmroot.el.@wikiRootCat._text>
+													<img src="apps/everlinked/images/YellowStar.png" title="${tr.WikiRootCategory}" />
+												</if>
+											</span>
+											</input>
+										</td>
+									</tr>
+								</if>	
+							</list>
+						</tbody>
+						</table>
+					</td>
+				</tr>
+			</table>
+		</td>
+	</tr>	
+</table>
+
+<form name="addwiki" action="ELUtilities" method="post">
+	<input type="hidden" name="Service" value="Wiki"/>
+	<input type="hidden" name="action" value="addNew"/>
+	<input type="hidden" name="SpaceId" value="${SpaceId}"/>
+	<input type="hidden" name="WIKI_TITLE" value=""/>
+	<input type="hidden" name="CODE" value=""/>
+	<input type="hidden" name="CATEGORIES_ID" value=""/>
+	<input type="hidden" name="PLAIN_CONTENT" value=""/>
+	<input type="hidden" name="TAGED_CONTENT" value=""/>
+	<input type="hidden" name="selectedText" value="${selectedText}"/>
+	<input type="hidden" name="CKEDITOR" value="${CKEDITOR}"/>	
+	<input type="hidden" name="Template" value="apps/everlinked/templates/wiki/viewEdition/done.htm"/>
+</form>
+</body>
+</html>

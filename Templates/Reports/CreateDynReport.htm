@@ -1,0 +1,216 @@
+<html>
+<head>
+	<!-- Version : $Revision: 1.14 $ -->
+    <!-- Template : ${Template} -->
+<title>${tr.ExportReport}</title>
+<link rel="stylesheet" type="text/css" href="css/default.css">
+<script type="text/javascript" src="scripts/TTFunctions.js"></script>
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="ShowPage?Template=scripts/Reports/CreateDynReport.js&UseFM=yes"></script>
+<script>
+function getKyesFromOpener(){
+var selectedkeys =window.opener.getKeysSelected();
+var txtarea = document.getElementById('txtquery').value;
+document.getElementById('txtquery').value = txtarea + "(" +selectedkeys + ")";
+}
+</script>
+</head>
+<style>
+  textarea.tinymce{
+    height: 100px;
+    width: 250px;
+  }
+  td{
+  	text-align:left
+  }
+</style>
+<body csDBName="dPortal" csTableName="CSREPORTS" onload="onLoadQuery(); getKyesFromOpener();">
+<center>
+<form name="radioform">
+<table width="750px" border="0" cellpadding="0" cellspacing="0" class="tablecontainer">
+    <tr>
+		<td>
+		  <h1>${tr.Report} - ${DBName}.${TableName}</h1>
+		</td>
+	</tr>
+	<tr>
+		<td>
+		<table width="85%" height="80%" border="0"  rules="groups"  cellpadding="5" style="position:relative;left:40px">
+			<tr><td><b>${tr.Name}</b></td><td><input type="text" style="width:250px;" id="txtCode" name="txtCode" value="${TableName}_${tr.report}"></td></tr>
+			<tr class="alternation"><td><b>${tr.Title}</b></td><td><input style="width:250px;" type="text" id="txtTitle" name="txtTitle" value="${TableName}_${tr.RepTitle}" ></td></tr>			
+			<tr>
+				<td><b>${tr.Query}</b></td>
+				<td width="360">
+					<textarea id='txtquery' class="tinymce" disabled><list rt.root.table.key as key>${key._text}</list> in </textarea>
+					 <img style="cursor:pointer;" src="icons/icon16/icon_pencil.png" title="${tr.Edit}" onClick="enableEditing(this,'txtquery')"/>
+                     <input type="hidden" id="onloadquery" value=""/>
+				</td>
+			</tr>
+			<tr class="alternation"><td><b>${tr.Report_Fields}</b></td>
+				<td>
+				<table>
+					<tr><td><b>${tr.Current}</b></td><td></td><td><b>${tr.Available}</b></td></tr>
+					<tr><td>
+							<select id="cmbcurrentAbstract" size="10" style="width:160px" ondblclick="moveOption(this.id,'cmbAvailableAbstract')">
+							<foreach minfield in rt.root.table.minField>
+									<option value="${minfield._text}">${minfield.@_label._text}</option>
+							</foreach>							
+							</select>
+						</td>
+						<td>
+							<img src="icons/icon16/icon_arrowTop.png" style="cursor:pointer" onClick="orderCurrent('up')"title="${tr.Up}"><br/>
+							<img src="icons/icon16/icon_arrowBottom.png" style="cursor:pointer" onClick="orderCurrent('down')"title="${tr.Down}"><br/><br/><br/>
+							<img src="icons/icon16/icon_arrowLeft.png" style="cursor:pointer" onClick="moveOption('cmbAvailableAbstract','cmbcurrentAbstract')"title="${tr.MoveLeft}"><br/>
+							<img src="icons/icon16/icon_arrowRight.png" style="cursor:pointer" onClick="moveOption('cmbcurrentAbstract','cmbAvailableAbstract')"title="${tr.MoveRight}"><br/>
+						</td>
+						<td>
+						<div id="fieldsDiv">
+							<select id="cmbAvailableAbstract" size="10"  style="width:160px" ondblclick="moveOption(this.id,'cmbcurrentAbstract')" >	
+								<foreach field in rt.root.table.field>
+										<option value="${field._text}">${field.@_label._text}</option>
+								</foreach>
+							</select>
+						
+						</div>
+						</td></tr>
+					</td>
+				</table>
+			</tr>
+			<tr><td><b>${tr.OrderBy1}</b></td>
+				<td>
+					<select id="cmbOrderBy1" onfocus="sortOptions('cmbOrderBy1')">
+						<option value="&lt;select&gt;">&lt;select&gt;</option>
+						<foreach minfield in rt.root.table.minField>
+							<option value="${minfield._text}">${minfield.@_label._text}</option>
+						</foreach>	
+						<foreach field in rt.root.table.field>
+							<option value="${field._text}">${field.@_label._text}</option>
+						</foreach>
+					</select>
+					<select id="cmbSort1">
+						<option value="ASC">${tr.Ascending}</option>
+						<option value="DESC">${tr.Descending}</option>
+					</select>					
+				</td>
+			</tr>
+			<tr class="alternation"><td><b>${tr.OrderBy2}</b></td>
+				<td>
+					<select id="cmbOrderBy2" onfocus="sortOptions('cmbOrderBy2')">
+						<option value="&lt;select&gt;">&lt;select&gt;</option>
+						<foreach minfield in rt.root.table.minField>
+							<option value="${minfield._text}">${minfield.@_label._text}</option>
+						</foreach>	
+					    <foreach field in rt.root.table.field>
+							<option value="${field._text}">${field.@_label._text}</option>
+						</foreach>
+					</select>
+					<select id="cmbSort2">
+						<option value="ASC">${tr.Ascending}</option>
+						<option value="DESC">${tr.Descending}</option>
+					</select>					
+				</td>
+			</tr>
+			<tr><td><b>${tr.GroupBy}</b></td>
+				<td>
+					<select id="cmbGroupBy" onfocus="sortOptions('cmbGroupBy')">
+						<option value="&lt;select&gt;">&lt;select&gt;</option>
+						<foreach minfield in rt.root.table.minField>
+							<option value="${minfield._text}">${minfield.@_label._text}</option>
+						</foreach>	
+						<foreach field in rt.root.table.field>
+							<option value="${field._text}">${field.@_label._text}</option>
+						</foreach>
+					</select>				
+				</td>
+			</tr>
+			<if "${hasRight(GLOBALRIGHT.EXPORT.EXPORTPDF,rpt,user,${se.usercode})}" == "yes" ||
+			"${hasRight(GLOBALRIGHT.EXPORT.EXPORTDOC,rpt,user,${se.usercode})}" == "yes" ||
+			"${hasRight(GLOBALRIGHT.EXPORT.EXPORTXLS,rpt,user,${se.usercode})}" == "yes" ||
+			"${hasRight(GLOBALRIGHT.EXPORT.EXPORTHTML,rpt,user,${se.usercode})}" == "yes"||
+			"${hasRight(GLOBALRIGHT.EXPORT.EXPORTVIEWER,rpt,user,${se.usercode})}" == "yes" >
+			<tr class="alternation"><td><b>${tr.OutputFormat}</b></td>
+				<td><table><tr>
+<!-- Export To PDF --> 
+					<if "${hasRight(GLOBALRIGHT.EXPORT.EXPORTPDF,rpt,user,${se.usercode})}" == "yes" >
+					<td width="70">
+						<input type="radio" id="rdPdf" name="rdOutput" value="PDF" checked>PDF
+					</td>
+					</if>
+<!-- Export To DOC --> 
+					<if "${hasRight(GLOBALRIGHT.EXPORT.EXPORTDOC,rpt,user,${se.usercode})}" == "yes" >
+					<td width="70">					
+						<input type="radio" id="rdDoc" name="rdOutput" value="DOC">DOC
+					</td>
+					</if>
+<!-- Export To XLS -->
+					<if "${hasRight(GLOBALRIGHT.EXPORT.EXPORTXLS,rpt,user,${se.usercode})}" == "yes" > 
+					<td width="70">					
+						 <input type="radio" id="rdXls" name="rdOutput" value="XLS">XLS
+					</td>
+					</if>
+<!-- Export To HTML --> 
+					<if "${hasRight(GLOBALRIGHT.EXPORT.EXPORTHTML,rpt,user,${se.usercode})}" == "yes" >
+					<td width="70">					
+						<input type="radio" id="rdHtml" name="rdOutput" value="HTML">HTML
+					</td>
+					</if>
+<!-- Export To VIEWER --> 
+					<if "${hasRight(GLOBALRIGHT.EXPORT.EXPORTVIEWER,rpt,user,${se.usercode})}" == "yes" >
+					<!--<td width="70">					
+						<input type="radio" id="rdViewer" name="rdOutput" value="Viewer">Viewer
+					</td>-->
+					</if>
+					</tr>
+					</table>
+				</td>
+			</tr>
+			</if>
+			<tr><td><b>${tr.Template}</b></td>
+				<td>
+					<table>
+						<tr>
+							<td width="70"><input type="radio" id="rList" name="rdTemp" value="List" checked>${tr.List}</td>
+							<td width="70"><input type="radio" id="rdTable" name="rdTemp" value="Table">${tr.Table}</td>
+						</tr>
+					</table>
+				</td>
+			</tr>
+			<tr class="alternation"><td><b>${tr.Orientation}</b></td>
+				<td>
+					<table>
+						<tr>
+							<td width="70"><input type="radio" id="rdPrtrait" name="rdOrientation" value="Portrait" checked>${tr.Portrait}</td>
+							<td width="150"><input type="radio" id="rLand" name="rdOrientation" value="Landscape" >${tr.Landscape}</td>
+						</tr>
+					</table>
+				</td>
+			</tr>
+			<tr>
+				<td colspan="2">
+                    <center>
+                        <input type="button" onclick="launchReport();" csTarget="_self" value="${tr.LaunchReport}"/>
+                    </center>
+				</td>
+			</tr>
+		</table>
+		</td>
+	</tr>	
+</table>
+</form>
+</center>
+</body>
+ <form name="send" method="POST" action="ReportUtilities" >
+		<input type="hidden" name="srvAction" value="viewReport" />
+        <input type="hidden" name="DBName" value="${DBName}"/>
+		<input type="hidden" name="TableName" value="${TableName}"/>
+		<input type="hidden" name="sqlwhere" value=""/>
+		<input type="hidden" name="code" value=""/>
+		<input type="hidden" name="title" value=""/>
+		<input type="hidden" name="template" value=""/>
+		<input type="hidden" name="orderby" value=""/>
+		<input type="hidden" name="groupBy" value=""/>
+		<input type="hidden" name="output" value=""/>
+		<input type="hidden" name="orientation" value=""/>
+		<input type="hidden" name="abstractfields" value=""/>
+    </form>
+</html>

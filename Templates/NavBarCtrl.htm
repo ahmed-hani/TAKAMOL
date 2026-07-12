@@ -1,0 +1,154 @@
+<!-- group page -->
+<html>
+<head>
+<!-- Version : $Revision: 1.30 $ -->
+<title>${tr.EverSuite} - ${tr.Thesaurus}</title>
+<META http-equiv="PRAGMA" content="NO-CACHE">
+
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+
+<SCRIPT LANGUAGE="JavaScript" SRC="apps/ads/scripts/FunctionsTH.js"></SCRIPT>
+<SCRIPT LANGUAGE="javascript">
+function closeWindow(){
+	window.parent.parent.close()
+}
+
+// Nom du navigateur
+var Nav=navigator.appName;
+// Version du navigateur
+var Ver=parseInt(navigator.appVersion);
+i = '${nElement}';
+i2 = '${nElement}_lbl';
+
+var v1 = '${ReturnField}';
+var v2 = '${OpenerField}';
+var v3 = '${SrcFields}';
+var v4 = '${DestFields}';
+
+
+function fUpdate(){
+
+	if ((Nav == "Netscape") && (Ver >= 4)) {
+		var Wind = window.parent.parent.opener;
+<if "${LinkKeys}" == "YES" >
+		//Values and Keys
+		Wind.document.getElementById(v4).value = window.parent.frames[3].document.all.frmValeurs.Values.value ;
+    Wind.document.getElementById(v2).value= window.parent.frames[3].document.all.frmValeurs.KeysValues.value ;
+<else>
+		//Values
+		Wind.document.getElementById(v2).value= window.parent.frames[3].document.all.frmValeurs.Values.value ;
+</if>
+	}
+
+	if  ((Nav == "Microsoft Internet Explorer") && (Ver >= 4)) {
+		var Wind = window.parent.parent.opener;
+<if "${LinkKeys}" == "YES" >
+		//Values and Keys
+		Wind.document.getElementById(v4).value = window.parent.frames[3].document.all.frmValeurs.Values.value ;
+    Wind.document.getElementById(v2).value= window.parent.frames[3].document.all.frmValeurs.KeysValues.value ;
+<else>
+		//Values
+		Wind.document.getElementById(v2).value= window.parent.frames[3].document.all.frmValeurs.Values.value ;
+</if>
+	}
+	window.parent.parent.close();
+}
+
+function fSubmit(){
+  var vSearchField = '${ReturnField}' ;
+	if (vSearchField != ''){
+		 vSearchField += ':';
+	}
+  vField = window.parent.frames[1].document.forms[0].UserQuery.value;
+  if (vField.indexOf('*') != -1){
+    vField = vField.toLowerCase();
+  }
+  window.parent.frames[1].document.forms[0].Query.value = vSearchField + vField ;
+}
+
+function fSearch(){
+  fSubmit();
+	window.parent.frames[1].document.forms[0].submit();
+}
+
+function fNew(){
+  vField = window.parent.frames[1].document.forms[0].UserQuery.value;
+
+  if ( vField.indexOf('+') != -1 || vField.indexOf('~') != -1 || vField.indexOf('||') != -1 || vField.indexOf('*') != -1 ){
+	showMsg("CannotAddField", vField, "Error");
+	return;
+  }
+
+  vQuery = window.parent.frames[1].document.forms[0].item(7).value;
+    vUrl = 'GetForm?Template=Records/frmInsert&DBName=${DBName}'
+         + '&VueTableName=${TableName}&InsertTableName=${InsertTableName}'
+         + '&TableName=${InsertTableName}&VueName=${InsertTableName}&redirect=ShowPage?Template=AutoClose;UseFM=yes;'
+		 + '&nElement=${nElement}&Mode=insert&ReturnField=${ReturnField}'
+		 + '&SrcFields=${SrcFields}&DestFields=${DestFields}'
+		 + '&OpenerField=${OpenerField}&query=' + vQuery ;
+
+  var vWind = window.open(vUrl,"_blank","toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, resizable=yes, width=550, height=450, left=250, top=250");
+}
+
+//HCL modif 27-06-2002
+function select(row) {
+  var vRetVal = document.forms.work.ReturnField.value;
+  var vOpnVal = document.forms.work.OpenerField.value;
+  alert(vRetVal);
+  alert(vOpnVal);
+
+  var vSrcVal = document.forms.work.SrcFields.value;
+  var vDstVal = document.forms.work.DestFields.value;
+  alert(vSrcVal);
+  alert(vDstVal);
+
+  if (vOpnVal == '') {
+    returnValue = row.cells(vRetVal, 0).innerText;
+	  if (window.opener != undefined){
+			 if (window.opener.document.forms.work.reponse != undefined) { window.opener.document.forms.work.reponse.value = returnValue; }
+		}
+  } else {
+	var vOpnDoc = window.opener.document;
+	var vOpnFld = vOpnDoc.getElementById(vOpnVal);
+
+	vOpnFld.value = row.cells(vRetVal, 0).innerText;
+	vOpnFld.csChanged = 'true';
+	if (document.forms.work.SrcFields.value != '') {
+	  var vSrc  = document.forms.work.SrcFields.value.split(',');
+	  var vDest = document.forms.work.DestFields.value.split(',');
+
+	  for (var i = 0; i < vSrc.length; i++) {
+	    var vFSrc  = row.cells(vSrc[i], 0);
+	    var vFDest = vOpnDoc.forms.work.elements(vDest[i], 0);
+	    vFDest.value = vFSrc.innerText;
+	    vFDest.csChanged = 'true';
+	  }
+	}
+  }
+  window.close();
+}
+
+</SCRIPT>
+</head>
+<body style="FONT-FAMILY: Arial; FONT-SIZE: 8pt">
+<form name="work">
+  <input id="ReturnField" type="hidden" value="${ReturnField}">
+  <input id="OpenerField" type="hidden" value="${OpenerField}">
+  <input id="SrcFields"   type="hidden" value="${SrcFields}">
+  <input id="DestFields"  type="hidden" value="${DestFields}">
+
+</form>
+<div align="center">
+  <input type="button" id="divBtn_save" onclick="fUpdate()" value="${tr.Save}" />
+  <input type="button" id="divBtn_cancel" onclick="closeWindow()" value="${tr.Cancel}" />
+  <input type="button" id="divBtn_search" onclick="fSearch()" value="${tr.Search}" />
+<if "X${InsertTableName}" != "X" >
+  <input type="button" id="divBtn_add" onclick="fNew()" value="${tr.Add}" />
+</if>
+</div>
+</body>
+
+</html>

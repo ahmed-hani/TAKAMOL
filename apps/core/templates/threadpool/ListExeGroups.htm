@@ -1,0 +1,194 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+  <HEAD>
+    <!-- Version: $Revision: 1.4.4.1 $ -->
+    <!-- Template: ${Template}
+    
+    Use example:
+    
+        ThreadPool?Action=Admin&Cmd=ListExeGroups&Template=/apps/core/templates/threadpool/ListExeGroups
+    
+    URL parameters:
+    
+        Template    Template used to show the resulting XML
+        
+    XML Result example:
+    
+        <ESThreadPoolResult>
+           <Action>Admin</Action>
+           <Cmd>ListExeGroups</Cmd>
+           <ResultCode>0</ResultCode>
+           <ResultMsg />
+           <APIExeGroups>
+              <ExeGroup>
+                 <dKey>1</dKey>
+                 <Name>Default</Name>
+                 <MaxThreads>10</MaxThreads>
+                 <Priority>5</Priority>
+              </ExeGroup>
+              <ExeGroup>
+                 <dKey>2</dKey>
+                 <Name>SystemDefault</Name>
+                 <MaxThreads>10</MaxThreads>
+                 <Priority>5</Priority>
+              </ExeGroup>
+           </APIExeGroups>
+        </ESThreadPoolResult>
+    -->
+
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+    <link rel="stylesheet" type="text/css" href="apps/capture/css/capture.css" />
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=../scripts/xmlextras.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=../scripts/AsyncCmd.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+    <TITLE>${tr.ES-Capture}</TITLE>
+
+
+  <script>
+	
+	var creation_maxThreadValue;
+	var creation_priorityValue = "5";
+  
+    function fAddExeGroup( egname )
+    {
+		    creation_maxThreadValue = document.forms.eg_work.newEG_maxthread.value;
+        fSendCommand_Form( "ThreadPool?Action=Admin&Cmd=AddExeGroup&EGName=" + egname + "&MinThreads=0&&MaxThreads="+creation_maxThreadValue+"&Priority="+creation_priorityValue, 
+                        document.forms.Form_ListExeGroups, 
+                        document.forms.Form_ListExeGroups );
+
+    }
+
+    function fRemoveExeGroup( egname )
+    {
+        if (confirm( "${tr.ConfirmRemoveExeGroup} " + egname + " ?" ))
+            {
+            fSendCommand_Form( "ThreadPool?Action=Admin&Cmd=RemoveExeGroup&EGName=" + egname, 
+                            document.forms.Form_ListExeGroups, 
+                            document.forms.Form_ListExeGroups );
+            }
+    }
+
+		function fGetNewValues(){
+		   var newEGName = document.forms.eg_work.newEG_name.value;
+			 var inputStyle = document.getElementById("newEG_name").className;
+			 if(inputStyle == "active" && newEGName != ""){				 
+			   fAddExeGroup( newEGName );
+			 }else{
+			   alert("${tr.NameCannotBeEmpty}");
+			 }
+		}
+		
+		function fActiveInput(obj){
+		  obj.className = "active";
+			obj.value = "";
+		}
+
+		var priority_active_image = "5";
+    function fSetPriority(zImg){
+		  var oldPriority_image = document.getElementById("imgPrio_"+priority_active_image);
+			oldPriority_image.setAttribute("src","apps/core/images/threadpool/prio"+priority_active_image+".gif");
+			
+		  var priority_value = zImg.getAttribute("csValue");
+			var priority_input = document.forms.eg_work.newEG_priority;
+			priority_input.value = priority_value;
+			zImg.setAttribute("src","apps/core/images/threadpool/prio"+priority_value+"_active.gif");
+			
+			priority_active_image = priority_value; 
+			creation_priorityValue = priority_value;
+		}
+  </script> 
+
+  </HEAD>
+				
+  <BODY>
+	<form name="eg_work">
+				<table width="100%" border="0" cellpadding="0" cellspacing="0">
+					<tr>
+						<td align="center">
+  <if !FMRoot.ESThreadPoolResult>
+                            <div align="center" class="fontred">${tr.EmptyResultSet}</div>
+  <else>
+
+      <assign EXEGROUPS = FMRoot.ESThreadPoolResult.APIExeGroups>
+      <assign newid = 0>
+                            <table border="0" cellpadding="3" cellspacing="5" class="mainTable">
+                                <tr>
+                                    <th>${tr.Name}</th>
+                                    <th>${tr.MaxThreads}</th>
+                                    <th>${tr.Priority}</th>
+                                    <th>&nbsp;</th>
+                                </tr>
+
+      <list EXEGROUPS._children as eg>
+                                <tr>
+                                    <td width="300px">${eg.Name._text}</td>
+                                    <td width="150px">${eg.MaxThreads._text}</td>
+                                    <td width="150px">${eg.Priority._text}</td>
+                                    <td  width="50px" align="center">
+  																		  <img src="icons/icon16/icon_bin.png" style="cursor:pointer;" title="${tr.Remove}" onclick="fRemoveExeGroup( '${eg.Name._text}' );">
+                                    </td>
+                                </tr>
+        <if eg.dKey._plaintext?number &gt; newid>
+            <assign newid = eg.dKey._plaintext?number>
+        </if>
+      </list>
+      <assign newid = newid + 1>
+		                    </table>
+                        </td>
+					</tr>
+                    <tr>
+                        <td align="center">
+                            <table border="0" cellpadding="3" cellspacing="5" class="mainTable" style="margin-top:25px">
+                               <tr>
+                            	    <th><b>${tr.InsertNewEGName}</b></th>
+                            	    <th><b>${tr.InsertMaxThreadValue}</b></th>
+                            	    <th><b>${tr.NewEGPriority}</b></th>
+                            	    <th></th>
+                            	 </tr>
+                               <tr>
+                                  <td width="300px" align="center">
+																	  <input type="text" size="40" value="${tr.InsertNewEGName}" name="newEG_name" id="newEG_name" class="inactive" onFocus="fActiveInput(this)"/>
+																	</td>
+                                  <td width="150px" align="center" style="background-color:inherit">
+ 																	  <input type="text" size="25" value="${tr.InsertMaxThreadValue}" name="newEG_maxthread" id="newEG_maxthread" class="inactive" onFocus="fActiveInput(this)"/>
+																	</td>
+                                  <td width="150px" align="center">
+																	  <table width="132px" border="0" cellpadding="0" cellspacing="0" style="background-color:inherit">
+																		  <tr height="14px" style="background-color:inherit">
+																			  <td><img src="apps/core/images/threadpool/prio0.gif" title="${tr.Priority_0}" csValue="0" id="imgPrio_0" style="cursor:pointer;" onmouseup="fSetPriority(this)"></td>
+																			  <td><img src="apps/core/images/threadpool/prio1.gif" title="${tr.Priority_1}" csValue="1" id="imgPrio_1" style="cursor:pointer;" onmouseup="fSetPriority(this)"></td>
+																			  <td><img src="apps/core/images/threadpool/prio2.gif" title="${tr.Priority_2}" csValue="2" id="imgPrio_2" style="cursor:pointer;" onmouseup="fSetPriority(this)"></td>
+																			  <td><img src="apps/core/images/threadpool/prio3.gif" title="${tr.Priority_3}" csValue="3" id="imgPrio_3" style="cursor:pointer;" onmouseup="fSetPriority(this)"></td>
+																			  <td><img src="apps/core/images/threadpool/prio4.gif" title="${tr.Priority_4}" csValue="4" id="imgPrio_4" style="cursor:pointer;" onmouseup="fSetPriority(this)"></td>
+																			  <td><img src="apps/core/images/threadpool/prio5_active.gif" title="${tr.Priority_5}" csValue="5" id="imgPrio_5" style="cursor:pointer;" onmouseup="fSetPriority(this)"></td>
+																			  <td><img src="apps/core/images/threadpool/prio6.gif" title="${tr.Priority_6}" csValue="6" id="imgPrio_6" style="cursor:pointer;" onmouseup="fSetPriority(this)"></td>
+																			  <td><img src="apps/core/images/threadpool/prio7.gif" title="${tr.Priority_7}" csValue="7" id="imgPrio_7" style="cursor:pointer;" onmouseup="fSetPriority(this)"></td>
+																			  <td><img src="apps/core/images/threadpool/prio8.gif" title="${tr.Priority_8}" csValue="8" id="imgPrio_8" style="cursor:pointer;" onmouseup="fSetPriority(this)"></td>
+																			  <td><img src="apps/core/images/threadpool/prio9.gif" title="${tr.Priority_9}" csValue="9" id="imgPrio_9" style="cursor:pointer;" onmouseup="fSetPriority(this)"></td>
+																			  <td><img src="apps/core/images/threadpool/prio10.gif" title="${tr.Priority_10}" csValue="10" id="imgPrio_10" style="cursor:pointer;" onmouseup="fSetPriority(this)"></td>
+																			</tr>
+																		</table>
+																	  <input type="hidden" name="newEG_priority" id="newEG_priority" value="5"/>
+																	</td>
+                                  <td width="50px" align="center">
+                            				<img src="icons/icon16/icon_plus.png" style="cursor:pointer;" onclick="fGetNewValues();">
+                                  </td>
+                               </tr>
+														</table>
+                        </td>
+                    </tr>
+				</table>
+				
+  </if>
+				
+  </form>
+    <!-- ================================================ -->
+    <!--                Form to show this template        -->
+    <!-- ================================================ -->
+    <form id="Form_ListExeGroups" name="Form_ListExeGroups" method="POST" action="ThreadPool" target="_self">
+      <input id="Action"   name="Action"   type="hidden" value="Admin" />
+      <input id="Cmd"      name="Cmd"      type="hidden" value="ListExeGroups" />
+      <input id="FM"       name="FM"       type="hidden" value="yes" />
+      <input id="Template" name="Template" type="hidden" value="/apps/core/templates/threadpool/ListExeGroups" />
+    </form>
+  </BODY>
+</HTML>

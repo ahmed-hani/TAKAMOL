@@ -1,0 +1,308 @@
+<html <if "${se.language}"=="AR">  dir="rtl" <else> dir="ltr" </if>>
+  <head>
+     <!-- Version  : $Revision$ -->
+     <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>
+
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></script>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+    <style>
+    a.tab_link_active:link {
+        background-position:0 10px;
+    }
+    </style>
+    <script type="text/javascript" language="JavaScript" >
+
+var curprofil = 0;
+var curnom = "";
+
+function unselectall() {
+  var radio;
+  <if archives><if archives.es_archives><foreach record in archives.es_archives.profil>
+  radio = document.getElementById("radio${record.DKEY._text}").checked = false;</foreach></if></if>
+}
+
+function select(vKey, nom, filter) {
+  document.getElementById("delete_button").style.display = "block";
+  var radio = document.getElementById("radio"+vKey);
+  var descr = new Array ();
+    <if archives>
+        <if archives.es_archives>
+            <foreach record in archives.es_archives.profil>
+   descr['${record.DKEY._text}'] = "${record.DESCRIPTION._text}";
+            </foreach>
+        </if>
+    </if>
+  unselectall();
+  radio.checked = true;
+  if (filter == "no") {
+      var info = document.getElementById("info");
+      var strr = descr[vKey];
+      strr += '<br/><br/><b><font color="#ff0000">(${tr.Avertissement} : ${tr.ReadConfidentialDatas})</font></b>';
+      info.innerHTML = strr;
+  }
+
+  curprofil = vKey;
+  curnom = nom;
+  var frm = document.forms.supprimer;
+  frm.NomProfile.value = curnom;
+
+  profilSelected(vKey, nom, descr[vKey]);
+}
+
+
+function profilSelected( pkey, nom, label) {
+
+var strUrl = "ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/droits/treeDroits&UseFM=yes"
+strUrl += "&NomProfile="+ nom;
+strUrl += "&ProfileKey="+ pkey;
+
+  if (nom =="") {
+	  strUrl = "ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/blank";
+  }
+
+  var wnd = window.open(strUrl, 'tree', null, true);
+
+ strUrl  = "GetRecords?Template=/apps/ARCHIVES/Templates/core_ui/profil/liste_user";
+ strUrl += "&NomProfile="+ nom;
+ strUrl += "&ProfileKey=" + pkey;
+
+
+ if (nom =="") {
+	  strUrl = "ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/blank";
+ }
+
+
+ var wnd = window.open(strUrl, 'util', null, true);
+
+}
+
+
+function supprimer() {
+  var key = getProfilKey();
+
+  if (key == 0) {
+      alert('${tr.SelectARole}');
+      return;
+  }
+  var frm = document.forms.supprimer;
+  frm.NomProfile.value = curnom;
+  frm.redirect.value = document.location + "&DoRefresh=yes";
+  frm.submit();
+}
+
+
+function ajouter() {
+  var frm = document.forms.ajouter;
+  if (frm.NomProfile.value == "") {
+      alert('${tr.NameIsMandatory}');
+      frm.NomProfile.focus();
+      return;
+  }
+  if ( frm.chkfltr.checked == true) {
+     frm.Filtre.value = "yes";
+  }
+  else {
+     if (!confirm("             ${tr.Avertissement}\r\n\r\n${tr.CreatedRoleWillAccessEveryConfidentialDatas} \r\n\r\n${tr.CreateAnyway} ?")) {
+       return;
+     }
+     frm.Filtre.value = "no";
+  }
+
+  frm.NomProfile.value = frm.NomProfile.value.substring(0,50);
+  frm.LabelProfile.value = frm.LabelProfile.value.substring(0,250);
+
+  var loc = document.location.href;
+  if (loc.indexOf("DoRefresh") != -1) {
+    loc = loc.substr(0, loc.indexOf("DoRefresh") - 1);
+  }
+
+  frm.redirect.value = loc;
+  frm.submit();
+}
+
+
+function onLD() {
+  if ( "${DoRefresh}" != "") {
+      profilSelected(0, "", "");
+      parent.utilfree.location.href = parent.utilfree.location;
+  }
+}
+
+
+
+function getProfilKey() {
+  return curprofil;
+}
+function getProfilName() {
+  return curnom;
+}
+
+
+function showProfileList(){
+    document.getElementById('profileList').style.display = "block";
+    document.getElementById('profileCreation').style.display = "none";
+    document.getElementById("tab_edit").className = "tabs_active";
+    document.getElementById("tab_create").className = "tabs_center";
+}
+function showProfileCreation(){
+    document.getElementById('profileList').style.display = "none";
+    document.getElementById('profileCreation').style.display = "block";
+    document.getElementById("tab_edit").className = "tabs_center";
+    document.getElementById("tab_create").className = "tabs_active";
+    
+    window.open("ShowPage?Template=apps/ARCHIVES/Templates/core_ui/blank","tree");
+}
+
+function fInverse() {
+    var frrm = parent.document.getElementById('DRTTLB')
+    var cols = frrm.cols;
+    if (cols == "100%,0,0,0") {
+       frrm.cols = "0,46%,8%,46%";
+    }
+    else {
+         frrm.cols = "100%,0,0,0";
+    }
+}
+
+function setRights( selkeys, nomrole) {
+  var frm = document.forms.setright;
+  frm.Droits.value = selkeys;
+  frm.NomProfile.value = nomrole;
+  frm.submit();
+}
+
+
+function setAcces( nom, acces) {
+  var frm = document.forms.setaccess;
+  frm.NomProfile.value = nom;
+  frm.Access.value = acces;
+
+  frm.submit();
+}
+ </script>
+  </head>
+
+<body csTableName="${TableName}" csDBName="${DBName}" csDBTable="${DBTable}" csUKType="${records_UKType}"
+      csTemplate="${Template}" csFirstRec="${records_FirstRecNbr}"
+      csLastRec="${records_LastRecNbr}" onLoad="onLD();">
+  <div id="csCommand" style="display: none">${command}</div>
+
+<div class="tabs_container" style="display: block; height: 26px; overflow: hidden;" id="actionList">
+    <div align="center" onclick="showProfileList();" class="tabs_active" id="tab_edit">
+        <a class="tab_link_active" href="#">${tr.Edit}</a>
+    </div>
+    <div onclick="showProfileCreation();" class="tabs_center" id="tab_create">
+        <a class="tab_link_active" href="#">${tr.Create}</a>
+    </div>
+</div>
+
+    <if archives>
+        <if archives.es_archives>
+<div id="profileList" >
+        <form id="work" method="POST" action="">
+      <div style="width:80%;text-align: right;">
+            <img src="icons/icon16/icon_reverse.png"
+                 onclick="fInverse();"
+                 style="cursor:pointer;">
+     </div>
+        <table cellspacing="0"  cellpadding="0"  id="worktable" class="fonteeAdjust"  border="0" style="border-collapse=collapse;border-color:white;" width="100%">
+           <assign cnt = 0>
+           <tr><th colspan="2">${tr.Name}</th><th  colspan="2">${tr.ArchivesDatasAcces}</th><td></td></tr>
+            <list archives.es_archives.profil as record>
+              <assign cnt = cnt +1>
+              <tr height="25px" <if (cnt%2)==0> class="alternation_col2"</if>  >
+                  <td align="center" width="20%" onclick="select('${record.DKEY._text}','${record.NAME._text}','${record.FILTER._text}');" style="cursor:pointer;" >
+                      <input id="radio${record.DKEY._text}" name="radio${record.DKEY._text}" type="radio" value="${record.DKEY._text}" csAction="select" />
+                  </td>
+                  <td onclick="select('${record.DKEY._text}','${record.NAME._text}','${record.FILTER._text}');" style="cursor:pointer;" >${record.NAME}
+
+                  </td>
+                  <td>
+                  <select onChange="setAcces('${record.NAME._text}', this.value)" >
+                    <option value="NO"  <if record.ACCESS._text == "NO">selected = "selected"</if> >${tr.ARMProfilAccess_NO}</option>
+                    <option value="STANDARD"  <if record.ACCESS._text == "STANDARD">selected = "selected"</if> >${tr.ARMProfilAccess_STANDARD}</option>
+                    <option value="ADMIN"  <if record.ACCESS._text == "ADMIN">selected = "selected"</if> >${tr.ARMProfilAccess_ADMIN}</option>
+                    <if record.ACCESS._text == "SYS"><option value="SYS" selected = "selected" >${tr.ARMProfilAccess_SYS}</option></if>
+                  </select>
+                  </td>
+              </tr>
+            </list>
+            <tr>
+               <td colspan="4" align="center">
+                  <div id="info" name="info"></div>
+               </td>
+            </tr>
+            <tr>
+              <td colspan="4" align="center">
+        </form>
+        <form id="supprimer" method="POST" action="Archives">
+          <input type="button" style="background-color:#F7323F;display:none;" onclick="supprimer();" value="${tr.Delete}" id="delete_button"/>
+          <input type="hidden" id="Action" name="Action" value="DroitsSupprimeProfil" />
+          <input type="hidden" id="NomProfile" name="NomProfile" value="" />
+          <input type="hidden" id="redirect" name="redirect" value="" />
+          <input type="hidden" id="DoRefresh" name="DoRefresh" value="" />
+        </form>
+        <form id="setaccess" method="POST" action="Archives" style="display:none" target="roles">
+          <input type="text" id="Action" name="Action" value="DroitsProfilFixeAcces" />
+          <input type="text" id="NomProfile" name="NomProfile" value="" />
+          <input type="text" id="redirect" name="redirect" value="Archives?Action=DroitsListeProfils&Template=/apps/ARCHIVES/Templates/core_ui/profil/liste_profil&ShowProfileList=true" />
+          <input type="text" id="Access" name="Access" value="" />
+        </form>
+          </td>
+        </tr>
+     </table>
+</div>
+        </if>
+    </if>
+
+  <br/>
+
+<div id="profileCreation" style="display:none;">
+  <form id="ajouter" method="POST" action="Archives">
+    <table  class="fontAdjust" width="100%" >
+        <tr>
+            <td align="right">${tr.Name} *</td>
+            <td align="left">
+                <input type="text" size="23" maxlength="50" class="fontAdjust" id="NomProfile" name="NomProfile" value="" />
+            </td>
+        </tr>
+        <tr>
+            <td align="right">${tr.Label}</td>
+            <td align="left">
+                <textarea cols="21" rows="3" class="fontAdjust" id="LabelProfile" name="LabelProfile" value="" ></textarea>
+            </td>
+        </tr>
+        <tr>
+            <td align="right"></td>
+            <td align="left">
+                <input type="hidden" id="Filtre" name="Filtre" value="yes" />
+                <input type="checkbox" class="fontAdjust" id="chkfltr" name="chkfltr" checked="checked"/>&nbsp;${tr.FilterConfidentialDatas}
+            </td>
+        </tr>
+        <tr>
+          <td colspan="2" align="center">
+            <a class="button" style="margin-left:30%" border="0" href="#" onclick="ajouter();" csTarget="_self" ><span>${tr.Create}</span></a>
+        </td>
+      </tr>
+      </table>
+    <input type="hidden" name="redirect" value="" />
+    <input type="hidden" id="Action" name="Action" value="DroitsAjouteProfil" />
+  </form>
+</div>
+  <form name="setright" id="setright" action="Archives" method="post" target="hframe">
+    <input type="hidden" name="Action" value="DroitsProfilFixeDroits" />
+    <input type="hidden" name="DBName" value="${sd.ArchiveDatabase}" />
+    <input type="hidden" id="NomProfile" name="NomProfile" value="" size="100" />
+    <input type="hidden" id="Droits" name="Droits" value="" size="2000"  />
+    <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=tree;UseFM=yes" />
+  </form>
+
+  <script type="text/javascript" language="JavaScript" src="scripts/XMLFunctions.js"></script>
+  <if "${sd.AppScript}" != ""><script type="text/javascript" language="JavaScript" SRC="${sd.AppScript}"></script></if>
+  </body>
+</html>
+
+

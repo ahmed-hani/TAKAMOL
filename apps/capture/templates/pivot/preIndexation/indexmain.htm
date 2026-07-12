@@ -1,0 +1,431 @@
+<assign root=DTSDOM.INVALIDPIVOT>
+<html>
+<head>
+<title>${tr.EverSuite} - ${tr.Results}</title>
+  <!-- Version : $Revision: 1.15 $ -->
+  <!-- Template : ${Template} -->
+    <meta http-equiv="pragma" content="no-cache">
+      <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+	  <link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+		<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+		<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script>  
+	  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+	   <style>
+  
+.icon_save{
+background-image:url(icons/icon16/floppy.gif) !important;
+}
+
+.icon_refresh {
+	background-image:url(icons/icon16/refresh.gif) !important;
+}
+.icon_first {
+	background-image:url(icons/icon16/arrow_absleft.gif) !important;
+}
+.icon_previous {
+	background-image:url(icons/icon16/arrow_left.gif) !important;
+}
+.icon_next {
+	background-image:url(icons/icon16/arrow_right.gif) !important;
+}
+.icon_last {
+	background-image:url(icons/icon16/arrow_absright.gif) !important;
+}
+.icon_first_off {
+	background-image:url(icons/icon16/arrow_absleft_off.gif) !important;
+}
+.icon_previous_off {
+	background-image:url(icons/icon16/arrow_left_off.gif) !important;
+}
+.icon_next_off {
+	background-image:url(icons/icon16/arrow_right_off.gif) !important;
+}
+.icon_last_off {
+	background-image:url(icons/icon16/arrow_absright_off.gif) !important;
+}
+.icon_delete{
+	background-image:url(icons/icon16/delete.gif) !important;
+}
+</style>
+<script>
+var attachments = new Array()
+var curIdx=0;
+var xmlDoc;
+var eastpanelsrc = "";
+var totalFile="${root.FILES.@filesCount._text}"
+var imgFirst, imgPrev, imgNext, imgLast;
+<list DTSDOM.INVALIDPIVOT.FILES.file as pfile>
+	var docName ="${pfile.@filename._text}"
+	<if "${pfile.@pivoturi._text}"!="" >
+	var docURI ="${pfile.@pivoturi._text}"
+	<else>
+	var docURI = "file:///${pfile.@filepath._text}"
+	</if>
+	attachments.push([docName,docURI])
+</list>
+					     
+	  Ext.onReady(function(){
+      
+        viewport = new Ext.Viewport({
+            layout:'border',
+            items:[
+				new Ext.Toolbar({  
+					id:'tbr',
+					region:'north',
+					height:'4.5%',
+					items:[
+				   <if "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes">
+						new Ext.Toolbar.Button({
+								id:'id_save',
+								text: "${tr.Save}", 
+								iconCls :'icon_save',
+								handler:validateAndnext})								
+					<if 	DTSDOM.INVALIDPIVOT.@allowDelete._text=="true">	
+								,								
+						new Ext.Toolbar.Button({
+								id:'id_delete',
+								text: "${tr.Delete}", 
+								iconCls :'icon_delete',
+								handler:deleteAndnext})
+					</if>
+					</if>			
+					        
+					]
+					}),
+				
+             {
+				region:'center',
+				id:'center-panel',				
+				html:"<iframe id='geninsert' name='geninsert'  src='ShowPage?Command=getInvalidMetadata&PivotPath=${root.@pivotFolder._text}&DepositID=${root.@depositId._text}&RecordID=${root.@recordId._text}&DBName=${root.@dbname._text}&TableName=${root.@tablename._text}&Template=apps/capture/templates/pivot/preIndexation/genInsert.htm&DisplayToolbar=false' scrolling=auto  width='100%' height='100%'  frameborder=0 />"
+				
+				},
+				
+				 {
+				region:'east',
+				id:'east-panel',
+				
+				split:true,
+				width: '59%',
+				minSize: '20%',
+				maxSize: '100%',
+				collapsible: false,
+				collapsed: false,
+				margins:'0 0 0 2',
+				layout:'accordion',
+				iconCls:'icon_prop',
+				activeOnTop:true,
+				layoutConfig:{
+					animate:true
+				},
+				html:"<iframe id='DocumentsFrame' name='DocumentsFrame' src='' scrolling=auto  width='100%' height='100%'  frameborder=0 />"
+				
+				}
+				
+             ]
+        });
+        
+   		var tb = Ext.getCmp('tbr') ;
+   		var spanTarget = document.createElement("span");
+		var htm="${tr.Destination}: <select onChange='onChangeTarget(this)'>";
+		htm+="<option></option>";
+		<if DTSDOM  && DTSDOM.INVALIDPIVOT && DTSDOM.INVALIDPIVOT.ESAViews && DTSDOM.INVALIDPIVOT.ESAViews.View>
+		<list DTSDOM.INVALIDPIVOT.ESAViews.View as v>
+			htm+="<option DBName='${v.DBName._text}' DBTable='${v.DBTable._text}' TBName='${v.TBName._text}' ProfileURI='${v.ProfileURI._text}' >${v.Description._text}</option>";
+		</list>
+		</if>
+		htm+="</select>";
+		spanTarget.innerHTML=htm;
+		
+	 	tb.addSpacer();	     	  
+	 	tb.addSeparator(); 		  
+	    <assign disabledF=root.@isfirst._text>	   
+		<assign disabledL=root.@islast._text>
+		<if "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes">
+	    tb.addButton({id:'id_first',text: "${tr.First}", iconCls :'icon_first',handler:getItemFirst,disabled:${disabledF}});
+	   	tb.addButton({id:'id_previous',text: "${tr.Previous}", iconCls :'icon_previous',handler:getItemPrevious,disabled:${disabledF}});
+   		</if>
+   		tb.addSpacer();	     	  
+	 	tb.addSeparator(); 
+	  	tb.addSpacer();  
+	   	span = document.createElement("span");
+		var curpos=${DTSDOM.INVALIDPIVOT.@currentPosition._text} +1
+	 	span.innerHTML= "<b>"+curpos+"/${DTSDOM.INVALIDPIVOT.@itemofTotals._text}</b>"; 
+	 	tb.addElement(span);
+ 		tb.addSpacer();	     	  
+	 	tb.addSeparator(); 
+	  	tb.addSpacer();  
+	  	<if "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes"> 
+	    tb.addButton({id:'id_next',text: "${tr.Next}", iconCls :'icon_next',handler:getItemNext,disabled:${disabledL}});
+	    tb.addButton({id:'id_last',text: "${tr.Last}", iconCls :'icon_last',handler:getItemLast,disabled:${disabledL}});
+        </if>
+        tb.add(" ")
+		tb.add("-")
+		tb.add(" ")
+		tb.add(spanTarget);
+				
+	  	<if DTSDOM && DTSDOM.INVALIDPIVOT && DTSDOM.INVALIDPIVOT.FILES && DTSDOM.INVALIDPIVOT.FILES.@filesCount._plaintext?number &gt;0>  
+		 	tb.addSpacer();	     	  
+		 	tb.addSeparator(); 
+		  	tb.addSpacer();  
+		   	span = document.createElement("span");
+		 	span.innerHTML= "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>${tr.Documents}:</b>"; 
+		 	tb.addElement(span);    
+		   	tb.addButton({id:'id_ffirst',text: "${tr.First}", iconCls :'icon_first',handler:getFileFirst});
+		   	tb.addButton({id:'id_fprevious',text: "${tr.Previous}", iconCls :'icon_previous',handler:getFilePrevious});		  
+		   	tb.addButton({id:'id_fnext',text: "${tr.Next}", iconCls :'icon_next',handler:getFileNext});
+		   	tb.addButton({id:'id_flast',text: "${tr.Last}", iconCls :'icon_last',handler:getFileLast});
+		   	getFileFirst()  
+	   </if>	
+	    tb.addSpacer();	     	  
+	 	tb.addSeparator(); 
+        tb.addButton({text:"${tr.Refresh}", iconCls :'icon_refresh',handler:function(){document.location.reload()}});	
+        tb.doLayout();
+      
+      });    
+ 	
+
+	function onChangeTarget(sel){
+		var opt=sel.options[sel.selectedIndex];
+		var newView=opt.getAttribute("TBName");
+		var newPrfUri=opt.getAttribute("ProfileURI");
+		var oldView=document.forms.saveItem.TableName.value;
+		var oldPrfUri=document.forms.saveItem.PROFILE.value;
+		if((newView!=oldView||newPrfUri!=oldPrfUri)&&newView){
+			document.forms.saveItem.TableName.value=newView;
+			document.forms.saveItem.PROFILEURI.value=newPrfUri;
+			document.forms.getFields.TableName.value=newView;
+			document.forms.getFields.submit();
+		}
+	}	
+	
+ 
+ 	function deleteAndnext(){		
+			if(confirm("${tr.ThisWillDeleteItemAnditsFolderIfExist}\n${tr.ConfirmDeletion?}")){
+				document.forms.deleteItem.submit();
+			}
+		}
+ 
+ 
+       
+   	   function validateAndnext(){
+   	  	 	try{
+					
+				var doc=window.frames["geninsert"];		
+		
+				var rec= doc.RECORD;
+	      
+		       	var xml='';
+			    var key = "";
+			    var fields;
+			   
+   				fields =  rec.getModifiedFields(true);		
+		   	   
+		 		xml ='    <FIELDS >\n';
+				for (var i=0; i<fields.length; i++) 
+				{
+					var field =  fields[i];
+					xml+= '        <FIELD>\n';
+					xml+= '            <NAME><![CDATA[' + field.getName() + ']]></NAME>\n';
+					xml+= '            <VALUE><![CDATA['+ field.getRealValue()+']]></VALUE>\n';
+					xml+= '        </FIELD>\n';
+				}
+				xml+= '    </FIELDS>\n';
+		
+		 		document.forms.saveItem.XMLFields.value=xml;	
+				document.forms.saveItem.submit();
+				
+			}catch(e){
+				if(e.message){
+					e=e.message;
+				}
+				var msg = Ext.MessageBox.show({
+		           title: "${tr.Error}",
+		           msg: e,
+		           buttons: Ext.MessageBox.OK,
+		           animEl: 'center-panel',
+		         
+		           icon: Ext.MessageBox.ERROR
+		       });
+				
+				if (document.all) {
+			        // Alors IE ...
+			        actualWinWidth = (document.body.offsetWidth);
+			        actualWinHeight = (document.body.offsetHeight);
+			    }
+			    else {
+			        // Netscape, Firefox
+			        actualWinWidth = (window.innerWidth);
+			        actualWinHeight = (window.innerHeight);
+			    }
+			    docWidth = Ext.getCmp('east-panel').width;
+			    docWidth = docWidth.substring(0,docWidth.length - 1);
+			    xpos = (actualWinWidth - (actualWinWidth * docWidth/100))/2;
+			    ypos = actualWinHeight/2;
+		       	msg.getDialog().setPosition(xpos-180,ypos-50);
+			}		
+			
+
+		}   
+      
+   
+			
+			function displayImg(val1,val2,val3,val4){
+				imgFirst.style.display=val1;
+				imgPrev.style.display=val2;
+				imgNext.style.display=val3;
+				imgLast.style.display=val4;
+			}			
+          
+		  
+		  function getDocName(idx) {
+			curIdx=idx;			
+			return attachments[idx][0]
+		  }
+		  function getDocURI(idx) {
+			curIdx=idx;			
+			return attachments[idx][1]					
+		  }
+		  function getFileFirst() {
+			curIdx =0;
+			getFile(curIdx)
+		  }
+		  
+		  function getFileNext() {
+			curIdx=curIdx+1	
+			if(curIdx>=0 && curIdx<=attachments.length-1){			
+				getFile(curIdx)
+			}
+		  }
+		  
+		  function getFilePrevious() {
+			curIdx=curIdx-1
+			if(curIdx>=0 && curIdx<=attachments.length-1){
+				getFile(curIdx)
+			}
+			
+		  }
+		  
+		  function getFileLast(){			
+			curIdx = attachments.length-1;
+			getFile(curIdx)
+		  }
+		  
+		  function getFile(curIdx){
+		 
+		  	 Ext.getCmp("id_ffirst").enable();
+		  	 Ext.getCmp("id_fprevious").enable();
+		  	 Ext.getCmp("id_fnext").enable();
+		  	 Ext.getCmp("id_flast").enable();
+			if(curIdx==0){
+			//first
+				Ext.getCmp("id_ffirst").disable();
+			    Ext.getCmp("id_fprevious").disable();
+			}
+			if(curIdx==attachments.length-1){
+			//last
+				Ext.getCmp("id_flast").disable();
+		    	Ext.getCmp("id_fnext").disable();
+			}
+			try{
+				var curDocName=getDocName(curIdx)
+				var curDocURI=getDocURI(curIdx)		
+				if(curDocName != "" && curDocURI!= ""){
+				    var w = Ext.getCmp('east-panel');
+                    //eastpanelsrc = "PivotUtilities?Command=mergepdf&DATAPATH=${DTSDOM.INVALIDPIVOT.@pivotFolder._text}&PARENTID=${DTSDOM.INVALIDPIVOT.@depositId._text}&ID=${DTSDOM.INVALIDPIVOT.@recordId._text}&DBNAME=${DTSDOM.INVALIDPIVOT.@dbname._text}&TABLENAME=${DTSDOM.INVALIDPIVOT.@tablename._text}&PROFILE=${DTSDOM.INVALIDPIVOT.@profileURI._text}&EXTENSION=TIF";
+                    eastpanelsrc = "ShowPage?UseFM=yes&Template=apps/capture/templates/pivot/preIndexation/frmAis.htm&Location="+curDocURI+"&dispfilename="+curDocName+"&VisuMode=Direct&Scale=33";
+                    if (document.getElementById("DocumentsFrame").src != eastpanelsrc) {
+                      document.getElementById("DocumentsFrame").src = eastpanelsrc;
+                    }
+                    if(w.collapsed) {
+                      w.expand();
+                    } 
+				}
+			}catch(e){
+			}	  
+		  }
+
+String.prototype.endsWith = function(str)
+{
+    var lastIndex = this.lastIndexOf(str);
+    return (lastIndex != -1) && (lastIndex + str.length == this.length);
+}
+
+		function getItemFirst(){
+			getItem("first")
+		}
+		function getItemPrevious(){
+			getItem("previous")
+		}
+		function getItemNext(){
+			getItem("next")
+		}
+		function getItemLast(){
+			getItem("last")
+		}
+		 function getItem(item){			
+			 document.forms.getInfos.ItemPosition.value=item;
+			 document.forms.getInfos.CurrentPosition.value="${root.@currentPosition._text}";       
+			 document.forms.getInfos.submit();
+		}
+
+
+
+
+				 
+			
+      </script>
+</head>
+<body >
+
+	  <form name="deleteItem" action="PivotUtilities" target="_self" method="post">
+        <input name="Command" Type="hidden" value="deleteIndexationItem"/>
+		<input name="PivotPath" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@pivotFolder._text}"/>
+		<input name="DepositID" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@depositId._text}"/>
+		<input name="RecordID" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@recordId._text}"/>   
+		<input name="JobThreadID" Type="hidden" value="${JobThreadID}"/>
+		<input name="reservationId" Type="hidden" value="${reservationId}"/>
+		<input name="zoom" Type="hidden" value="${zoom}"/>			
+        <input name="Template" Type="hidden" value="${Template}"/>
+      </form>
+     <form name="saveItem" action="PivotUtilities" target="_self" method="post">
+        <input name="Command" Type="hidden" value="saveItemFields"/>
+		<input name="PivotPath" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@pivotFolder._text}"/>
+		<input name="DepositID" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@depositId._text}"/>
+		<input name="RecordID" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@recordId._text}"/>
+		<input name="DBName" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@dbname._text}"/>
+		<input name="TableName" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@tablename._text}"/>
+        <input name="XMLFields" Type="hidden" value=""/>		
+		<input name="JobThreadID" Type="hidden" value="${JobThreadID}"/>
+		<input name="reservationId" Type="hidden" value="${reservationId}"/>	
+		<input name="zoom" Type="hidden" value="${zoom}"/>	
+		<input name="CurrentPosition" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@currentPosition._text}"/>
+		<input name="PROFILE" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@profile._text}"/>	
+		<input name="PROFILEURI" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@profileURI._text}"/>	
+        <input name="Template" Type="hidden" value="${Template}"/>
+      </form>
+      <form name="getInfos" action="PivotUtilities" target="_self" method="post">
+        <input name="Command" Type="hidden" value="getInvalidPivot"/>
+        <input name="PivotPath" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@pivotFolder._text}"/>
+		<input name="ItemPosition" Type="hidden" value=""/>
+		<input name="CurrentPosition" Type="hidden" value=""/>
+		<input name="zoom" Type="hidden" value="${zoom}"/>	
+		<input name="JobThreadID" Type="hidden" value="${JobThreadID}"/>
+		<input name="reservationId" Type="hidden" value="${reservationId}"/>		
+        <input name="Template" Type="hidden" value="${Template}"/>
+        
+      </form>
+       <form name="getFields" action="ShowPage" target="geninsert" method="post">
+        <input name="UseFM" Type="hidden" value="yes">
+		<input name="Command" Type="hidden" value="getInvalidMetadata"/>
+		<input name="PivotPath" Type="hidden" value="<if DTSDOM && DTSDOM.INVALIDPIVOT && DTSDOM.INVALIDPIVOT.@pivotFolder>${DTSDOM.INVALIDPIVOT.@pivotFolder._text}</if>"/>
+		<input name="DepositID" Type="hidden" value="<if DTSDOM && DTSDOM.INVALIDPIVOT && DTSDOM.INVALIDPIVOT.@depositId>${DTSDOM.INVALIDPIVOT.@depositId._text}"</if>/>
+		<input name="RecordID" Type="hidden" value="<if DTSDOM && DTSDOM.INVALIDPIVOT && DTSDOM.INVALIDPIVOT.@recordId>${DTSDOM.INVALIDPIVOT.@recordId._text}"</if>/>
+		<input name="DBName" Type="hidden" value="<if DTSDOM && DTSDOM.INVALIDPIVOT && DTSDOM.INVALIDPIVOT.@dbname>${DTSDOM.INVALIDPIVOT.@dbname._text}"</if>/>
+		
+		<input name="TableName" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@tablename._text}"/>
+		
+		<input name="XMLFields" Type="hidden" value=""/>
+        <input name="Template" Type="hidden" value="apps/capture/templates/pivot/preIndexation/genInsert.htm"/>
+      </form>    
+</body>
+</html>

@@ -1,0 +1,435 @@
+<html>
+	<head>
+		<!-- version : $Revision$  -->
+		<!-- Template : ${Template} -->
+
+		<title>${tr.CreateAndModify}</title>
+		<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />	
+		<if "${se.ELStylesheet}"!="">
+			<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+		</if>
+		<link rel="stylesheet" type="text/css" href="apps/everlinked/css/datastructure/datastructure.css" />
+		<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+		<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+		<script type="text/javascript" src="apps/everlinked/scripts/tools.js"></script> 
+		<script>
+			if ((typeof Range !== 'undefined') && !Range.prototype.createContextualFragment) {
+			    Range.prototype.createContextualFragment = function(html) {
+			        var frag = document.createDocumentFragment(); 
+			        var div = document.createElement('div');
+			        frag.appendChild(div);
+			        div.outerHTML = html;
+			        return frag;
+			    };
+			}
+			var store,storeListTables,sm,grid,Field,btnSubmit,btnDrop,comboListTables;
+			Ext.onReady(function(){
+				Ext.QuickTips.init();
+				var xg = Ext.grid;
+				Field = Ext.data.Record.create([
+					{name: 'fieldName', type: 'string'},          
+					{name: 'fieldType', type: 'string'},
+					{name: 'sizeMin', type: 'int'},
+					{name: 'sizeMax', type: 'int'},
+					{name: 'mandatory', type: 'bool'}
+				]);
+				 
+				 
+				store = new Ext.data.Store({
+					url: 'ELUtilities?Service=DataStructure&action=loadXmlTableDesc&SpaceId=${SpaceId}',  
+					reader: new Ext.data.XmlReader({ record: 'field', id: 'fieldName'}, Field)
+				});
+			
+			
+				var comboListData = new Ext.data.SimpleStore({
+					fields: ['val','desc'],
+					data : [['ALPHANUMERIC','ALPHANUMERIC'],['NUMERIC','NUMERIC'],['DATE','DATE']]
+				});
+				
+				
+				var checkColumn = new Ext.grid.CheckColumn({
+					header: "${tr.Mandatory}",
+					width: 200,
+					dataIndex: 'mandatory',
+					sortable: true,
+					fixed:false
+				});
+	
+				sm = new xg.CheckboxSelectionModel();
+				var cm = new xg.ColumnModel([
+					sm,
+					{
+						header: "${tr.FieldName}", 
+						width: 200, 
+						dataIndex: 'fieldName', 
+						sortable: true,
+						fixed:true,
+						editor: new Ext.form.TextField({allowBlank: false})
+					},
+					{
+						header: "${tr.FieldType}", 
+						width: 200, 
+						dataIndex: 'fieldType', 
+						sortable: true,
+						fixed:false,
+						editor: new Ext.form.ComboBox({typeAhead: true, triggerAction: 'all', store: comboListData, mode : 'local', lazyRender:true, valueField: 'val', displayField: 'desc', listClass: 'x-combo-list-small'})
+					},
+					{
+						header: "${tr.SizeMin}", 
+						width: 200, 
+						dataIndex: 'sizeMin', 
+						sortable: true,
+						align:'right',
+						fixed:false,
+						editor: new Ext.form.NumberField({allowBlank:false, allowDecimals:false, allowNegative:false})
+					},
+					{
+						header: "${tr.SizeMax}", 
+						width: 200, 
+						dataIndex: 'sizeMax', 
+						sortable: true,
+						align:'right',
+						fixed:false,
+						editor: new Ext.form.NumberField({allowBlank:false, allowDecimals:false, allowNegative:false})
+					},
+					checkColumn
+				]);
+				
+				
+				grid = new xg.EditorGridPanel({
+					id:'xmlTablesGrid',
+					region:'center',
+					plugins:checkColumn,
+					store: store,
+					cm: cm,
+					sm: sm,
+					clicksToEdit:1,
+					listeners:{validateedit:onValidateCell}
+				});
+			 
+				
+				storeListTables = new Ext.data.Store({
+					url: 'ELUtilities?Service=DataStructure&action=getSpaceTables&SpaceId=${SpaceId}',
+					reader: new Ext.data.XmlReader({record:'xmltables>table'}, [{name:'tb_id', mapping: 'id', type: 'int'},{name:'tb_name', mapping: 'tablename', type: 'string'}])
+				});
+				
+				
+				comboListTables = new Ext.form.ComboBox({
+					store:storeListTables, 
+					typeAhead:true, 
+					editable:true,
+					triggerAction:'all', 
+					mode:'local', 
+					valueField:'tb_id', 
+					displayField:'tb_name', 
+					lazyRender:true, 
+					listClass:'x-combo-list-small', 
+					listeners:{select:selectedTable}
+				});
+				
+				
+				btnSubmit = new Ext.Button({
+					text:'${tr.Submit}',
+					id:'btn_Submit',
+					iconCls: 'icon_submit',
+					disabled:true,
+					handler: saveGrid
+				});
+				
+				
+				btnDrop = new Ext.Button({
+					text: "${tr.Drop}", 
+					id:'btn_Drop', 
+					iconCls:'icon_delete',
+					disabled:true,
+					handler: function(){
+						Ext.MessageBox.show({
+							title:"${tr.DropTable}", 
+							msg:"${tr.AreYouSureYouWantTodropTable}?", 
+							buttons:Ext.MessageBox.YESNO, 
+							fn:dropTable.createDelegate(this), 
+							icon: Ext.MessageBox.QUESTION
+						});
+					}
+				});
+				
+				
+				var toolbar= new Ext.Toolbar({
+					id:'tbr',
+					region:'north',                   
+					items:[
+						{text:'${tr.AddNewRow}', id:'btn_Add',	iconCls: 'icon_add', handler : addNewRow},
+						{text:'${tr.DeleteRow}', id:'btn_Delete', iconCls: 'icon_delete', handler: deleteIDS},
+						btnSubmit,
+						'-',
+						'${tr.Table}: ',
+						comboListTables,
+						btnDrop
+					]
+				});
+				
+				
+				if("${tableName}" != "" && "${tableId}" != ""){
+					comboListTables.setValue('${tableName}');
+					document.forms.dropTable.tableId.value = "${tableId}";
+					document.forms.dropTable.TableName.value = "${tableName}";
+					btnSubmit.enable();
+					btnDrop.enable();
+				}
+				storeListTables.load();
+				store.load({params:{tableName:'${tableName}', tableId:'${tableId}'}});
+				viewport = new Ext.Viewport({layout:'border', items:[toolbar,grid]});
+			});
+			/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+			
+			function selectedTable(combo,record,idx){
+				var tbId = combo.getValue();
+				var tbName = combo.getRawValue();
+				store.load({params:{tableName:tbName}});
+				document.forms.dropTable.tableId.value = tbId;
+				document.forms.dropTable.TableName.value = tbName;
+				btnSubmit.enable();
+				btnDrop.enable();
+			}
+			
+			function addNewRow(){
+				var p = new Field({
+					fieldName: '',
+					fieldType: 'ALPHANUMERIC',
+					sizeMin: 0,
+					sizeMax: 30,
+					mandatory: false
+				});
+				grid.stopEditing();
+				store.insert(store.getCount(), p);
+				grid.startEditing(store.getCount() - 1, 0);
+				btnSubmit.enable();
+			}
+			
+			function onValidateCell(e){
+				/*grid - This grid
+				record - The record being edited
+				field - The field name being edited
+				value - The value being set
+				originalValue - The original value for the field, before the edit.
+				row - The grid row index
+				column - The grid column index
+				cancel - Set this to true to cancel the edit or return false from your handler.*/
+				var val=e.value;
+				var field=e.field;
+				if(field=="sizeMin"){
+					var sizemax=e.record.get("sizeMax");
+					if(val>sizemax){
+						Ext.MessageBox.show({
+							title:"${tr.WrongInput}",
+							msg: "${tr.SizeMinIsGreaterThanSizeMax}",
+							buttons:  Ext.MessageBox.OK,
+							icon: Ext.MessageBox.ERROR
+						});
+						e.cancel=true;
+					}
+				} else if(field=="sizeMax"){
+					var sizemin=e.record.get("sizeMin");
+					if(val<sizemin){
+						Ext.MessageBox.show({
+							title:"${tr.WrongInput}",
+							msg: "${tr.SizeMaxIsGreaterThanSizeMin}",
+							buttons:  Ext.MessageBox.OK,
+							icon: Ext.MessageBox.ERROR
+						});
+						e.cancel=true;
+					}
+				} else if(field=="fieldName"){
+					var sameField = store.find('fieldName',val);
+					if(sameField != -1){
+						Ext.MessageBox.show({
+							title:"${tr.WrongInput}",
+							msg: "${tr.YouEnteredTwoFieldsWithTheSameName}",
+							buttons:  Ext.MessageBox.OK,
+							icon: Ext.MessageBox.ERROR
+						});
+						e.cancel=true;
+					} else if(val.replace(/^\s+|\s+$/g,"").length > 25){
+						Ext.MessageBox.show({
+							title:"${tr.WrongInput}",
+							msg: "${tr.LengthOfAFieldIsTooLong}",
+							buttons:  Ext.MessageBox.OK,
+							icon: Ext.MessageBox.ERROR
+						});
+						e.cancel=true;
+					} else if(val.replace(/^\s+|\s+$/g,"").indexOf(' ') > 0){
+						Ext.MessageBox.show({
+							title:"${tr.WrongInput}",
+							msg: "${tr.TheSpaceIsNotAcceptableInThisField}",
+							buttons:  Ext.MessageBox.OK,
+							icon: Ext.MessageBox.ERROR
+						});
+						e.cancel=true;
+					} else if(val.replace(/^\s+|\s+$/g,"").indexOf("'") > 0){
+						Ext.MessageBox.show({
+							title:"${tr.WrongInput}",
+							msg: "${tr.InvalidCharacter}: ' ",
+							buttons:  Ext.MessageBox.OK,
+							icon: Ext.MessageBox.ERROR
+						});
+						e.cancel=true;
+					} else if(val.replace(/^\s+|\s+$/g,"").indexOf("\"") > 0){
+						Ext.MessageBox.show({
+							title:"${tr.WrongInput}",
+							msg: "${tr.InvalidCharacter}: \" ",
+							buttons:  Ext.MessageBox.OK,
+							icon: Ext.MessageBox.ERROR
+						});
+						e.cancel=true;
+					}
+				}
+			}
+			
+			function saveGrid(){
+				var empty = 1;
+				xml = [];
+				xml.push("<fields>");
+				//loop over records
+				store.each(function (record) {
+					if(record.data["fieldName"].replace(/^\s+|\s+$/g,"") != ""){
+						empty = 0;
+						xml.push("<field>");
+						//loop over fields
+						record.fields.each(function(field) {
+							xml.push("<"+field.name+">");
+							xml.push(record.data[field.name]);
+							xml.push("</"+field.name+">");
+						});
+						//end loop fields
+						xml.push("</field>");
+					}	
+				});
+				//end loop records
+				xml.push("</fields>");
+				var str = xml.join("");
+				document.forms.fieldform.XMLTableDesc.value = str;
+				if(empty == 0){
+					if(comboListTables.getRawValue() == ""){
+						var tableName;
+						Ext.Msg.prompt('${tr.TableName}', '${tr.TableName}:', function(btn, text){
+							if (btn == 'ok'){
+								tableName = text.replace(/^\s+|\s+$/g,"");
+								var exists = storeListTables.find('tb_name',tableName);
+								if(exists != -1){
+									Ext.Msg.alert('${tr.Alert}', '${tr.TableAlreadyExists}');
+								} else if(tableName.length == 0){
+									Ext.Msg.alert('${tr.Alert}', '${tr.WrongTableName}');
+								} else {
+									//save table description
+									document.forms.fieldform.TableName.value=tableName;
+									document.forms.fieldform.submit();
+								}
+							}
+						});
+					} else {
+						//save table description
+						document.forms.fieldform.TableName.value=comboListTables.getRawValue();
+						document.forms.fieldform.submit();
+					}
+				} else {
+					Ext.MessageBox.show({
+						title:"${tr.WrongInput}",
+						msg: "${tr.YouDidNotEnterAnyData}",
+						buttons:  Ext.MessageBox.OK,
+						icon: Ext.MessageBox.ERROR
+					});
+				}
+			}
+			
+			function deleteIDS(){
+				if(sm.getCount()>0){
+					if(confirm("${tr.AreYouSureYouWantToDelete?}")){
+						var recs=sm.getSelections();
+						for(var i=0;i<recs.length;i++){
+							store.remove(recs[i]);
+						}
+						if(store.getCount() == 0){
+							btnSubmit.disable();
+						}
+					}
+				}
+			}
+			
+			function dropTable(btn){
+				if(btn == "yes"){
+					document.forms.dropTable.submit();
+				}
+			}
+			
+			//Checkbox column plugin...
+			Ext.grid.CheckColumn = function(config){
+				Ext.apply(this, config);
+				if(!this.id){
+					this.id = Ext.id();
+				}
+				this.renderer = this.renderer.createDelegate(this);
+			};
+		
+			Ext.grid.CheckColumn.prototype ={
+				init : function(grid){
+					this.grid = grid;
+					this.grid.on('render', function(){
+						var view = this.grid.getView();
+						view.mainBody.on('mousedown', this.onMouseDown, this);
+					}, this);
+				},
+		
+				onMouseDown : function(e, t){
+					if(t.className && t.className.indexOf('x-grid3-cc-'+this.id) != -1){
+						e.stopEvent();
+						var index = this.grid.getView().findRowIndex(t);
+						var record = this.grid.store.getAt(index);
+						record.set(this.dataIndex, !record.data[this.dataIndex]);
+					}
+				},
+		
+				renderer : function(v, p, record){
+					p.css += ' x-grid3-check-col-td'; 
+					return '<div class="x-grid3-check-col'+(v?'-on':'')+' x-grid3-cc-'+this.id+'">&#160;</div>';
+				}
+			};
+			//end of Checkbox column plugin.
+			
+		</script>
+		
+		<style>
+			.icon_add {
+				background-image:url(apps/everlinked/images/add.gif) !important;
+			}
+			.icon_submit {
+				background-image:url(apps/everlinked/images/Done.gif) !important;
+			}
+			.icon_delete {
+				background-image:url(apps/everlinked/images/delete.gif) !important;
+			}
+			.icon_refresh {
+				background-image:url(apps/everlinked/images/table_refresh.png)!important;
+			}
+		</style>
+	</head>
+	
+	<body>
+		<form name="fieldform" action="ELUtilities" method="post" Target="">
+			<input type="hidden" name="Service" value="DataStructure"/>
+			<input type="hidden" name="action" value="saveXmlTableDesc"/>
+			<input type="hidden" name="SpaceId" value="${SpaceId}"/>
+			<input type="hidden" name="XMLTableDesc" value=""/>
+			<input type="hidden" name="TableName" value=""/>
+			<input type="hidden" name="Template" value="/apps/everlinked/templates/datastructure/dsdone.htm"/>
+		</form>
+
+		<form name="dropTable" action="ELUtilities" method="post" Target="">
+			<input type="hidden" name="Service" value="DataStructure"/>
+			<input type="hidden" name="action" value="dropTable"/>
+			<input type="hidden" name="tableId" value=""/>
+			<input type="hidden" name="SpaceId" value="${SpaceId}"/>
+			<input type="hidden" name="TableName" value=""/>
+			<input type="hidden" name="Template" value="/apps/everlinked/templates/datastructure/dsdone.htm"/>
+		</form>
+	</body>
+</html>

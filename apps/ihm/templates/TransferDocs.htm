@@ -1,0 +1,288 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+  <HEAD>
+    <!-- Version : $Revision: 1.5 $ -->
+    <!-- Template : ${Template} -->
+    
+    <LINK REL="stylesheet" TYPE="text/css" HREF="css/${se.stylesheet}"/>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=../scripts/xmlextras.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=/apps/pki/scripts/common.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+
+   <!--
+   <params>
+     <param>
+       <DBName>dPortal</DBName>
+       <TableName>CSDATABASES</TableName>
+       <command>select dbname from CSDATABASES</command>
+       <rs>DBNAMES</rs>
+     </param>
+   </params>
+   -->
+    
+    <assign TAG_TABLESLIST = "TablesList">
+    
+    <script language="JavaScript">
+
+    var TableNamesArray;
+    
+    function fTransferDocsMode1() {
+
+        var combo1 = document.getElementById( 'M1_DBNames' );
+        var dbname = combo1.options[combo1.selectedIndex].value;
+        var combo2 = document.getElementById( 'M1_TableNames' );
+        var tablename = combo2.options[combo2.selectedIndex].value;
+
+        var cmd = "Doc?Action=TransferDocs" +
+                    "&DBName=" + dbname +
+                    "&TableName=" + tablename +
+                    "&Where=" + document.getElementById( "M1_Where" ).value +
+                    "&Async=" + document.getElementById( "M1_Async" ).checked +
+                    "&DeleteSource=" + document.getElementById( "M1_DeleteSource" ).checked +
+                    "&DestURI=" + document.getElementById( "M1_DestURI" ).value;
+                    
+        fSendCommand_Method( cmd, fTransferDocsMode1_Result, "Documents" );
+    }
+    
+    function fTransferDocsMode1_Result( result ) {
+    
+    /* Result of command
+    <Documents>
+        <ResultCode>0</ResultCode> 
+        <Result>...message...</Result> 
+        <TransferCount>0</TransferCount>
+    </Documents>
+    */
+        // var form = document.getElementById( "ShowPageOK" );
+        // form.submit();
+    }
+    
+    function fTransferDocsMode2() {
+
+        var combo = document.getElementById( 'M2_DBNames' );
+        var dbname = combo.options[combo.selectedIndex].value;
+
+        var cmd = "Doc?Action=TransferDocs" +
+                    "&DBName=" + dbname +
+                    "&SourceURI=" + document.getElementById( "M2_SourceURI" ).value +
+                    "&Async=" + document.getElementById( "M2_Async" ).checked +
+                    "&DeleteSource=" + document.getElementById( "M2_DeleteSource" ).checked +
+                    "&DestURI=" + document.getElementById( "M2_DestURI" ).value;
+                    
+        fSendCommand_Method( cmd, fTransferDocsMode2_Result, "Documents" );
+    }
+    
+    function fTransferDocsMode2_Result( result ) {
+    
+    /* Result of command
+    <Documents>
+        <ResultCode>0</ResultCode> 
+        <Result>...message...</Result> 
+        <TransferCount>0</TransferCount>
+    </Documents>
+    */
+        // var form = document.getElementById( "ShowPageOK" );
+        // form.submit();
+    }
+
+    function fGetUserTables( dbname ) {
+
+    /* Result of command
+        <Documents>
+           <ResultCode>0</ResultCode>
+           <Result />
+           <TablesCount>13</TablesCount>
+           <TablesList>["CSFOLDER","ESDMS_DEMO",...]</TablesList>
+        </Documents>
+    */
+        var url = "Doc?Action=GetTablesList";
+        fSendCommand_Method( url, fResetCombo, '${TAG_TABLESLIST}', 'param' );
+    }
+
+    function fResetCombo( tableslist, param ) {
+    
+        var combo = document.getElementById( 'M1_TableNames' );
+        var size = combo.options.length;
+    
+        // Remove options
+        while (combo.options.length > 0) {
+            combo.remove(0);
+        }
+    
+        // Builds array object
+        var json = fGetText( tableslist );
+        TableNamesArray = eval( json );
+        
+        // Add options
+        var i;
+        for (i in TableNamesArray) {
+            combo.options[combo.options.length] = new Option( TableNamesArray[i], TableNamesArray[i], false, false );
+        }
+    }
+
+    function fDBNameChanged() {
+    
+        var combo = document.getElementById( 'M1_DBNames' );
+        var index = combo.selectedIndex;
+        if (index >= 0) {
+    
+            var dbname = combo.options[index].value;
+            fGetUserTables( dbname );
+        }
+    }
+
+    var activeTab = "record";
+
+    function displayTab(elm){
+      if(elm != activeTab){
+          var leftCrnr = document.getElementById("tab_corner_left_"+elm);
+          var rightCrnr = document.getElementById("tab_corner_right_"+elm);
+          var cntrBg = document.getElementById(elm);
+          var lnk = document.getElementById("tab_link_"+elm);
+
+          var active_leftCrnr = document.getElementById("tab_corner_left_"+activeTab);
+          var active_rightCrnr = document.getElementById("tab_corner_right_"+activeTab);
+          var active_cntrBg = document.getElementById(activeTab);
+          var active_lnk = document.getElementById("tab_link_"+activeTab);
+
+          active_leftCrnr.className = "tabs_corner_off_off";
+          active_rightCrnr.className = "tabs_corner_off_off";
+          active_cntrBg.className = "tabs_center";
+          active_lnk.className = "tab_link_inactive";
+
+          leftCrnr.className = "tabs_corner_off_on";
+          rightCrnr.className = "tabs_corner_on_off";
+          cntrBg.className = "tabs_active";
+          lnk.className = "tab_link_active";
+          
+          document.getElementById("table_"+elm).style.display = "block";
+          document.getElementById("table_"+activeTab).style.display = "none";
+          
+          activeTab = elm; 
+      }	
+      
+    }
+    </script>
+    
+    
+  </HEAD>
+  <BODY onload="fDBNameChanged();">
+
+<div class="tabs_container" style="display:block;" id="divTabs">
+
+      <div id="tab_corner_left_record" class="tabs_corner_off_on"></div>
+      <div onclick="displayTab('record');" class="tabs_active" id="record"><a id="tab_link_record" class="tab_link_active" href="#">${tr.SelectByRecords}</a></div>
+      <div id="tab_corner_right_record" class="tabs_corner_on_off"></div>
+
+      <div id="tab_corner_left_prefix" class="tabs_corner_off_off"></div>
+      <div onclick="displayTab('prefix');" class="tabs_center" id="prefix"><a id="tab_link_prefix" class="tab_link_inactive" href="#">${tr.SelectByDocsPrefix}</a></div>
+      <div id="tab_corner_right_prefix" class="tabs_corner_off_off"></div>
+			
+</div>
+
+<div id="table_record" style="display:block;width:100%;">
+<table width="100%" border="0">
+<caption>${tr.SelectByRecords}</caption>
+  <form action="Doc" name="DocMode1">
+   <tr>
+     <td align="center">
+       <table width="70%" cellpadding="5" cellspacing="5" >
+         <tr>
+            <td>${tr.DBName}</td>
+            <td>
+              <select size="1" id="M1_DBNames" onchange="fDBNameChanged();">
+              <foreach record in DBNAMES>
+                <option value="${record.DBNAME}">${record.DBNAME}</option>
+              </foreach>
+              </select>
+            </td>
+         </tr>
+         <tr>
+            <td>${tr.TableName}</td>
+            <td>
+                <select id="M1_TableNames" ></select>
+            </td>
+         </tr>
+         <tr>
+            <td>${tr.WhereClause}</td>
+            <td><input type="text" name="M1_Where" id="M1_Where" value="DKEY > 0" size="80" /></td>
+         </tr>
+         <tr>
+            <td>${tr.Asynchronous}</td>
+            <td><input type="checkbox" name="M1_Async" id="M1_Async" value="" checked="checked"/></td>
+         </tr>
+         <tr>
+            <td>${tr.DeleteSource}</td>
+            <td><input type="checkbox" name="M1_DeleteSource" id="M1_DeleteSource" value="" /></td>
+         </tr>
+         <tr>
+            <td>${tr.DestURI}</td>
+            <td><input type="text" name="M1_DestURI" id="M1_DestURI" value="" size="80" /></td>
+         </tr>
+         <tr>
+            <td colspan="2" align="center">
+              <a class="button" id="M1_Submit" border="0" href="javascript:fTransferDocsMode1()"><span><img src="icons/icon16/icn_execute.png" border="0" class="icon">${tr.Execute}</span></a>
+            </td>
+         </tr>
+       </table>
+     </td>
+   </tr>
+  </form>
+</table>
+</div>
+
+
+<div id="table_prefix" style="display:none;width:100%">
+	<table width="100%" border="0">
+	<caption>${tr.SelectByDocsPrefix}</caption>
+	  <form action="Doc" name="DocMode2">
+	   <tr>
+	     <td align="center">
+	       <table width="70%" cellpadding="5" cellspacing="5">
+	         <tr>
+	            <td>${tr.DBName}</td>
+	            <td>
+	              <select size="1" id="M2_DBNames">
+	              <foreach record in DBNAMES>
+	                <option value="${record.DBNAME}">${record.DBNAME}</option>
+	              </foreach>
+	              </select>
+	            </td>
+	         </tr>
+	         <tr>
+	            <td>${tr.SourceURI}</td>
+	            <td><input type="text" name="M2_SourceURI" id="M2_SourceURI" value="" size="80" /></td>
+	         </tr>
+	         <tr>
+	            <td>${tr.Asynchronous}</td>
+	            <td><input type="checkbox" name="M2_Async" id="M2_Async" value="" checked="checked"/></td>
+	         </tr>
+	         <tr>
+	            <td>${tr.DeleteSource}</td>
+	            <td><input type="checkbox" name="M2_DeleteSource" id="M2_DeleteSource" value="" /></td>
+	         </tr>
+	         <tr>
+	            <td>${tr.DestURI}</td>
+	            <td><input type="text" name="M2_DestURI" id="M2_DestURI" value="" size="80" /></td>
+	         </tr>
+	         <tr>
+	            <td colspan="2" align="center">
+	               <a class="button" id="M2_Submit" border="0" href="javascript:fTransferDocsMode2()"><span>${tr.Execute}</span></a>
+	            <!-- 
+	            <input type="button" name="M2_Submit" id="M2_Submit" value="Execute" onclick="fTransferDocsMode2();"/>
+	            -->
+	            </td>
+	         </tr>
+	       </table>
+	     </td>
+	   </tr>
+	  </form>
+	</table>
+</div>
+
+  <form action="ShowPage" name="ShowPageOK" id="ShowPageOK">
+   <input id="Template" name="Template" type="hidden" value="apps/pki/templates/done.htm" />
+   <input id="UseFM" name="UseFM" type="hidden" value="yes" />
+  </form>
+
+  </BODY>
+</HTML>

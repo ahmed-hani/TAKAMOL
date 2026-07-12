@@ -1,0 +1,218 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.19 $ -->
+<title>${tr.EverSuite} - ${tr.Annotations} - ${tr.List}</title>
+
+<meta http-equiv="pragma" content="no-cache">
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<style>
+.FctButton, .tlb { cursor: pointer; border: 1px solid #F0F0F0}
+</style>
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/tablesort.js"></SCRIPT>
+<script>
+
+function doRefresh() {
+  window.location.reload();
+}
+
+function doUpdate(vNum) {
+  var vUrl = 'Exec?Template=ras/List&DataFlow=ras/List.dfl&URI=${URI}&Mode=update&Key=' + vNum;
+  window.open(vUrl, '_self');
+}
+
+function doClear() {
+  var vSend = document.forms.send;
+  if (confirm("${tr.ConfirmClear}")) {
+    vSend.DataFlow.value = 'ras/Clear.dfl';
+    vSend.redirect.value = 'Exec?Template=ras/List&DataFlow=ras/List.dfl&URI=${URI}';
+    vSend.submit();
+  }
+}
+
+function doDelete(vNum) {
+  var vSend = document.forms.send;
+  if (confirm("${tr.ConfirmDelete}")) {
+    vSend.Num.value = vNum;
+    vSend.DataFlow.value = 'ras/Delete.dfl';
+    vSend.redirect.value = 'Exec?Template=ras/List&DataFlow=ras/List.dfl&URI=${URI}';
+    vSend.submit();
+  }
+}
+
+function prepFields() {
+  var vWork = document.forms.work;
+  var vSend = document.forms.send;
+  vSend.Num.value = document.getElementById('numval').innerHTML;
+  vSend.Type.value = vWork.annType.value;
+  vSend.Text.value = escape(vWork.annText.value);
+  vSend.ukvalue.value = vWork.dkey.value;
+}
+
+function doSubmitAndClose() {
+  document.forms.send.redirect.value = 'ShowPage?Template=AutoClose';
+  document.forms.send.submit();
+}
+
+function doSubmitAndShow() {
+  document.forms.send.redirect.value = 'Exec?Template=ras/List&DataFlow=ras/List.dfl&URI=${URI}';
+  document.forms.send.submit();
+}
+
+function doOnLoad() {
+  var vWork = document.forms.work;
+  <if "${Mode}" == "update">
+    // Mise a jour de l annotation en modification
+    vWork.annText.value = unescape(vWork.annText.value);
+  </if>
+  // Mise a jour de toutes les annotations en consultation
+  for (var i = 0; i < vWork.elements.length; i++) {
+    var vElt = vWork.elements[i];
+    if (vElt.getAttribute('id') == "annTextRO") {
+      vElt.value = unescape(vElt.value);
+    }
+  }
+}
+
+</script>
+</head>
+
+<body csURI="${URI}" onload="javascript:doOnLoad();">
+  <form id="work" method="POST" action="">
+
+<!-- toolbar -->
+<div id="header" style="border-width:1px;border-color:#00416D;border-style:solid;background-color: #F0F0F0;margin-top:0; cursor: pointer;" onmouseover="tlbMouseOver();"
+     onmouseout="tlbMouseOut()" onmousedown="tlbMouseDown()" onmouseup="tlbMouseUp()" >
+  <img src="images/xmledit/reload.gif" class="tlb" title="${tr.Refresh}" unselectable="on" align="absmiddle" onclick="doRefresh()" />
+  <img src="images/xmledit/clear.gif" class="tlb" title="${tr.Clear}" unselectable="on" align="absmiddle" onclick="doClear();" />
+  <img src="images/xmledit/Vbreak.gif" class="tlb" unselectable="on" align="absmiddle" />
+  <span>${URI}</span>
+</div>
+
+  <br/>
+  <table id="tblwork" cellpadding="2" cellspacing="2" width="100%" style="border-width:1px;border-color:#00416D;border-style:solid;">
+    <thead>
+      <tr id="trhead">
+        <th width="50">${tr.Modification_Abbr}</th>
+        <th width="50">${tr.Delete_Abbr}</th>
+        <th width="30">${tr.Number_Abbr}</th>
+        <th width="50">${tr.Type}</th>
+        <th >${tr.Text}</th>
+      </tr>
+    </thead>
+    <tbody style="border-width:0px;background-color:#F0F0F0;">
+      <assign cnt = 0>
+      <foreach annot in results.Annotations.Annotation>
+        <assign cnt = cnt + 1>
+        <tr id="row${cnt}">
+          <td align="center" width="50">
+            <if annot.access._text == "yes">
+              <img border="0" src="icons/icon16/pencil.gif" style="cursor: pointer" onclick="doUpdate('${annot.AN_NUM._text}')">
+            </if>
+          </td>
+          <td align="center" width="50">
+            <if annot.access._text == "yes">
+              <img border="0" src="icons/icon16/delete1.gif" style="cursor: pointer" onclick="doDelete('${annot.AN_NUM._text}')">
+            </if>
+          </td>
+          <if "${Mode}" == "update" && "${Key}" == annot.AN_NUM._text>
+            <td id="numval">${annot.AN_NUM._text}</td>
+            <td>
+              <select id="annType">
+               <list results.Annotations.AnnotationTypes.item as item>
+                <option value="${item.value._text}" <if annot.AN_TYPE._text == item.value._text>selected</if> >${item.view._text}</option>
+               </list>
+             <list results.Annotations.AvailablesRoles.Role as Role>
+              <option value="role:${Role._text}"
+                    <assign val = "role:" + Role._text>
+                    <if annot.AN_TYPE._text == val>selected</if>
+              >Role : ${Role._text}</option>
+             </list>
+              </select>
+              <input type="hidden" id="dkey" value="${annot.DKEY._text}" />
+            </td>
+            <td><textarea id="annText" rows="4" cols="60">${annot.AN_TEXT._text}</textarea></td>
+          <else>
+            <td>${annot.AN_NUM._text}</td>
+            <td>
+            	<assign annotType = "">
+              	<list results.Annotations.AnnotationTypes.item as item>
+              	 <if annot.AN_TYPE._text == item.value._text>
+              	 	<assign annotType = item.value._text>
+              	 	<if item.image>
+	              	 	${item.image._plaintext}
+              	 	<else>
+              	 		${item.view._text}
+              	 	</if>
+              	 </if>
+                </list>
+                <if annotType == "">
+                  ${annot.AN_TYPE._text}
+                </if>
+			</td>
+            <td>
+              <textarea id="annTextRO" READONLY cols="60" style="border-width:0px;background-color:transparent;">${annot.AN_TEXT._text}</textarea>
+			</td>
+          </if>
+        </tr>
+      </foreach>
+
+      <!-- New Blank Line -->
+      <if "${Mode}" != "update">
+        <assign cnt = cnt + 1>
+        <tr id="row${cnt}">
+          <td align="center" width="50">&nbsp;</td>
+          <td align="center" width="50">&nbsp;</td>
+          <td id="numval">${results.Annotations.NextNum._text}</td>
+          <td>
+            <select id="annType">
+             <list results.Annotations.AnnotationTypes.item as item>
+               <option value="${item.value._text}">${item.view._text}</option>
+             </list>
+             <list results.Annotations.AvailablesRoles.Role as Role>
+              <option value="role:${Role._text}">Role : ${Role._text}</option>
+             </list>
+            </select>
+            <input type="hidden" id="dkey" value="" />
+          </td>
+          <td><textarea id="annText" rows="4" cols="60"></textarea></td>
+        </tr>
+      </if>
+    </tbody>
+  </table>
+
+  <p align="center" >
+    <table>
+      <tr>
+        <td>
+          <input type="button" id="divBtn_cancel" onclick="document.forms.work.reset()" value="${tr.Reset}" />
+        </td>
+        <td>
+          <input type="button" id="divBtn_valid" onclick="prepFields(); doSubmitAndClose()" value="${tr.Submit}" />
+        </td>
+        <td>
+          <input type="button" id="divBtn_add" onclick="prepFields(); doSubmitAndShow()" value="${tr.SubmitMod}" />
+        </td>
+      </tr>
+    </table>
+  </p>
+
+
+  </form>
+
+  <form id="send" method="POST" action="Exec">
+    <input type="hidden" name="DataFlow" value="ras/Update.dfl" />
+    <input type="hidden" id="URI" name="URI" value="${URI}" />
+    <input type="hidden" id="Num" name="Num" value="${Key}" />
+    <input type="hidden" id="Type" name="Type" value="" />
+    <input type="hidden" id="Text" name="Text" value="" />
+    <input type="hidden" id="ukvalue" name="ukvalue" value="" />
+    <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=AutoClose" />
+  </form>
+  <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+  <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+</body>
+</html>

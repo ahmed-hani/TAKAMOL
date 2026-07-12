@@ -1,0 +1,465 @@
+<html>
+
+<head>
+<!-- Version : $Revision: 1.40 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<meta name=vs_defaultClientScript content="JavaScript">
+<meta http-equiv="Content-Language" content="fr">
+
+<title>${tr.EverSuite} - ${tr.FieldList}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<style>
+input {border-style: solid; border-width: 1}
+.MenuDiv {font-family: Verdana,Impact,Comic Sans MS, Arial;
+   font-size: 1em;
+   background-color: window;
+   border: 2px solid silver;
+   border-top: 7px solid silver;
+   cursor: pointer;
+   height: 1.2in;
+   overflow-Y:auto;
+   overflow:auto;
+  }
+
+.MenuElt { border: 1px solid window; width: 100%}
+</style>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/window.js"></SCRIPT>
+<script>
+  var vobjToCopy=null;
+  var vOldClassName = null;
+  function fSynchro()
+  {
+    var nAdd = fAddRows ();
+    var nRemoveFieldR = fRemoveRows ("fieldsR");
+    var nRemoveFieldD = fRemoveRows ("fieldsD");
+    var nRemove = nRemoveFieldR + nRemoveFieldD;
+    var nMod = fModifyRows();
+    if ( nAdd != 0 || nRemove != 0 || nMod != 0)  {    
+      window.opener.manageButtonsMsgAtt();
+      window.opener.fMAJ(nAdd, nRemove);
+    }
+    window.opener.focus();      
+    window.close();
+  }
+
+  function fAddRows()
+  {
+    var nRet = 0;
+    var tab = document.getElementById('fieldsA');
+    if (tab != null)
+    {
+      var nbr = tab.rows.length;
+      for (var i=1; i<nbr; i++) {
+        var obj = document.getElementById("fieldsA_select_" + i);
+        if (obj.checked) {
+          window.opener.fAddOneRow(tab.rows[i]);
+          nRet = nRet + 1;
+        } 
+      }  
+    }
+    return nRet;
+  }
+
+  function fRemoveRows (tableFields)  
+  { 
+    var nRet = 0;
+    var tab = document.getElementById(tableFields);    
+    if (tab != null)
+    {
+      var nbr = tab.rows.length;
+      for (var i=1; i<nbr; i++) {
+        var obj = document.getElementById(tableFields + "_select_" + i);
+        if (obj.checked) {
+          var eltName = document.getElementById(tableFields + "_name_" + i).value;
+          window.opener.fRemoveOneRow(eltName);
+          nRet = nRet + 1;
+        }    
+      }
+    }
+    return nRet;
+  }
+
+  function fModifyRows ()
+  {
+    var nRet = 0;
+    var tab = document.getElementById('fieldsM');
+    if (tab)
+    {
+      var nbr = tab.rows.length;
+      for (var i=1; i<nbr; i++)  {
+        var obj = document.getElementById("fieldsM_select_" + i);
+        if (obj.checked) {
+          var eltName = document.getElementById("fieldsM_name_" + i);
+          var eltType = document.getElementById ("fieldsM_type_" + i);
+          if (eltName && eltType) {
+            window.opener.fModifyOneRow(eltName.value, eltType.value);
+            nRet = nRet + 1 ;
+          }  
+        }    
+      }
+    }
+    return nRet;    
+  }
+
+
+  function fCopy (obj)
+  {
+    fmodifyRowBG (vobjToCopy, vOldClassName);
+    vobjToCopy = obj;
+    vOldClassName = obj.className;
+    fmodifyRowBG (obj, "selection")
+  }
+
+  function fPaste (obj)
+  {
+    if (vobjToCopy !=null && obj !=null) {
+      var nbr = obj.cells.length;
+      for (var i = 0; i < nbr; i++) {
+        var elementsToCopy = vobjToCopy.getElementsByTagName("*");
+        var elements = obj.getElementsByTagName("*");
+        for (var j = 0; j < elements.length; j++) {
+          var elt = elements[j];
+          var eltCopy = elementsToCopy[j];
+          if (eltCopy && elt) {
+            vStatic = elt.getAttribute("csStatic");
+            if (vStatic == null || vStatic != "yes") {
+              if (elt.tagName == "INPUT" && elt.getAttribute("type")== "checkbox")
+                elt.checked = eltCopy.checked;
+              else
+                elt.value = eltCopy.value;
+            }
+          }
+        }
+      }
+    }
+  }
+
+
+  // Fonction de gestion affichage des colonnes
+  var arrDisplayedCols;
+  var arrDeletedCols;
+  var arrFieldsType = new Array('fieldsM','fieldsA','fieldsR','fieldsD');
+	
+  
+  function getColsDisplayStyle()  {     
+    var elList; 
+    var vDisplayStyle = "";
+    var cnt1 = 0;
+    var cnt2 = 0;
+  
+    arrDisplayedCols = new Array();
+    arrDeletedCols = new Array();      
+    elList = document.getElementsByTagName("TH");  
+    for (var i = 0; i < elList.length; i++)  {
+      var colLabel = elList[i].getAttribute("colLabel");
+      if (colLabel) {
+        var vDisplayStyle = elList[i].style.display;
+        var elementId = elList[i].id;
+        var colId = "";
+        var idx = elementId.indexOf("_");
+        if (idx > -1) {
+          colId = elementId.substring(idx+1);
+        } 
+        if (vDisplayStyle == "none" ) {
+          arrDeletedCols[cnt2++] = colLabel + "¤" + colId;
+          //alert (colLabel + "¤" + colId);
+        }
+        else {
+          arrDisplayedCols[cnt1++] = colLabel + "¤" + colId;
+          //alert (colLabel + "¤" + colId);
+        }
+      }        
+    }  
+    arrDisplayedCols.sort();
+    arrDeletedCols.sort();    
+  }
+
+  
+  function updateMenuDivColsHTMLCode(fieldsType,cellID,arrCols, displayStyle)  {
+    var strHTML = "";
+    for (var i = 0; i < arrCols.length; i++)  {
+      if ( arrCols[i].search(fieldsType) != -1) {
+        var vValues = arrCols[i].split('¤');				
+      strHTML += "<div class='MenuElt' style='width:100' value='" + vValues[1] + "'" 
+      +" onmouseover='doMouseOverMenuElt(this);' onmouseout='doMouseOutMenuElt(this);'"
+      +" onclick='doOnClickMenuEltCols(this, \"" + displayStyle + "\");'>" + vValues[0] + "</div>";      }
+    }
+    document.getElementById(cellID).innerHTML = strHTML;
+  } 		
+  
+  
+  function fInitWinList() {  
+    getColsDisplayStyle();
+    var vId = "";
+    for (var i = 0; i < arrFieldsType.length; i++)  {
+  	  if ( document.getElementById(arrFieldsType[i]) ) {
+  	    vId = arrFieldsType[i] + "MnuDeletedCols";				
+  	    updateMenuDivColsHTMLCode(arrFieldsType[i],vId,arrDeletedCols, "");
+  	    vId = arrFieldsType[i] + "MnuDisplayedCols";
+        updateMenuDivColsHTMLCode(arrFieldsType[i],vId,arrDisplayedCols, "none");
+  	  }
+    }  
+  }
+	
+	
+  function fAllCols(table, action) {
+    var arrCols = new Array();
+
+    if (action == 'none')
+      arrCols = arrDisplayedCols;
+    else
+      arrCols = arrDeletedCols;
+
+    for (var i = 0; i < arrCols.length; i++)  {
+      var vValues = arrCols[i].split('¤');
+      if (vValues[1].indexOf(table) != -1)
+        showHideOneCol(vValues[1], action);
+    }
+    fInitWinList(); 
+  }     
+
+	
+  function doMouseOverMenuElt(menuElt) {
+    if (menuElt.className == 'MenuElt') {
+      var vBL = menuElt.style.borderRightWidth;
+      menuElt.style.border = '1px solid blue';
+    }
+  }
+
+
+  function doMouseOutMenuElt(menuElt){
+    if (menuElt.className == 'MenuElt') {
+      var vBL = menuElt.style.borderRightWidth;
+      menuElt.style.border = '1px solid window';
+    }
+  }
+	
+  function  doOnClickMenuEltCols(menuElt,action) {
+    var colId = menuElt.getAttribute("value");
+    showHideOneCol (colId,action);
+    fInitWinList(); 
+  }
+  
+  	
+  function showHideOneCol(colId, action) {
+    var objHead = document.getElementById("head_" + colId);
+    if(objHead){
+	    objHead.style.display=action;
+	    var values = colId.split('_');
+	    var tabId = values[0];
+	    var tab = document.getElementById(tabId);
+	    var nbr = tab.rows.length; 
+	    for (var i = 1; i < nbr; i++) {
+	      var obj = document.getElementById(colId + "_" + i);
+	      var objCol = obj.parentNode;
+	      objCol.style.display=action;
+	    }
+    }
+  }
+  
+  
+  function openWinCols(winId)  {
+    winList[winId].close();
+    winList[winId].open();
+    var vWin = document.getElementById(winId);
+    vWin.style.position = 'absolute';
+    vWin.style.left = sysMouseX;
+    vWin.style.top = sysMouseY;
+  } 
+	
+  // Gestion des évènements
+  var  sysMouseX = null;
+  var  sysMouseY = null;
+    
+  function eventInit() {
+    if (!document.all) 
+      document.captureEvents(Event.MOUSEMOVE | Event.MOUSEDOWN);
+    document.onmousedown = getMousePosition;
+  }
+
+  
+  function getMousePosition(e) {
+    var x, y;
+    if ( !document.all ) {
+      x = e.pageX;
+      y = e.pageY;
+    }
+    if ( document.all )  {
+      x = event.clientX + document.body.scrollLeft;
+      y = event.clientY + document.body.scrollTop;
+    }
+    sysMouseX = x;
+    sysMouseY = y;
+  }
+	
+	
+</script>
+</head>
+
+<function PaintOneElt(Row)>
+<if Row%2==1> class="alternation" </if>
+</function>
+
+
+<function fTable(FLD,table, caption, action)>
+  <if FLD>
+     <center>
+     <caption style="font-size: 120%"><b>${caption}</b></caption>
+     </center> 
+     <p>
+		 
+       <a class="button" id="${table}ButtonManageCols1" border="0" href="#" onclick="openWinCols('${table}WndDiv');"><span><img src="icons/icon16/ok01.gif" border="0" class="icon">${tr.Columns_Abbr}</span></a>
+<!--
+       <input id="${table}ButtonManageCols1" value="${tr.Columns_Abbr}" type="button" class="button" onclick="openWinCols('${table}WndDiv');"/>
+-->
+     </p>
+     <table name="${table}" id="${table}" border="0" width="100%" cellpadding="0" cellspacing="1"> 
+     <thead>
+     <tr> 
+         <th width=20><input type="checkbox" checked title="${tr.CheckUncheckAllLines}" onclick="checkAll(this);" /></th>
+         <th id="head_${table}_order" colLabel="${tr.Order}" title="${tr.Order}">${tr.Order}</th>
+         <th title="${tr.FieldName}">${tr.Name}</th>
+         <th id="head_${table}_sqlType" colLabel="${tr.SqlType}" title="${tr.SqlType}" style="display:none">${tr.SqlType}</th>
+         <th id="head_${table}_sqlSize" colLabel="${tr.SqlLength}" title="${tr.SqlLength}" style="display:none">${tr.SqlLength}</th>
+         <th id="head_${table}_sqlPK" colLabel="${tr.SqlPK}" title="${tr.SqlPK}" style="display:none">${tr.SqlPK}</th>         
+         <th id="head_${table}_sqlNullable" colLabel="${tr.SqlNullable}" title="${tr.SqlNullable}" style="display:none">${tr.SqlNullable}</th>         
+         <th id="head_${table}_sqlAttributes" colLabel="${tr.SqlAttributes}" title="${tr.SqlAttributes}" style="display:none">${tr.SqlAttributes}</th>         
+         <th id="head_${table}_desc" colLabel="${tr.Label}" title="${tr.Label}" style="display:none">${tr.Label}</th>
+         <th id="head_${table}_group" colLabel="${tr.Group}" title="${tr.Group}" style="display:none">${tr.Group}</th>
+         <th id="head_${table}_type" colLabel="${tr.Type}" title="${tr.Type}" style="display:none">${tr.Type}</th>
+         <th id="head_${table}_min" colLabel="${tr.Min}" title="${tr.MinimumDisplayField}">${tr.Min}</th>
+         <th id="head_${table}_formType" colLabel="${tr.Object}" title="${tr.EverSuiteObject}">${tr.Object}</th>
+         <th id="head_${table}_size" colLabel="${tr.Size}" title="${tr.Size}">${tr.Size}</th>
+         <th id="head_${table}_multi" colLabel="${tr.MultiValued_Abbr}" title="${tr.MultiValued}" style="display:none">${tr.MultiValued_Abbr}</th>
+         <th id="head_${table}_separ" colLabel="${tr.Separator_Abbr}" title="${tr.Separator}" style="display:none">${tr.Separator_Abbr}</th>
+         <th id="head_${table}_mandatory" colLabel="${tr.Mand}" title="${tr.MandatoryField}" style="display:none">${tr.Mand}</th>
+         <th id="head_${table}_insert" colLabel="${tr.Insert_Abbr}" title="${tr.IncludeInInsertForm}">${tr.Insert_Abbr}</th>
+         <th id="head_${table}_update" colLabel="${tr.Modification_Abbr}" title="${tr.IncludeInEditForm}">${tr.Modification_Abbr}</th>
+         <th id="head_${table}_search" colLabel="${tr.Search_Abbr}" title="${tr.IncludeInSearchForm}">${tr.Search_Abbr}</th>
+         <th id="head_${table}_show" colLabel="${tr.Show_Abbr}" title="${tr.IncludeInRecordView}">${tr.Show_Abbr}</th>
+         <th id="head_${table}_fttype" title="${tr.FullTextParameters}" colLabel="${tr.FullText_Abbr}" style="display:none">${tr.FullText_Abbr}</th>
+         <th id="head_${table}_control" colLabel="${tr.Control}">${tr.Control}</th>
+         <th>&nbsp;</th>
+     </tr>
+     </thead>
+     <tbody>
+     <assign row=1>
+     <foreach field in FLD>
+     <tr <call PaintOneElt(row)>>
+         <td width=20 class="GridContentCenter">
+             <input id="${table}_select_${row}" type="checkbox" checked csAction="select" />
+         </td>           
+         <td><input id="${table}_order_${row}" type="text" size="3" value="${field.order._text}" name="order" csStatic="yes" <call PaintOneElt(row)>></td>
+         <td><input id="${table}_name_${row}" type="text" size="15" value="${field.name._text}" name="name" class="fontblue" size="80%" csStatic="yes" <call PaintOneElt(row)>></td>
+         <td style="display:none"><input id="${table}_sqlType_${row}" type="text" size="10" value="${field.sqlType._text}" name="sqlType" <call PaintOneElt(row)>></td>
+         <td style="display:none"><input id="${table}_sqlSize_${row}" type="text" size="5" value="${field.sqlSize._text}" name="sqlSize"  <call PaintOneElt(row)>></td>
+         <td style="display:none" align="center"><input id="${table}_sqlPK_${row}" type="radio" ${field.sqlPK._text} name="sqlPK" value="ON"  ></td>         
+         <td style="display:none" align="center"><input id="${table}_sqlNullable_${row}" type="checkbox" ${field.sqlNullable._text} name="sqlNullable" value="ON" ></td>         
+         <td style="display:none"><input id="${table}_sqlAttributes_${row}" type="text" size="20" value="${field.sqlAttributes._text}" name="SqlAttributes" <call PaintOneElt(row)>></td>                  
+         <td style="display:none"><input id="${table}_desc_${row}" type="text" size="20" value="${field.desc._text}" name="desc" <call PaintOneElt(row)> ></td>
+         <td style="display:none"><input id="${table}_group_${row}" type="text" size="15" value="${field.group._text}" name="group" <call PaintOneElt(row)> ></td>
+         <td style="display:none"><input id="${table}_type_${row}" type="text" size="7" value="${field.type._text}" name="type" class="fontblue" size="80%" csStatic="yes" <call PaintOneElt(row)>></td>
+         <td><input id="${table}_min_${row}" type="text" size="3" value="${field.min._text}" name="min" <call PaintOneElt(row)> ></td>
+         <td><input id="${table}_formType_${row}" type="text" size="7" value="${field.formType._text}" name="formType" <call PaintOneElt(row)> > </td>
+         <td><input id="${table}_size_${row}" type="text" size="5" value="${field.size._text}" name="size" <call PaintOneElt(row)> ></td>
+         <td style="display:none" align="center"><input id="${table}_multi_${row}" type="checkbox" ${field.multi._text} name="multi" value="ON"  ></td>
+         <td style="display:none"><input id="${table}_separ_${row}" type="text" size="2" value="${field.separ._text}" name="separ" <call PaintOneElt(row)>></td>
+         <td style="display:none" align="center"><input id="${table}_mandatory_${row}" type="checkbox" ${field.mandatory._text} name="mandatory" value="ON" ></td>
+         <td align="center"><input id="${table}_insert_${row}" type="checkbox" ${field.insert._text} name="insert" value="ON" ></td>
+         <td align="center"><input id="${table}_update_${row}" type="checkbox" ${field.update._text} name="update" value="ON" ></td>
+         <td align="center"><input id="${table}_search_${row}" type="checkbox" ${field.search._text} name="search" value="ON" ></td>
+         <td align="center"><input id="${table}_show_${row}" type="checkbox" ${field.show._text} name="show" value="ON" ></td>
+         <td style="display:none"><input id="${table}_fttype_${row}" type="text" size="3" value="${field.fttype._text}" name="fttype" <call PaintOneElt(row)>></td>
+         <td><input id="${table}_control_${row}" type="text" size="17" value="${field.control._text}" name="control" id="control" csFname="${field.name._text}" ondblclick="fSetFieldControl(this);" <call PaintOneElt(row)>></td>
+         <if action == "copy">
+           <td><img class="dim" onclick="javascript:fCopy(this.parentNode.parentNode);" border=0 src="icons/icon22/copy.gif" title="${tr.CopyTheLine}" <call PaintOneElt(row)>></a></td>
+         <else>
+           <td><img class="dim" onclick="javascript:fPaste(this.parentNode.parentNode);" border=0 src="icons/icon22/paste.gif" title="${tr.PasteTheLine}" <call PaintOneElt(row)>></a></td>
+         </if>
+     </tr>
+     <assign row=row+1>
+     </foreach>
+     </tbody>
+   </table>
+   <p>
+     <a class="button" id="${table}ButtonManageCols2" border="0" href="#" onclick="openWinCols('${table}WndDiv');"><span><img src="icons/icon16/ok01.gif" border="0" class="icon">${tr.Columns_Abbr}</span></a>
+	 <!--
+     <input id="${table}ButtonManageCols2" value="${tr.Columns_Abbr}" type="button" class="button" onclick="openWinCols('${table}WndDiv');">
+	 -->
+   </p>
+
+  <div id="${table}WndDiv" class="window" style="left:50px;top:10px;width:440px;">
+    <div class="titleBar">
+      <span class="titleBarText">${caption} - ${tr.ManageColumnDisplay}</span>
+      <img class="titleBarButtons" title="" src="images/xmledit/buttons.gif" usemap="#${table}WndMap" />
+      <map id="${table}WndMap" name="${table}WndMap">
+        <area shape="rect" coords="0,0,15,13"  href="" title="" title="Minimize" onclick="winList['${table}WndDiv'].minimize();return false;" />
+        <area shape="rect" coords="16,0,31,13" href="" title="" title="Restore"  onclick="winList['${table}WndDiv'].restore();return false;" />
+        <area shape="rect" coords="34,0,49,13" href="" title="" title="Close"    onclick="winList['${table}WndDiv'].close();return false;" />
+      </map>
+    </div>
+    <div id="${table}msg" class="clientArea" style="height:170px;">
+	  <table id="${table}tab" width="100%" border="0" cellspacing="0" cellpadding="0" >
+	    <tr>
+	      <td align="left" ><font class="pagetitle">${tr.AvailableColumns}</font></td>
+	      <td></td>
+	      <td align="left"><font class="pagetitle">${tr.DisplayTheseColumns}</font></td>
+	    </tr>
+	    <tr>
+	      <td id="${table}DeletedCols">
+            <div id="${table}MnuDeletedCols" class="MenuDiv" > </div>	
+        </td>			
+	      <td align="center" width="110 px">
+	        <br/><br/>
+	        <img src="icons/icon16/arrow_right.gif" class="noborder" title="${tr.DisplayAllAvailableColumns}" onclick="fAllCols('${table}','');"/><br/><br/><br/>
+	        <img src="icons/icon16/arrow_left.gif" class="noborder" title="${tr.HideAllColumns}" onclick="fAllCols('${table}','none');"/><br/><br/><br/>
+	      </td>      
+	      <td id="${table}DisplayedCols">
+		      <div id="${table}MnuDisplayedCols" class="MenuDiv"> </div>
+        </td>				
+	    </tr>					 
+      </table>
+    </div>
+  </div>
+		 
+  </if>
+</function>
+
+
+<body onload="eventInit();winInit();fInitWinList();">
+
+
+<form id="work">
+    <if table.table.Modified.field || table.table.Added.field || table.table.Removed.field || table.table.Duplicated.field>
+    <call fTable(table.table.Modified.field,"fieldsM", "${tr.ModifiedFields}", "paste")>		
+    <br>
+    <call fTable(table.table.Added.field,"fieldsA", "${tr.AddedFields}", "paste")>
+    <br>
+    <call fTable(table.table.Removed.field,"fieldsR", "${tr.DeletedFields}", "copy")>
+    <br>
+    <call fTable(table.table.Duplicated.field,"fieldsD", "${tr.DuplicatedFields}", "copy")>
+    <br>
+
+    <else>
+    <p align="center" class="fontred">
+       <font>${tr.NoDifferenceForDeclaration}</font>
+    </p>
+    </if>
+
+    <div style="margin-left:40%">
+       <a class="button" border="0" href="#" onclick="fSynchro();"><span><img src="icons/icon16/ok01.gif" border="0" class="icon">${tr.Submit}</span></a>
+       <a class="button" border="0" href="#" onclick="window.opener.focus();window.close();"><span><img src="icons/icon16/delete.gif" border="0" class="icon">${tr.Cancel}</span></a>
+		<!--
+     <input type="button" value="${tr.Submit}" name="submit" class="button" onclick="fSynchro();">&nbsp;&nbsp;
+     <input type="button" value="${tr.Cancel}" name="cancel" class="button" onclick="window.opener.focus();window.close();">
+		-->
+    </p>
+    <br/>
+  </form>
+
+</body>
+</html>
+
+

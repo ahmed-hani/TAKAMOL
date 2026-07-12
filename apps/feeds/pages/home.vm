@@ -1,0 +1,74 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html>
+<head>
+#set($list = $class.getMyChannels(9))
+<title>$app.tr("Feed Server Home")</title>
+<link rel="stylesheet" type="text/css" href="../css/default.css" />
+<link rel="stylesheet" type="text/css" href="../css/home.css" />
+
+#set($cn = ${app.getProperty("ContextName")}) 
+<script type="text/javascript" src="$cn/scripts/dynamic.js"></script>
+<script>
+  Dynamic.require('$cn/scripts/ajax/prototype.js');
+  Dynamic.require('$cn/scripts/scriptaculous/scriptaculous.js');
+  Dynamic.require('../scripts/home.js');
+</script>
+</head>
+
+
+<body onload="init();" onclick="doClick(event);">
+
+<h1>$app.tr("Feed Server Home")</h1>
+
+<p></p>
+<p></p>
+
+<div class="channel" style="display: block; width: 445px;">
+	<div class="channel-header"><img id="img-links" src="$cn/images/other/minus.gif" class="mp" onclick="showHide(this, '$cn');" />&nbsp;$app.tr("Links")</div>
+	<div id="links">
+		<div><a href="channelSearch.vm">$app.tr("Channel Search")</a></div>
+		<div><a href="itemSearch.vm">$app.tr("Item Search")</a></div>
+	</div>
+</div>
+
+<div class="channel" style="display: block; width: 445px;">
+	<div class="channel-header"><img id="img-bookmarklets" src="$cn/images/other/minus.gif" class="mp" onclick="showHide(this, '$cn');" />&nbsp;$app.tr("Bookmarklets")</div>
+	<div id="bookmarklets">
+		<div><a href="javascript:location.href='$app.getParamString("feeds-host-name", "")$cn/apps/feeds/pages/discover.jsp?url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title)">$app.tr("Discover")</a></div>
+		<div><a href="">$app.tr("Vote+")</a></div>
+	</div>
+</div>
+
+
+<div class="channel" style="display: block; width: 910px;">
+	<div class="channel-header"><img id="img-newItems" src="$cn/images/other/minus.gif" class="mp" onclick="showHide(this, '$cn');" />&nbsp;$app.tr("New Items")</div>
+	<div id="newItems"></div>
+</div>
+
+<div class="channel" style="display: block; width: 910px;">
+	<div class="channel-header"><img id="img-intItems" src="$cn/images/other/minus.gif" class="mp" onclick="showHide(this);" />&nbsp;$app.tr("Interesting Items")</div>
+	<div id="intItems"></div>
+</div>
+
+<div id="channels">
+	#foreach($channel in $list)
+		<span class="channel" channelId="$channel.id">
+			<div class="channel-header"><img id="img-$channel.id" src="$cn/images/other/minus.gif" class="mp" onclick="showHide(this, '$cn');" />&nbsp;<a href="$channel.url" target="_blank">#if($channel.title != "")$channel.title#else$channel.url#end</a></div>
+			<div id="$channel.id" class="channel-body">Loading...</div>
+			#set($pr = $channel.procRate * 60)
+			<script type="text/javascript" language="javascript" charset="utf-8">
+			// <![CDATA[
+			    new Ajax.PeriodicalUpdater("$channel.id", "channelItems.vm", {method: 'get', parameters: "class=im&channelId=$channel.id", frequency: $pr});
+			// ]]>
+			</script>
+		</span>
+	#end
+</div>
+<div id="info" class="info" />
+<script>
+	Sortable.create('channels',{tag:'span', ghosting:true, constraint:false});
+    // new Effect.Opacity('info', {duration: 0.1, transition: Effect.Transitions.linear, from: 1.0, to: 0.0 });
+    Effect.toggle('info','appear');
+</script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+echo %CD%\%1
+set CLASSPATH=%CLASSPATH%;%CD%\%1

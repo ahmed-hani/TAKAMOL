@@ -1,0 +1,149 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+<!-- version : $Revision: 1.14.2.3 $  -->
+<!-- Template : ${Template} -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.InfoConnexion}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=apps/core/scripts/frameset/toolbar.js&CSS=${CSS}"></script>
+<script type="text/javascript" src="scripts/jquery-ui/js/jquery-1.6.2.min.js"></script>
+<if ServiceName=="ARCHIVES">
+<script type="text/javascript">
+    function init() {
+        $.ajax({
+            type : 'POST',
+            url : 'Archives?Action=UserGetSessionVariable',
+            async : false,
+            dataType : "text",
+            success : refreshValues
+        });
+    }
+    function refreshValues(data) {
+        var separator = "/";
+        var elems = data.split(separator);
+        var retourInfos = {};
+        for (var i = 0; i < elems.length; i++) {
+            var elem = elems[i];
+            var key = elem.split("=")[0];
+            var value = elem.split("=")[1];
+            if (key == "ARCH_ENV_USER_SERVICE_LIBELLE") {
+                retourInfos.ARCH_ENV_USER_SERVICE_LIBELLE = value;
+            } else if (key == "ARCH_ENV_USER_SERVICE_CODE") {
+                retourInfos.ARCH_ENV_USER_SERVICE_CODE = value;
+            } else if (key == "ARCH_ENV_USER_SITE_CODE") {
+                retourInfos.ARCH_ENV_USER_SITE_CODE = value;
+            } else if (key == "ARCH_ENV_USER_ALT_SERVICE_LIBELLE") {
+                retourInfos.ARCH_ENV_USER_ALT_SERVICE_LIBELLE = value;
+            } else if (key == "ARCH_ENV_USER_ALT_SERVICE_CODE") {
+                retourInfos.ARCH_ENV_USER_ALT_SERVICE_CODE = value;
+            } else if (key == "ARCH_ENV_USER_ALT_SITE_CODE") {
+                retourInfos.ARCH_ENV_USER_ALT_SITE_CODE = value;
+            } else if (key == "ARCH_ENV_USER_SERVICE") {
+                retourInfos.ARCH_ENV_USER_SERVICE = value;
+            } else if (key == "ARCH_ENV_USER_ALT_SERVICE") {
+                retourInfos.ARCH_ENV_USER_ALT_SERVICE = value;
+            }
+        }
+        updateServiceAndSiteInformation(retourInfos);
+    };
+    function updateServiceAndSiteInformation(infos) {
+        var infosArchives = $(".infosServiceSiteArchives");
+        infosArchives.find(".service").html(infos.ARCH_ENV_USER_SERVICE_LIBELLE);
+        infosArchives.find(".site").html(infos.ARCH_ENV_USER_SITE_CODE);
+        if (infos.ARCH_ENV_USER_SERVICE != infos.ARCH_ENV_USER_ALT_SERVICE) {
+            infosArchives.find(".serviceAlt").html(
+                    infos.ARCH_ENV_USER_ALT_SERVICE_LIBELLE);
+            infosArchives.find(".siteAlt").html(
+                    infos.ARCH_ENV_USER_ALT_SITE_CODE);
+            $("div.loggedAs").css("display","table");
+        } else {
+            $("div.loggedAs").hide();
+        }
+    }
+    $(function() {
+        var infosArchives = $(".infosServiceSiteArchives");
+        var serv = infosArchives.attr('csArchEnvUserService');
+        var servAlt = infosArchives.attr('csArchEnvUserAltService');
+        if (serv != servAlt) {
+            $("div.loggedAs").show();
+        }
+    });
+</script>
+</if>
+<style type="text/css">
+div.row {
+    display:table;
+    width:70%;
+    padding:10px 5%;
+}
+div.label-cell, div.field-cell {
+    display:table-cell;
+    font-size:17px;
+    color:#373737;
+    font-weight:300;
+}
+div.label-cell {
+    width:30%;
+    font-weight:bold;
+    text-align:right;
+    padding-right:5%;
+}
+div.field-cell {
+    width:50%;
+    text-align:left;
+}
+</style>
+</head>
+
+<body>
+    <center>
+        <div class="row">
+            <div class="label-cell">
+                ${tr.User} : 
+            </div>
+            <div class="field-cell">
+                <b>${se.firstname}&nbsp;${se.lastname}</b>
+                <a href="#" onclick="javascript:window.open('CoreMng?Category=User&Action=GetRoles&UserCode='+'${se.usercode}'+'&Template=apps/ihm/templates/userGlobalInfos.htm&UseFM=yes','_popup');" title="${tr.Infos}"><img src="icons/icon16/icon_faq.png" /></a>
+            </div>
+        </div>
+
+        <if ServiceName=="ARCHIVES">
+        <div class="row infosServiceSiteArchives" csArchEnvUserService="${se.ARCH_ENV_USER_SERVICE}" csArchEnvUserAltService="${se.ARCH_ENV_USER_ALT_SERVICE}">
+            <div class="label-cell"> ${tr.Department} : </div>
+            <div class="field-cell">
+                ${se.ARCH_ENV_USER_SERVICE_LIBELLE} / ${se.ARCH_ENV_USER_SITE_CODE}&nbsp;<a href="#" onclick="javascript:window.open('ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/utilisateur/changeIdentity&UseFM=yes','_popup','width=600,height=800,menubar=no,titlebar=no,toolbar=no,location=no');" title="${tr.Infos}"><img src="icons/icon16/icon_faq.png" /></a>
+            </div>
+        </div>
+
+        <div class="row loggedAs" style="display: none;">
+            <div class="label-cell"> ${tr.loggedAs} : </div>
+            <div class="field-cell">
+                <font class="serviceAlt infos">${se.ARCH_ENV_USER_ALT_SERVICE_LIBELLE}</font>
+                / <font class="siteAlt infos">${se.ARCH_ENV_USER_ALT_SITE_CODE}</font>
+            </div>
+        </div>
+        <script>
+            var infosArchives = $(".infosServiceSiteArchives");
+            var serv = infosArchives.attr('csArchEnvUserService');
+            if (serv == "") {
+                init();
+            }
+        </script>
+        </if>
+
+        ${inc#ShowPage?UseFM=yes&Template=apps/ihm/templates/securityLearningMode.htm;#}
+
+        <div class="row">
+            <div class="label-cell">${tr.Version} : </div>
+            <div class="field-cell">
+                ${inc#ESAUtilities?ESAService=Core&Command=Versions&Template=apps/core/templates/frameset/version.htm&UseFM=yes#}
+            </div>
+        </div>
+
+        <input type="button" value="${tr.Close}" onclick="closeModal();" style="padding:10px;border:0px;background:#99999a;">
+
+    </center>
+</body>
+</html>
+

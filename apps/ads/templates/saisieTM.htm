@@ -1,0 +1,229 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<!-- Template : ${Template} -->
+<HTML>
+<head>
+<!-- Version : $Revision$ -->
+<title>${tr.EverSuite} - ${tr.TopicMapSearch}</title>
+<META http-equiv=Content-Language content=fr>
+<LINK id=csslink href="css/default.css" type=text/css rel=stylesheet>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+
+<script language="JavaScript" type="text/javascript">
+
+var vSysDBName = '${sd.dPortalDBName}';
+
+function sendSpec() {
+//    var t = document.forms.work.crit.value;
+    var t = document.getElementById('crit').value;
+    var vSearchMode = document.getElementById('SearchMode').value;
+   
+	//******************** Recherche SQL ********************//
+  if (vSearchMode == 'sql') {
+  	t = t.replace(/'/g, "\'\'");
+    document.forms.sqlForm.tForLexi.value = t;
+		if(t.indexOf('%') == -1) t += '%';
+		document.forms.sqlForm.terme.value = t;
+		document.forms.sqlForm.Query.value = document.forms.work.crit.value;
+    var mcTM = document.getElementById('MicroTM').value;
+    if (mcTM.indexOf("''") < 0){
+//    	mcTM = mcTM.replace(/'/g, "\'\'");
+      document.getElementById('MicroTM').value = mcTM;
+    }
+ 		document.forms.sqlForm.submit();
+    return;
+	}
+
+	//******************** Recherche FullText ********************//
+  if (vSearchMode == 'ft') {
+		var f = document.forms.work.crit.value;
+		if(f == "*" || (f.indexOf('*') == 0 && f.length > 1)){
+        alert("${tr.InvalidQuerySyntax}");
+		}else{
+//debug		var vQuery = '(TableName:CSTM_T) AND ' + f;
+  		var vQuery = "(T${se.language1}:" + f + ")";
+		if ("${MicroTM}" != ""){
+  			vQuery = vQuery + " AND (MICROTM:${MicroTM})";
+		}
+	 	vQuery = vQuery.replace(/'/, ''); // pour les termes contenant des apostrophes
+		vQuery = vQuery.replace(/"/g, ';');
+		document.forms.ftForm.Query.value  = vQuery;
+    document.forms.ftForm.UserQuery.value = document.forms.work.crit.value;
+ 		document.forms.ftForm.submit();
+    return;	 
+	}
+	}
+  
+	//******************** Recherche NLP ********************//
+  if (vSearchMode == 'nat') {
+    document.forms.natForm.QueryFieldValue.value = document.forms.work.crit.value;
+    document.forms.natForm.submit();
+    return;	 
+  }
+
+}
+
+
+function testKeySubmit(){
+	if (event.keyCode == 13){
+		if (document.forms.work.crit.value != ""){
+			sendSpec();
+		}
+	}
+}
+
+
+</script>
+
+
+<!--<?xml version="1.0"?>
+<params>
+  <param>
+<if MicroTM>
+    <command>SELECT DKEY, M${se.language1} FROM CSTM_M WHERE DKEY=${MicroTM}</command>
+<else>
+    <command>SELECT DKEY, M${se.language1} FROM CSTM_M WHERE DKEY = 0 </command>
+</if>
+    <rs>CSTM_M</rs>
+    <DBName>${DBName}</DBName>
+    <TableName>CSTM_M</TableName>
+  </param>
+</params>
+-->
+
+</head>
+   
+<body onload="document.forms.work.crit.focus();">
+
+<form id="sqlForm" name="sqlForm" action="GetRecords" target="resultat" method="POST" >
+  <input name="Query" type="hidden" value="" />
+  <input name="SearchType" type="hidden" value="simple" />
+  <input name="Multi" type="hidden" value="${Multi}"/>
+  <input name="language" id="language" type="hidden" value="${se.language1}"/> 
+  <input name="csSep" id="csSep" type="hidden" value="${csSep}"/> 
+  <input name="MicroTM" id="MicroTM" type="hidden" value="${MicroTM}"/> 
+  <input name="Template" type="hidden" value="apps/ads/templates/resultatTMsql" />
+  <input name="LinkKeys" type="hidden" value="${LinkKeys}"/>
+  <input name="lan" type="hidden" value="${se.language1}"/>
+  <input name="terme" type="hidden" value=""/>
+  <input name="DBName" type="hidden" value="${DBName}"/>
+  <input name="CallMode" type="hidden" value="${CallMode}"/>
+	<input name="tForLexi" type="hidden" value=""/>
+  
+<if Multi == "NO" >
+  <input name="ReturnField" type="hidden" value="${ReturnField}"/>
+  <input name="OpenerField" type="hidden" value="${OpenerField}"/>
+  <input name="SrcFields" type="hidden" value="${SrcFields}"/>
+  <input name="DestFields" type="hidden" value="${DestFields}"/>
+  <input name="LinkKeys" type="hidden" value="${LinkKeys}"/>
+</if>
+  <input name="InsertTableName" id="InsertTableName" type="hidden" value="${InsertTableName}"/> 
+</form>    
+
+<form id="ftForm" name="ftForm" action="FTSearch" target="resultat" method="POST">
+  <input name="Template" type="hidden" value="apps/ads/templates/resultatTMft" />
+  <input name="SortField" type="hidden" value="T${se.language1}"/>
+  <input name="SortType" type="hidden" value="asc"/>
+  <input name="TableName" type="hidden" value="CSTM_T"/>
+  <input name="UserQuery" type="hidden" value=""/>
+  <input type="Hidden" id="Lang" name="Lang" value="${se.language1}"/>
+  <input type="Hidden" id="TargetTemplate" name="TargetTemplate" value="apps/ads/templates/resultatTMft"/>
+  <input name="DBTable" id="DBTable" type="hidden" value="CSTM_T"/>
+  <input name="MaxRows" id="MaxRows" type="hidden" value="100"/>
+  <input name="DBName" id="DBName" type="hidden" value="${DBName}" />
+  <input name="Query" id="Query" type="hidden" value="" />
+  <input name="SearchType" type="hidden" value="qbe" />
+  <input name="FieldList" type="hidden" value="all"/>
+  <input name="Multi" type="hidden" value="${Multi}"/>
+  <input name="language" id="language" type="hidden" value="${se.language1}"/> 
+  <input name="csSep" id="csSep" type="hidden" value="${csSep}"/> 
+  <input name="LinkKeys" type="hidden" value="${LinkKeys}"/>
+  <input name="lan" type="hidden" value="${se.language1}"/>
+  <input name="terme" type="hidden" value=""/>
+  <input name="CallMode" type="hidden" value="${CallMode}"/>
+  <input name="MicroTM" type="hidden" value="${MicroTM}"/>
+<if Multi == "NO" >
+  <input name="ReturnField" type="hidden" value="${ReturnField}"/>
+  <input name="OpenerField" type="hidden" value="${OpenerField}"/>
+  <input name="SrcFields" type="hidden" value="${SrcFields}"/>
+  <input name="DestFields" type="hidden" value="${DestFields}"/>
+  <input name="LinkKeys" type="hidden" value="${LinkKeys}"/>
+</if>
+	<input name="InsertTableName" id="InsertTableName" type="hidden" value="${InsertTableName}"/> 
+</form>    
+
+<form id="natForm" name="natForm" action="Exec" target="resultat" method="POST">
+  <input name="Template" type="hidden" value="apps/ads/templates/resultatTMNat" />
+  <input name="TableName" type="hidden" value="CSTM_T"/>
+  <input type="Hidden" id="Lang" name="Lang" value="${se.language1}"/>
+  <input type="Hidden" id="TargetTemplate" name="TargetTemplate" value="apps/ads/templates/resultatTMft"/>
+  <input name="DBTable" id="DBTable" type="hidden" value="CSTM_T"/>
+  <input name="Action" id="Action" type="hidden" value="NlpThes" />
+  <input name="xml" id="xml" type="hidden" value="yes" />
+  <input name="DBName" id="DBName" type="hidden" value="${DBName}" />
+  <input name="QueryFieldValue" id="QueryFieldValue" type="hidden" value="" />
+  <input name="FieldList" type="hidden" value="all"/>
+  <input name="Multi" type="hidden" value="${Multi}"/>
+  <input name="language" id="language" type="hidden" value="${se.language1}"/> 
+  <input name="csSep" id="csSep" type="hidden" value="${csSep}"/> 
+  <input name="LinkKeys" type="hidden" value="${LinkKeys}"/>
+  <input name="lan" type="hidden" value="${se.language1}"/>
+  <input name="CallMode" type="hidden" value="${CallMode}"/>
+  <input name="MicroTM" type="hidden" value="${MicroTM}"/>
+<if Multi == "NO" >
+  <input name="ReturnField" type="hidden" value="${ReturnField}"/>
+  <input name="OpenerField" type="hidden" value="${OpenerField}"/>
+  <input name="SrcFields" type="hidden" value="${SrcFields}"/>
+  <input name="DestFields" type="hidden" value="${DestFields}"/>
+  <input name="LinkKeys" type="hidden" value="${LinkKeys}"/>
+</if>
+  <input name="InsertTableName" id="InsertTableName" type="hidden" value="${InsertTableName}"/> 
+</form>    
+
+
+<form id="work" onsubmit="return false;">
+  <table border="0">
+	<tr>
+		<td width="65%" align="left">${tr.SearchTerms_}&nbsp;<input id="crit" size="40" value="" name"crit" onkeyup="testKeySubmit();"/>&nbsp;</td>
+    <td width="18%">
+    
+<if !SearchModeAllowUpdate || SearchModeAllowUpdate == "yes"> <!-- Mode de recherche modifiable absent ou yes par defaut -->
+      <select id="SearchMode" name="SearchMode" title="${tr.SearchType}">
+  <if "${DefaultSearchMode}" != "">
+        <option value="sql" <if "${DefaultSearchMode}" == "sql">selected</if>>${tr.SQL}</option>
+        <option value="ft"  <if "${DefaultSearchMode}" == "ft">selected</if>>${tr.FullText}</option>
+        <if "${NLP_EnginePath}" != ""><option value="nat" <if "${DefaultSearchMode}" == "nat">selected</if>>${tr.Natural_Abbr}</option></if>
+  <else>
+        <option value="sql" <if "${sd.TM_DefaultSearchMode}" == "sql">selected</if>>${tr.SQL}</option>
+        <option value="ft"  <if "${sd.TM_DefaultSearchMode}" == "ft">selected</if>>${tr.FullText}</option>
+        <if "${NLP_EnginePath}" != ""><option value="nat" <if "${sd.TM_DefaultSearchMode}" == "nat">selected</if>>${tr.Natural_Abbr}</option></if>
+  </if>
+      </select> 
+
+<else> <!-- Mode de recherche non modifiable -->
+  <if "${DefaultSearchMode}" != ""> <!-- Mode de recherche parametre pour ce champ -->
+    <input id="SearchMode" name="SearchMode" type="Hidden"  value="${DefaultSearchMode}" />
+      <div class="TM_SearchType" title="${tr.SearchType}">&nbsp;<b>
+          <if "${DefaultSearchMode}" == "sql">${tr.SQL}</if>
+          <if "${DefaultSearchMode}" == "ft">${tr.FullText}</if>
+          <if "${DefaultSearchMode}" == "nat">${tr.Natural_Abbr}</if>
+      </b></div>
+  <else> <!-- Mode de recherche par defaut de la table PARAMS -->
+    <input id="SearchMode" name="SearchMode" type="Hidden"  value="${sd.TM_DefaultSearchMode}" />
+      <div class="TM_SearchType" title="${tr.SearchType}">&nbsp;<b>
+          <if "${sd.TM_DefaultSearchMode}" == "sql">${tr.SQL}</if>
+          <if "${sd.TM_DefaultSearchMode}" == "ft">${tr.FullText}</if>
+          <if "${sd.TM_DefaultSearchMode}" == "nat">${tr.Natural_Abbr}</if>
+      </b></div>
+  </if>
+</if>
+
+    </td>
+    <if MicroTM><td width="17%"><foreach record in CSTM_M><div class="TM_MicroTM" title="${tr.MicroTM}"><font size="-2">${record.M${se.language1}}</font></div></foreach></td></if>
+	</tr>
+  </table>
+</form>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+</body>
+</html>

@@ -1,0 +1,270 @@
+<form method="get">
+	<div class="row">
+		<div id="externalOrgDiv" class="col-md-5 form-group">
+			<label>${tr.ExternalOrganization}</label>
+		</div>
+		<div id="privacyDiv" class="col-md-4 form-group">
+			<label>${tr.Privacy}</label>
+		</div>
+		<div id="priorityDiv" class="col-md-3 form-group">
+			<label>${tr.Priority}</label>
+		</div>
+	</div>
+	<div class="row">
+		<div class="col-md-2 form-group">
+			<label class="required_mark">${tr.YEAR}</label>
+			<input id="yearInput" name="yearInput" type='text' class="form-control" placeholder="${tr.YEAR}"/>
+		</div>
+		<div class="col-md-5 form-group">
+			<label class="required_mark">${tr.fromDate}</label>
+			<div class="input-group">
+				<input id="fromDate" name="fromDate" type='text'
+					   class="form-control hijri-date" placeholder="${tr.fromDate}" autocomplete="off"/>
+				<span class="input-group-addon"><i
+							class="fa fa-calendar"></i></span>
+			</div>
+		</div>
+		<div class="col-md-5 form-group">
+			<label class="required_mark">${tr.toDate}</label>
+			<div class="input-group">
+				<input id="toDate" name="toDate" type='text'
+					   class="form-control hijri-date" placeholder="${tr.toDate}" autocomplete="off"/>
+				<span class="input-group-addon"><i
+							class="fa fa-calendar"></i></span>
+			</div>
+		</div>
+	</div>
+	<div class="row">
+		<div class="col-md-12 form-group">
+			<a class="btn btn-sm btn-primary btn-block" onclick="GenerateReport()">${tr.GenerateReport}</a>
+		</div>
+	</div>
+</form>
+<script>
+	var today;
+	var todayHijri;
+	var privacyList = [];
+	var priorityList = [];
+	var transferPriorities = [];
+	var transferPrivacies = [];
+	$(document).ready(function(){
+		getPrioritiesandPrivacies();
+		getExternalOrg();
+	
+		var d = new Date();
+		var day = d.getDate();
+		var month = d.getMonth()+1;
+		var year = d.getFullYear();
+		today = year + "-" + pad(month) + "-" + pad(day);
+		todayHijri = gregorianHijriConvert(day, month, year);
+		todayHijri = todayHijri.year + "-" + pad(todayHijri.month) + "-" + pad(todayHijri.day);
+		
+		$("#yearInput").val(gregorianHijriConvert(day, month, year).year);
+		$(".hijri-date").hijriDatePicker({
+			locale: "ar-sa",
+			allowInputToggle: true,
+			isRTL: true,
+			keepOpen: false,
+			useCurrent: false,
+			hijri: true,
+			showClear: false,
+			showTodayButton: false,
+			showClose: false,
+			showSwitcher: false,
+			icons: {
+				previous: '<i class="fa fa-angle-double-right"></i>',
+				next: '<i class="fa fa-angle-double-left"></i>',
+				today: del_today,
+				clear: del_delete,
+				close: del_close
+			}
+		});
+		
+		$(window).keypress(function (e) {
+			if (e.which == 13) {
+				e.preventDefault();
+				GenerateReport();
+			}
+		});
+	});
+	
+	function GenerateReport(){
+		var inputs = ["yearInput", "fromDate", "toDate"];
+		if(validateRequiredFields(inputs)){
+			var fromDate = $('#fromDate').val();
+			var toDate = $('#toDate').val();
+			if(compareDate(fromDate, toDate)){
+				var selectedYear = $('#yearInput').val();
+				var extOrg = $("#externalOrgList").val().join();
+				if(extOrg == null || extOrg == ""){
+					extOrg = "0";
+				}
+				var priority = $("#priorityList").val();
+				if(priority == null){
+					priority = "0";
+				}
+				var privacy = $("#privacyList").val().join();
+				if(privacy == null || privacy == ""){
+					privacy =	"0";
+				}
+				privacy = "privacy("+privacy+")";
+				var fromDateGreg = hijriGregorianConvert(fromDate.split("-")[2], fromDate.split("-")[1], fromDate.split("-")[0]);
+				fromDateGreg = fromDateGreg.day + "/" + fromDateGreg.month + "/" + fromDateGreg.year;
+				var toDateGreg = hijriGregorianConvert(toDate.split("-")[2], toDate.split("-")[1], toDate.split("-")[0]);
+				toDateGreg = toDateGreg.day + "/" + toDateGreg.month + "/" + toDateGreg.year;
+				var paramNames = "year,fromDate,toDate,privacy,priority,target,fromDateGreg,toDateGreg,dept";
+				var paramValues = selectedYear + "~~" + fromDate + "~~" + toDate + "~~" + privacy + "~~" + priority + "~~" + extOrg + "~~" + fromDateGreg + "~~" + toDateGreg + "~~" + "SE_ctsDepartmentID";
+				var url = "CTSC?C=showreportparam&UseFM=yes&output=PDF&SignatureInfo=false&UserInfo=false&ImagePath=false&code=IncomingCorrespondence&language=true&paramNames="+ paramNames + "&paramValues=" + paramValues;
+				window.open(url);
+			}
+		}
+	}
+	
+	function getExternalOrg() {
+		var controlObj = {
+			"Type": "autocomplete",
+			"DBName": "CTS",
+			"TableName": "CTS_EXT_ORGANIZATION",
+			"IdField": "DKEY",
+			"TextField": "ORG_NAME_AR",
+		}
+
+		var values = controlObj.values != null ? controlObj.values : [];
+		var add = new LinkControl(window,document);
+		add.setCtrlType(controlObj.Type);
+		add.setLinkType(controlObj.Type);
+		
+		add.setName("externalOrgList");
+		add.setParent($("#externalOrgDiv"));
+		add.setIsMand("true");
+		add.setDBName(controlObj.DBName);
+		add.setTableName(controlObj.TableName);
+		add.setSrcFields(controlObj.TextField);
+		add.setReturnField(controlObj.IdField);
+		add.setMultiple(true);
+		add.initiate();
+		
+		return;
+	}
+	
+	
+	function getPrioritiesandPrivacies(){
+		if(transferPrivacies.length == 0){		
+		$.ajax({
+			url: 'Correspondence?C=getprivacyandpriority',
+			cache: false,
+			type: "POST",
+			async: false,
+			success: function (data) {
+				debugger;
+				priorityList=data.Priorties;
+				privacyList=data.Privacies;
+				fillPriorities("priorityList","priorityDiv");
+				fillPrivacies("privacyList","privacyDiv");
+			}
+		}).fail(function (xhr) {
+			Alert(resources_CallFailed);
+		});
+		}else{
+			
+			fillPriorities("priorityList","priorityDiv");
+			fillPrivacies("privacyList","privacyDiv");
+			
+		}
+		
+	}
+	
+	function fillPrivacies(fieldId, parentId) {
+		if($('#' + fieldId).length != 0) 
+			return;
+		
+		if(transferPrivacies.length == 0){				
+			var result = privacyList;	
+			for (var i = 0; i < result.length; i++) {		
+				var privacy = result[i].TextAr;							
+				if (result[i].Value !== 29) {			
+					transferPrivacies.push({ id: result[i].Value, text: privacy });				
+				}			
+			}
+		}
+		debugger;
+		var controlObj = {
+			"Type": "list",
+			"DBName": "CTS",
+			"TableName": "CTS_PRIVACY",
+			"IdField": "DKEY",
+			"TextField": "PRIVACY_NAME_AR",
+			"values": transferPrivacies
+		}
+
+		var values = controlObj.values != null ? controlObj.values : [];
+		var add = new LinkControl(window,document);
+		add.setCtrlType(controlObj.Type);
+		add.setLinkType(controlObj.Type);
+		if(values) {
+			add.setValues(jsonArrayToHashmap(values));
+		}
+		add.setName(fieldId);
+		add.setParent($("#" + parentId));
+		add.setIsMand("true");
+		add.setDBName(controlObj.DBName);
+		add.setTableName(controlObj.TableName);
+		add.setSrcFields(controlObj.IdField);
+		add.setReturnField(controlObj.TextField);
+		add.setMultiple(true);
+		add.initiate();
+	}
+	
+	
+	function fillPriorities(fieldId, parentId) {
+		if($('#' + fieldId).length != 0) 
+			return;
+		
+		if(transferPriorities.length == 0){				
+			var result = priorityList;//JSON.parse($("#Priorties").val());		
+			for (var i = 0; i < result.length; i++) {		
+				var priority = result[i].TextAr;							
+				if (result[i].Value !== 29) {			
+					transferPriorities.push({ id: result[i].Value, text: priority });				
+				}			
+			}
+		}
+		debugger;
+		var controlObj = {
+			"Type": "list",
+			"DBName": "CTS",
+			"TableName": "CTS_TRANSFER_PRIORITY",
+			"IdField": "DKEY",
+			"TextField": "PRIORITY_NAME_AR",
+			"values": transferPriorities
+		}
+
+		var values = controlObj.values != null ? controlObj.values : [];
+		var add = new LinkControl(window,document);
+		add.setCtrlType(controlObj.Type);
+		add.setLinkType(controlObj.Type);
+		if(values) {
+			add.setValues(jsonArrayToHashmap(values));
+		}
+		add.setName(fieldId);
+		add.setParent($("#" + parentId));
+		add.setIsMand("true");
+		add.setDBName(controlObj.DBName);
+		add.setTableName(controlObj.TableName);
+		add.setSrcFields(controlObj.IdField);
+		add.setReturnField(controlObj.TextField);
+		add.initiate();
+	}
+
+	function jsonArrayToHashmap(json) {
+		var hash = new Object();
+		hash[0] = "...";
+		json.forEach(function(element) {
+			var key = element.id;
+			var value = element.text;
+			
+			hash[key] = value;
+		});
+		return hash;
+	}
+</script>

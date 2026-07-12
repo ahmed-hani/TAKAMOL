@@ -1,0 +1,129 @@
+<html>
+<head>
+<!-- Version  : $Revision: 1.2 $ -->
+<!-- Template : ${Template}       -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.SelectionList} - [${FieldDesc}]</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+
+<script type="text/javascript" src="scripts/ajax/prototype-160.js"></script>
+<script type="text/javascript" src="scripts/assistants/Assistants.js"></script>
+<script>
+var aCodes = new Array();
+function refresh() {
+    var field = Assistants.getCurrentField(window.parent);
+    var ctrlDetail =  field.getCurrentControl();
+    var record = field.getRecord();
+
+    var params = "Action=GetDetail";
+    params += "&DBName=" + record.getDBName() + "&TableName=" + record.getTableName();
+    params += "&DetailIndex=" + ctrlDetail.getIndex();
+    params += "&FieldName=" + field.getName();
+    params += "&Code=" + record.getCleanKey();
+    params += "&Template=Records/details/include/details.htm";
+    params += "&Selection=true";
+    params += "&Mode=update"; 
+    params += "&Root=Details.Detail";
+
+    new Ajax.Updater($("selection"), "DetailsUtils", {method: 'post',  onComplete:refreshSelectionCount,  evalScripts: false, parameters: params});
+}
+
+  
+
+
+  function details_refresh(obj, idx){
+    var field=Assistants.getCurrentField(window.parent);
+    var ctrl =  field.getCurrentControl();
+    ctrl.refresh(field);
+    refresh();
+  }
+
+  function refreshSelectionCount() {
+	 
+        var frmSearch = window.parent.frames['frmAssistantLink_search'];
+        
+        if (frmSearch.initToolbarButtons) {
+            var details = $('selection').select('[name="detail"]');
+         	var codes=$('selection').select('[name="code"]');
+       	if(codes){
+	            for(var i=0;i<codes.length;i++){
+		            var code =codes[i].getAttribute("code")	           
+		            aCodes.push(code);
+		            
+	            }
+     		}                
+            var count =0;
+            var canSearch = "false";
+            if(details) {
+            var detail = details[0];
+                count = detail.getAttribute("csCount");
+                search = detail.getAttribute("csSearch");
+            }
+            frmSearch.initToolbarButtons(count, search);
+        } 
+  }
+
+
+  function details_deleteLink(obj, idx, linkCode, e){
+    var field=Assistants.getCurrentField(window.parent);
+    var ctrl =  field.getCurrentControl();
+    ctrl.deleteLink(field, linkCode);
+    e.stopPropagation ? e.stopPropagation() : e.cancelBubble = true;
+    refresh();
+  }
+
+
+
+  function details_showLink(obj, linkCode, idx){
+    var field=Assistants.getCurrentField(window.parent);
+    var ctrl =  field.getCurrentControl();
+    ctrl.showLink(field, linkCode);
+  }
+  function contains(a, obj) {
+	    for (var i = 0; i < a.length; i++) {
+	        if (a[i] === obj) {
+	            return true;
+	        }
+	    }
+	    return false;
+	}
+  function addRecord(subRecord) {
+
+      var field=Assistants.getCurrentField(window.parent);
+      var ctrl =  field.getCurrentControl();
+      var linkFieldsCount = document.body.getAttribute("csLinkFieldsCount");
+      if (parseInt(linkFieldsCount)>0) {
+          ctrl.showLinkInsert(field, subRecord, "LINK");
+          refresh();
+      }
+      else {
+	      if(!contains(aCodes,subRecord.getCleanKey())){
+	           ctrl.storeLink(field, subRecord, null, refresh);
+	        }
+	        else
+	        {
+	           alert("${tr.ValueAlreadyAdded}");
+	        }
+      }
+  }
+
+
+</script>
+
+
+<body onload="refresh()" csLinkFieldsCount="${LinkFieldsCount}">
+<div id="selection">
+
+</div>
+
+
+</body>
+
+
+
+
+
+
+
+</head>
+</html>

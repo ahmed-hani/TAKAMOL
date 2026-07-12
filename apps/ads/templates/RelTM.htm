@@ -1,0 +1,342 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<meta http-equiv="PRAGMA" content="NO-CACHE" />
+
+<title>${tr.EverSuite} - ${tr.Tree}</title>
+<link rel="stylesheet" href="css/default.css" />
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/DragDrop.js"></SCRIPT>
+
+<script language="JavaScript" type="text/javascript" >
+<!--
+var vCand = false ; 
+
+function f1To2Quotes(arg){
+	var argOut = arg.replace(/[']+/g,"''");
+//	.replace(/[\']+/g,'\'\'');
+	return argOut;
+}
+
+
+function verif(val){
+	var obj = document.getElementById('terme_' + val);
+	var t = obj.getAttribute("csValue");
+	if(t.indexOf('%') == -1){
+		c = t.replace(/'/,"''");
+	}
+//Partie notice
+	window.open('GetRecords?Template=apps/ads/templates/NoticeUpdate&relation=' + val + '&DBName=${DBName}&T_RM=${T_RM}&lan=${lan}&ter=' + c + '&key=' + val + '&Multi=${Multi}&ReturnField=${ReturnField}&OpenerField=${OpenerField}&SrcFields=${SrcFields}&DestFields=${DestFields}&LinkKeys=${LinkKeys}&csSep=${csSep}','part1');
+
+//Partie Relations
+	//Affichage selon les realtions s&eacute;lectionn&eacute;es :
+	vWhere = window.parent.frames[0].document.forms[0].RELATIONS.value;
+	window.open('GetRecords?Template=apps/ads/templates/RelTM&relation=' + val + '&DBName=${DBName}&lan=${lan}&ter=' + c + '&TMRelationsKeys=' + vWhere + '&Multi=${Multi}&ReturnField=${ReturnField}&OpenerField=${OpenerField}&SrcFields=${SrcFields}&DestFields=${DestFields}&LinkKeys=${LinkKeys}&csSep=${csSep}','part3');
+}
+
+
+var v1 = '${ReturnField}';
+var v2 = '${OpenerField}';
+var v3 = '${SrcFields}';
+var v4 = '${DestFields}';
+
+function SelValue(vKey, vValue ){
+    var Wind = window.parent.parent.opener;
+
+<if "${LinkKeys}" == "YES" >//Values and Keys
+	Wind.document.forms[0].elements[v4].value = vValue ;
+	Wind.document.forms[0].elements[v2].value = vKey ;
+<else>//Values
+	Wind.document.forms[0].elements[v2].value = vValue ;
+</if>
+	window.parent.parent.close();
+}
+
+
+function fDeleteTMrel(vKey){
+	var vDelKey = vKey.substring(2,vKey.length);
+	var vRedirect = "GetRecords?Template=apps/ads/templates/RelTM;relation=${relation};DBName=${DBName};lan=${lan};TMRelationsKeys=${TMRelationsKeys};";
+    vRedirect = escape(vRedirect);
+	window.open('TopicMap?Relation=DELETE&DBName=${DBName}&RelKey=' + vDelKey + '&redirect=' + vRedirect, 'part3');
+//refresh notice
+	window.open("GetRecords?Template=apps/ads/templates/NoticeUpdate&relation=${relation}&DBName=${DBName}&T_RM=${T_RM}&lan=${lan}&key=${relation}","part1");
+}
+
+
+function fCreateTMrel(event, vObject, vT1, vRelKey){
+  event.returnValue = false;
+  event.dataTransfer.dropEffect = "copy";
+//  vObject.title = event.dataTransfer.getData("Text");
+  var tmp = event.dataTransfer.getData("Text");
+  if (tmp.substring(0,1) == "_" ){
+  	fMoveTMrel(tmp, vRelKey);
+  }else{
+    var vKey = tmp.substring(0,tmp.indexOf("|") );
+    var vValue = tmp.substring(tmp.indexOf("|") + 1,tmp.length);
+    var vInsertKey = vKey.substring(2,vKey.length);
+    var vRedirect = "GetRecords?Template=apps/ads/templates/RelTM;relation=${relation};DBName=${DBName};lan=${lan};TMRelationsKeys=${TMRelationsKeys};";
+    vRedirect = escape(vRedirect);
+    window.open('TopicMap?Relation=CREATE&DBName=${DBName}&R_DKEY=' + vRelKey + '&T1=' + vT1 + '&T2=' + vKey + '&redirect=' + vRedirect, 'part3');
+    //refresh notice
+    window.open("GetRecords?Template=apps/ads/templates/NoticeUpdate&relation=${relation}&DBName=${DBName}&T_RM=${T_RM}&lan=${lan}&key=${relation}","part1");
+  }
+}
+
+
+function fMoveTMrel(vTexte, newRelKey){
+    var tmp = vTexte.toString() ;
+    tmp = tmp.substring(1,tmp.length )
+    
+    var vRelKey = tmp.substring(0,tmp.indexOf("|") );
+    vLength = tmp.length - tmp.indexOf("|");
+    tmp = tmp.substring(tmp.indexOf("|")+1, tmp.length);
+    
+    var vKey = tmp.substring(0,tmp.indexOf("|") );
+    vLength = tmp.length - tmp.indexOf("|");
+    tmp = tmp.substring(tmp.indexOf("|")+1, tmp.length);
+    
+    var vText2 = tmp;
+    var dkey = window.parent.frames[1].document.forms[0].DKEY;
+    if (dkey) {
+        var vText1 = dkey.value;
+        if (vText1) {     
+            var vRedirect = "GetRecords?Template=apps/ads/templates/RelTM;relation=${relation};DBName=${DBName};lan=${lan};TMRelationsKeys=${TMRelationsKeys};";
+            vRedirect = escape(vRedirect);
+            if(vRelKey != newRelKey && newRelKey != null){
+                window.open('TopicMap?Relation=MOVE&DBName=${DBName}&RelKey=' + vKey + '&R_DKEY=' + newRelKey + '&T1=' + vText1 + '&T2=' + vText2 + '&redirect=' + vRedirect, 'part3');
+        //refresh notice
+                window.open("GetRecords?Template=apps/ads/templates/NoticeUpdate&relation=${relation}&DBName=${DBName}&T_RM=${T_RM}&lan=${lan}&key=${relation}","part1");
+            }
+        }
+    }
+}
+
+
+function fnFlipRel(vObj, vObjAct){
+  var vInp = document.getElementsByTagName("DIV");
+  if(vObj.style.display == 'none'){
+    vObj.style.display = 'block';
+    vObjAct.src="images/port2.gif";
+  }else{
+    vObj.style.display = 'none';
+    vObjAct.src="images/port3.gif";
+  }
+}
+
+// -->
+</script>
+
+</head>
+<!--
+<params>
+    <param>
+        <command>SELECT  DISTINCT(T.T${lan}), R.REL_DESC, T.DKEY, X.R_DKEY, R.REL_INV_KEY, X.DKEY as RT_DKEY, R.REL_CODE FROM CSTM_RT X, CSTM_R R, CSTM_T T WHERE  X.T2 = T.DKEY AND X.R_DKEY = R.DKEY AND X.T1 = ${relation}</command>
+        <rs>RELATION_T${lan}</rs>
+        <DBName>${DBName}</DBName>
+        <TableName>CSTM_T</TableName>
+        <OrderBy>R.REL_DESC, T.T${lan}</OrderBy>
+    </param>
+    <param>
+        <command>SELECT DKEY, T${lan}, TYPE_, MICROTM FROM CSTM_T  WHERE  DKEY = ${relation}</command>
+        <rs>TERMS</rs>
+        <DBName>${DBName}</DBName>
+        <TableName>CSTM_T</TableName>
+    </param>
+	<param>
+        <command>SELECT * FROM CSTM_R ${TMRelationsKeys} ORDER BY REL_TYPE, REL_DESC</command>
+        <rs>RELS</rs>
+        <DBName>${DBName}</DBName>
+        <TableName>CSTM_R</TableName>
+    </param>
+
+    <param>
+        <command>SELECT DKEY FROM CSTM_T WHERE TYPE_= 'MASTER_CANDIDAT' AND MICROTM = (SELECT MICROTM FROM CSTM_T WHERE DKEY = ${relation})</command>
+        <rs>ViewCand</rs>
+        <DBName>${DBName}</DBName>
+        <TableName>CSTM_T</TableName>
+    </param>
+    <param>
+        <if "${sd.${DBName}-DBType}"=="PostgreSQL">
+            <command>SELECT M.DKEY, M.M${se.language1} as LIB FROM CSTM_M M, CSTM_T T WHERE T.DKEY = '${relation}' and (M.DKEY = T.MICROTM::int) </command>
+        <else>
+            <command>SELECT M.DKEY, M.M${se.language1} as LIB FROM CSTM_M M, CSTM_T T WHERE T.DKEY = '${relation}' and M.DKEY = T.MICROTM </command>
+        </if>
+        <rs>CSTM_M</rs>
+        <DBName>${DBName}</DBName>
+        <TableName>CSTM_M</TableName>
+    </param>
+</params>
+-->
+
+
+<body topmargin="4" leftmargin="4" class="insert">
+<form id="FIELDS" name="FIELDS" action="">
+  <input id="TableName" type="hidden" name="TableName" value="${TableName}" />
+  <input id="FieldKeyName" type="hidden" name="FieldKeyName" value="${FieldKeyName}" />
+  <input id="ReturnField" type="hidden" name="ReturnField" value="${ReturnField}" />
+</form>
+
+<form id="Visu" name="Visu" action="">
+  <input id="FieldVisu" type="hidden" name="FieldVisu" value="" />
+</form>
+<form id="Selection" name="Selection" action="">
+  <input id="FieldSelection" type="hidden" name="FieldSelection" value="" />
+</form>
+
+<p>
+<list TERMS as record>
+  <assign TERM = record["T${lan}"] >
+  <if TERM == "">   <assign TERM = "[" + record["DKEY"] + "]">  </if>
+
+    <assign TTYPE = record.TYPE_>
+	<assign MICRO_TM = record.MICROTM>
+
+<!-- Test si le Terme en cours est le MASTER_CANDIDAT -->
+<list ViewCand as recordCand>
+<!-- <p>|${recordCand.DKEY}|${record.DKEY}|</p> -->
+    <if recordCand.DKEY = record.DKEY >
+        <assign IsMaster = "YES">
+    </if>
+</list>
+
+    
+<table width="100%">
+  <tr align="center" style="background-color:#f2f2f2">
+    <td><p align="left"><font size="-1"><strong>${tr.Relationships}</strong>&nbsp;<list TERMS as rec>${rec.T${lan}}</list></font></p></td>
+  </tr>
+  <tr align="center" style="background-color:#f2f2f2">
+    <td></td>
+  </tr>
+</table>
+<table id="tabdoc" border="0" width="98%" cellspacing="0" cellpadding="0">
+
+</list>
+
+
+
+
+
+<assign terme="">
+<assign rel_Type = "">
+<list RELS as rec> <!-- //RELS -->
+	<if rel_Type != rec.REL_TYPE>
+		<tr><td colspan="2" align="center">&nbsp;__________&nbsp;</td></tr>
+		<assign rel_Type = rec.REL_TYPE >
+	</if>
+<!-- //gestion des r&egrave;gles d'affichage des relation en fonction du type de relation -->
+<!-- // r&eacute;gles du thesaurus -->
+<!-- //TTYPE -->
+
+
+
+<if (TTYPE != "LEXI" &&
+(rec.REL_CODE == "TG" || rec.REL_CODE == "TS"
+ || rec.REL_CODE == "EP"
+ || rec.REL_CODE == "DP"
+ || rec.REL_CODE == "TA" ) ||  TTYPE == "")
+ || (TTYPE == "LEXI" && (rec.REL_CODE == "DD" || rec.REL_CODE == "EM" ))
+ >
+
+	<tr><td colspan="2"></td></tr>
+	<tr valign="top" bgcolor="#F5F5F5"><td width="90%" align="left"  valign="top"><p><b><font color="#2E8B57" size="2" >
+	    <a href="#" onclick="javascript:alert('${tr.UseDragDropCreateTerm}');"><img src="icons/icon16/folder_drop2.gif"
+         ondragenter="fnCancelDefault(event); this.src='apps/ads/images/docIn.gif'; return false;"
+         ondrop="fCreateTMrel(event, this, '${relation}','${rec.DKEY}'); this.src='apps/ads/images/ndrop2.gif';"
+         ondragover="fnCancelDefault(event); return false;"
+         ondragend="this.src='apps/ads/images/ndrop2.gif';"
+         ondragleave="this.src='apps/ads/images/ndrop2.gif';"
+		 csRelType="${rec.REL_DESC}" border="0" title="${tr.Drop}" /></a>&nbsp;${rec.REL_DESC} :</font></b></p></td>
+		<td align="right" width="10%"><img src="images/port2.gif" title="${tr.Open/Close}" name="img${rec.DKEY}" onclick="fnFlipRel(document.getElementById('rel${rec.DKEY}'),this)" /></td>
+	</tr>
+	<tr><td width="100%" align="left" colspan="2">
+    <div id='rel${rec.DKEY}' name='rel${rec.DKEY}' style="display:block">
+	<table width="100%">
+	<list RELATION_T${lan} as record>
+		<compress>
+    <assign TERM = record["T${lan}"] >
+    <if TERM == "">   <assign TERM = "[" + record["DKEY"] + "]">  </if>
+
+		</compress>
+		<if rec.REL_DESC == record.REL_DESC>
+			<tr><td width="10%" align="left">&nbsp;</td>
+				<td width="80%" align="left"><a id="d_${record.RT_DKEY}" onclick="fDeleteTMrel(this.id);" href="#"><img src="icons/icon16/delete.gif" id="new_img" title="${tr.Delete}" border="0" /></a>&nbsp;<a id="_${rec.DKEY}|${record.RT_DKEY}|${record.DKEY}" ondragstart="fnSetInfo(event, this.id);" csValue="${TERM}" href='javascript:alert("${tr.DragDropToRelationship}");'><img src="icons/icon16/dragndrop.gif" id="new_img" title="${tr.Drag}" border="0" /></a>
+				<font color="blue" size="2">&nbsp;<a  id="terme_${record.DKEY}"  csValue="${TERM}" href="javascript:verif(${record.DKEY});">${TERM}</a></font></td>
+		    </tr>
+
+<!-- Test si le MASTER_CANDIDAT existe dans les Termes en relation -->
+<list ViewCand as recordCand>
+    <if recordCand.DKEY = record.DKEY >
+    <script type="text/javascript" language="JavaScript"> vCand = true ; </script>
+    </if>
+</list>
+
+
+		</if>
+	</list>
+	</table></div>
+    </td></tr>
+</if> <!-- //TTYPE -->
+
+</list> <!-- //RELS -->
+</table>
+</p>
+
+  <if "${NOCREATE}" == "OK">
+<p align="center"><strong><font color="#ff0000">${tr.CannotCreate}</font></strong></p>
+  </if>
+  <if "${NOCREATE}" == "DENIED">
+<p align="center"><strong><font color="#ff0000">${tr.CannotCreateRelationship}</font></strong></p>
+  </if>
+
+<if NOMERGE >
+<a name="MSG">
+  <if "${NOMERGE}" == "OK">
+<p align="center"><strong><font color="#ff0000">${tr.CannotMergeMicroTMOrigNotNull}</font></strong></p>
+  </if>
+  <if "${NOMERGE}" == "DENIED">
+<p align="center"><strong><font color="#ff0000">${tr.CannotMergeTerms}</font></strong></p>
+  </if>
+</a>
+  <script type="text/javascript">document.location=document.location + "#MSG" ; </script>
+</if>
+
+<!-- N'affiche le liens View_Candidat_For (affichage des termes candidats du MicroTM en cours)
+que si le Terme en cours n'est pas le MASTER_CANDIDAT ni n'est en relation avec celui-ci -->
+<if ViewCand>
+    <if IsMaster != "YES">
+      <list CSTM_M as record>
+        <assign MICRO_TM_Lib = record.LIB >
+        <if MICRO_TM_Lib == "">   <assign MICRO_TM_Lib = "[" + record.DKEY + "]">  </if>
+        <assign MICROTM_K = record.DKEY>
+      </list>
+    <script type="text/javascript">
+    if (!vCand ){
+        document.writeln("    <hr />");
+        document.writeln("<p><font size=\"-1\"><a href=\"#\" onclick=\"fViewCandidat();\">${tr.ViewCandidatesFor} : '${MICRO_TM_Lib}'</a></font></p>");
+    }
+    function fViewCandidat(){
+//alert(vCand);
+      if (!vCand ){
+    //"GetRecords?Template=apps/ads/templates/listCandidat&MicroTM=m1&lan=FR"
+        var windCand = window.open("GetRecords?Template=apps/ads/templates/listCandidat&MicroTM=${MICROTM_K}&lan=${lan}&DBName=${DBName}", "viewCand", "toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=350, height=250, left=250, top=20");
+      }
+    }
+    </script>
+    </if>
+<else>
+    <if !MICRO_TM>
+    <script type="text/javascript">
+    document.writeln("    <hr />");
+    document.writeln("<p><font size=\"-1\"><a href=\"#\" onclick=\"fViewCandidat();\">${tr.ViewCandidate}</a></font></p>");
+    function fViewCandidat(){
+        var windCand = window.open("GetRecords?Template=apps/ads/templates/listCandidat&MicroTM=&lan=${lan}&DBName=${DBName}", "viewCand", "toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=350, height=250, left=250, top=20");
+    }
+    </script>
+    </if>
+</if>
+
+</body>
+</html>

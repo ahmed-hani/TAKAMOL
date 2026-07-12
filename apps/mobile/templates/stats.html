@@ -1,0 +1,260 @@
+<html>
+<head>
+<title>${tr.Chart}</title>
+<link rel="stylesheet" id="IDCSS" type="text/css" href="css/${se.stylesheet}" />
+<link rel="stylesheet" type="text/css" href="scripts/jquery.jqplot.1.0.0b2_r1012/dist/jquery.jqplot.min.css" />
+<link rel="stylesheet" type="text/css" href="apps/mobile/css/es-style.css" />
+<script type="text/javascript" src="scripts/jquery.jqplot.1.0.0b2_r1012/dist/jquery.min.js"></script>
+<script type="text/javascript" language="JavaScript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" language="JavaScript" src="scripts/XMLFunctions.js"></script>
+
+<script type="text/javascript">
+    var dataArray = new Array();
+    var colourArray = new Array();
+    colourArray = ["#00ae8d" , "#99999a" , "#FFAB4C" , "#cccccc" , "#59cab5" , "#333333" , "#ffc88a" , "#d6d6d7", "#ffddb7" , "#00ae8d"];
+    var axisNameX, axisNameY, chartTitle;
+    var defColor = "#000000";
+    var totalCnt = 0;
+    var bgImage = "";
+    var plot;
+    var plot2;
+
+    $(document).ready( function() {
+        var url;
+        var retemp;
+
+        var escapedQuery = escape("${StrQry}");
+        url = "BAMUtilities?BAMService=Charts&Command=drawChart&StrQry="
+                + escapedQuery
+                + "&SrvAction=${SrvAction}&XName=Documents"
+        url += "&YName=Nombre de consultations&SearchChart=${SearchChart}&MaxCount=${MaxCount}"
+
+        retemp = SendXmlHttp(url);
+        var xmlDoc = XmlDocument.create();
+        xmlDoc.loadXML(retemp);
+        totalCnt = parseInt(xmlDoc.getElementsByTagName('JSChart')[0].getAttribute("totalCount"));
+        if (totalCnt > 1) {
+            for (i = 0; i < xmlDoc.getElementsByTagName('data').length; i++) {
+                var dUnit = xmlDoc.getElementsByTagName('data')[i].getAttribute("unit");
+                var dValue = xmlDoc.getElementsByTagName('data')[i].getAttribute("value");
+                if(dUnit.length > 15){
+                    dUnit = dUnit.substring(0, 15)+"...";
+                }
+                dataArray.push([ dUnit, parseInt(dValue) ])
+            }
+            for (i = 0; i < xmlDoc.getElementsByTagName('data').length; i++) {
+                var cValue = xmlDoc.getElementsByTagName('color')[i].getAttribute("value");
+                colourArray.push(cValue)
+            }
+            chartTitle = xmlDoc.getElementsByTagName('Title')[0].getAttribute("value");
+            axisNameX = xmlDoc.getElementsByTagName('AxisNameX')[0].getAttribute("value");
+            axisNameY = xmlDoc.getElementsByTagName('AxisNameY')[0].getAttribute("value");
+
+            plot = $.jqplot(
+                'chart1',
+                [ dataArray ],
+                {
+                    seriesColors : colourArray,
+                    seriesDefaults : {
+                        renderer : $.jqplot.BarRenderer,
+                        pointLabels : {
+                            show : true,
+                            stackedValue : true
+                        },
+                        rendererOptions : {
+                            varyBarColor : true
+                        }
+                    },
+                    axes : {
+                        xaxis : {
+                            renderer : $.jqplot.CategoryAxisRenderer,
+                            label : axisNameX
+                        },
+                        yaxis : {
+                            label : axisNameY
+                        }
+                    }
+                });
+            
+            plot2 = $.jqplot(
+                'chart2',
+                [ dataArray ],
+                {
+                    seriesColors : colourArray,
+                    seriesDefaults : {
+                        renderer : $.jqplot.PieRenderer,
+                        pointLabels : {
+                            show : true,
+                            stackedValue : true
+                        },
+                        rendererOptions : {
+                            varyBarColor : true
+                        }
+                    },
+                    axes : {
+                        xaxis : {
+                            renderer : $.jqplot.CategoryAxisRenderer,
+                            label : axisNameX
+                        },
+                        yaxis : {
+                            label : axisNameY
+                        }
+                    }
+                });
+
+        }
+    });
+
+    function SendXmlHttp(sURL, sData, bAsync) {
+        var rtVal = "";
+        if (bAsync == null)
+            bAsync = false;
+        var xmlHttp = XmlHttp.create();
+        xmlHttp.open("POST", sURL, bAsync);
+        var LikeNetScape = /Netscape/i;
+        if (LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) {
+            xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); // Netscape Browser
+            xmlHttp.setRequestHeader('charset', 'UTF8');
+            xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+            xmlHttp.send(sData);
+        } else {
+            xmlHttp.setRequestHeader('charset', 'UTF-8');
+            xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+            xmlHttp.send();
+        }
+        if (!bAsync) rtVal = xmlHttp.responseText;
+        return rtVal;
+    }
+
+    function drawChart(cType) {
+        document.getElementById("chart1").innerHTML = "";
+        if (cType == 'bar') {
+
+            plot = $.jqplot('chart1', [ dataArray ], {
+                seriesColors : colourArray,
+                seriesDefaults : {
+                    renderer : $.jqplot.BarRenderer,
+                    pointLabels : {
+                        show : true,
+                        stackedValue : true
+                    },
+                    rendererOptions : {
+                        varyBarColor : true
+                    }
+                },
+                axes : {
+                    xaxis : {
+                        renderer : $.jqplot.CategoryAxisRenderer,
+                        label : axisNameX
+                    },
+                    yaxis : {
+                        label : axisNameY
+                    }
+                }
+            });
+
+        } else if (cType == 'pie') {
+
+            plot = $.jqplot('chart1', [ dataArray ], {
+                seriesColors : colourArray,
+                seriesDefaults : {
+                    renderer : jQuery.jqplot.PieRenderer,
+                    rendererOptions : {
+                        showDataLabels : true,
+                        dataLabels : 'value'
+                    }
+                },
+                legend : {
+                    show : true,
+                    location : 'e'
+                }
+            });
+
+        } else {
+            alert("Error")
+        }
+    }
+    
+    function drawChart2(cType) {
+        document.getElementById("chart2").innerHTML = "";
+        if (cType == 'bar') {
+
+            plot = $.jqplot('chart2', [ dataArray ], {
+                seriesColors : colourArray,
+                seriesDefaults : {
+                    renderer : $.jqplot.BarRenderer,
+                    pointLabels : {
+                        show : true,
+                        stackedValue : true
+                    },
+                    rendererOptions : {
+                        varyBarColor : true
+                    }
+                },
+                axes : {
+                    xaxis : {
+                        renderer : $.jqplot.CategoryAxisRenderer,
+                        label : axisNameX
+                    },
+                    yaxis : {
+                        label : axisNameY
+                    }
+                }
+            });
+
+        } else if (cType == 'pie') {
+
+            plot = $.jqplot('chart2', [ dataArray ], {
+                seriesColors : colourArray,
+                seriesDefaults : {
+                    renderer : jQuery.jqplot.PieRenderer,
+                    rendererOptions : {
+                        showDataLabels : true,
+                        dataLabels : 'value'
+                    }
+                },
+                legend : {
+                    show : true,
+                    location : 'e'
+                }
+            });
+            
+        } else {
+            alert("Error")
+        }
+    }
+
+    function doPrint() {
+        window.focus();
+        window.print();
+    }
+</script>
+
+<style>
+.iconMargin {
+    margin: 1px;
+}
+
+.iconOver {
+    border-style: solid;
+    border-color: #333333;
+    border-width: 1px;
+}
+</style>
+</head>
+
+<body>
+    <h1>${tr.DocumentsVizualised}</h1>
+    <center>
+        <div id="chart1" style="width:90%;display:table;"></div>
+        <div id="chart2" style="width:90%;display:table;margin-top:2%;"></div>
+    </center>
+</body>
+<script type="text/javascript" src="scripts/jquery.jqplot.1.0.0b2_r1012/dist/jquery.jqplot.min.js"></script>
+<script type="text/javascript" src="scripts/jquery.jqplot.1.0.0b2_r1012/dist/plugins/jqplot.barRenderer.min.js"></script>
+<script type="text/javascript" src="scripts/jquery.jqplot.1.0.0b2_r1012/dist/plugins/jqplot.categoryAxisRenderer.min.js"></script>
+<script type="text/javascript" src="scripts/jquery.jqplot.1.0.0b2_r1012/dist/plugins/jqplot.pointLabels.min.js"></script>
+<script language="javascript" type="text/javascript" src="scripts/jquery.jqplot.1.0.0b2_r1012/dist/plugins/jqplot.pieRenderer.min.js"></script>
+<script type="text/javascript" src="scripts/jquery.jqplot.1.0.0b2_r1012/dist/excanvas.js"></script>
+
+</html>

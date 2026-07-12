@@ -1,0 +1,1 @@
+This directory may contain EverSuite directories (to index in full text)

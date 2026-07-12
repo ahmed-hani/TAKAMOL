@@ -1,0 +1,783 @@
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.ToolBar}</title>
+<link rel="stylesheet" type="text/css" href="css/default.css" />
+<if "${sd.AppScript}" !=""> <script type="text/javascript" src="${sd.AppScript}"></script> </if>
+<script type="text/javascript" src="scripts/Records/viewManager.js"></script>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="apps/dfs/scripts/utils.js"></SCRIPT>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="scripts/ais/tlbAis.js"></SCRIPT>
+<script type="text/javascript" src="scripts/jquery-ui/js/jquery-1.6.2.min.js"></script>
+<style>
+    select {
+        font-size: 10px;
+    }
+    .active > .link{
+        color:#00ae8d;
+    }
+    #cssmenu > ul > li > a,
+    #cssmenu > ul > li.has-sub > a {
+        padding-right: 5px !important;
+        padding-left: 5px !important;
+    }
+</style>
+<script>
+	var CFSTASK = {};
+
+    var RECORDS = {};
+    var _sWidth = screen.width - 20;
+    var _sHeight = screen.height - 20;
+    var _sFeatures = "top=0,left=0,width="
+            + _sWidth
+            + ",height="
+            + _sHeight
+            + ",toolbar=no,menubar=no,status=yes,resizable=yes,scrollbars=yes,fullscreen=no,fullsize=no,location=no";
+
+    var currentPage = 1;
+    var VM = null;
+
+    function initToolBar() {
+        createVM('VM1');
+        VM.setView(VM.VIEW_NOLIST);
+        initAllFrames();
+    }
+
+    function viewManager_initConfiguration(VM) {
+        var configuration = new Configuration(VM);
+        return configuration;
+    }
+
+    function Configuration(viewManager) {
+        this.params = new Array();
+        this.params["FRMVIEWCOLS"] = "30%,70%";
+
+        Configuration.prototype.getParamValue = function(paramName,defaultValue) {
+            var value = this.params[paramName];
+            if (!value) {
+                value = defaultValue;
+            }
+            return value;
+        }
+
+        Configuration.prototype.save = function() {
+        }
+    }
+
+    function createVM(id) {
+        VM = new viewManager(id);
+        VM.VIEW_NOLIST = "NOLIST";
+    }
+    function getViewManager() {
+        return VM;
+    }
+
+    function viewManager_getFrame(frameId) {
+        var frameSet = window.parent.document;
+        var frame = frameSet.getElementById("frmRecord");
+        return frame;
+    }
+
+    function initAllFrames() {
+        var mode = "${Mode}";
+        var rs = getRecordSet();
+        if (rs) {
+            mode = rs.getMode();
+        }
+
+        var location = "CaseManager?Action=SearchDocuments&DemandKey=${DemandKey}&TaskType=${TaskType}";
+        location += "&AddDocs=true&Template=apps/cfs/templates/task/gIdentsHide.htm&ContextParams=${URLEncode(${ContextParams})}"
+        location += "&Mode=" + mode;
+        location += "&TaskId=${TaskId}";
+        $.ajax({
+            type : 'POST',
+            url : location,
+            success : function(result) {
+                $("#frmRSHide").html(result);
+            },
+            dataType : "html"
+        });
+    }
+
+    function getRecordDemande() {
+        return getRecord("recordViewDemande");
+    }
+
+    function getRecordDocument(verify) {
+        var record = RECORDS["recordView"];
+        if (verify) {
+            record = getExistantRecord(record);
+        }
+        record.alertError = true;
+        return record;
+    }
+
+    function getExistantRecord(record) {
+        var exists = false;
+        var url = "GetRecords?DBName=" + record.getDBName();
+        url += "&TableName=" + record.getTableName();
+        url += "&ProfileURI=" + record.getProfileURI();
+        url += "&Keys=" + record.getKey();
+        var xmlHttp = XmlHttp.create();
+        xmlHttp.open("POST", url, false);
+        xmlHttp.send(null);
+        var doc = xmlHttp.responseXML;
+        if (doc.documentElement) {
+            var elts = doc.getElementsByTagName('UniqueKeyValue');
+            if (elts.length > 0) {
+                exists = true;
+            }
+        }
+        return exists ? record : null;
+    }
+
+    function saveAndShowPrevRecord() {
+        var recordDemande = getRecordDemande();
+        if (recordDemande.getMode() == "UPDATE") {
+            recordDemande.update(updateDocumentAndShowPrevRecord,doAfterUpdateKO);
+        } else {
+            showPrevRecord();
+        }
+        var recordSet = getRecordSet();
+        browserButtons(recordSet);
+    }
+
+    function updateDocumentAndShowPrevRecord() {
+        var record = getRecordDocument();
+        record.update(showPrevRecord, doAfterUpdateKO);
+    }
+
+    function showPrevRecord() {
+        var rs = getRecordSet();
+        if (rs) {
+            var prevRecord = rs.getPrevRecord();
+            if (prevRecord) {
+                showRecord(prevRecord, rs.getMode(), "recordView");
+                prevRecord.showDocs();
+            }
+        }
+    }
+
+    function saveAndShowNextRecord() {
+        var recordDemande = getRecordDemande();
+        if (recordDemande.getMode() == "UPDATE") {
+            var returnDemand = recordDemande.update(updateDocumentAndShowNextRecord, doAfterUpdateKO);
+        } else {
+            showNextRecord();
+        }
+        var recordSet = getRecordSet();
+        browserButtons(recordSet);
+    }
+
+    function updateDocumentAndShowNextRecord() {
+        var record = getRecordDocument();
+        record.update(showNextRecord, doAfterUpdateKO);
+    }
+
+    function showNextRecord() {
+        var rs = getRecordSet();
+        if (rs) {
+            var nextRecord = rs.getNextRecord();
+            if (nextRecord) {
+                showRecord(nextRecord, rs.getMode(), "recordView");
+                nextRecord.showDocs();
+            }
+        }
+    }
+
+    function initRecord(recordId, mode) {
+        var record = new Record();
+        record.init(recordId, mode);
+        RECORDS[recordId] = record;
+        if(recordId == "recordView"){
+            record.showDocs();
+        }
+    }
+
+    function showRecord(record, mode, target) {
+        if (record) {
+           	var oldRecord = RECORDS[target];
+            unlockRecord(oldRecord);
+            
+            if (mode == "UPDATE" && record.getAttribute("UpdatePerm") != "yes") {
+                mode = "VIEW";
+            }
+            
+            var url = 'GetRecords?DBName=' + record.getDBName() + '&TableName=' + record.getTableName();
+            url += '&Code=' + record.getKey() + '&Template=' + getTemplateDemande(mode);
+            url += '&IsUKFieldAlpha=' + record.isUkFieldAlpha();
+            url += '&DisplayToolbar=false';
+            url += '&RecordId=' + target;
+            var context = record.getContext();
+            if (context) {
+                context.setParams("R.ProfileURI", record.getProfileURI());
+                context.setParams("R.ProfileContext", "CFS,TaskId=${TaskId}");
+                url += '&ContextParams=' + escape(context.getAllParamsString());
+            }
+            if (target) {
+                $.ajax({
+                    type : 'POST',
+                    url : url,
+                    success : function(result) {
+                        $("#" + target).html(result);
+                        initRecord(target, mode);
+                    },
+                    dataType : "html"
+                });
+            }
+        }
+    }
+
+    function showLastRecord() {
+        var rs = getRecordSet();
+        if (rs) {
+            var lastRecord = rs.getLastRecord(true);
+            if (lastRecord) {
+                showRecord(lastRecord, rs.getMode(), "recordView");
+                lastRecord.showDocs();
+                rs.setCurrentRecord(lastRecord);
+                browserButtons(rs);
+            }
+        }
+    }
+
+    function showFirstRecord() {
+        var rs = getRecordSet();
+        if (rs) {
+            var firstRecord = rs.getFirstRecord();
+            if (firstRecord) {
+                showRecord(firstRecord, rs.getMode(), "recordView");
+                firstRecord.showDocs();
+                rs.setCurrentRecord(firstRecord);
+                browserButtons(rs);
+            }
+            else {
+                $.ajax({
+                    type : 'POST',
+                    url : 'ShowPage', 
+                    data : {
+                        UseFM : "yes",
+                        Template : "apps/cfs/templates/task/error.htm",
+                        TaskId : "${TaskId}",
+                        ErrorCode : "RightsInsufficientToDisplayThisTask"
+                    },
+                    success : function(result) {
+                        $("#modal_frame").html(result);
+                    },
+                    dataType : "html"
+                });
+                $("#modal_frame").fadeIn();
+                $("#modal_bg").fadeIn();
+            }
+            
+            
+        }
+    }
+
+    function getTemplateDemande(mode) {
+        var template;
+        if (mode == "UPDATE") {
+            template = "apps/cfs/templates/task/genUpdate.htm";
+        } else {
+            template = "Templates/Records/gRecord.htm";
+        }
+        return template;
+    }
+
+    function getRecordSet() {
+        return window.RS;
+    }
+
+    function reloadRecordDocument() {
+        window.frmRSHide.location.href = window.parent.frmRSHide.location;
+    }
+    function reloadDocument() {
+        window.docsView.location.href = window.parent.docsView.location;
+    }
+
+    function getRecord(id) {
+        return RECORDS[id];
+    }
+
+    function sendAction(obj) {
+        CFSTASK.action = obj;
+        var recordDemande = getRecordDemande();
+
+        if (recordDemande.getMode() == "UPDATE") {
+            updateDemande(recordDemande);
+        } else {
+            var recordDocument = getRecordDocument();
+            if (recordDocument.getMode() == "UPDATE") {
+                updateDocumentAndSendTask()
+            } else {
+                sendTask();
+            }
+        }
+    }
+
+    function updateDemande(recordDemande) {
+        recordDemande.update(updateDocumentAndSendTask, doAfterUpdateKO);
+    }
+
+    function updateDocumentAndSendTask() {
+        var record = getRecordDocument();
+        record.update(sendTask, doAfterUpdateKO);
+    }
+
+    function updateDocument(doAfterUpdateOK) {
+        var record = getRecordDocument();
+        record.update(doAfterUpdateOK, doAfterUpdateKO);
+    }
+
+    function doAfterUpdateKO() {
+        alert("Erreur  lors de l'enregistrement");
+    }
+
+    function sendTask() {
+        var obj =  CFSTASK.action;
+        
+        var check = true;
+        var event = getEvent("submit",obj);
+        var checked = true;
+        if (isCheck(event)) {
+            var w = window.frames['frmRSHide'];
+            checked = w.checkDocuments();
+        }
+
+        if (checked) {
+            var url = getURL(event);
+            if (url) {
+                openModal(url);
+            } else {
+                var arguments = getAllArguments(obj);
+                submitWithParams(arguments,obj);
+            }
+        }
+    }
+
+    function submitWithParams(arguments,obj) {
+        var redistribution = false;
+        if (obj) {
+        	redistribution = obj.getAttribute("csRedistribution") == "1";
+        }
+        if (redistribution) {
+            redistribute("${TreatmentKey}",obj);
+        } else {
+        	  
+            window.parent.submitTask("${TaskId}", arguments);
+        }
+    }
+
+    function submitWithFormParams(formOutput) {
+        var arguments = getAllFormArguments(formOutput);
+        submitWithParams(arguments);
+    }
+
+    function getEvent(type,obj) {
+        var eltEvent = null;
+        if (obj) {
+        	var actionId = getActionCode(obj);
+        }
+        if (actionId) {
+            var eltEvent = searchEvent(actionId, type);
+        }
+        return eltEvent;
+    }
+
+    function isCheck(eltEvent) {
+        var check = null;
+        if (eltEvent) {
+            check = eltEvent.getAttribute("check");
+        }
+        return check && check.toLowerCase() == "true"
+    }
+
+    function getURL(eltEvent) {
+        var url = null
+        if (eltEvent) {
+            var eltURL;
+            var children = eltEvent.childNodes;
+            for (var i = 0; i < children.length; i++) {
+                var child = children[i];
+                if (child.nodeType == 1 && child.tagName.toUpperCase() == "URL") {
+                    eltURL = child;
+                    break;
+                }
+            }
+            if (eltURL) {
+                url = {};
+                url.location = eltURL.firstChild.nodeValue;
+                url.width = eltURL.getAttribute("width");
+                if (!url.width) {
+                    url.width = 500;
+                }
+                url.height = eltURL.getAttribute("height");
+                if (!url.height) {
+                    url.height = 400;
+                }
+                url.title = "${tr.EverSuite}";
+            }
+        }
+        return url;
+    }
+
+    function searchEvent(actionId, type) {
+        var eltEvent = null;
+        var obj = document.getElementById(actionId + "_PARAMS");
+        if (obj) {
+            var doc = XmlDocument.create();
+            doc.loadXML(obj.innerHTML);
+            if (doc.documentElement) {
+                var eltEvents = doc.getElementsByTagName("event");
+                for (var i = 0; i < eltEvents.length; i++) {
+                    var tmpEltEvent = eltEvents.item(i);
+                    var tmpType = tmpEltEvent.getAttribute("type");
+                    if (tmpType == type) {
+                        eltEvent = tmpEltEvent;
+                        break;
+                    }
+                }
+            }
+        }
+        return eltEvent;
+    }
+
+    function openModal(url) {
+        var title = url.title;
+        var width = url.width;
+        var height = url.height;
+        var location = url.location;
+        var top, left;
+        if (document.all) {
+            top = window.screenTop + 40;
+            left = window.screenLeft;
+        } else {
+            left = window.screenX;
+            top = window.screenY + 40;
+        }
+
+        if (window.showModalDialog) {
+            var features = 'dialogHeight:' + height + 'px';
+            features += ';dialogLeft:' + left + 'px';
+            features += ';dialogTop:' + top + 'px';
+            features += ';dialogWidth:' + width + 'px';
+            features += ';status:no';
+            features += ';resizable:yes';
+            features += ';help:no';
+            window.showModalDialog(location, window, features);
+        } else {
+            var features = 'left=' + left + ',top=' + top;
+            features += ',width=' + width + ',height=' + height;
+            features += ',toolbar=no,menubar=no,status=no,resizable=yes,modal=yes';
+            if (window.checkFocus) {
+              	window.onclick = checkFocus;
+            }
+            wd = window.open(location, title, features);
+        }
+    }
+
+    function redistribute(treatmentKey,obj) {
+        var actionCode = getActionCode(obj);
+
+        var dkey = null
+        var strURL = "CaseManager?Action=RestartProcess&TreatmentKey="
+                + treatmentKey;
+        if (actionCode) {
+            strURL += "&ActionCode=" + actionCode;
+        }
+        var xmlHttp = XmlHttp.create();
+        xmlHttp.open("POST", strURL, false);
+        xmlHttp.send(null);
+
+        var doc = xmlHttp.responseXML;
+        if (doc.documentElement) {
+            var elts = doc.getElementsByTagName('DKEY');
+            if (elts.length > 0) {
+                window.parent.fRedirectTask();
+            }
+        }
+        return dkey;
+    }
+
+    function getActionCode(obj) {
+        var actionCode = "";
+        if (obj) {
+        	actionCode = obj.getAttribute('csValue');
+        }
+        return actionCode;
+    }
+
+    function getAllFormArguments(formOutput) {
+        var xml = "";
+        if (formOutput) {
+            xml += '<ARGUMENTS>';
+            var actionCode = getActionCode(CFSTASK.action);
+            xml += getOneArgurment("action", actionCode);
+            for (i = 0; i < formOutput.elements.length; i++) {
+                var objValue = "";
+                var obj = formOutput.elements[i];
+                if (obj.name) {
+                    if (obj.tagName == 'INPUT' || obj.tagName == 'SELECT') {
+                        if (obj.type == 'checkbox')
+                            objValue = obj.checked;
+                        else
+                            objValue = obj.value;
+                    } else if (obj.tagName == 'TEXTAREA') {
+                        objValue = obj.innerText;
+                    }
+                    xml += getOneArgurment("params." + obj.name, objValue);
+                }
+            }
+            xml += '</ARGUMENTS>';
+        }
+        return xml;
+    }
+
+    function getAllArguments(obj) {
+    	var xml ="";
+    	if (obj) {
+	        var actionCode = getActionCode(obj);
+	        
+	        xml = '<ARGUMENTS>';
+	        xml += getOneArgurment("action", actionCode);
+	        xml += '</ARGUMENTS>';
+    	}
+        return xml;
+    }
+
+    function getOneArgurment(name, value) {
+        var xml = '  <ARGUMENT>';
+        xml += '    <NAME>' + name + '</NAME>';
+        xml += '    <VALUE>[[[[[[' + value + ']]]]]]</VALUE>';
+        xml += '  </ARGUMENT>';
+
+        return xml;
+    }
+
+    function showReasons(toggle) {
+        document.getElementById("rejetReasons").style.display = toggle ? ""
+                : "none";
+    }
+
+    function actions(obj) {
+        var value = obj.value;
+        if (value == "REJET")
+            showReasons(true);
+        else
+            showReasons(false);
+    }
+
+    function browserButtons(recordSet) {
+        var MaxPage = recordSet.getCount();
+        var gButtonPreviousPage = document.getElementById("toTop");
+        var gButtonNextPage = document.getElementById("toBottom");
+        var gButtonFirstPage = document.getElementById("toFirst");
+        var gButtonLastPage = document.getElementById("toLast");
+
+        var currentRecordIndex = 0;
+        var currentRecord = recordSet.getCurrentRecord();
+        if (currentRecord) {
+            currentRecordIndex = currentRecord.getIndex();
+        }
+
+        if (gButtonPreviousPage && gButtonNextPage) {
+            if (currentRecordIndex == MaxPage) {
+                setButtonState(gButtonNextPage, false);
+                setButtonState(gButtonPreviousPage, true);
+                setButtonState(gButtonLastPage, false);
+                setButtonState(gButtonFirstPage, true);
+            } else if (currentRecordIndex == 1) {
+                setButtonState(gButtonNextPage, true);
+                setButtonState(gButtonPreviousPage, false);
+                setButtonState(gButtonLastPage, true);
+                setButtonState(gButtonFirstPage, false);
+            } else {
+                setButtonState(gButtonNextPage, true);
+                setButtonState(gButtonPreviousPage, true);
+                setButtonState(gButtonLastPage, true);
+                setButtonState(gButtonFirstPage, true);
+            }
+        }
+        document.getElementById("pageNumber").innerHTML = "&nbsp;&nbsp;&nbsp;" + currentRecordIndex + "/" + MaxPage;
+    }
+
+    function saveDemandAndDocument() {
+        var recordDemande = getRecordDemande();
+        if (recordDemande.getMode() == "UPDATE") {
+            recordDemande.update(updateDocumentAndDoneSave, doAfterUpdateKO);
+        }
+    }
+
+    function updateDocumentAndDoneSave() {
+        var record = getRecordDocument();
+        record.update(doneSave, doAfterUpdateKO);
+    }
+
+    function doneSave() {
+        var url = 'ShowPage?UseFM=yes&Template=Records/done.htm';
+        var features = 'scrollbars==yes,toolbar=no,menubar=no,status=no,resizable=no,width=250,height=200';
+        window.open(url, "_blank", features);
+    }
+    
+    
+    function unlockRecord(record) {
+        if (record && record.getMode() == "UPDATE") {
+            var sURL = "Exec?DataFlow=admin/locks/free.dfl&DBName="+record.getDBName()+"&TableName="+record.getDBTable()+"&RecordKey="+record.getCleanKey()+"&Return=none";
+            sendRequest(sURL)
+            
+        }
+    }
+    
+    function unlockAllRecords(record) {
+        unlockRecord(getRecordDemande())
+        unlockRecord(getRecordDocument())
+    }
+    
+    function sendRequest(vUrl) {
+        var xmlHttp = XmlHttp.create();
+        var bAsync = false;
+        xmlHttp.open('POST', vUrl, bAsync);
+        xmlHttp.setRequestHeader('charset', 'UTF-8');
+        xmlHttp.send('');
+        return xmlHttp;
+    }
+    
+    function backToList() {
+        var frame =  window.parent.parent;
+        if (frame) {
+            frame.showTasks();
+            frame.fRefresh();
+        }
+    }
+    
+    
+    
+</script>
+</head>
+
+<!--<params>to avoid remove params block in  result of actions_flow.htm include</params> -->
+
+
+<if TaskType>
+    <list CASE.GROUPS.GROUP as group> 
+        <if group.ID._plaintext=="4-NAVIGATION">
+            <list group.ACTIONS.ACTION as action>
+                <if action.ID._plaintext=="PREVIOUS_DOCUMENT">
+                    <assign DocumentPrecedent="OUI">
+                <elseif action.ID._plaintext=="NEXT_DOCUMENT">
+                    <assign DocumentSuivant="OUI">
+                </if>
+            </list>
+        </if>
+    </list>
+<else>
+    <assign DocumentPrecedent="OUI">
+    <assign DocumentSuivant="OUI">
+</if>
+<body>
+    <form id="work">
+        <assign Debug="">
+        <table width="100%" border="0" cellpadding="0" cellspacing="0">
+                <tr>
+                <td width="40%">
+            <div id="cssmenu" style="display:table-cell;vertical-align:middle;display:none;">
+                <ul style="color: #333333;">
+                    <if TaskType>
+                        <li class='active has-sub'>
+                            <a href='#'><span>${tr.Workflow}</span></a>
+                            <ul>
+                                <li class='last' id="listActions">
+                                ${inc#GetRecords?Template=apps/cfs/templates/task/include/actions_flow.htm&TaskType=${TaskType}#}
+                                </li>
+                            </ul>
+                        </li>
+                    </if>
+                    <list CASE.GROUPS.GROUP as group>
+                    <if group.ID._plaintext !="4-NAVIGATION">
+                    <if group.ACTIONS.ACTION?size&lt;2 && group.ID._plaintext !="2-BASKET">
+                    <li class='active has-sub'>
+                        ${group.ACTIONS.ACTION[0].CONTENT._plaintext}
+                    </li>
+                    <else>
+                            <li class='active has-sub'>
+                                <a href='#'><span>${group.LABEL._plaintext}</span></a>
+                                <ul>
+                                    <list group.ACTIONS.ACTION as action>
+                                        <li class='last'>
+                                             ${action.CONTENT._plaintext}
+                                        </li>
+                                    </list>
+                                </ul>
+                            </li>
+                        </if>
+                        </if>
+                    </list>
+                            <li class='active'>
+                                <a onclick="javascript:backToList()">
+                            <img src="icons/icon16/icon_exit.png" style="position:relative;top:2px;"/>&nbsp;${tr.BackToList}
+                        </a>
+                    </li>
+                </ul>
+            </div>
+                </td>
+                <td align="center">
+                    <table cellpadding="0" cellspacing="0" border="0" style="height: 38px;margin:auto;width:400px;">
+                        <tr>
+                            <td style="width: 80px">
+                                <if DocumentPrecedent=="OUI" || Debug>
+                                    <img
+                                    src="icons/icon32/icon_task_first.png"
+                                    id="toFirst" onClick="showFirstRecord();"
+                                    style="cursor: pointer;"
+                                    title="${tr.FirstRecord}" align="center" />
+                                <img src="icons/icon32/icon_task_previous.png"
+                                    id="toTop"
+                                    onclick="saveAndShowPrevRecord();"
+                                    style="cursor: pointer;"
+                                    title="${tr.PreviousRecord}" align="center" />
+                                </if>
+                            </td>
+                            <td align="center"><b><i>${TaskLabel}</i></b></td>
+                            <td id="pageNumber" align="center"></td>
+                            <td align="right" style="width: 80px">
+                                <if DocumentSuivant== "OUI" || Debug>
+                                    <img
+                                    src="icons/icon32/icon_task_next.png"
+                                    id="toBottom"
+                                    onClick="saveAndShowNextRecord();"
+                                    style="cursor: pointer;"
+                                    title="${tr.NextRecord}" align="center" />
+                                <img src="icons/icon32/icon_task_last.png"
+                                    id="toLast" onClick="showLastRecord();"
+                                    style="cursor: pointer;margin-right:5px;"
+                                    title="${tr.LastRecord}" align="center" />
+                                </if>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </form>
+    <script>
+        initToolBar();
+        $("#cssmenu").fadeIn();
+        initBasketTab();
+        
+        function initBasketTab(){
+            $("#basket").css("width", "240px");
+            $("#btnRouter").css("display", "inline");
+            $("#btnRouter").css("vertical-align", "top");
+            $( "#btnRouter > div" ).css("display", "inline");
+            $( "#btnRouter > div" ).css("vertical-align", "top");
+            $( "#btnRouter > div > img" ).css("vertical-align", "top");
+            
+            $("#basket").attr("size", 10);
+            $("#basketInfos").attr("size", 3);
+           
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.16 $ -->
+<!-- Template : ${Template} -->
+
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.SplDeclaration}</title>
+<link rel="stylesheet"  id="csslink" type="text/css" href="apps/spl/css/esspl.css">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+
+</head>
+
+<script language="javascript">
+  var curDCharset = '${se.dcharset}';
+  if (curDCharset == '') {
+    curDCharset = 'UTF-8';
+  }
+  var xmlHttpHdsTpl = XmlHttp.create();
+  var xmlResponseText;
+  var fctXMLDoc = XmlDocument.create();
+  fctXMLDoc.async=false;
+
+  function OpenXmlHttpAsSync(urlToOpen,selSplBase) {
+    xmlHttpHdsTpl.open("POST", urlToOpen, true);
+    xmlHttpHdsTpl.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    xmlHttpHdsTpl.setRequestHeader('charset', curDCharset);
+    xmlHttpHdsTpl.setRequestHeader('RequestType', 'XmlHttpStream');
+
+    xmlHttpHdsTpl.onreadystatechange=function() {
+      if (xmlHttpHdsTpl.readyState==4) {
+        fctXMLDoc.loadXML(xmlHttpHdsTpl.responseText);
+        xmlResponseText = xmlHttpHdsTpl.responseText;
+
+        if (fctXMLDoc.documentElement != null) {
+          var divSplBase = document.getElementById(selSplBase);
+          var obj = fctXMLDoc.documentElement;
+          var sSplBaseName = obj.getAttribute("SplBaseName");
+          var sDBName = obj.getAttribute("DBName");
+          var SplTablesList = obj.getElementsByTagName("SplTable");
+          var objTable,sLabel,sTableName,sDBTable,sDivContent;
+          sDivContent = "";
+
+          for (var i = 0; i < SplTablesList.length ; i ++ ) {
+            objTable = SplTablesList[i];
+            sLabel = objTable.getAttribute("Label");
+            sDBTable =  objTable.getAttribute("DBTable");
+            sTableName = objTable.getAttribute("TableName");
+
+            sDivContent += "<img src=\"./apps/spl/images/css/chip2.gif\" />&nbsp;<a href=\"javascript: selectOneTable('"+sDBName+"','"+sDBTable+"','"+sTableName+"','');\">"+sLabel+"</a><br>";
+          }
+          /*
+          var sDivContentDoc;
+          for (var i = 0; i < SplTablesList.length ; i ++ ) {
+            objTable = SplTablesList[i];
+            sLabel = objTable.getAttribute("Label");
+            sDBTable =  objTable.getAttribute("DBTable");
+            sTableName = objTable.getAttribute("TableName");
+
+            if (sDBTable.indexOf("DOCUMENTS") == -1 && sDBTable.indexOf("PAGES") == -1 && sDBTable.indexOf("LIGNES") == -1) {
+              sDivContent += "<img src=\"./apps/spl/images/css/chip2.gif\" />&nbsp;<a href=\"javascript: selectOneTable('"+sDBName+"','"+sDBTable+"','"+sTableName+"','');\">"+sLabel+"</a><br>";
+            }
+            if (sDBTable.indexOf("DOCUMENTS") != -1) {
+	            sDivContentDoc = "<img src=\"./apps/spl/images/css/chip2.gif\" />&nbsp;<a href=\"javascript: selectOneTable('"+sDBName+"','"+sDBTable+"','"+sTableName+"','');\">"+sLabel+"</a><br>";
+            }
+          }
+          if (sDivContent == "") {
+	          sDivContent = sDivContentDoc;
+          }
+          */
+
+          divSplBase.style.display = "block";
+          divSplBase.innerHTML = sDivContent;
+        }
+      }
+    }
+    xmlHttpHdsTpl.send(null);
+  }
+  function selectOneTable(dbName, dbTable, tableName,basketType) {
+    //var frmTlb = getTlbDMS();
+    //frmTlb.addContext(tableName, href, target);
+    var href="ShowPage?Template=Search/frmSearchAndRecords.htm&UseFM=yes&Mode=search&SearchType=${sd.splDfltSearch}&DBName="+dbName+"&TableName="+tableName+"&ContextParams=R.ServicesList=spl;"
+    var target = 'splConsult';
+    window.open(href, target);
+  }
+
+  function onSplBase(selSplBase) {
+    if (selSplBase != "") {
+      var divSplBase = document.getElementById(selSplBase);
+      var sDivContent = ""+divSplBase.innerHTML;
+      if (sDivContent == "") {
+        // Obtenir la liste des tables de la base SPL
+        var sURL = "ColdQuery?SPLService=API"
+                 + "&Action=GetSplDeclTables"
+                 + "&SplBaseName=" + selSplBase;
+        OpenXmlHttpAsSync(sURL,selSplBase);
+      } else {
+        if (divSplBase.style.display == "block") {
+          divSplBase.style.display = "none";
+        } else {
+          divSplBase.style.display = "block";
+        }
+      }
+    }
+  }
+
+  var _cfgRows = "250,*";
+  var _dfltWidth = "22";
+  var _dfltCfgRows = _dfltWidth + ",*";
+  var _scrollPos = 0;
+  function HideShowBasesList() {
+    if (!_bFrameLocked) {
+      if (parent.document.getElementById('splFrameSetConsult').cols==_dfltCfgRows) {
+        parent.document.getElementById("splFrameSetConsult").cols=_cfgRows;
+        document.getElementById('divALL').style.display="";
+
+        if (_scrollPos != 0) {
+          scrollTo(0,_scrollPos);
+        }
+      } else {
+        _scrollPos = document.body.scrollTop;
+        _cfgRows = parent.document.getElementById("splFrameSetConsult").cols;
+        parent.document.getElementById("splFrameSetConsult").cols=_dfltCfgRows;
+        document.getElementById('divALL').style.display="none";
+      }
+    }
+  }
+  var _bFrameLocked = true;
+  var _divPunaiseOn;
+  var _divPunaiseOff;
+  function doOnLoad() {
+    _divPunaiseOn  = document.getElementById('PunaiseOn');
+    _divPunaiseOff = document.getElementById('PunaiseOff');
+  }
+  function fctPunaiseOn() {
+      _bFrameLocked = false;
+      _divPunaiseOn.style.display="none";
+      _divPunaiseOff.style.display="";
+      document.getElementById('tableExpand').style.display="";
+      document.getElementById('HideShowBasesList').width=_dfltWidth;
+  }
+  function fctPunaiseOff() {
+      _bFrameLocked = true;
+      _divPunaiseOn.style.display="";
+      _divPunaiseOff.style.display="none";
+      document.getElementById('tableExpand').style.display="none";
+      document.getElementById('HideShowBasesList').width="1";
+      // faire apparaitre la liste
+      parent.document.getElementById("splFrameSetConsult").cols=_cfgRows;
+      document.getElementById('divALL').style.display="";
+  }
+
+</script>
+
+  <if "${sd.ESSPLParameters}" != "">
+    <assign use_esspl = "true">
+  <else>
+    <assign use_esspl = "false">
+  </if>
+
+  <body onload="javascript:doOnLoad();" style="background-color:#E5E5E5;" >
+    <table width="100%" height="100%" border="0" cellpadding="0" cellspacing="0" height="100%">
+      <TR>
+        <td colspan="2" style="background-color: #E5E5E5;">
+          <div id="PunaiseOn" >
+            <img src="./apps/spl/images/punaiseOn.jpg" title="${tr.LockedFrame}" onclick="javascript:fctPunaiseOn();"/>
+          </div>
+          <div id="PunaiseOff" style="display:none;">
+            <img src="./apps/spl/images/punaiseOff.jpg" title="${tr.UnLockedFrame}" onclick="javascript:fctPunaiseOff();"/>
+          </div>
+        </td>
+      </TR>
+      <tr style= "vertical-align:top;" height="100%">
+        <td id="HideShowBasesList" width="1" onmouseover="" onclick="HideShowBasesList();">
+          <table style="display:none;background-color: #C5C5C5;" id="tableExpand" border="0"
+                 cellpadding="0"  cellspacing="0" height="100%"
+                 width="18">
+            <tr>
+              <td><img src="images/Records/arrow.gif" title=""></td>
+            </tr>
+            <tr>
+              <td><img src="images/Records/arrow.gif" title=""></td>
+            </tr>
+          </table>
+        </td>
+        <td >
+          <div id="divALL">
+            <form id="work">
+              <TABLE heigth="100%" cellpadding="0" cellspacing="0" border="0" width="100%">
+                <TR>
+                  <TD align="left">
+                    <list COLD.GetBasesList.items.item as ITEM>
+                      <img src="./apps/spl/images/css/chip.gif" />&nbsp;
+                      <a href="javascript:onSplBase('${ITEM.basename.@value._text}');">${ITEM.basename.@value._text}</a><br>
+                      <div nowrap id="${ITEM.basename.@value._text}" style="display:none;"></div>
+                    </list>
+                  </TD>
+                </TR>
+              </TABLE>
+            </form>
+          </div>
+        </td>
+      </tr>
+    </table>
+  </body>
+
+</html>

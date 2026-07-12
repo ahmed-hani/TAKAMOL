@@ -1,0 +1,161 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<!--
+	<params>
+	    <param>
+	      <DBName>CTS</DBName>
+	      <TableName>CTS_FOLDER_TRANSFER</TableName>
+	      <Mode>query</Mode>
+	      <FieldList>all</FieldList>
+	      <generic>yes</generic>
+	      <rs>records</rs>
+	      <Count>yes</Count>
+	      <MaxRows>2000</MaxRows>
+	      <command>
+	      
+	      	select * from (
+	      		select * from CTS_FOLDER_TRANSFER where folder_id = ${DocumentId} 
+	      	)
+	      	connect by prior transfer_id = parent_transfer
+	      	start with parent_transfer is  null
+	      </command>
+	      <LinkType>both</LinkType>
+	    </param>
+	</params>
+-->
+
+<assign dir="ltr">
+<assign align="left">
+<if "${se.language}" == "AR">
+	<assign dir="rtl">
+	<assign align="right">
+</if>
+
+<html dir="${dir}">
+	<head>
+	    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+	    <link rel="stylesheet" href="apps/ctsVIP/scripts/bootstrap/css/bootstrap.min.css">
+	    <script src="apps/ctsc/scripts/jquery-1.11.3.min.js"></script>
+	    <script src="apps/ctsVIP/scripts/bootstrap.min.js"></script>
+	    <script src="apps/SAU/scripts/jquery.aCollapTable.js"></script>
+        <script>
+	        $(document).ready(function(){
+	            $('#trackingTable').aCollapTable({
+	                startCollapsed: false,
+	                addColumn: false,
+	                plusButton: '<i class="glyphicon glyphicon-plus"></i> ', 
+	                minusButton: '<i class="glyphicon glyphicon-minus"></i> ' 
+	            });
+	        });
+	        
+	        function openWorkspace(documentId, categoryName, transferId, statusId, subject){
+	        	 var title = "${tr.Incoming}";
+	        	 
+		     	 if(categoryName=="Internal")
+		     	 {
+		     		title = "${tr.Internal}";
+		     	 }
+		     	 else if(categoryName=="Outgoing")
+		     	 {
+		     		title = "${tr.Outgoing}";
+		     	 }
+		     	 else if(categoryName=="InternalBC")
+		     	 {
+		     		title = "${tr.InternalBC}";
+		     	 }
+		     	 else if(categoryName=="ExternalBC")
+		     	 {
+		     		title = "${tr.ExternalBC}";
+		     	 }else if(categoryName=="InternalMemo")
+		     	 {
+		     		title = "${tr.InternalMemo}";
+		     	 }else if (categoryName=="Decision")
+		     	 {
+		     		title = "${tr.Decisions}";
+		     	 }
+		     	 else if (categoryName=="Circular") //circular
+		     	 {
+		     		title = "${tr.Circular}";
+		     	 }
+		     	 
+		     	title = title + " | " + subject ; 
+	        	
+	        	var folderView = "CSFOLDER_"+categoryName.toUpperCase()+"_AR";
+
+	        	var url = "ShowPage?Template=apps/ctsc/templates/Templates/DocumentMainPage.html&UseFM=yes&DocumentId=" + documentId + "&DocumentCategoryId=" + categoryName + "&TransferId=" + transferId + "&ViewMode=true" + "&StatusId="+statusId+'&FolderView=' + folderView;;
+                window.parent.OpenWindow('DialogIframe2', 'DialogDiv2', url, 1150, 620, title, false, false);
+	        }
+	    </script>
+	    <style>
+	    	th {
+			    text-align: ${align};
+			}
+			
+			.hiddenTr{
+				display: none;
+			}
+			body {
+			        font-family: Verdana, 'Droid Arabic Kufi', Segoe UI !important;
+    				font-size: 14px !important;
+    				color: rgb(3, 6, 64) !important;
+			}
+			.ccClass{
+				color: #990000 !important;
+			}
+			.bodyStyle td{
+				line-height: 0.6 !important;
+			}
+	    </style>
+	</head>
+	<body>
+	 	<div>
+	 		<if records>
+	 			<button onclick="window.print()">${tr.print}</button>
+	 			<table class="table table-hover" width="100%" id="trackingTable">
+					<thead>
+						<tr>
+							<td colspan="5"  style="border:none">
+							<table cellspacing="0" cellpadding="0">
+								<tr>
+									<th style="border:none">${tr.Reference Number}:&nbsp;</th>
+									<td style="border:none">${records[0].REFERENCE_NUMBER}</td>
+								</tr>
+								<tr>
+									<th style="border:none">${tr.CREATION_DATE}:&nbsp;</th>
+									<td style="border:none">${records[0].CREATION_DATE}</td>
+								</tr>
+								<tr>
+									<th style="border:none">${tr.Subject}:&nbsp;</th>
+									<td style="border:none">${records[0].LABEL}</td>
+								</tr>
+							</table>
+							</td>
+						</tr>
+						<tr>
+							<th >${tr.From}</th>
+							<th >${tr.To}</th>
+							<th >${tr.TRANSFER_PURPOSE}</th>
+							<th >${tr.TRANSFER_DATE}</th>
+							<th >${tr.TRANSFER_STATUS}</th>
+						</tr>
+					</thead>
+					<tbody class="bodyStyle">
+			 			<foreach rec in records>
+			 				<tr ondblclick="openWorkspace('${rec.FOLDER_ID}','${rec.TYPE}','${rec.TRANSFER_ID}','${rec.TRANSFER_STATUS}','${records[0].LABEL}')"
+			 				 	data-id="${rec.TRANSFER_ID}" data-parent="${rec.PARENT_TRANSFER}" <if rec.PARENT_TRANSFER=="">class="hiddenTr"</if>  <if rec.TRANSFER_TYPE =="CC">class="ccClass" </if>>
+								<td>${rec.TRANSFER_FROM_DEPT_AR} - ${rec.TRANSFER_FROM_AR}</td>
+								<td>${rec.TRANSFER_RECIPIENT_AR}</td>
+								<td>${rec.TRANSFER_PURPOSE_lbl}</td>
+								<td>${rec.TRANSFER_DATE}</td>
+								<if rec.TRANSFER_TYPE =="CC">
+									<td>&#1589;&#1608;&#1585;&#1577;</td>
+								<else>
+									<td>${rec.TRANSFER_STATUS_lbl}</td>
+								</if>
+							</tr>
+			 			</foreach>
+		 			</tbody>
+	 			</table>
+	 		</if>
+	 	</div>
+	</body>
+</html>

@@ -1,0 +1,470 @@
+<html>
+  <head>
+    <!-- Version : $Revision$ -->
+    <title>${tr.EverSuite} - ${tr.AttachedDocuments}</title>
+
+    <meta http-equiv="Content-Transfer-Encoding" content="8bit" />
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+    <link rel="stylesheet"  id="csslink" type="text/css" href="apps/hds/css/eshds.css" />
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/mngUri.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/frm.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/HdsTpl.js"></SCRIPT>
+
+    <script type="text/javascript" src="scripts/Records/DocSet.js"></script>
+    <script type="text/javascript" src="ShowPage?Template=scripts/Records/docUpdate.js&UseFM=yes"></script>
+
+    <assign MODEUPL_Upload  = "Upload">
+    <assign MODEUPL_Applet  = "Applet">
+    <assign MODEUPL_JApplet = "JApplet">
+    <script>
+
+      var _sModeUpdFile = "${ModeUpdFile}";
+      var _sModeDisp    = "${ModeDisp}";
+
+      function setCurDoc(doc) {
+        D1 = doc;
+      }
+      function getFilePath(doc) {
+        var sFilePath = "";
+        if (doc != null) {
+          sFilePath = doc.getAttribute('FilePath');
+        }
+        return sFilePath;
+      }
+      function setCurrentDocFilePath(filePath) {
+        var doc = getCurrentDoc();
+        setFilePath(doc,filePath);
+      }
+      function setDocFromIndexFilePath(idxDoc, filePath) {
+        if (idxDoc) {
+          var currentDoc = hdsupl_getDocFromIndex(idxDoc);
+          setFilePath(doc,filePath);
+        }
+      }
+      function setFilePath(doc,filePath) {
+        if (doc) {
+          doc.setAttribute('FilePath',filePath);
+          var sIndice = doc.getAttribute('Indice');
+          window.parent._tabDocpath[Number(sIndice)] = filePath;
+        }
+      }
+      function RDOCTaskDoc() {
+          var doc1 = getDocSet().getDoc(1);
+          var url = "Doc?Action=MergeFromRecord&DBName=" + doc1.getDBName();
+          url += "&TableName=" + doc1.getTableName();
+          url += "&Code=" + doc1.getCode();
+          url += "&Template=&DocInfo=insert";
+          url += "&WantAnnot=no";
+          url += "&NotPrintable=yes";
+          url += "#navpanes=0";
+        window.open(url,'ObjShow');
+
+      }
+      function doOnLoad() {
+        setCursor('');
+        <if ComFrom != "ObjToolBar">
+          <if "${sd.hdsShowObjDoc}" == "Document">
+            <if Documents.Documents.Document[0]>
+              <if Documents.Documents.Document[0].Revisions.Revision[0]>
+                hdsupl_displayDoc(1,'${Documents.Documents.Document[0].Revisions.Revision[0].File.Extension._text}');
+              </if>
+            </if>
+          </if>
+          <if "${sd.hdsShowObjDoc}" == "DocumentPDF">
+            <if Documents.Documents.Document[0]>
+              <if Documents.Documents.Document[0].Revisions.Revision[0]>
+                RDOCTaskDoc();
+              </if>
+            </if>
+          </if>
+        </if>
+        if (!window.parent._tabDocpath) {
+          window.parent._tabDocpath = new Array();
+        }
+        if (window.parent._tabDocpath.length > 0) {
+          var iSize = window.parent._tabDocpath.length;
+          for (var i = 0; i<iSize ; i++ ) {
+            var objFilePath = document.getElementById("FilePath"+i);
+            if (objFilePath) {
+              objFilePath.innerHTML = window.parent._tabDocpath[i];
+            }
+          }
+        }
+      }
+      /**
+       * Obtenir le tableau des documents (DocSet)
+       * @return DS
+       * @see DocSet.js
+       */
+      function getDocSet() {
+        return DS;
+      }
+      /**
+       * Initialiser le tableau des Documents (DocSet
+       * @see DocSet.js
+       */
+      function createDocSet(docSetId) {
+        DS = new DocSet(docSetId);
+        DS.RIGHT_DELETE  = "DELETE";
+        DS.RIGHT_UPDATE  = "UPDATE";
+        DS.RIGHT_MANAGER = "GLOBALRIGHT.RIGHT";
+        DS.RIGHT_MERGE   = "GLOBALRIGHT.MERGE";
+      }
+      /**
+       * Obtenir le document en fonction de son indice
+       * @param idxDoc indice du document dans le DocSet
+       * @return Document
+       * @see DocSet.js
+       */
+      function hdsupl_getDocFromIndex(idxDoc) {
+        return getDocSet().getDoc(idxDoc);
+
+      }
+      /**
+       * Surcharger la fonction de docUpdate.js
+       * @return Url de retour
+       */
+      function getUpdateURL(doc) {
+        return getRedirect(true);
+      }
+      /**
+       * Obtenir l'URL de redirect (~refresh)
+       * @return Url de retour
+       */
+      function getRedirect(bUsePtVg) {
+          var redirect;
+          var sSep = "&";
+          if (bUsePtVg) {
+            sSep = ";";
+          }
+          redirect = ""+window.location;
+          var idx = redirect.indexOf("Doc?Action=SearchFromRecord&Template=${sd.hdsPrfPath}/templates/hdsUpload.htm");
+          if (idx != -1 && false) {
+            redirect = redirect.substring(idx);
+            if (bUsePtVg) {
+              redirect = redirect.replace(/&/g, ";");
+            }
+            redirect = redirect.replace(/;ModeLock=checkout/g, "");
+            redirect = redirect.replace(/;ModeLock=unlock/g, "");
+          } else {
+            var doc = getCurrentDoc();
+            redirect = "Doc?Action=SearchFromRecord"
+                     + sSep + "Template=${sd.hdsPrfPath}/templates/hdsUpload.htm"
+                     + sSep + "DBName="+doc.getDBName()
+                     + sSep + "TableName="+doc.getTableName()
+                     + sSep + "DocsDBName=" + doc.getDocsDBName()
+                     + sSep + "Code="+doc.getCode()
+                     + sSep + "ModeUpdFile="+_sModeUpdFile
+                     + sSep + "ModeDisp="+ _sModeDisp
+//                     + sSep + "Files=" + getFilePath(doc);
+                     + sSep + "ServiceName=HDS";
+          }
+          return redirect;
+      }
+      /**
+       * Visualiser le document dans AIS
+       * @param idxDoc indice du document dans le DocSet
+       */
+      function hdsupl_displayDoc(idxDoc,sExt) {
+        var vURL = "";
+        var currentDoc = hdsupl_getDocFromIndex(idxDoc);
+        vURL = "ShowPage?UseFM=yes&Template=ais/frmAis"
+             + "&Location="+currentDoc.getURI();
+        if (sExt == "SVG") {
+          vURL += "&Format=application/pdf";
+        } else if (sExt == "TIF" || sExt == "TIFF") {
+          vURL += "&Format=image/png&Scale=40";
+        }
+        window.open(vURL,'ObjShow');
+      }
+      /**
+       * Visualiser l'historique du document
+       * @param idxDoc indice du document dans le DocSet
+       */
+      function hdsupl_showDocHistory(idxDoc) {
+        var currentDoc = hdsupl_getDocFromIndex(idxDoc);
+        setCurDoc(currentDoc);
+        var sURL = "Doc?Action=GetDocHistory"
+                 + "&Template=Records/docHistory.htm"
+                 + "&DocURI="+currentDoc.getURI();
+        window.open(sURL,"ObjShow");
+      }
+      /**
+       * Fixer le document comme version finale
+       * @param idxDoc indice du document dans le DocSet
+       */
+      function hdsupl_setAsFinalVersion(idxDoc) {
+        var currentDoc = hdsupl_getDocFromIndex(idxDoc);
+        setCurDoc(currentDoc);
+        setAsFinalVersion();
+      }
+      /**
+       * Supprimer le document
+       * @param idxDoc indice du document dans le DocSet
+       */
+      function hdsupl_deleteDoc(idxDoc) {
+        if (confirm ("${tr.DoYouReallyWantToDeleteSelectedDocument}")) {
+          var currentDoc = hdsupl_getDocFromIndex(idxDoc);
+          setCurDoc(currentDoc);
+	        var url = "Doc?Action=Delete"
+	                + "&DocURI=" + currentDoc.getURI()
+	                + "&redirect=" + getRedirect(true);
+          window.open(url,'_self');
+
+         var frm = findFrame('frmThumbnails');
+         frm.location.reload();
+        }
+      }
+      /**
+       * Extraire le document (ouvrir et locker)
+       * @param idxDoc indice du document dans le DocSet
+       */
+      function hdsupl_openCheckOut(idxDoc,sModeUpdFile) {
+        var currentDoc = hdsupl_getDocFromIndex(idxDoc);
+        setCurDoc(currentDoc);
+        if (sModeUpdFile == MODEUPL_Applet || sModeUpdFile == MODEUPL_JApplet) {
+          checkOutApplet(currentDoc,idxDoc);
+        } else {
+          lock();
+        }
+      }
+      /**
+       * Delocker ou  changer la version du document
+       * en fonction de la selection dans la liste deroulante
+       * @param idxDoc indice du document dans le DocSet
+       * @param sModeUpdFile Mode DLL, Upload ou Applet
+       */
+      function hdsupl_onSelChangeUpdDoc(idxDoc,sModeUpdFile) {
+        var currentDoc = hdsupl_getDocFromIndex(idxDoc);
+        setCurDoc(currentDoc);
+
+        var formDoc = document.getElementById("formDoc"+currentDoc.getKey());
+        var updDoc = document.getElementById("UPDDOC"+currentDoc.getKey());
+        var selValue = updDoc.value;
+
+        if(selValue == "nothing") {
+        } else if (selValue == "unlock") {
+          setCurrentDocFilePath("");
+          unlock();
+        } else if (selValue == "maj") {
+          fUpdateCheckIn(currentDoc,'increment','maj',sModeUpdFile);
+        } else if (selValue == "min") {
+          fUpdateCheckIn(currentDoc,'increment','min',sModeUpdFile);
+        } else if (selValue == "mdf") {
+          fUpdateCheckIn(currentDoc,'increment','mdf',sModeUpdFile);
+        } else if (selValue == "replace") {
+          fUpdateCheckIn(currentDoc,'replace','',sModeUpdFile);
+        }
+      }
+
+
+  function getFrameName() {
+    var sReturn;
+    sReturn = "_self";
+    return sReturn;
+  }
+  var _xmlHttp = XmlHttp.create();
+  var _xmlDoc = XmlDocument.create();
+  function OpenXmlHttpSync(urlToOpen) {
+    _xmlHttp.open("POST", urlToOpen, false);
+    //_xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    _xmlHttp.setRequestHeader('charset', 'UTF-8');
+    _xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+    _xmlHttp.send(null);
+    _xmlDoc.loadXML(_xmlHttp.responseText);
+    // Tester le retour
+    var resReturn = null;
+    if (_xmlDoc.documentElement != null) {
+      resReturn = _xmlDoc.documentElement;
+    }
+    return resReturn;
+  }
+
+      /**
+       * Fonction appelee par l'applet
+       */
+      function callback_redirect() {
+        setCurrentDocFilePath("");
+        window.open(getRedirect(false),'_self');
+      }
+      /**
+       * Fonction appelee par l'applet
+       * @param sFilePath Chemin du fichier concernee
+       * @param sKey Indice du document dans le DocSet (correspond a DKeyDoc lors de l'appel a ShowPage?Template=_downloadURI.htm)
+       * @param sDocName Nom du document
+       */
+      function callback_setFilePath(sFilePath,sKey,sDocName) {
+        var currentDoc = hdsupl_getDocFromIndex(sKey);
+        setCurDoc(currentDoc);
+        setFilePath(currentDoc, sFilePath);
+        lock();
+      }
+      /**
+       * Archiver le document
+       * @param currentDoc Document courant
+       * @param sVersion increment ou replace
+       * @param sChange maj / min/ mdf
+       * @param sModeUpdFile Mode DLL, Upload ou Applet
+       */
+        function fUpdateCheckIn(currentDoc,sVersion,sChange,sModeUpdFile) {
+        	updateCheckInApplet(currentDoc,sVersion,sChange,"HDS");
+        }
+
+    </script>
+
+
+  </head>
+
+  <body style="cursor:wait" onLoad="doOnLoad();">
+    <div id="MNGDOCdiv" style="display:none;">
+      <form id="sendDoc" ENCTYPE="multipart/form-data" method="post" action="CatchDoc">
+        <TEXTAREA WRAP="virtual" NAME="csdocsfield_description" rows="2" cols="40"></TEXTAREA>
+        <TEXTAREA WRAP="virtual" NAME="ContentFile" rows="2" cols="40"></TEXTAREA>
+        <input type="hidden" name="redirect"       value=""/>
+        <input type="hidden" name="FileName"       value=""/>
+        <input type="hidden" name="DBName"         value="${DBName}"/>
+        <input type="hidden" name="TableName"      value="${TableName}"/>
+        <input type="hidden" name="UniqueKeyValue" value="${Code}"/>
+        <input type="hidden" name="dKeyValue"      value=""/>
+        <input type="hidden" name="Version"        value=""/>
+        <input type="hidden" name="VChange"        value=""/>
+        <input type="hidden" name="DocsDBName"     value="${DocsDBName}"/>
+        <input type="hidden" name="ServiceName"    value="HDS"/>
+        <input type="hidden" name="AutoDelete"     value="False"/>
+        <input type="hidden" name="AutoShunt"      value="True"/>
+        <input type="hidden" name="ShuntGroup"     value="HDS"/>
+        <input type="hidden" name="ShuntURI"       value=""/>
+      </form>
+    </div>
+
+    <table id="DocSet.DS1" csDBName="${DBName}" csTableName="${TableName}" csCode="${Code}"
+           width="100%"  CELLSPACING="1" CELLPADDING="1">
+      <list Documents.Documents.Document as Document>
+        <assign lastestRevision = Document.Revisions.Revision[0]>
+        <tr id                      = "DocSet.DS1.D${Document_index+1}"
+            csDocsDBname            = "${DocsDBName}"
+            csURI                   = "${lastestRevision.URI._text}"
+            csKey                   = "${lastestRevision.ID._text}"
+            csRecordDBName          = "${lastestRevision.Record.DBName._text}"
+            csRecordTableName       = "${lastestRevision.Record.TableName._text}"
+            csRecordCode            = "${lastestRevision.Record.Code._text}"
+            csFileName              = "${lastestRevision.File.Name._text}"
+            csATTRIBUTE_FilePath    = ""
+            csATTRIBUTE_ModeUpdFile = "${ModeUpdFile}"
+            csRight_DELETE          = "${lastestRevision.Rights.Delete._text}"
+            csRight_UPDATE          = "${lastestRevision.Rights.Update._text}"
+            csATTRIBUTE_Indice      = "${Document_index}"
+            style="vertical-align:top;">
+
+          <assign isDocMap = 0>
+          <assign DocMap = lastestRevision.DocMap._text>
+          <if DocMap == "DocMapCSDOCS."+DocsDBName>
+            <assign isDocMap = 1>
+          </if>
+
+          <td width="20%">
+            <a href="javascript:hdsupl_displayDoc(${Document_index+1},'${lastestRevision.File.Extension._text}');">${lastestRevision.File.Name._text}</a>
+          </td>
+          <td width="30">
+            ${lastestRevision.Version._text}
+          </td>
+          <td width="30">
+            <if lastestRevision.Status._text=="final">
+              <img src="icons/icon16/flag_finish.gif" title="${tr.FinalVersion_} ${lastestRevision.LockUser._text}"  style="cursor:pointer"/>
+            </if>
+          </td>
+          <td width="30">
+            <if lastestRevision.Version._text != "1.0.0">
+              <img src="icons/icon16/icn_mapping.png" title="${tr.History}"
+                   onclick="javascript:hdsupl_showDocHistory(${Document_index+1});"  style="cursor:pointer"/>
+            </if>
+          </td>
+          <td width="30"></td>
+          <td width="180">
+            <if ModeDisp=="Upd" && isDocMap == 1>
+              <if ModeUpdFile == MODEUPL_Applet || ModeUpdFile == MODEUPL_JApplet>
+                <form id="formDoc${lastestRevision.ID._text}">
+                  <table CELLSPACING="0" CELLPADDING="0">
+                    <tr style="vertical-align:top;">
+                      <if lastestRevision.Status._text=="ready">
+                        <td>
+                          <if lastestRevision.Rights.Delete._text == "true">
+                            <img src="icons/icon16/DocumentDelete__on.gif" title="${tr.Delete}"
+                                 onclick="javascript:hdsupl_deleteDoc(${Document_index+1});"  style="cursor:pointer"/>
+                          </if>
+                        </td>
+                        <td>
+                          <if lastestRevision.Rights.Update._text == "true">
+                            <img src="icons/icon16/lock.gif" title="${tr.Lock}"
+                                 onclick="javascript:hdsupl_openCheckOut(${Document_index+1},'${ModeUpdFile}');"  style="cursor:pointer"/>
+                          </if>
+                        </td>
+                        <td>
+                          <if lastestRevision.Rights.Update._text == "true">
+                            <img src="icons/icon16/flag_finish.gif" title="${tr.SetAsFinalVersion}"
+                                 onclick="javascript:hdsupl_setAsFinalVersion(${Document_index+1});"  style="cursor:pointer"/>
+                          </if>
+                        </td>
+                      <else>
+                        <if (lastestRevision.Status._text=="locked" && lastestRevision.LockUser._text=="${se.usercode}")>
+                          <td>
+                            <img src="icons/icon16/doc_go.gif" border="0" title="${tr.OpenTheDocument}"
+                                 onclick="javascript:hdsupl_openCheckOut(${Document_index+1},'${ModeUpdFile}');" style="cursor:pointer"/>
+                          </td>
+                          <td>
+                            <select id="UPDDOC${lastestRevision.ID._text}" name="UPDDOC${lastestRevision.ID._text}"
+                                    onChange="javascript:hdsupl_onSelChangeUpdDoc(${Document_index+1},'${ModeUpdFile}');">
+                              <option value="nothing"></option>
+                              <option value="unlock"> ${tr.Unlock}</option>
+                              <option value="maj">    ${tr.NewVersion}</option>
+                              <option value="min">    ${tr.NewRelease}</option>
+                              <option value="mdf">    ${tr.NewModif}</option>
+                              <option value="replace">${tr.Overwrite}</option>
+                            </select>
+                          </td>
+                        <else>
+                          <td>${tr.DocumentIsLockedBy} ${lastestRevision.LockUser._text}</td>
+                        </if>
+                      </if>
+                    </tr>
+                  </table>
+                </form>
+              <else>
+                <if lastestRevision.Status._text=="ready">
+                  <if lastestRevision.Rights.Delete._text == "true" >
+                    <img src="icons/icon16/DocumentDelete__on.gif" title="${tr.Delete}"
+                         onclick="javascript:hdsupl_deleteDoc(${Document_index+1});"  style="cursor:pointer"/>
+                  </if>
+                <else>
+                  <if (lastestRevision.Status._text=="locked" && record.LOCKUSER=="${se.usercode}")>
+                  <else>
+                    <if lastestRevision.Rights.Update._text == "true">
+                      <if lastestRevision.Status._text!="final">
+                        <img src="icons/icon16/doc_purge.gif" title="${tr.CallAuthor}"
+                             onclick='showMsg("DocumentIsLockedBy", "${lastestRevision.LockUser._text}", "Info")'  style="cursor:pointer"/>
+                      </if>
+                    </if>
+                  </if>
+                </if>
+              </if>
+            </if>
+          </td>
+          <td width="10px"></td>
+          <td>${lastestRevision.File.Description._text}</td>
+          <td width="10px"></td>
+          <td id="FilePath${Document_index}"></td>
+        </tr>
+      </list>
+    </table>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language="JavaScript" src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != "">
+    <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+    </if>
+
+
+  </body>
+  <script>createDocSet("DS1");</script>
+</html>

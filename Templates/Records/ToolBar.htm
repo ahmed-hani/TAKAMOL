@@ -1,0 +1,484 @@
+<html>
+<head>
+   <!-- Template : ${Template} -->
+   <!-- Version : $Revision: 1.12 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+
+<title>${tr.EverSuite} - ${tr.ToolBar}</title>
+
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<script>
+var TempTableName = "${TableName}"
+var TempFirstTableName = "${FirstTableName}"
+if (TempFirstTableName!= "${FirstTableName}") {
+ TempTableName = TempFirstTableName
+}
+var DBNameTableNameParametersUrl = "&DBName=${DBName}&TableName=" + TempTableName;
+
+
+function DMSScan() {
+  var vMainDoc = window.parent['main1'].document;
+  var vUKField = vMainDoc.forms.work.csUKValue;
+  if (vUKField == undefined || vUKField.value == '') { return; }
+  var vKey = vUKField.value.replace(/\'/g, "");
+  var vUrl = 'GetRecords?Template=DMS/DMSNum&ViewAllowEdit=False&DBName=${DBName}&TableName=${TableName}&UniqueKeyValue=' + vKey;
+  vUrl += '&DBTable=' + vMainDoc.body.getAttribute('csDBTable');
+  window.open(vUrl, 'Num' ,'left=0,top=0,Height=640,Width=1014,toolbar=1,status=0,location=0,resizable=1,scrollbars=1,dependent=yes','_blank');
+}
+
+function deleteRows_REF() {
+  var vMainDoc = window.parent['main1'].document;
+  var strKeys = getSelectedKeys(vMainDoc);
+  if (strKeys != '') {
+  	var template = parent.main1.document.body.getAttribute('csTemplate');
+  	if (template == 'gThumbnailsIdents' || template == 'gThumbnailsIdents.htm') {
+  		template = 'gThumbnailsIdents;MaxCols=' + parent.main1.document.forms.send.MaxCols.value;
+  	}
+  	else {
+  		template = 'gIdents';
+  	}
+
+    window.open('Delete?DBName=${DBName}&TableName=${TableName}&Code=' + strKeys
+    + '&redirect=GetRecords?Template=' + template + ';DBName=${DBName};TableName=${TableName}', 'main1');
+  }
+}
+
+function deleteRows() {
+  var vMainDoc = window.parent['main1'].document;
+  var strKeys = getSelectedKeys(vMainDoc);
+  var strUnselectedKeys;
+
+  if (strKeys != '') {
+    var vQuery = confirm ("${tr.ConfirmDelete}\n \${tr.ConfirmCancel}");
+    if (vQuery == true ){
+  		var template = parent.main1.document.body.getAttribute('csTemplate');
+  		if (template == 'gThumbnailsIdents' || template == 'gThumbnailsIdents.htm') {
+  			template = 'gThumbnailsIdents;MaxCols=' + parent.main1.document.forms.send.MaxCols.value;
+  		}
+  		else {
+  			template = 'gIdents';
+  		}
+
+  		var strDBTable;
+  		var strDBName;
+
+  		strDBTable        = vMainDoc.body.getAttribute('csDBTable');
+  		strDBName         = vMainDoc.body.getAttribute('csDBName');
+  		strUnselectedKeys = getUnSelectedKeys (vMainDoc);
+  		if (strUnselectedKeys == "") {
+  		   strUnselectedKeys = "-1";
+  		}
+
+  		window.open(
+  		   'Delete'
+  		   +'?DBName='     + strDBName
+  		   +'&TableName='  + strDBTable
+  		   +'&Code='       + strKeys
+    	   +'&redirect=GetRecords?Template=' + template + ';DBName=' + strDBName + ';TableName=${TableName};vKeysCsdocs=' + strUnselectedKeys
+    	   , 'main1');
+  	}
+  }
+}
+
+function publishRows() {
+  var vMainDoc = window.parent['main1'].document;
+  var strKeys = getSelectedKeys(vMainDoc);
+  var strTable = vMainDoc.body.getAttribute('csDBTable');
+  if (strKeys != '') {
+    window.open('GetRecords?Template=Publish/PublishSearch.htm&DBName=${DBName}&DBTable='+ strTable + '&TableName=${TableName}&KeysToPublish=' + strKeys, 'main1');
+  }
+else
+  {
+    alert("${tr.YouMustCheckAtLeastOneRecord}");
+  }
+}
+
+function printRecordRows() {
+  var vMainDoc = window.parent['main1'].document;
+  var strKeys = getSelectedKeys(vMainDoc);
+  if (strKeys != '') {
+    window.open('GetRecords?Template=PrintgRecord&DBName=${DBName}&TableName=${TableName}&Code=' + strKeys, '_blank');
+  }
+  else
+  {
+    alert("${tr.YouMustCheckAtLeastOneRecord}");
+  }
+}
+
+function printDocumentRows() {
+  var vMainDoc = window.parent['main1'].document;
+  var strKeys = getSelectedKeys(vMainDoc);
+  if (strKeys != '') {
+    window.open('GetRecords?Template=PrintRasterDoc&DBName=${DBName}&TableName=${TableName}&Code=' + strKeys, '_blank');
+  }
+  else
+  {
+    alert("${tr.YouMustCheckAtLeastOneRecord}");
+  }
+}
+//Aller retour serveur :
+function deleteRows_TEST() {
+  var vMainDoc = window.parent['main1'].document;
+  var strKeys = getSelectedKeys(vMainDoc);
+  if (strKeys != '') {
+    var vUrl = 'Delete?DBName=${DBName}&TableName=${TableName}&Code=' + strKeys ;
+    var vRedirect = '&redirect=GetRecords?Template=gIdents;DBName=${DBName};TableName=${TableName}';
+    vUrl = vUrl + '&message=<br>${tr.DeleteRecords_}<br>' ;
+    vUrl = vUrl + '&redirect=' + vRedirect + '&target=main1' ;
+
+    window.open('ShowPage?Template=confirmation&url=' + vUrl , '_confirm', 'width=350, height=100, left=' + (screen.width - 600)/2 + ', top=' + (screen.height - 300)/2 +
+   ' ; location=no, menubar=no, resizable=yes, scrollbars=yes, status=no, titlebar=no, toolbar=no', 0 );
+  }
+}
+
+
+function addToBasket() {
+  var vMainDoc = window.parent['main1'].document;
+  var strKeys = getSelectedKeys(vMainDoc);
+  var vBasket = document.getElementById('UserBaskets').value;
+  if (strKeys != '') {
+	var url = "BSKUtilities?BSKService=MngObj"
+          + "&Command=putKeys"
+          + "&XML=false"
+          + "&DBName=${DBName}"
+          + "&TBName=${TableName}"
+          + "&BskCode="+vBasket
+          + "&Keys="+strKeys;
+    if (context) {
+      url += '&ContextParams=' + escape(context.getAllParamsString());
+    }
+    
+    window.open(url,
+                '_blank', 'width=600, height=300, left=' + (screen.width - 600)/2 + ', top=' + (screen.height - 300)/2);
+  }
+}
+
+function sendMail() {
+  var vMainDoc = window.parent['main1'].document;
+  var strKeys = getSelectedKeys(vMainDoc);
+  if (strKeys != '')
+   {
+    window.open
+      (
+         'sendmail?DBName=${DBName}&TableName=${TableName}&Data=' + strKeys,
+         '_blank',
+         'width=600, height=300, left=' + (screen.width - 600)/2 + ', top=' + (screen.height - 300)/2
+      );
+  }
+}
+
+function fMove(vAction) {
+	var vMainDoc = window.parent['main1'].document;
+	var strTmpl = vMainDoc.body.getAttribute('csTemplate');
+	var strFirst = vMainDoc.body.getAttribute('csFirstRec');
+	var strLast = vMainDoc.body.getAttribute('csLastRec');
+	var vUrl = 'GetRecords?Template=' + strTmpl
+		+ '&DBName=${DBName}&TableName=${TableName}&Action=' + vAction
+		+ '&FirstRec=' + strFirst + '&LastRec=' + strLast;
+	if (strTmpl == 'gThumbnailsIdents' || strTmpl == 'gThumbnailsIdents.htm') {
+		vUrl = vUrl + '&MaxCols=' + parent.main1.document.forms.send.MaxCols.value;
+	}
+
+	window.open(vUrl, 'main1');
+}
+
+
+function changeMode() {
+  var vMainDoc = window.parent['main1'].document;
+  var vDoc = vMainDoc;
+  if (vDoc.body.getAttribute('csTemplate').substr(0,7) == 'gIdents') {
+    var vCells = vDoc.getElementsByTagName('TD');
+    if (vDoc.body.getAttribute('csMode') == 'edit') {
+      // remettre en mode consultation
+      for (var i = 0; i < vCells.length; i++) {
+        var vElt = vCells[i];
+        if (vElt.getAttribute('csFieldName') != undefined) {
+          vElt.innerText = vElt.children[0].innerText;
+        }
+      }
+      vDoc.body.setAttribute('csMode', 'readonly');
+      vDoc.getElementById('editdiv').style.display = 'none';
+    } else {
+      // activer le mode modification
+      for (var i = 0; i < vCells.length; i++) {
+        var vElt = vCells[i];
+        if (vElt.getAttribute('csFieldName') != undefined) {
+          vElt.innerHTML = '<div csFieldName="' + vElt.getAttribute('csFieldName') + '" contentEditable>' + vElt.innerText + '</div>';
+        }
+      }
+      vDoc.body.setAttribute('csMode', 'edit');
+      vDoc.getElementById('editdiv').style.display = 'block';
+    }
+    return;
+  }
+
+  if (vDoc.body.contentEditable == 'true') {
+    vDoc.body.contentEditable = false;
+  } else {
+    vDoc.body.contentEditable = true;
+  }
+}
+
+function fUploadForm() {
+  var vMainDoc = window.parent['main1'].document;
+  var vUKField = vMainDoc.forms.work.csUKValue;
+  if (vUKField == undefined || vUKField.value == '') { return; }
+  var vKey = vUKField.value.replace(/\'/g, "");
+  var vUrl = 'GetRecords?Template=upload&DBName=${DBName}&TableName=${TableName}&UniqueKeyValue=' + vKey;
+  vUrl += '&DBTable=' + vMainDoc.body.getAttribute('csDBTable');
+  window.open(vUrl, '_blank');
+}
+
+function fHideAll() {
+  var vRow = document.getElementById("tlbRow");
+  for (var i = 0; i < vRow.cells.length; i++) {
+    var vCell = vRow.cells[i];
+    if (vCell.width == '30') {
+      vCell.style.display = 'none';
+    }
+  }
+  document.getElementById('btnBasket').style.display = 'none';
+  document.getElementById('btnBasket').style.display = 'none';
+  document.getElementById('btnCombo').style.display = 'none';
+
+}
+
+function fInsertButtons() {
+  fHideAll();
+  document.getElementById('btnAdd').style.display = '';
+  document.getElementById('btnCopy').style.display = '';
+  document.getElementById('btnPaste').style.display = '';
+  document.getElementById('btnRestore').style.display = '';
+  document.getElementById('btnEdit').style.display = '';
+  if ((parent != null) && (parent.DMSApplication != undefined) &&  (self.parent.DMSApplication=='True')) {
+	document.getElementById('btnCombo').style.display = '';
+  }
+
+}
+
+function fLoader() {
+	if ((parent.parent != null) && (parent.parent.header != null) && (parent.parent.header.DMSApplication != undefined) &&  (self.parent.parent.header.DMSApplication=='True')) {
+		fListButtons();
+	}
+	else if (Mode=='Insert'){
+		fInsertButtons();
+	}
+}
+
+function fUpdateButtons() {
+  fHideAll();
+  document.getElementById('btnAdd').style.display = '';
+  document.getElementById('btnCopy').style.display = '';
+  document.getElementById('btnPaste').style.display = '';
+  document.getElementById('btnRestore').style.display = '';
+  document.getElementById('btnUpload').style.display = '';
+  document.getElementById('btnEdit').style.display = '';
+  document.getElementById('btnDisplay').style.display = '';
+  document.getElementById('btnDMSNum').style.display = '';
+  document.getElementById('btnAnnot').style.display = '';
+
+  if (document.getElementById('btnAccessRights') != null) {
+     // Il existe un bouton configure pour la securite
+     document.getElementById('btnAccessRights').style.display = '';
+  }
+}
+
+function fListButtons() {
+  fHideAll();
+  document.getElementById('btnAdd').style.display = '';
+  document.getElementById('btnPrevious').style.display = '';
+  document.getElementById('btnNext').style.display = '';
+  document.getElementById('btnBasket').style.display = '';
+  document.getElementById('btnMail').style.display = '';
+  document.getElementById('btnEdit').style.display = '';
+  document.getElementById('btnPublish').style.display = 'block';
+
+  var btnDelete;
+
+  btnDelete = document.getElementById('btnDelete');
+  if ("${se.usercode}" == "admin") {
+      btnDelete.style.display = 'block';
+  }
+  else {
+      var xmlHttp;
+
+	  xmlHttp   = XmlHttp.create();
+	  xmlHttp.open('POST', "UserTables?Mode=delete&", false);
+	  xmlHttp.onreadystatechange = function () {
+	     if (xmlHttp.readyState == 4) {
+	        var xmlTableList;
+	        var strTableName;
+
+	        xmlTableList = xmlHttp.responseText;
+	        strTableName = "<TABLENAME label=\"TableName\">${TableName}</TABLENAME>";
+
+	        if (xmlTableList.indexOf (strTableName) != -1) {
+	           // La table cite fait partie de la liste des tables sur lesquels l'utilisateur a droit de suppresion
+	           btnDelete.style.display = 'block';
+	        }
+	        else {
+	           btnDelete.style.display = 'none';
+	        }
+	     }
+	  }
+	  xmlHttp.send(null);
+  }
+
+  document.getElementById('btnDocReport').style.display = '';
+}
+
+function fVisuButtons() {
+  fHideAll();
+  document.getElementById('btnAdd').style.display = '';
+}
+
+function fDisplay() {
+  try {
+    var vMainDoc = window.parent['main1'].document;
+    var vDBName = vMainDoc.body.getAttribute('csDBName');
+    var vTableName = vMainDoc.body.getAttribute('csTableName');
+    var vKey = vMainDoc.getElementById('csUKValue').value;
+    var vUrl = 'GetRecords?Template=Records/frmRecord&DBName=' + vDBName + '&TableName=' + vTableName
+             + '&Code=' + vKey
+             + '&dtlb=display:none';
+    window.open(vUrl, '_blank');
+  } catch (e) {
+   alert('ToolBar: (fDisplay) --> ' +  e.description);
+ }
+}
+
+function doInitButtons() {
+    var vTemp = parent.parent.frames['apercu'].document.body.getAttribute('csTemplate');
+  try {
+
+    if (vTemp == 'genUpdate') {
+      fUpdateButtons();
+    } else if (vTemp == 'genInsert' || vTemp == 'genInsert.htm') {
+      fInsertButtons();
+    } else if (vTemp == 'gIdents' || vTemp == 'gIdents.htm' || vTemp == 'null') {
+      fListButtons();
+    } else if (vTemp == 'gThumbnailsIdents' || vTemp == 'gThumbnailsIdents.htm') {
+      fListButtons();
+    } else if (vTemp == 'gRecord' || vTemp == 'gRecord.htm') {
+      fVisuButtons();
+    } else if (parent.main1.left.document.body.getAttribute('csTemplate') == 'gRecord' || parent.main1.left.document.body.getAttribute('csTemplate') == 'gRecord.htm') {
+      fVisuButtons();
+    }
+  } catch (e) {}
+}
+
+function fToolBarCom(p_sCom) {
+  try {
+    var vMainDoc=window.parent['main1'].document;
+    if(vMainDoc)
+    if('copy'==p_sCom) {
+      fCopyAll(vMainDoc.forms.work, vMainDoc.forms.save, vMainDoc.body.getAttribute('csTableName'));
+    } else if('paste'==p_sCom) {
+      fPasteAll(vMainDoc.forms.work, vMainDoc.body.getAttribute('csTableName'));
+    } else if('restore'==p_sCom) {
+      fPasteAll(vMainDoc.forms.work, vMainDoc.body.getAttribute('csTableName')+'_Restoration');
+    } else ;
+  } catch(e) {
+    alert('ToolBar: (fToolBarCom) --> '+e.description);
+  }
+  return ;
+}
+
+function fAccessRights() {
+  var vMainDoc=window.parent['main1'].document;
+  var vDBName = vMainDoc.body.getAttribute('csDBName');
+  var vTableName = vMainDoc.body.getAttribute('csTableName');
+  var vRecKey = vMainDoc.getElementById('csUKValue').value;
+  if (vRecKey.substr(0, 1) == "'") vRecKey = vRecKey.substr(1, vRecKey.length - 2);
+  var vURI = '';
+  var vService = '';
+  if (vTableName == 'CSMENU') {
+    vURI = 'esmenu://' + vMainDoc.getElementById('NAME').value;
+    vService = 'core-menu';
+  } else {
+    vURI = 'esdb://' + vDBName + '/' + vTableName + '/' + vRecKey;
+    vService = 'core-record';
+  }
+  var vUrl = 'Exec?Template=AccessRights&DataFlow=security/ObjAccess.dfl&Service=' + vService + '&URI=' + vURI;
+  window.open(vUrl, '_blank', 'width=800, height=500, left=' + (screen.width - 800)/2 + ', top=' + (screen.height - 600)/2);
+}
+
+function fAnnot() {
+  var vMainDoc=window.parent['main1'].document;
+  var vDBName = vMainDoc.body.getAttribute('csDBName');
+  var vTableName = vMainDoc.body.getAttribute('csTableName');
+  var vRecKey = vMainDoc.getElementById('csUKValue').value;
+  var vUrl = 'Exec?Template=ras/List&DataFlow=ras/List.dfl&URI=esdb://' + vDBName
+           + '/' + vTableName + '/' + vRecKey;
+  window.open(vUrl, '_blank', 'width=800, height=500, left=' + (screen.width - 800)/2 + ', top=' + (screen.height - 600)/2);
+}
+
+function fDocReport() {
+  var vMainDoc=window.parent['main1'].document;
+  var strKeys = getSelectedKeys(vMainDoc);
+  var strTable = vMainDoc.body.getAttribute('csDBTable');
+  if (strKeys != '') {
+    var vUrl = 'GetRecords?DBName=${DBName}&TableName=${TableName}&DocInfo=insert&Template=ImpDocPlusNotice.xsl'
+					 + '&Keys=' + strKeys;
+      vUrl += '&DBTable=' + strTable;
+    window.open(vUrl, '_blank');
+  }
+  else
+  {
+    alert("${tr.YouMustCheckAtLeastOneRecord}");
+  }
+}
+
+</script>
+
+</head>
+
+<body csTableName="${TableName}" csDBName="${DBName}" class="toolbar" csTemplate="ToolBar" onload="doInitButtons();">
+<form id="work">
+
+
+<table>
+  <tbody>
+    <tr id="tlbRow">
+      <td width="30" id="btnAdd"><img src="icons/icon16/add1.gif" title="${tr.Add}" onclick="window.open('GetForm?Template=Records/frmInsert&DBName=${DBName}&TableName=${TableName}&Mode=insert', 'apercu');"/></td>
+      <!-- <td><img class="dim" src="icons/icon22/docEdit.gif" title="Modifier"/></td>  -->
+      <td width="30" id="btnDelete"><img src="icons/icon16/delete.gif" title="${tr.Delete}" onclick="deleteRows();"/></td>
+      <td width="10"></td>
+      <td width="30" id="btnCopy"   ><img src="icons/icon16/clipboard.gif"       title="${tr.Copy}"    onclick="fToolBarCom('copy');"   /></td>
+      <td width="30" id="btnPaste"  ><img src="icons/icon16/doc_paste.gif"      title="${tr.Paste}"   onclick="fToolBarCom('paste');"  /></td>
+      <td width="30" id="btnRestore"><img src="icons/icon16/drive_restore" title="${tr.Restore}" onclick="fToolBarCom('restore');"/></td>
+      <td width="10"></td>
+      <td width="30" id="btnDisplay"><img src="icons/icon16/doc_view.gif" title="${tr.Display}" onclick="fDisplay();"/></td>
+      <td width="10"></td>
+      <td width="30" id="btnPrevious"><img src="icons/icon16/arrow_left.gif" title="${tr.PreviousPage}" onclick="fMove('previous');"/></td>
+      <td width="30" id="btnNext"><img src="icons/icon16/arrow_right.gif" title="${tr.NextPage}" onclick="fMove('next');"/></td>
+      <td width="10"></td>
+      <td id="btnBasket">
+        <img src="icons/icon16/basket.gif" title="${tr.AddToBasket}" onclick="addToBasket();"/>
+        ${inc#Exec?DataFlow=basket/list.dfl;BasketType=${BasketType};Template=basket/userbaskets#}
+      </td>
+      <td width="10"></td>
+      <td width="30" id="btnMail"><img src="icons/icon16/email_answer.gif" title="${tr.SendByMail}" onclick="sendMail();"/></td>
+      <td width="10"></td>
+      <td width="30" id="btnUpload"><img id="uploadform" src="icons/icon16/align_right.gif" title="${tr.AttachDocument}" onclick="fUploadForm();" style="display:none;"/></td>
+      <td width="10"></td>
+      <td width="30" id="btnDMSNum">${fct.DMSScan}</td>
+      <td width="10"></td>
+      <td align=middle id="btnCombo">${inc#UserTables?Template=DMS/DMSCombo;DBName=${DBName};TableName=${TableName}#}
+      </td>
+      <td width="10"></td>
+      <td width="30" id="btnPublish"><img src="icons/icon16/doc_view.gif" title="${tr.Publication}" onclick="publishRows();"/></td>
+      <td width="10"></td>
+      <td width="30" id="btnAnnot"><img src="icons/icon16/notes.gif" title="${tr.Annotations}" onclick="fAnnot();"/></td>
+      <td width="30" id="btnDocReport"><img src="icons/icon16/printer.gif" title="${tr.BatchPrintRecordsAndDocuments}" onclick="fDocReport();"/></td>
+    </tr>
+  </tbody>
+</table>
+</form>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+</body>
+</html>
+

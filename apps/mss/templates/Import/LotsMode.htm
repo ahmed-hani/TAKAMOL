@@ -1,0 +1,327 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision: 1.7 $  -->
+    <!-- Template : ${Template} -->
+    <meta http-equiv="pragma" content="no-cache"/>
+    
+    <title>${tr.LotsMode}</title>
+    <link rel="stylesheet" type="text/css" href="apps/mss/css/esmss.css"/>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <script language="JavaScript" type="text/javascript">
+    <!--
+      var fctXMLDoc = XmlDocument.create();
+      fctXMLDoc.async=false;
+      //
+      //Affichage dans un div ou alert
+      //du message éventuel du servlet
+      function sendXmlHttp( vUrl, divname)
+      {
+        var xmlHttp = XmlHttp.create();
+        var bAsync = false;
+        xmlHttp.open('POST', vUrl, bAsync);
+        xmlHttp.send(null);
+        fctXMLDoc.loadXML(xmlHttp.responseText);
+        var vStr = fctXMLDoc.documentElement.firstChild.nodeValue;
+        var vStr2 = "";
+        if (vStr == null) {
+          vStr = fctXMLDoc.documentElement.childNodes[0].firstChild.nodeValue;
+          vStr2 = fctXMLDoc.documentElement.childNodes[0].getAttribute("Message");
+        }
+
+        if (vStr == "ERROR") {
+          alert("${tr.Erreur de traitement}" + " [" + vStr2 + "]");
+        }
+        return vStr;
+      }
+      function getNbDocs(vLotKey) {
+        return sendXmlHttp("SCNAPI?Action=NbDocs&DBName=${DBName}&Lotdkey="+vLotKey,"");
+      }
+
+
+      function fUnlockLot(vLotKey) {
+        if (vLotKey) {
+          fLockUnlock(vLotKey,false);
+          RefreshLocation();
+        } else {
+          alert ("${tr.SelectABatch}");
+        }
+      }
+      function fLockLot(vLotKey) {
+        if (vLotKey) {
+          fLockUnlock(vLotKey,true);
+          RefreshLocation();
+        } else {
+          alert ("${tr.SelectABatch}");
+        }
+      }
+      function RefreshLocation() {
+        var sURL = "SCNAPI?Action=EnumLotMode"
+           + "&DBName=${DBName}"
+           + "&Template=apps/mss/templates/Import/LotsMode.htm"
+           + "&Mode=${Mode}"
+           + "&LotState=${LotState}"
+           + "&Lotdkey=-1"
+           + "&SelectedLot="+getSelected();
+          window.location.href = sURL;
+      }
+      function fDelLot(vLotId) {
+        sendXmlHttp( "SCNAPI?Action=PurgeLot&RemoveFile=true&Lotdkey=" + vLotId + "&DBName=${DBName}", "");
+      }
+      function fAbortLot(vLotId) {
+        sendXmlHttp( "SCNAPI?Action=AbortLot&Lotdkey=" + vLotId + "&DBName=${DBName}", "");
+      }
+      function fValidLot(vLotId) {
+        sendXmlHttp( "SCNAPI?Action=LotImported&Lotdkey=" + vLotId + "&DBName=${DBName}", "");
+      }
+      function fLockUnlock(vLotId,bLock) {
+        if (bLock) {
+          sendXmlHttp("SCNAPI?Action=LockLot&Lotdkey=" + vLotId, "");
+        } else {
+          sendXmlHttp("SCNAPI?Action=UnlockLot&Lotdkey=" + vLotId, "");
+        }
+      }
+      function nextLot(vLotKey) {
+        fDelLot(vLotKey);
+        //fValidLot(vLotKey);
+
+        var vNextLotKey="-1";
+        //Get selected lot
+        var formwork = document.forms.work;
+        var rdLotSelected = document.getElementsByName ("rdLotSelected");
+        for (var i = 0; i < rdLotSelected.length; i++) {
+          var sId = rdLotSelected[i].value;
+          if (sId == vLotKey) {
+            i++;
+            if (i < rdLotSelected.length) {
+              vNextLotKey = rdLotSelected[i].value;
+            }
+          }
+        }
+        if (vNextLotKey != -1) {
+          selectLot(vNextLotKey);
+        } else {
+          window.parent.showLots();
+        }
+        RefreshLocation();
+      }
+      function getSelected() {
+        var vLotKey="-1";
+        //Get selected lot
+        var formwork = document.forms.work;
+        var rdLotSelected = document.getElementsByName ("rdLotSelected");
+        for (var i = 0; i < rdLotSelected.length; i++) {
+          if ( rdLotSelected[i].checked == true) {
+            vLotKey = rdLotSelected[i].value;
+          }
+        }
+        return vLotKey;
+      }
+      function fUnlockAll() {
+        <list SCNAPI.LOTS.LOT as lot>
+          fLockUnlock('${lot.DKEY._text}',false);
+        </list>
+        RefreshLocation();
+      }
+      function selectLot(vLotKey) {
+        var objRadio = document.getElementById ("rdLotSelected_"+vLotKey);
+        var vLocked = objRadio.getAttribute("csLocked");
+        objRadio.checked = true;
+        if (vLocked == "1") {
+          alert("${tr.Lot vérouillé}");
+        } else {
+          fLockLot(vLotKey);
+          window.parent.hideLots();
+          var sURL;
+          sURL = "ShowPage?Template=apps/mss/templates/Import/RecordDocument.htm"
+               + "&UseFM=yes"
+               + "&LotId="+vLotKey
+               + "&PrfCode="+window.parent.getPrfCode();
+          window.open(sURL,"SCNRecordDocument");
+        }
+      }
+
+      function fValidate() {
+        var vLotKey=getSelected();
+        if (vLotKey != "-1") {
+          fValidLot(vLotKey);
+          RefreshLocation();
+        } else {
+          alert ("${tr.SelectABatch}");
+        }
+      }
+      function fAbort() {
+        var vLotKey=getSelected();
+        if (vLotKey != "-1") {
+          fAbortLot(vLotKey);
+          RefreshLocation();
+        } else {
+          alert ("${tr.SelectABatch}");
+        }
+      }
+      function fDelete() {
+        var vLotKey=getSelected();
+        if (vLotKey != "-1") {
+          fDelLot(vLotKey);
+          RefreshLocation();
+        } else {
+          alert ("${tr.SelectABatch}");
+        }
+      }
+      function fValidateAll() {
+        <list SCNAPI.LOTS.LOT as lot>
+          fValidLot('${lot.DKEY._text}');
+        </list>
+        RefreshLocation();
+      }
+      function fAbortAll() {
+        <list SCNAPI.LOTS.LOT as lot>
+          fAbortLot('${lot.DKEY._text}');
+        </list>
+        RefreshLocation();
+      }
+      function fDeleteAll() {
+        <list SCNAPI.LOTS.LOT as lot>
+          fDelLot('${lot.DKEY._text}');
+        </list>
+        RefreshLocation();
+      }
+
+
+    //-->
+    </script>
+  </head>
+  <body>
+    <table border="0" width="80%" ALIGN="center">
+      <tr>
+        <td width="20">
+        </td>
+        <td>
+          <form id="LotsModeWork" name="LotsModeWork">
+            <table border="1" width="100%" style="border-collapse: collapse">
+              <thead>
+                <tr>
+                  <th width="24">
+
+                    <img src     = "icons/icon16/refresh.gif"
+                         style   = "cursor:pointer;"
+                         border  = "0"
+                         title   = "${tr.Refresh}"
+                         onclick = "javascript:RefreshLocation();"/><br />
+
+                  </th>
+                  <th>${tr.Lot Identifiant}</th>
+                  <th>${tr.Nombre de documents}</th>
+                  <th>${tr.Nombre de fichiers}</th>
+                  <th>${tr.Etat}</th>
+                  <th>${tr.Validé}</th>
+                  <th width="24">
+                    <img src     = "icons/icon16/arrow_bottom.gif"
+                         style   = "cursor:pointer;"
+                         border  = "0"
+                         title   = "${tr.Tout dévérouiller}"
+                         onclick = "javascript:fUnlockAll();"/><br />
+                  </th>
+
+                </tr>
+              </thead>
+              <tbody>
+                <assign cpt = 0>
+                <list SCNAPI.LOTS.LOT as lot>
+                  <assign cpt = cpt + 1>
+                  <tr <if (cpt?number)%2==0> class="alternation" </if> style="cursor:pointer;">
+                    <td>
+                      <input type="radio"
+                             id="rdLotSelected_${lot.DKEY._text}"
+                             name="rdLotSelected" <if cpt == 1 || SelectedLot == lot.DKEY._text>checked="checked"</if>
+                             value="${lot.DKEY._text}"
+                             csLocked="${lot.SCN_LOCKLOT._text}"/>
+                    </td>
+                    <td onclick="javascript:selectLot('${lot.DKEY._text}');">${lot.DKEY._text}</td>
+                    <td onclick="javascript:selectLot('${lot.DKEY._text}');">${lot.SCN_NBDOCS._text}</td>
+                    <td onclick="javascript:selectLot('${lot.DKEY._text}');">${lot.SCN_NBFILES._text}</td>
+                    <td onclick="javascript:selectLot('${lot.DKEY._text}');">
+                      <if lot.SCN_ETATLOT._text == "1">
+                        ${tr.Créé}
+                      <else>
+                        <if lot.SCN_ETATLOT._text == "2">
+                          ${tr.Validé}
+	                    <else>
+	                      <if lot.SCN_ETATLOT._text == "3">
+	                        ${tr.Rejeté}
+                          <else>
+                            <if lot.SCN_ETATLOT._text == "9">
+                              ${tr.Importé}
+                            <else>
+                              ${tr.Non valide}
+                            </if>
+                          </if>
+	                    </if>
+                      </if>
+                    </td>
+                    <td onclick="javascript:selectLot('${lot.DKEY._text}');">${lot.SCN_VALIDATEDATE._text}</td>
+                    <td>
+                      <if lot.SCN_LOCKLOT._text == "1">
+                        <img src="icons/icon16/lock.gif" title="${tr.Unlock}" onclick="javascript:fUnlockLot('${lot.DKEY._text}');" />
+                      <else>
+                        <img src="icons/icon16/lock_open.gif" title="${tr.Lock}" onclick="javascript:fLockLot('${lot.DKEY._text}');" />
+                      </if>
+                    </td>
+                  </tr>
+                </list>
+              </tbody>
+            </table>
+
+        <table width="100%" border="0" style="margin-top:30px;">
+          <tr>
+            <td align="right">
+              <input type="button" id="divBtn_reload" onclick="RefreshLocation()" value="${tr.Refresh}" />
+            </td>
+            <td align="left">
+              <input type="button" id="divBtn_unlock" onclick="fUnlockAll()" value="${tr.unLockAll}" />
+            </td>
+          </tr>
+        </table>
+
+          </form>
+          <if cpt &gt; 0>
+          <table align="center">
+            <tr>
+              <td width="10"></td>
+              <td>
+                ${inc#ShowPage?Template=button.htm;Label=${tr.Rejeter};Width=200;Action=fAbort()#}
+              </td>
+              <td width="10"></td>
+              <td>
+                ${inc#ShowPage?Template=button.htm;Label=${tr.Supprimer};Width=200;Action=fDelete()#}
+              </td>
+            </tr>
+            <if "${se.usercode}" == "admin">
+              <tr>
+                <td colspan="5" HEIGHT="3">
+                </td>
+              </tr>
+              <tr>
+<!--
+                <td>
+                  ${inc#ShowPage?Template=button.htm;Label=${tr.Tout valider};Width=200;Action=fValidateAll()#}
+                </td>
+-->
+                <td width="10"></td>
+                <td>
+                  ${inc#ShowPage?Template=button.htm;Label=${tr.Tout rejeter};Width=200;Action=fAbortAll()#}
+                </td>
+                <td width="10"></td>
+                <td>
+                  ${inc#ShowPage?Template=button.htm;Label=${tr.Tout supprimer};Width=200;Action=fDeleteAll()#}
+                </td>
+              </tr>
+            </if>
+          </table>
+          </if>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
+

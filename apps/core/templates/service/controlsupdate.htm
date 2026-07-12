@@ -1,0 +1,178 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+
+<head>
+<!-- Version  : $Revision: 1.5 $  -->
+<!-- Template : ${Template} -->
+<meta http-equiv=Content-Language content=fr>
+<meta http-equiv="pragma" content="no-cache">
+<link href="css/default.css" type=text/css rel=stylesheet>
+<link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}">
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+</head>
+
+<script type="text/javascript"">
+function fUpdateControls() {
+	var frm = document.forms.UpdateControls;
+	var i;
+	var ctrl_content, content;
+	var ctrl_param, param;
+
+    for (i=0; ; i++) {
+		ctrl_content = document.getElementById("content"+i);
+        if (ctrl_content == undefined)
+           break;
+        content = ctrl_content.value;
+	   
+		ctrl_param = document.getElementById("paramcontent"+i);
+		param = ctrl_param.getAttribute("csObjectId") + "=" + content;
+		ctrl_param.value = param;
+    }
+	frm.submit();
+}
+
+function fCopyXmlControlToDB( controlname ) {
+	var xmlhttp = XmlHttp.create();
+	var frm = document.forms.CopyXmlControlToDB;
+	var url = "ServiceManager?action=copyxmlcontroltodb&servicename=${fmroot.service.@name._text}&paramname=" + controlname;
+
+	try {
+        xmlhttp.open( "POST", url, true );
+        xmlhttp.setRequestHeader('charset', '${se.dcharset}');
+        xmlhttp.setRequestHeader('RequestType','XmlHttpStream');
+		xmlhttp.onreadystatechange = function() {
+		
+				if (xmlhttp.readyState == 4) {
+					fUpdateControls();
+				}
+			}
+			
+		xmlhttp.send( null );
+	}
+	catch (e) {
+		alert( "Cannot connect to server" );
+		fUpdateControls();
+	}
+}
+</script>
+
+<body>
+
+	<if fmroot.message>
+		<list fmroot.message._children as value>
+		==&gt; ${value._name} : <if value._name == "error">${value.@text._text}<else>${value._text}</if><br/>
+		</list>
+		<br/>
+		<p>
+		 ${tr.ReturnToList}&nbsp;:&nbsp;
+		  <img src="icons/icon24/doc_valid.gif" style="cursor:pointer;" title="${tr.Return}" onclick="javascript:document.forms.ServicesList.submit();" />&nbsp;&nbsp;
+		</p>
+	<else>
+	<form id="UpdateControls" name="UpdateControls" method="POST" action="ServiceManager" target="_self">
+
+		<table width="100%">
+			<thead>
+			  <tr>
+				<th>${fmroot.service.@name._text}</th>
+			  </tr>
+			</thead>
+			<tbody>
+			  <tr>
+			  <td>
+				<table width="100%" id="worktable" border="1" style="border-collapse: collapse">
+				<tbody>
+					<if fmroot.service.objects.errormsg>
+					<tr>
+						<td></td>
+						<td style="color:#FF0000">
+							<br>
+							${fmroot.service.objects.errormsg._text}<br>
+							<br>
+						</td>
+					</tr>
+					</if>
+					<list fmroot.service.objects.object as object>
+				
+					<tr <if object_index % 2 == 0> class="alternation" <else> style="background-color:#FFFFFF;" </if> >
+						<td width=20 class="GridContentCenter" align="center">
+							${object_index+1}
+						</td>
+						<td>
+				
+							<table width="100%">
+							<tbody>
+								<tr>
+									<td>
+										<table width="100%">
+										<tbody>
+											<td width="1%">
+												<b>${object.id._text}</b>
+											</td>
+											<td width="20">&nbsp;:&nbsp;
+<!--												<if object.referer._text == "0"><img border=0 src="icons/icon22/saveToDisk.gif" class="ImgButton" title="${tr.CopyXmlControlToDB}" onclick="javascript:fCopyXmlControlToDB('${object.id._text}');" /></if>-->
+											</td>
+											<td>
+												<if object.values.DESCRIPTION._text != object.id._text>${object.values.DESCRIPTION._text}</if>
+											</td>
+											<td align="right">
+												<span style="font-size:1.2em;font-color:dark-blue" >${object.values.PARAMCODE._text}</span>
+											</td>
+										</tbody>
+										</table>
+									</td>
+								</tr>
+								<tr>
+									<td>
+										<!-- force multiline edition   -->
+										<textarea id="content${object_index}" cols="90" rows="8" maxlength="0" name="content">${object.values.CONTENT._text}</textarea>
+										<input id="paramcontent${object_index}" name="paramcontent" type="hidden" csObjectId="${object.id._text}" />
+	  								&nbsp;&nbsp;&nbsp;
+                    <if object.referer._text == "0"><img border=0 src="icons/iconSpec/sendXML.gif" title="${tr.CopyXmlControlToDB}" onclick="javascript:fCopyXmlControlToDB('${object.id._text}');" style="cursor:pointer;"/></if>
+									</td>
+								</tr>
+								<list object.errormsg as errormsg>
+								<tr>
+									<td style="color:#FF0000">
+										${errormsg._text}
+									</td>
+								</tr>
+								</list>
+							</tbody>
+							</table>
+						</td>
+					</tr>
+					</list>
+				</tbody>
+				</table>
+				</td>
+				</tr>			  
+				<tr>
+  				<td align="center">
+  					<table border="0" cellpadding="10" cellspacing="0">
+              <tr>
+                <td>
+                  <input type="button" id="divBtn_valid" onclick="fUpdateControls()" value="${tr.validate}" />
+                </td>
+                <td>
+                  <input type="button" id="divBtn_back" onclick="history.go(-1)" value="${tr.Return}" />
+                </td>
+              </tr>
+            </table>
+  				</td>
+				</tr>
+			</tbody>
+		</table>
+
+	  <input id="action" name="action" type="hidden" value="setservicecontrols" />
+	  <input id="servicename" name="servicename" type="hidden" value="${fmroot.service.@name._text}" />
+	  <input id="Template" name="Template" type="hidden" value="apps/core/templates/service/controlsupdate" />
+	</form>
+
+	<form id="ServicesList" name="ServicesList" method="POST" action="ServiceManager" target="_self">
+	  <input id="action" name="action"  type="hidden" value="serviceslist" />
+	  <input id="Template" name="Template" type="hidden" value="apps/core/templates/service/serviceslist" />
+	</form>
+	</if>
+
+</body>
+</html>

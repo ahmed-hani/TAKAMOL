@@ -1,0 +1,212 @@
+<html>
+	<head>
+		<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+		<script type="text/javascript">
+		function disable(out){
+			if(document.getElementById(out).checked){
+				document.getElementById(out+'Size').disabled = false;
+				document.getElementById(out+'ABitRate').disabled = false;
+				document.getElementById(out+'VBitRate').disabled = false;
+			}
+			else{
+				document.getElementById(out+'Size').disabled = true;
+				document.getElementById(out+'ABitRate').disabled = true;
+				document.getElementById(out+'VBitRate').disabled = true;
+			}
+		}
+		
+		function checkInt(max, defaultVal, id){
+			var value = parseInt(document.getElementById(id).value);
+			if(value > max){
+				document.getElementById(id).value = max;
+			}
+			else if(value < 0){
+				document.getElementById(id).value = 0;
+			}
+			else if(value <= max && value >= 0){
+				document.getElementById(id).value = value;
+			}
+			else{
+				document.getElementById(id).value = defaultVal;
+			}
+		}
+
+		function buildScript(){
+			var mediaInput = "${sd.esci.mediaServerPath}/IN/";
+			var mediaOutput = "${sd.esci.mediaServerPath}/OUT/";
+			var sttInput = "${sd.esci.sttServerPathFromMediaServer}/IN/";
+
+			var lang="${sd.esci.stt.Langs}";
+			var reg=new RegExp("[ ]*,[ ]*", "g");
+			var langs = lang.split(reg);
+			
+			var script = "#!/bin/bash\n";
+			script += "IFS=$'\\n'\n";
+			script+="if [ $( ps ax | grep ffmpeg | grep -v grep | wc -l) -eq 0 ] &amp;&amp; [ $( ps ax | grep transcoding | grep -v grep | wc -l) -le 3 ]\n";
+			script+="then\n";
+			script+="\tcd IN\n";
+			script+="\tfor media in `ls "
+			
+			for (var i=0; i<langs.length; i++) {
+				script +=langs[i]+"/* ";
+			}
+			script+="`\n";
+			script+="\tdo\n";
+			script+="\t\tdate\n";
+			script+='\t\techo "begin transcoding process of" $media\n';
+			script+='\t\tif [ $( ffmpeg -i $media 2>&amp;1 | grep Video: | wc -l) -ne 0 ]\n';
+			script+='\t\tthen\n';
+			script+='\t\t\techo "wav extraction"\n';
+			script+='\t\t\tffmpeg -i $media -f wav -ar 16k -ac 1 -y $media.wav_\n';
+			script+='\t\t\tmv $media.wav_ '+sttInput+'$media\n';
+			if(document.getElementById('webmOut').checked){
+				script+='\t\t\techo "webm "$media" encoding"\n';
+				script+='\t\t\tffmpeg -i $media -s '+ document.getElementById('webmOutSize').value +' -b '+document.getElementById('webmOutVBitRate').value+'k -ab '+document.getElementById('webmOutABitRate').value+'k -f webm -vcodec libvpx -acodec libvorbis -y $media.webm_\n';
+				script+='\t\t\tmv $media.webm_ ../OUT/$media.webm\n';
+			}
+			if(document.getElementById('ogvOut').checked){
+				script+='\t\t\techo "ogv "$media" encoding"\n';
+				script+='\t\t\tffmpeg -i $media -s '+ document.getElementById('ogvOutSize').value +' -b '+document.getElementById('ogvOutVBitRate').value+'k -ab '+document.getElementById('ogvOutABitRate').value+'k -f ogg -vcodec libtheora -acodec libvorbis -y $media.ogv_\n';
+				script+='\t\t\tmv $media.ogv_ ../OUT/$media.ogv\n';
+			}
+			if(document.getElementById('mp4Out').checked){
+				script+='\t\t\techo "mp4 "$media" encoding"\n';
+				script+='\t\t\tffmpeg -i $media -s '+ document.getElementById('mp4OutSize').value +' -b '+document.getElementById('mp4OutVBitRate').value+'k -ab '+document.getElementById('mp4OutABitRate').value+'k -f mp4 -vcodec libx264 -acodec libfaac -fpre /usr/share/ffmpeg/libx264-medium.ffpreset -y $media.mp4_\n';
+				script+='\t\t\tmv $media.mp4_ ../OUT/$media.mp4\n';
+			}
+			script+='\t\telif [ $( ffmpeg -i $media 2>&amp;1 | grep Audio: | wc -l) -ne 0 ]\n';
+			script+='\t\tthen\n';
+			script+='\t\t\techo "wav extraction"\n';
+			script+='\t\t\tffmpeg -i $media -f wav -ar 16k -ac 1 -y $media.wav_\n';
+			script+='\t\t\tmv $media.wav_ '+sttInput+'$media\n';
+			if(document.getElementById('mp3Out').checked){
+				script+='\t\t\techo "mp3 "$media" encoding"\n';
+				script+='\t\t\tffmpeg -i $media -ab '+document.getElementById('mp3OutABitRate').value+'k -f mp3 -acodec libmp3lame -y $media.mp3_\n';
+				script+='\t\t\tmv $media.mp3_ ../OUT/$media.mp3\n';
+			}
+			
+			if(document.getElementById('oggOut').checked){
+				script+='\t\t\techo "ogg "$media" encoding"\n';
+				script+='\t\t\tffmpeg -i $media -ab '+document.getElementById('oggOutABitRate').value+'k -f ogg -acodec libvorbis -y $media.ogg_\n';
+				script+='\t\t\tmv $media.ogg_ ../OUT/$media.ogg\n';
+			}
+			
+			if(document.getElementById('wavOut').checked){
+				script+='\t\t\techo "wav "$media" encoding"\n';
+				script+='\t\t\tffmpeg -i $media -f wav -ar 16k -ac 1  -y $media.wav_\n';
+				script+='\t\t\tmv $media.wav_ ../OUT/$media.wav\n';
+			}
+			script+='\t\telse\n';
+			script+='\t\t\techo "Unknown file" $media\n';
+			script+='\t\t\tcp $media ../OUT/TRASH/$media\n';
+			script+='\t\tfi\n';
+			script+='\t\trm -f $media\n';
+			script+='\tdone\n';
+			script+='fi\n';
+			script+='\n';
+			
+			if(document.getElementById('deployScript').checked){
+				var sttScript = "#!bin/bash\n"
+				sttScript += "source /usr/local/vrbs/.bashrc_vrbs\n"
+				sttScript += "IFS=$'\\n'\n";
+				sttScript += "cd IN\n"
+				sttScript += "if [ $(ps ax | grep vrbs_trans | grep -v grep | wc -l) -eq 0 ] &amp;&amp; [ $(ps ax | grep routine | grep -v grep | wc -l) -le 3 ]\n"
+				sttScript += "then\n"
+				
+				for (var i=0; i<langs.length; i++) {
+				
+					sttScript += "\tfor media  in `ls "+langs[i]+"/*`\n";
+					sttScript += "\tdo\n";
+					sttScript += "\t\tdate\n";
+					sttScript += '\t\techo "Begin file "$media" transcription"\n';
+					switch(langs[i].toUpperCase()){
+					case 'FR' :
+						sttScript+= "\t\t/usr/local/vrbs/bin/vrbs_trans -l:fre -v -f $media > $media.xml_\n";
+						break;
+					case "EN" :
+						sttScript+= "\t\t/usr/local/vrbs/bin/vrbs_trans -l:eng -v -f $media > $media.xml_\n";
+						break;
+					case "AR":
+						sttScript+= "\t\t/usr/local/vrbs/bin/vrbs_trans -l:ara -v -f $media > $media.xml_\n";
+						break;
+					default:
+						sttScript += '\t\techo "Unable to recognize lang from ESCI lang parameter."\n';
+					}
+					sttScript += "\t\tmv $media.xml_ ../OUT/$media.xml\n";
+					sttScript += "\t\trm $media\n";
+					sttScript += '\t\techo "transcription completed."\n';
+					sttScript += "\tdone\n\n";
+				}
+				sttScript += "fi\n";
+			}
+			
+			if(confirm("${tr.Create a new script will remove the old one. Do you want to continue ?}")){
+				document.getElementById('MediaScript').value = script;
+				if(document.getElementById('deployScript').checked){
+					document.getElementById('STTScript').value = sttScript;
+				}
+				document.forms["hiddenForm"].submit();
+			}
+		}
+		</script>
+	</head>
+	<body>
+		<form id="scriptEditor">
+			<p>
+			${tr.Video formats to encode}:<br/>
+				<input type="checkbox" name="mp4Out" id="mp4Out" checked="checked" onclick="disable('mp4Out')"/> <label for="mp4Out">${tr.mp4}</label><br/>
+				<label> ${tr.Output Size} </label>
+				<select name="mp4OutSize" id="mp4OutSize">
+					<option value="qqvga">${tr.160x120}</option>
+					<option value="qvga">${tr.320x240}</option>
+					<option value="vga"selected="selected">${tr.640x480}</option>
+					<option value="svga">${tr.800x600}</option>
+					<option value="xga">${tr.1024x768}</option>
+					<option value="uxga">${tr.1600x1200}</option>
+				</select><br/>
+				<label>${tr.Video bitrate}</label>: <input type="text" name="mp4OutVBitRate" id="mp4OutVBitRate" size="20px" value="400" onchange="checkInt('4000','400','mp4OutVBitRate')"/> ${tr.kb}<br/>
+				<label>${tr.Audio bitrate}</label>: &nbsp;<input type="text" name="mp4OutABitRate" id="mp4OutABitRate" size="20px" value="64" onchange="checkInt('256','64','mp4OutABitRate')"/> ${tr.kb}<br/><br/>
+				<input type="checkbox" name="ogvOut" id="ogvOut" checked="checked" onclick="disable('ogvOut')"/> <label for="ogvOut">${tr.ogv}</label><br/>
+				<label> ${tr.Output Size} </label>
+				<select name="ogvOutSize" id="ogvOutSize">
+					<option value="qqvga">${tr.160x120}</option>
+					<option value="qvga">${tr.320x240}</option>
+					<option value="vga"selected="selected">${tr.640x480}</option>
+					<option value="svga">${tr.800x600}</option>
+					<option value="xga">${tr.1024x768}</option>
+					<option value="uxga">${tr.1600x1200}</option>
+				</select><br/>
+				<label>${tr.Video bitrate}</label>: <input type="text" name="ogvOutVBitRate" id="ogvOutVBitRate" size="20px" value="400" onchange="checkInt('4000','400','ogvOutVBitRate')"/> ${tr.kb}<br/>
+				<label>${tr.Audio bitrate}</label>: <input type="text" name="ogvOutABitRate" id="ogvOutABitRate" size="20px" value="64" onchange="checkInt('256','64','ogvOutABitRate')"/> ${tr.kb}<br/><br/>
+				<input type="checkbox" name="webmOut" id="webmOut" checked="checked" onclick="disable('webmOut')"/> <label for="webmOut">${tr.webm}</label><br/>
+				<label> ${tr.Output Size} </label>
+				<select name="webmOutSize" id="webmOutSize">
+					<option value="qqvga">${tr.160x120}</option>
+					<option value="qvga">${tr.320x240}</option>
+					<option value="vga"selected="selected">${tr.640x480}</option>
+					<option value="svga">${tr.800x600}</option>
+					<option value="xga">${tr.1024x768}</option>
+					<option value="uxga">${tr.1600x1200}</option>
+				</select><br/>
+				<label>${tr.Video bitrate}</label>: <input type="text" name="webmOutVBitRate" id="webmOutVBitRate" size="20px" value="400" onchange="checkInt('4000','400','webmOutVBitRate')"/> ${tr.kb}<br/>
+				<label>${tr.Audio bitrate}</label>: <input type="text" name="webmOutABitRate" id="webmOutABitRate" size="20px" value="64" onchange="checkInt('256','64','webmOutABitRate')"/> ${tr.kb}<br/><br/>
+				${tr.Audio formats to encode}:<br/>
+				<input type="checkbox" name="mp3Out" id="mp3Out" checked="checked" onclick="disable('mp3Out')"/> <label for="mp3Out">${tr.mp3}. </label><label>${tr.Bitrate}</label>: <input type="text" name="mp3OutABitRate" id="mp3OutABitRate" size="20px" value="64" onchange="checkInt('256','64','mp3OutABitRate')"/> ${tr.kb}<br/>
+				<input type="checkbox" name="oggOut" id="oggOut" checked="checked" onclick="disable('oggOut')"/> <label for="oggOut">${tr.ogg}. </label><label>${tr.Bitrate}</label>: <input type="text" name="oggOutABitRate" id="oggOutABitRate" size="20px" value="64" onchange="checkInt('256','64','oggOutABitRate')"/> ${tr.kb}<br/>
+				<input type="checkbox" name="wavOut" id="wavOut" checked="checked" onclick="disable('wavOut')"/> <label for="wavOut">${tr.wav}. </label><br/><br/>
+				
+				<label for="deployScript">${tr.Deploye STT script} </label>
+				<input type="checkbox" name="deployScript" id="deployScript" checked="checked"/><br/><br/>
+				<input type="button" value="${tr.submit}" onclick="buildScript()"/>
+			</p>
+			
+		</form>
+		<form method="post" action="http://localhost:8080/eversuite/Exec?DataFlow=esci/scriptSave.dfl" id="hiddenForm">
+			<input type='hidden' name="MediaScript" id="MediaScript"/>
+			<input type='hidden' name="MediaPath" value="${sd.esci.mediaServerPath}/transcode.bash"/>
+			<input type='hidden' name="STTScript" id="STTScript"/>
+			<input type='hidden' name="STTPath" value="${sd.esci.sttServerPath}/extract.bash"/>
+			<input type='hidden' name="NewLine" id="NewLine" value="Linux"/>
+		</form>
+		</body>
+</html>

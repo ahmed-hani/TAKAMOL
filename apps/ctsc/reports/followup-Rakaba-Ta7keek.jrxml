@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="report1" language="groovy" pageWidth="765" pageHeight="600" orientation="Landscape" whenNoDataType="AllSectionsNoDetail" columnWidth="761" leftMargin="2" rightMargin="2" topMargin="20" bottomMargin="20" uuid="fa308d6d-7e71-434f-aa3f-c3ddede34906">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="currentHijriDate" class="java.lang.String"/>
+	<parameter name="currentGregDate" class="java.lang.String"/>
+	<parameter name="SUBREPORT_DIR" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["E:\\Workspace\\T510_01\\apps\\MOMRA\\reports\\"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="fullName" class="java.lang.String"/>
+	<parameter name="FromDueDateInput" class="java.lang.String"/>
+	<parameter name="ToDueDateInput" class="java.lang.String"/>
+	<parameter name="fromDateHijri" class="java.lang.String"/>
+	<parameter name="toDateHijri" class="java.lang.String"/>
+	<parameter name="isAmanat" class="java.lang.String"/>
+	<parameter name="amanatFilter" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{isAmanat}.equals("1") ? (" exists(select dkey from csfolder f2 where dkey = GET_DOCUMENT_LAST_TASDEED_NO_INCOMING(f.dkey) and f2.type = 'Outgoing' and f2.target in (select dkey from cts_ext_organization where org_name_ar like 'امانة%' or org_name_ar like 'امانه%' or org_name_ar like 'أمانة%' or org_name_ar = 'وكالة أمانة منطقة الرياض لشئون بلديات المنطقة'))" ) : " 1=1 "]]></defaultValueExpression>
+	</parameter>
+	<queryString>
+		<![CDATA[select r.description_ar as transfer_to_Dept, LISTAGG(last_transfer_maktab.dkey, ',') WITHIN GROUP (order by last_transfer_maktab.dkey) AS transfer_Ids
+from csfolder f
+join cts_transfer last_transfer_maktab on last_transfer_maktab.dkey = GET_LAST_TRANSFER_FROM_MAKTAB_WAZEER(f.dkey)
+join portal_momra.csrole r on r.name = last_transfer_maktab.transfer_to_dept
+where f.type = 'Incoming' and f.source = 8878
+and to_date(f.CREATION_DATE, 'dd/MM/yyyy') between to_date($P{FromDueDateInput},'dd/MM/yyyy') and to_date($P{ToDueDateInput},'dd/MM/yyyy')
+and f.target in (select dkey from portal_momra.csrole where agency_code = 2)
+and exists (select dkey from cts_transfer t_cc where t_cc.folder_id = f.dkey and t_cc.transfer_to_dept = '12' and t_cc.transfer_type = 'CC')
+and not exists (select dkey from cts_transfer t1 where t1.folder_id = f.dkey and t1.transfer_to_dept in (select name from portal_momra.csrole where agency_code = 2) and t1.dkey > last_transfer_maktab.dkey and (t1.MIGRATED_TRANS_SEQ is null or t1.MIGRATED_TRANS_SEQ > last_transfer_maktab.MIGRATED_TRANS_SEQ))
+and $P!{amanatFilter}
+group by r.description_ar]]>
+	</queryString>
+	<field name="TRANSFER_TO_DEPT" class="java.lang.String"/>
+	<field name="TRANSFER_IDS" class="java.lang.String"/>
+	<background>
+		<band splitType="Stretch"/>
+	</background>
+	<pageHeader>
+		<band splitType="Stretch"/>
+	</pageHeader>
+	<columnHeader>
+		<band/>
+	</columnHeader>
+	<detail>
+		<band height="400" splitType="Stretch">
+			<subreport>
+				<reportElement uuid="afd062fa-2296-42ec-b12f-ee235da538b1" x="1" y="0" width="760" height="200"/>
+				<subreportParameter name="fromDateHijri">
+					<subreportParameterExpression><![CDATA[$P{fromDateHijri}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="currentHijriDate">
+					<subreportParameterExpression><![CDATA[$P{currentHijriDate}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="currentGregDate">
+					<subreportParameterExpression><![CDATA[$P{currentGregDate}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="transfer_ids">
+					<subreportParameterExpression><![CDATA[$F{TRANSFER_IDS}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="toDateHijri">
+					<subreportParameterExpression><![CDATA[$P{toDateHijri}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="fullName">
+					<subreportParameterExpression><![CDATA[$P{fullName}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="transfer_to_dept">
+					<subreportParameterExpression><![CDATA[$F{TRANSFER_TO_DEPT}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "followup-Rakaba-Ta7keek-Sub.jasper"]]></subreportExpression>
+			</subreport>
+		</band>
+	</detail>
+</jasperReport>

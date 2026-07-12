@@ -1,0 +1,539 @@
+<html
+<if "${se.language}"=="AR"> dir="rtl" <else> dir="ltr" </if>
+>
+<head>
+<!-- Version  : $Revision$ -->
+<!-- Template : ${Template} -->
+<title>${tr.EverSuite} - ${tr.Results}</title>
+
+<meta http-equiv="pragma" content="no-cache">
+<if "${sd.AppCSS}" !="">
+<link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<link rel="stylesheet" id="csslink" type="text/css"
+	href="css/${se.stylesheet}" />
+
+<script type="text/javascript" src="scripts/Records/gIdents.js"></script>
+<script type="text/javascript" src="scripts/Records/RecordSet.js"></script>
+<script type="text/javascript"
+	src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+<script type="text/javascript" src="scripts/Records/Context.js"></script>
+<script type="text/javascript"
+	src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<if "${sd.AppScript}" !=""> <script type="text/javascript"
+	src="${sd.AppScript}"></script> </if>
+<SCRIPT LANGUAGE="JavaScript"
+	src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></SCRIPT>
+<!--
+<assign specialCol="${decode(ContextParams, R.SPECIALCOL)}">
+<assign specialColScript="${decode(ContextParams, R.SPECIALCOLSCRIPT)}">
+<assign opener="${decode(ContextParams, R.ONCLICK_TARGET)}">
+<assign onClickMethod="${decode(ContextParams, R.ONCLICK_METHOD)}">
+<assign eventsScript="${decode(ContextParams, R.EVENTS_SCRIPT)}">
+<#-- default click method-->
+<if onClickMethod ="">
+    <assign onClickMethod="showRecordFromIndex">
+</if>
+<assign specialColFound = "no">
+-->
+<if specialColScript !=""> <SCRIPT LANGUAGE="JavaScript"
+	src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${specialColScript}"></SCRIPT>
+</if>
+<style type="text/css">
+html,body {
+	padding:0px;
+	margin:0px;
+}
+body {
+    position:absolute;
+    top:0px;
+    left:0px;
+    bottom:0px;
+    right:0px;
+}
+.glasspane {
+	z-index: 32766;
+	position: absolute;
+	opacity: 0.75;
+	filter: alpha(opacity = 75);
+	-moz-opacity: 0.75;
+	background-color: white;
+	top: 0;
+	left: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: 5px solid #333333;
+}
+th div{
+  display:table;
+}
+.modalewindow {
+	opacity: 0.8;
+	filter: alpha(opacity = 80);
+	-moz-opacity: 0.8;
+	z-index: 32767;
+	position: absolute;
+	top: 5%;
+	left: 50%;
+	text-align: center;
+	color: black;
+	font-weight: bold;
+	background-color: transparent;
+	width: 400px;
+	margin-left: -200px;
+}
+</style>
+<script type="text/javascript">
+
+
+
+function getTemplate(record) {
+  var template = 'apps/ARCHIVES/Templates/core_ui/Records/frmRecord.htm';
+    mode = record.getMode();
+  if (mode && mode == Record.MODE_UPDATE) {
+      template = 'apps/ARCHIVES/Templates/core_ui/Records/frmUpdate.htm';
+  }
+  return template;
+}
+
+
+
+function record_showDocs(record) {
+	//do nothing
+}
+
+
+
+function record_show(record, mode, target) {
+/*
+<assign tgt="${decode(ContextParams, R.ONCLICK_TARGET)}">
+<assign tgs="${decode(ContextParams, R.ONCLICK_SRC)}">
+<assign no_check="${decode(ContextParams, R.LIST_NO_CHECK)}">
+
+*/
+var tgt = "${tgt}";
+
+
+  if (record) {
+    if (tgt != "") {
+        if (tgt != "do_nothing") {
+           var frm = findFrame(tgt);
+           frm.clickedOnRecord("${tgs}", record.getKey());
+        }
+       return;
+    }
+
+    if (!mode) {
+       mode = record.getMode();
+    }
+    var tpl = getTemplate(record);
+    var url = "GetRecords?Template="+ tpl+"&DBName="+ record.getDBName();
+    url +="&TableName=" + record.getTableName() + "&Code=" + record.getKey();
+    url += '&IsUKFieldAlpha=' + record.isUkFieldAlpha();
+    var recordSet = record.getRecordSet();
+    if (recordSet) {
+      url += '&BasketType=' + recordSet.getAttribute("BasketType", true);
+    }
+    var context = record.getContext();
+    if (context) {
+      url += '&ContextParams=' + escape(context.getAllParamsString());
+    }
+
+    if (target) {
+        checkAddSecurityToken();
+          target.location=window.__ESSecurity.addSecurityToken(url);
+        }
+        else {
+          window.open(url, 'recordView');
+         }
+  }
+}
+function checkAddSecurityToken() {
+    if (!window.__ESSecurity){
+        window.__ESSecurity = {};
+    }
+    if (!window.__ESSecurity.addSecurityToken) {
+        window.__ESSecurity.addSecurityToken = donothing;
+    }
+  }
+  function donothing(url) {
+     return url;
+  }
+function refresh(keys){
+  try {
+    var formSend = document.forms.send;
+
+    var inputMaxRow = document.getElementById("input_MaxRows");
+    var maxRows=inputMaxRow.value;
+    if (!maxRows) {
+      maxRows = '';
+    }
+    formSend.MaxRows.value = maxRows;
+    persistSelection(formSend);
+    formSend.UpdatedRecordCode.value = "";
+  }
+  catch (e){}
+  if (keys) {
+    formSend.Keys.value = keys;
+  }
+  formSend.submit();
+}
+
+function showPage(lastRecNbr, postAction) {
+    var formSend = document.forms.send;
+    formSend.Action.value="next";
+    formSend.LastRec.value=lastRecNbr;
+    formSend.DoAfterOnload.value=postAction;
+    persistSelection(formSend);
+  	formSend.submit();
+}
+
+function sortOneColumn(sortField, sortType) {
+    var formSend = document.forms.send;
+    formSend.OrderBy.value = sortField;
+    formSend.SortType.value = sortType;
+  	formSend.submit();
+}
+
+function myLoad() {
+	/*
+	<assign tgt="${decode(ContextParams, R.ONCLICK_TARGET)}">
+	<assign tgs="${decode(ContextParams, R.ONCLICK_SRC)}">
+	<assign no_check="${decode(ContextParams, R.LIST_NO_CHECK)}">
+
+	*/
+	var tgt = "${tgt}";
+
+	if (tgt != "do_nothing") {
+    	doAfterLoad_Container('RS1', '${DoAfterOnload}');
+    }
+}
+
+
+
+    </script>
+    <if eventsScript !=""> <SCRIPT LANGUAGE="JavaScript"
+    src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${eventsScript}"></SCRIPT>
+</if>
+</head>
+
+<!--
+  <params>
+    <assign L_OrderBy="${decode(ContextParams, R.LIST.OrderBy, OrderBy)}">
+    <assign L_SortType="${decode(ContextParams, R.LIST.SortType, SortType)}">
+    <assign L_Keys="${decode(ContextParams, R.LIST.Keys, Keys)}">
+    <assign L_MaxRows="${decode(ContextParams, R.LIST.MaxRows, MaxRows)}">
+    <param>
+      <DBName>${DBName}</DBName>
+      <TableName>${TableName}</TableName>
+      <ProfileURI>${decode(ContextParams, R.ProfileURI)}</ProfileURI>
+      <ProfileContext>${decode(ContextParams, R.ProfileContext)}</ProfileContext>
+      <Mode>query</Mode>
+      <Where>${decode(ContextParams, R.LIST.Where, Where)}</Where>
+      <OrderBy>${L_OrderBy}</OrderBy>
+      <SortType>${L_SortType}</SortType>
+      <FieldList>min</FieldList>
+      <generic>yes</generic>
+      <Keys>${L_Keys}</Keys>
+      <rs>records</rs>
+      <Count>yes</Count>
+      <MaxRows>${L_MaxRows}</MaxRows>
+      <FieldDescType>FieldDesc2</FieldDescType>
+      <if TableName == "PRET_ELEM"><TransFields>PEL_ETAT</TransFields></if>
+      <if TableName == "BOITE" || TableName == "ELIM_BOITE" || TableName == "BOITE_ELIM" || TableName == "DOSSIER" || TableName == "DOSSIER_ELIM" || TableName == "DOCUMENT" || TableName == "DOCUMENT_ELIM" || TableName == "ELIM_DOSSIER"><TransFields>BT_ELIM_ETAT,DC_ELIM_ETAT</TransFields></if>
+      <LinkType>both</LinkType>
+      <DocCount><if showDoc == "yes">${sd.DocCount}</if></DocCount>
+    </param>
+  </params>
+  -->
+    <assign L_OrderBy="${decode(ContextParams, R.LIST.OrderBy, OrderBy)}">
+    <assign L_SortType="${decode(ContextParams, R.LIST.SortType, SortType)}">
+    <assign L_Keys="${decode(ContextParams, R.LIST.Keys, Keys)}">
+    <assign L_MaxRows="${decode(ContextParams, R.LIST.MaxRows, MaxRows)}">
+    
+<assign DBTable=records_DBTable>
+<body onload="myLoad()">
+	<form id="work" name="work" method="POST" action="">
+
+		<div class="toolbar_main" style="width:95%;max-height:36px;overflow:hidden;">
+			<div class="toolbar_center" style="width:95%;">
+
+				<table style="height: 38px;width:100%;">
+					<tr>
+						<td style="font-size:10px;" align="left">${records_TableDesc} (${records_RecordCount})</td>
+						<if records>
+						<td style="font-size:10px;" align="right">${tr.Pages} &nbsp; <if
+								records_CurrentPage=="1"> <img
+								src="images/Records/gIdent_prevPage_off.gif"> <else>
+							<img src="images/Records/gIdent_prevPage_on.gif"
+								style="cursor: pointer;" onClick="showPrevPage()"></if> &nbsp;
+							<foreach page in records_Pages> <assign
+								lastPage=page.PageNbr> <if records_CurrentPage==
+								page.PageNbr> <assign LastRecCurrentPage=page.LastRecNbr>
+							<strong><if page>${page.PageNbr}<else>1</if>&nbsp;</strong>
+							<else> <a href="javascript:showPage(${page.LastRecNbr});" />
+							<if page>${page.PageNbr}<else>1</if>
+							</a>&nbsp; </if> <if (records_CurrentPage?number)-1 == page.PageNbr?number>
+							<assign prevLastRecIndex=page.LastRecNbr></if> <if
+								(records_CurrentPage?number) + 1 == page.PageNbr?number> <assign
+								nextLastRecIndex=page.LastRecNbr></if></foreach> &nbsp; <if
+								records_CurrentPage== lastPage> <img
+								src="images/Records/gIdent_nextPage_off.gif"> <else>
+							<img src="images/Records/gIdent_nextPage_on.gif"
+								style="cursor: pointer;" onClick="showNextPage()"></if>
+						</td>
+						</if>
+						<td style="font-size:10px;" align="right">${tr.LinesPerPage}&nbsp; <input type="text"
+							name="input_MaxRows" id="input_MaxRows" style="width: 25px;font-size:10px;padding:1px;"
+							value="${L_MaxRows}" onkeypress="return verifyNumeric(event)" />
+						<td width="10"><img src="icons/icon16/icon_refresh.png"
+							style="cursor: pointer;" title="${tr.Refresh}"
+							onclick="refresh();" /></td>
+					</tr>
+				</table>
+			</div>
+		</div>
+
+		<input id="prevLastRecIndex" type="hidden" value="${prevLastRecIndex}">
+		<input id="nextLastRecIndex" type="hidden" value="${nextLastRecIndex}">
+
+		<if !records>
+		<div width="100%" height="200px" align="center" class="fontred" style="vertical-align: middle;">
+			<table border="0">
+				<tr>
+					<td align="center"><h1>${tr.EmptyResultSet}</h1>
+					</td>
+				</tr>
+			</table>
+		</div>
+		<br />
+		</if>
+
+		<div>
+			<table id="RecordSet.RS1" csDBName="${DBName}"
+				csDBTable="${records_DBTable}" csTableName="${TableName}"
+				csMode="${RSMode}" csCount="${records_RecordCount}"
+				csPageCount="${records_NumberOfRecords}"
+				csKeys="<if Keys>${Keys}<else>${se.keys}</if>" csWhere="${L_Where}"
+				csATTRIBUTE_UpdatedRecordCode="${UpdatedRecordCode}"
+				csATTRIBUTE_SelectionRecordCode="${SelectionRecordCode}"
+				csATTRIBUTE_SelectionRecordIndex="${SelectionRecordIndex}"
+				csATTRIBUTE_KeepKeys="${KeepKeys}"
+				csATTRIBUTE_BasketType="${BasketType}" csParams="${ContextParams}"
+				csProfileURI="${decode(ContextParams, R.ProfileURI)}"
+				csProfileContext="${decode(ContextParams, R.ProfileContext)}"
+				border="0" width="100%" cellpadding="3" cellspacing="1">
+				<if records>
+				<thead>
+					<tr>
+						<if no_check=="yes">
+						<th width=20>${tr.Nbr}<input style="display: none;"
+							type="checkbox" title="${tr.CheckUncheckAllLines}"
+							onclick="checkAll(this);" /></th>
+						<else>
+						<th width=20>${tr.Nbr}</th>
+						<th width=20><input type="checkbox"
+							title="${tr.CheckUncheckAllLines}" onclick="checkAll(this);" /></th></if>
+
+
+						<if "${sd.DocCount}" =="yes"> <if showDoc=="yes">
+						<th width=20 style="text-align: center"><img
+							src="images/attached.gif"></th>
+						</if> </if>
+						<if FieldDesc2> <if specialCol !="">
+						<th>
+							<table cellpadding="0" cellspacing="0">
+								<tr class="cursorPointer">
+									<th>&nbsp;</th>
+								</tr>
+							</table>
+						</th>
+						</if> <foreach fides in FieldDesc2>
+						<th align="center">
+							<table cellpadding="0" cellspacing="0">
+								<tr class="cursorPointer">
+
+									<if fides.SortType=="asc"> <assign FieldSortType="desc">
+									<else> <assign FieldSortType="asc"></if>
+									<!--                      <th onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+                       title="${tr.SortBy} ${fides.Description}">${fides.Description}
+                      </th>-->
+									<th
+										onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+										title="${tr.SortBy} ${fides.Description}"
+										style="vertical-align: middle;">
+										<div style="height: 15px; overflow: hidden;">${fides.Description}</div>
+									</th>
+									<th align="right" width="10"><if fides.SortType> <if
+											fides.SortType=="asc"> <img id="${fides.Name}.SORT.asc"
+											src="images/orderedUp.gif"
+											onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+											title="${tr.AscendingOrder}" class="cursorPointer" /> </if> <if
+											fides.SortType=="desc"> <img
+											id="${fides.Name}.SORT.desc" src="images/orderedDown.gif"
+											onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+											title="${tr.DescendingOrder}" class="cursorPointer" /> </if> <else>
+										<img id="${fides.Name}.SORT.asc"
+											src="images/orderedUpGrey.gif"
+											onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+											title="${tr.AscendingOrder}" class="cursorPointer" /> <img
+											id="${fides.Name}.SORT.desc" src="images/orderedDownGrey.gif"
+											onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+											title="${tr.DescendingOrder}" class="cursorPointer" /></if></th>
+
+								</tr>
+							</table>
+						</th>
+
+						</foreach> <else> <foreach item in FieldDesc>
+						<th>${item}</th>
+						</foreach></if>
+					</tr>
+				</thead>
+				</if>
+				<tbody>
+
+
+					<list records as record> <assign specialColVal="">
+
+					<assign ClassTR=""> <if (record.csRow?number)%2==0>
+					<assign ClassTR="alternation"></if>
+					<tr id="RecordSet.RS1.R${record_index+1}"
+						csCode="${record.UniqueKeyValue}" csIndex="${record.csRow}"
+						csDocCount="${record.DocCount}"
+						csATTRIBUTE_ViewThumbnails="${sd.ViewThumbnails}"
+						onmouseover="onMouseOverRecord(this)"
+						onmouseout="onMouseOutRecord(this)" style="cursor: pointer;"
+						class="${ClassTR}">
+						<if no_check=="yes">
+						<td class="GridContentCenter" width=20>${record.csRow} <input
+							style="display: none;" type="checkbox"
+							onclick="selectOneRecord(event, ${record_index+1}, this.checked);"
+							value="${record.UniqueKeyValue}" csAction="select" />
+						</td>
+						<else>
+						<td class="GridContentCenter" width=20>${record.csRow}</td>
+						<td width=20 class="GridContentCenter"><input type="checkbox"
+							onclick="selectOneRecord(event, ${record_index+1}, this.checked);"
+							value="${record.UniqueKeyValue}" csAction="select" /></td></if>
+						<if "${sd.DocCount}" =="yes"> <if showDoc=="yes">
+						<td class="GridContentCenter" width=20 align="center"><if record.DocCount && record.DocCount &gt;0><img src="images/attached.gif" title="${record.DocCount} ${tr.Documents}">
+						</if>
+              </td>
+				</if>
+              </if>
+						<if specialCol !="">
+						<td><div style="display: inline; z-index: 20;"
+								id="RecordSet.RS1.R${record_index+1}.F999"></div></td>
+						</if>
+						<list record.fields as field>
+						<td id="RecordSet.RS1.R${record_index+1}.F${field_index+1}"
+							csValue="" csName="${field.name}" csType="${field.type}"
+<if specialCol !="" && specialCol== field.name><assign RVAL = field.value></if>
+                        <if (field.name != "DC_SORTFINAL") && (field.name != "BT_SORTFINAL") >
+                               onclick="${onClickMethod}('${record_index+1}')"
+                        <else>
+<if field.links && !Version> <foreach lnk in field.links> <if lnk.TableName==""><else>csRealValue="${lnk.RealValue}"</if> </foreach></if>
+                        </if>
+
+							csControl="${field.control}" csMulti="${field.multi}"
+							csSep="${field.sep}"><if field.links && !Version> <foreach
+								lnk in field.links> <if lnk.TableName=="">${lnk.VisibleValue}<else>
+							<a
+								id="Record.R${record_index+1}.F${field_index+1}.L${lnk_index+1}"
+								csDBName="${lnk.DBName}" csTableName="${lnk.TableName}"
+								csCode="${lnk.RealValue}"
+								onclick="viewLink(event, 'R${record_index+1}.F${field_index+1}.L${lnk_index+1}')"
+								href="javascript:void(0)"> ${lnk.VisibleValue} </a></if> <br />
+							</foreach> <else> <if
+								field.control && field.control?length&gt;3 && field.control[0..3] =="url:">
+							<a class="ctrlUrl" href="${field.value}" target="_blank">${field.value}</a>
+							<else>${field.value}</if></if></td>
+						</list>
+						<list record.fields as field> <if specialCol !=""
+							&& specialCol== field.name> <script>addSpecial( "${opener}", "RecordSet.RS1.R${record_index+1}.F999", "${record.UniqueKeyValue}", "${field.name}", "${field.value}");</script>
+						<assign specialColFound="yes"></if> </list>
+
+
+					</tr></list>
+
+				</tbody>
+			</table>
+		</div>
+	</form>
+
+
+	<form id="send" method="POST" action="${Servlet}">
+		<input type="hidden" name="Template" value="${Template}" />
+		<input type="hidden" name="DBName"   value="${DBName}" />
+		<input type="hidden" name="TableName" value="${TableName}" />
+		<input type="hidden" name="Action"   value="this" />
+		<input type="hidden" name="LastRec"  value="${LastRec}" />
+		<input type="hidden" name="OrderBy"  value="${L_OrderBy}" />
+		<input type="hidden" name="MaxRows"  value="${L_MaxRows}" />
+		<input type="hidden" name="SortType" value="${SortType}" />
+		<input type="hidden" name="Keys"     value="${L_Keys}" />
+		<input type="hidden" name="Where" 	value='${decode(ContextParams, R.LIST.Where, Where)}' />
+		<input type="hidden" name="KeepKeys" value="${KeepKeys}" />
+		<input type="hidden" name="RSMode"   value="${RSMode}" />
+		<input type="hidden" name="DoAfterOnload" value="" />
+		<input type="hidden" name="Servlet" value="${Servlet}" />
+		<input type="hidden" name="Query" value="${Query}" />
+		<input type="hidden" name="ContextParams" value="${ContextParams}" />
+		<input type="hidden" name="UpdatedRecordCode" value="${UpdatedRecordCode}" />
+		<input type="hidden" name="SelectionRecordCode" value="${SelectionRecordCode}" />
+		<input type="hidden" name="SelectionRecordIndex" value="${SelectionRecordIndex}" />
+	</form>
+
+	<if specialColFound="no" && specialCol !="" && records>
+	<div class="glasspane" id="glasspaneCU"></div>
+	<div class="modalewindow" id="modalewindowCU">
+		<p style="font-size: 1.4em'">
+			${tr.ParametersError}<br /> <br />
+			${tr.ThisResultListNeedFieldBelowTobeInMinList}<br /> <br />
+		<p style="color: red">${specialCol}</p>
+		<br /> ${tr.adThisFieldToMinList}
+		</p>
+		${tr.Infos}<br />
+		<table>
+			<tr>
+				<td>DBName</td>
+				<td>${DBName}</td>
+			</tr>
+			<tr>
+				<td>TableName</td>
+				<td>${TableName}</td>
+			</tr>
+			<tr>
+				<td>ProfileURI</td>
+				<td>${decode(ContextParams, R.ProfileURI)}</td>
+			</tr>
+		</table>
+	</div>
+
+	<script type="text/javascript" language="JavaScript">
+
+	function WaitScreen( wait) {
+		var sh = "none";
+		if(wait) {
+			sh = "block";
+		}
+		document.getElementById("glasspaneCU").style.display = sh;
+
+	}
+  </script>
+
+	</div>
+	</if>
+
+
+	<SCRIPT LANGUAGE="JAVASCRIPT">
+		var tlb = openToolbarIdent('ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/tlb/tlb_gIdents&UseFM=yes&DBName=${DBName}&DBTable=${DBTable}&TableName=${TableName}&Nature=${Nature}', 'tlb', null, true);
+	</SCRIPT>
+
+</body>
+</html>
+
+

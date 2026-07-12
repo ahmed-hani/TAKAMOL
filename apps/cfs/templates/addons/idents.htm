@@ -1,0 +1,57 @@
+<script>
+function addDocuments(demandKey) {
+  var rs = getRecordSet();
+  var records = rs.getSelectedRecords();
+  if (records.length>0) {
+    var docsuri = "";
+    for (var i=0; i<records.length; i++) {
+        if (docsuri) {
+        docsuri += ",";
+      }
+      docsuri += "esdb:///" + records[i].getDBName() + "/" + records[i].getTableName() + "/" + records[i].getCleanKey();
+    }
+    $.ajax( {
+          url : "CaseManager?Action=AddDocuments&DemandKey=" + demandKey + "&DocsURI=" + docsuri,
+          method: "post", 
+          success: function(xml) {
+            var error = $(xml).find('error');
+            if (error.length >0) {
+              alert($(xml).find('error message:first').text());
+            } else {
+              if (window.parent.parent.parent.opener.initAllFrames) {
+                window.parent.parent.parent.opener.initAllFrames();
+              }
+              window.parent.parent.parent.close();
+            }
+          }, 
+          failure: function(xml) {
+            alert("Error : " + xml);
+          }, 
+          dataType : "xml"
+    });
+  }
+  else {
+    alert( "${tr.YouMustSelectAtLeastOneRecord}");
+  }
+}
+
+function getErrorMsg(doc) {
+    var message = "";
+  var rootElement = doc.documentElement;
+  if (rootElement.tagName == "error") {
+    var elts = doc.getElementsByTagName('message');
+    if (elts.length >0) {
+      message =elts .item(0).firstChild.nodeValue;
+    }
+  }
+  return message;
+}
+</script>
+<assign L_DemandKey="${decode(ContextParams, CFS.DemandKey, Demankey)}">
+<if L_DemandKey!="">
+<li class="active has-sub"><a href='#'><span>${tr.Tasks}</span></a>
+    <ul>
+        <li class='last'><a href="javascript:addDocuments('${L_DemandKey}');"><span>${tr.AddDocuments}</span></a></li>
+    </ul>
+</li>
+</if>

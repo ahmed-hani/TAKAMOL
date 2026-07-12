@@ -1,0 +1,161 @@
+<assign root=fmroot.el.Wikis>
+<assign right=root.@userRight._text>
+<assign space=root.SpaceImpl>
+<html>
+	<head>
+        <!-- version : $Revision: 1.11 $  -->
+        <!-- Template : ${Template} -->
+      
+        <META http-equiv="PRAGMA" content="NO-CACHE" />
+		<title>${tr.Eversuite} - ${tr.Wiki}</title>
+		<link id="page-skin-1" rel="stylesheet" type="text/css" href="${fmroot.el.@css._text}" />
+		<script type="text/javascript" src="scripts/xmlextras.js"></script> 
+		<script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+		<script type="text/javascript" src="apps/everlinked/scripts/wiki/viewEdition/popup.js"></script>
+		<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/wiki/viewEdition/viewEdition.js&UseFM=yes"></script>
+		<script>
+		_SPACEID="${fmroot.el.Wikis.SpaceImpl.id._text}";
+		_SPACENAME="${fmroot.el.Wikis.SpaceImpl.SpaceName._text}";
+		_SPACEDESCRIPTION="${fmroot.el.Wikis.SpaceImpl.description._text}";
+		_ISMAINPAGE="true";
+		_RIGHT="${right}";
+		_CATEGORIES="${fmroot.el.Wikis.Filter.@cat._text}";
+		function reloadPage(){
+			fSearch();
+		}
+		</script>
+	</head>
+	<body  onload="onLoad();">
+		<!-- HEADER -->
+		<div>
+			<div id="header">
+				${inc#/ShowPage?Template=apps/everlinked/templates/wiki/viewEdition/include/header.htm#}
+			</div>
+			<!-- SIDEBAR -->
+			<div id="wiki-sideBar">
+				${inc#/ShowPage?Template=apps/everlinked/templates/wiki/viewEdition/include/sideBar.htm&UseFM=yes#}
+			</div>
+			<!-- CONTENT -->
+			<div id="main">
+				<div  id="wiki-Articles">
+					<if root.Wiki?size&lt;1>
+						<div class="error-div"><img src='apps/everlinked/images/wiki/i_warn.gif'/><if root.@error._text!="">${root.@error._text}<else>${tr.EmptyResultSet}</if></div>
+					</if>
+					<if !root.@error || root.@error._text=="">
+						<div class="info-div" id="info_div" <if root.Filter.@show._text=="false">style="display:none"</if>>
+							<span>
+								<img src='apps/everlinked/images/blog/i_info.gif'/>	${tr.FilteringOn} : 
+								<ul>
+									<if root.Filter.@archive._text!=""><li>${tr.Archives}:<i>${root.Filter.@archive._text}</i></li></if>
+									<if root.Filter.@author._text!=""><li>${tr.Author}:<i>${root.Filter.@author._text}</i></li></if>				
+									<if root.Filter.@cat._text!=""><li>${tr.Categories}:<i>${root.Filter.@cat._text}</i></li></if>
+									<if root.Filter.@key._text!=""><li>${tr.Search}:<i>${root.Filter.@key._text}</i></li></if>
+								</ul>
+								<i><a class="more-link" href="#" onclick="removeFilter()">${tr.RemoveFilter}</a> - <a href="#" class="more-link" onclick="$('info_div').style.display='none';">${tr.Hide}</a></i>
+							</span>
+						</div>
+						<div class="wiki">
+							<foreach wiki in root.Wiki>
+								<h3>
+									<img src='apps/everlinked/images/wiki/icon_arrow.gif'/>
+									<a href="cws/wiki/${fmroot.el.Wikis.SpaceImpl.SpaceName._text}/${wiki.code._plaintext}" class="more-link">
+										<span id="wiki_${wiki.id._text}">
+											${wiki.title._plaintext + " "}
+										</span>
+									</a>
+									<br/>
+									<i><b>${tr.CreatedBy}: </b>${wiki.fullname._text} &nbsp;&nbsp;&nbsp;<b>${tr.OnThe}:</b> ${wiki.creDate._text}</i>
+									<div>
+										<if wiki.TAGS.TAGGED>
+											<span class="filed-under">
+												${tr.FiledUnder} : 
+												<assign count = 0>
+												<list wiki.TAGS.TAGGED.TAG as wikiCat>
+													<assign count = count + 1 > <if count &gt; 1> , </if>
+													${wikiCat.LABEL._text + " "}
+												</list>
+											</span>
+										</if>
+									</div>
+								</h3>
+							</foreach>
+						</div>
+						<div>
+							<h3 class="paging-div" >
+								<assign CurrentPage = root.@CurrentPage._plaintext?number>
+								<assign NbrOfPages = root.@NbrOfPages._plaintext?number>
+								
+								<assign MinPageNumber = CurrentPage - 2>
+								<assign MaxPageNumber = CurrentPage + 2>
+								
+								<if MinPageNumber &lt; 1>
+									<assign MaxPageNumber = MaxPageNumber + 1 - MinPageNumber>
+									<assign MinPageNumber = 1>
+								</if>
+								<if MaxPageNumber &gt; NbrOfPages>
+									<assign MaxPageNumber = NbrOfPages>
+									<assign MinPageNumber = MaxPageNumber - 4>
+									<if MinPageNumber &lt; 1><assign MinPageNumber = 1></if>
+								</if>
+								<table>
+									<tr>
+										<td>
+											<if CurrentPage == 1>
+												<img src="apps/everlinked/images/wiki/previous2_off.gif">
+											<else>
+												<img src="apps/everlinked/images/wiki/previous2.gif" class="wiki_buttons" onClick="showPrevPage(${CurrentPage},${NbrOfPages})">
+											</if>	
+										</td>	
+										<td>
+											<table cellspacing="5">
+												<tr>
+													<if MinPageNumber != 1>
+														<td>
+															<a href="javascript:showPage('1');">1</a>
+														</td>
+														<td>..</td>
+													</if>
+													<list MinPageNumber..MaxPageNumber as i>
+														<td class="more-link">
+															<if CurrentPage == i>
+																<strong>${i}</strong>
+															<else>
+																<a class="more-link" href="javascript:showPage('${i}');">${i}</a>
+															</if>
+														</td>
+													</list>
+													<if MaxPageNumber != NbrOfPages>
+														<td>..</td>
+														<td>
+															<a href="javascript:showPage('${NbrOfPages}');"><strong>${NbrOfPages}</strong></a>
+														</td>
+													</if>
+												</tr>	
+											</table>
+										</td>
+										<td width="60px" align="left">
+											<if CurrentPage == NbrOfPages>
+												<img src="apps/everlinked/images/wiki/next2_off.gif">
+											<else>
+												<img src="apps/everlinked/images/wiki/next.gif" class="wiki_buttons" onClick="showNextPage(${CurrentPage},${NbrOfPages})">
+											</if>
+										</td>
+										<td id="recInPage-text">
+											${tr.LinesPerPage}:
+										</td>	
+										<td>	
+											<input id="recInPage" size="3" type="input" name="recInPage" value="${root.@MaxRows._text}" onkeypress="return verifyNumeric(event)">
+										</td>	
+										<td>	
+											<img src="apps/everlinked/images/wiki/search.gif" height="20" class="wiki_buttons" onClick="changeRecPerPage($('recInPage').value)">
+										</td>
+									</tr>				
+								</table>
+							</h3>	
+						</div>
+					</if>
+				</div>
+			</div>
+		</div>
+	</body>
+</html>

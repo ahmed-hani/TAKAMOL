@@ -1,0 +1,215 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.7 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.DataObjectAnalysis}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+</head>
+<style>
+input {border-style: solid; border-width: 0}
+</style>
+<script>
+  function fInit()  {
+    var nbRows1 = document.getElementById('DOToSynchronize').rows.length;
+    var nbRows2 = document.getElementById('DOWithoutTable').rows.length;
+    var nbRows3 = document.getElementById('DONotAccessDataSource').rows.length;
+    var nbRows = nbRows1 + nbRows2 + nbRows3;
+    if ( nbRows1 > 1 ) 
+      document.getElementById('Div_DOToSynchronize').style.display = '';
+    if ( nbRows2 > 1 ) 
+      document.getElementById('Div_DOWithoutTable').style.display = '';
+    if ( nbRows3 > 1 ) 
+      document.getElementById('Div_DONotAccessDataSource').style.display = '';
+    if ( nbRows == 3)
+      document.getElementById('Div_NoDO').style.display = '';
+  }    
+  
+      
+  function sendGetDeclaration (DBName, DBTable, TblName)  {
+    var formSendGD = document.forms.sendGetDeclaration;
+    formSendGD.DBName.setAttribute('value',DBName);
+    formSendGD.DBTable.setAttribute('value',DBTable);
+    formSendGD.TblName.setAttribute('value',TblName);
+    formSendGD.submit();	      
+  }
+
+
+  function sendDeleteDeclarations(TBodyId) {
+    var curTBody = document.getElementById(TBodyId); 
+    var tabRows = curTBody.getElementsByTagName('INPUT');
+    var dKeys = "";
+    for (var i = 0; i < tabRows.length; i++) {
+      if (tabRows[i].checked) {
+        if (dKeys != "")
+          dKeys += ', ' + tabRows[i].value; 
+        else    
+          dKeys = tabRows[i].value;   
+      }
+    }
+    if(dKeys != "" && confirm("${tr.SureYouWantToDeleteDataObjectsSelected}")) {
+      var formSendDD = document.forms.sendDeleteDeclarations;
+      formSendDD.Code.setAttribute('value',dKeys);
+      formSendDD.submit();	            
+    }  
+    else
+      return;
+  }
+  
+</script>
+
+<body onload="fInit();">
+<form name="work" id="work" method="POST" action="">
+
+  <div id="Div_DOToSynchronize" style="display:none">
+    <table id="DOToSynchronize" border="1" width="100%" style="border-collapse: collapse; border-color:white;">
+      <caption>${tr.DataObjectsWhoseSourceMustBeSynchronized}</caption>
+      <tHead>
+        <tr>
+          <th>${tr.Synchronize}</th>
+	      <th>${tr.DataSource}</th>
+	      <th>${tr.Table}</th>
+	      <th>${tr.DataObject}</th>
+	      <th>${tr.Description}</th>
+        </tr>
+      </tHead> 
+      
+      <tBody>  
+        <assign RowIdx1=0>
+        <foreach record in DOList.DATAOBJECTS.DATAOBJECT>   
+          <if record.TABLEEXISTS._text == "YES"  && record.DESCTOSYNCHRONIZE._text == "YES">
+            <tr <if (RowIdx1?number)%2==0> class="alternation" </if>>
+              <td align="center">
+                <img src="icons/icon16/arrow_absright.gif" onclick="sendGetDeclaration('${record.DBNAME._text}','${record.DBTABLE._text}','${record.TABLENAME._text}');"></img>
+              </td>
+              <td class="GridContentLeft">${record.DBNAME._text}</td>
+	          <td class="GridContentLeft">${record.DBTABLE._text}</td>
+	          <td class="GridContentCenter">${record.TABLENAME._text}</td>
+	          <td class="GridContentLeft">${record.DESCRIPTION._text}</td>
+            </tr>
+            <assign RowIdx1 = RowIdx1 + 1>
+          </if>  
+        </foreach>
+      </tBody>  
+    </table>
+    <br>
+    <br>  
+  </div>
+
+
+  <div id="Div_DOWithoutTable" style="display:none">
+    <table id="DOWithoutTable" border="1" width="100%" style="border-collapse: collapse; border-color:white;">
+      <caption>${tr.DataObjectsWhoseAssociatedTableDoesNotExistInDataSource}</caption>
+      <tHead>
+        <tr>
+          <th align="left">
+            <input type="checkbox" title="${tr.CheckUncheckAllLines}" onclick="checkAll(this);" />
+            <img src="icons/icon16/delete.gif" style="cursor:pointer;" title="${tr.Supprimer les déclarations}" onclick="sendDeleteDeclarations('TBody_DOWithoutTable');"></img>           
+          </th>               
+          <th>${tr.ViewDeclaration}</th>
+	      <th>${tr.DataSource}</th>
+	      <th>${tr.Table}</th>
+	      <th>${tr.DataObject}</th>
+	      <th>${tr.Description}</th>
+        </tr>
+      </tHead>  
+      
+      <tBody id="TBody_DOWithoutTable">
+        <assign RowIdx2=0>
+        <foreach record in DOList.DATAOBJECTS.DATAOBJECT>   
+          <if record.TABLEEXISTS._text == "NO">
+            <tr <if (RowIdx2?number)%2==0> class="alternation" </if>>
+              <td align="left">
+                <input type="checkbox" csAction="select" value="${record.DKEY._text}" />
+              </td>           
+              <td align="center">
+                <img src="icons/icon16/arrow_absright.gif" onclick="sendGetDeclaration('${record.DBNAME._text}','${record.DBTABLE._text}','${record.TABLENAME._text}');"></img>
+              </td>
+	          <td class="GridContentLeft">${record.DBNAME._text}</td>
+	          <td class="GridContentLeft">${record.DBTABLE._text}</td>
+	          <td class="GridContentCenter">${record.TABLENAME._text}</td>
+	          <td class="GridContentLeft">${record.DESCRIPTION._text}</td>
+            </tr>
+            <assign RowIdx2 = RowIdx2 + 1>
+          </if>  
+        </foreach>
+      </tBody>  
+    </table>
+    <br>
+    <br>  
+  </div>
+   
+
+  <div id="Div_DONotAccessDataSource" style="display:none">
+    <table id="DONotAccessDataSource" border="1" width="100%" style="border-collapse: collapse; border-color:white;">
+      <caption>${tr.DataObjectsForWhichSourceCannotBeAccessed}</caption>
+      <tHead>
+        <tr>
+          <th align="left">
+            <input type="checkbox" title="${tr.CheckUncheckAllLines}" onclick="checkAll(this);" />
+            <img src="icons/icon16/delete.gif" style="cursor:pointer;" title="${tr.Supprimer les déclarations}" onclick="sendDeleteDeclarations('TBody_DONotAccessDataSource');"></img>           
+          </th>               
+          <th>${tr.ViewDeclaration}</th>        
+	      <th>${tr.DataSource}</th>
+          <th>${tr.Table}</th>
+          <th>${tr.DataObject}</th>
+	      <th>${tr.Description}</th>
+        </tr>
+      </tHead>  
+      
+      <tBody id="TBody_DONotAccessDataSource"> 
+        <assign RowIdx3=0>
+        <foreach record in DOList.DATAOBJECTS.DATAOBJECT>   
+       
+          <if record.ACCESSDATASOURCE._text == "NO">
+            <tr <if (RowIdx3?number)%2==0> class="alternation" </if>>
+              <td align="left">
+                <input type="checkbox" csAction="select" value="${record.DKEY._text}" />
+              </td>           
+              <td align="center">
+                <img src="icons/icon16/arrow_absright.gif" onclick="sendGetDeclaration('${record.DBNAME._text}','${record.DBTABLE._text}','${record.TABLENAME._text}');"></img>
+              </td>
+	          <td class="GridContentLeft">${record.DBNAME._text}</td>
+	          <td class="GridContentLeft">${record.DBTABLE._text}</td>
+	          <td class="GridContentCenter">${record.TABLENAME._text}</td>
+	          <td class="GridContentLeft">${record.DESCRIPTION._text}</td>
+            </tr>
+            <assign RowIdx3 = RowIdx3 + 1>
+          </if>  
+        </foreach>
+      </tBody>  
+    </table>
+  </div>
+
+   
+  <div id="Div_NoDO" align="center" class="fontgreen" style="display:none">
+    <br/>
+    <br/>
+    <br/>
+    ${tr.Tous les objets de données déclarés sont accessibles, ont leur table associée qui existe, ont leur déclaration qui est synchronisée}
+    <br/>
+    <br/>
+    <img src="icons/icon16/flag_green.gif">
+  </div>
+   
+</form>
+
+<form id="sendGetDeclaration" method="post" action="DataObject.dfl" target="main">
+  <input id="Template" name="Template" type="hidden" value="Fields" />
+  <input id="DBName" name="DBName" type="hidden" value="" />
+  <input id="DBTable" name="DBTable" type="hidden" value="" />
+  <input id="TblName" name="TblName" type="hidden" value="" />   
+  <input id="Mode" name="Mode" type="hidden" value="GetAllDescToSynchronize" />
+</form>
+
+<form id="sendDeleteDeclarations" method="post" action="Delete" target="main">
+  <input id="Template" name="Template" type="hidden" value="Fields" />
+  <input id="TableName" name="TableName" type="hidden" value="CSTABLES" />   
+  <input id="Code" name="Code" type="hidden" value="" />
+  <input id="redirect" name="redirect" type="hidden" value="UpdateSqlTableDesc?Template=AnalyzeDataObjects&Mode=GetAllDescToSynchronize&TemplateError=ExceptionMessage" />
+</form>
+
+</body>
+</html>
+

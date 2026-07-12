@@ -1,0 +1,171 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    <title>${tr.showXmlPurge}</title>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+    <script>
+      <!--
+      function doOnLoad() {
+      }
+      function displayPurge(sDBName,sTableName,sUKName,sIN,sProfileURI,sServiceName) {
+        var sContextParams = "R.LIST.Keys="+sIN+";"
+                           + "R.ProfileURI="+sProfileURI+";"
+                           + "R.SERVICENAME="+sServiceName+";";
+        document.forms.formDisplayPurge.DBName.value=sDBName;
+        document.forms.formDisplayPurge.TableName.value=sTableName;
+        document.forms.formDisplayPurge.ServiceName.value=sServiceName;
+        document.forms.formDisplayPurge.ContextParams.value=sContextParams;
+        document.forms.formDisplayPurge.submit();
+        
+        
+      }
+      function refreshLocal() {
+        window.location.href=window.location;
+      }
+      var curDCharset = '${se.dcharset}';
+      if (curDCharset == '') {
+        curDCharset = 'UTF-8';
+      }
+      var xmlHttpRpcCharset = "UTF-8";
+
+      var xmlHttpHdsTpl = XmlHttp.create();
+      var asyncHdsTpl = false;
+      var xmlResponseText;
+      var fctXMLDoc = XmlDocument.create();
+      fctXMLDoc.async=false;
+      
+      function OpenXmlHttpSync(urlToOpen) {
+        xmlHttpHdsTpl.open("POST", urlToOpen, asyncHdsTpl);
+        //xmlHttpHdsTpl.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xmlHttpHdsTpl.setRequestHeader('charset', xmlHttpRpcCharset);
+        xmlHttpHdsTpl.setRequestHeader('RequestType', 'XmlHttpStream');
+        xmlHttpHdsTpl.send('');
+        fctXMLDoc.loadXML(xmlHttpHdsTpl.responseText);
+        xmlResponseText = xmlHttpHdsTpl.responseText;
+
+        // Tester le retour
+        var resReturn = null;
+        if (fctXMLDoc.documentElement != null) {
+            resReturn = fctXMLDoc.documentElement;
+        }
+        return resReturn;
+      }
+      function purge(sDBName,sTableName,sUKName,sIN,sProfileURI,sServiceName) {
+    	  var zConfirm = confirm("${tr.ConfirmPurge}");
+    	  if(zConfirm == true){
+	        var sTmp,sPrfCode;
+	        sPrfCode = ""
+	        if (sProfileURI.indexOf("esprf:///") == 0) {
+	          sTmp = sProfileURI.substring(9);
+	          var idx = sTmp.indexOf("/");
+	          if (idx > 0) {
+	            sPrfCode = sTmp.substring(idx+1);
+	            idx = sPrfCode.indexOf("/");
+	            if (idx > 0) {
+	              sPrfCode = sPrfCode.substring(0,idx);
+	            }
+	          }
+	        }
+	        var bOnlyServices = true;
+	        if (sServiceName == "PRF") {
+	          bOnlyServices = false;
+	        }
+	        var sURL = "PRFMngProfiles?PRFService=Purge"
+	                 + "&PRFDBName=${PRFDBName}"
+	                 + "&Command=Purge"
+	                 + "&ServicesNames="+sServiceName
+	                 + "&ProfilesCodes="+sPrfCode
+	                 + "&ByService=true"
+	                 + "&OnlyServices="+bOnlyServices
+	                 + "&MinDate=${PRFDOM.PRFPurge.MinDate._text}"
+	                 + "&MaxDate=${PRFDOM.PRFPurge.MaxDate._text}"
+	        OpenXmlHttpSync(sURL);
+	        refreshLocal();
+    	  }
+      }
+    </script>
+  </head>
+
+  <body onload="javascript:doOnLoad();">
+  <if PRFDOM.PRFPurge.listDeprecatedByService>
+        <form id="formDisplayPurge" method="post" action="ShowPage" target="displayPurge">
+          <input id="UseFM"              name="UseFM"              type="hidden" value="yes"/>
+          <input id="Template"           name="Template"           type="hidden" value="Records/frmRecords.htm"/>
+          <input id="DBName"             name="DBName"             type="hidden" value=""/>
+          <input id="TableName"          name="TableName"          type="hidden" value=""/>
+          <input id="ServiceName"        name="ServiceName"        type="hidden" value=""/>
+          <input id="ContextParams"      name="ContextParams"      type="hidden" value=""/>
+        </form>
+  
+    <table align="center" width="60%">
+      <list PRFDOM.PRFPurge.listDeprecatedByService.Service as objService>
+        <tr>
+          <td align="center" colspan="2"></td>
+        </tr>
+        <tr>
+          <td align="center" colspan="2"><h2>${objService.@ServiceName._text}</h2></td>
+        </tr>
+        <tr>
+          <th>${tr.Profile}</th>
+          <th width="100">${tr.NbrRep} </th>
+          <th width="22"></th>
+          <th width="22"></th>
+        </tr>
+        <list objService.Profile as objProfile>
+        <tr height="22px">
+          <td>${objProfile.@ProfileLabel._text}</td>
+          <td width="100" align="center" >${objProfile.SQL.Count._text}</td>
+          <td width="22"  align="center" >
+            <if objProfile.SQL.Count._text != "">
+            <img src     = "icons/icon32/search.png"
+                 style   = "cursor:pointer;"
+                 border  = "0"
+                 title   = "${tr.Display}"
+                 onclick = "javascript:displayPurge('${objProfile.SQL.DBName._text}','${objProfile.SQL.TableName._text}','${objProfile.SQL.UKName._text}','${objProfile.SQL.IN._text}','${objProfile.SQL.ProfileURI._text}','${objService.@ServiceName._text}');"/>
+            </if>
+          </td>
+          <td width="22"  align="center" >
+            <assign bShowPurge = "1">
+            <if MaxDate != "">
+              <assign lMaxDate = MaxDate?number>
+              <if NowDate?number &lt; lMaxDate>
+                <assign bShowPurge = "0">
+              </if>
+            </if>
+            <if MinDate != "">
+              <assign lMinDate = MinDate?number>
+              <if NowDate?number &lt; lMinDate>
+                <assign bShowPurge = "0">
+              </if>
+            <else>
+              <assign bShowPurge = "0">
+            </if>
+            <if objProfile.SQL.Count._text != "" && "${hasRight(PROFILES.MNGRETENTION,prf,user,${se.usercode})}" == "yes" && bShowPurge == "1">
+            <img src     = "icons/icon16/index.gif"
+                 style   = "cursor:pointer;display:block"
+                 border  = "0"
+                 title   = "${tr.Purge}"
+                 onclick = "javascript:purge('${objProfile.SQL.DBName._text}','${objProfile.SQL.TableName._text}','${objProfile.SQL.UKName._text}','${objProfile.SQL.IN._text}','${objProfile.SQL.ProfileURI._text}','${objService.@ServiceName._text}');"/>
+		       </if>
+          </td>
+        </tr>
+        </list>
+      </list>
+      <if PRFDOM.PRFPurge.listDeprecatedByService.ERROR>
+        <tr>
+          <td align="center" colspan="4">${PRFDOM.PRFPurge.listDeprecatedByService.ERROR._text}</td>
+        </tr>
+      </if> 
+    </table>
+  <else>
+    <XMP>
+      ${PRFDOM}
+    </XMP>
+  </if>
+  </body>
+</html>
+

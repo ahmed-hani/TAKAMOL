@@ -1,0 +1,283 @@
+
+<html>
+<head>
+<title>${tr.EverSuite} - ${tr.Results}</title>
+  <!-- Version : $Revision: 1.9 $ -->
+  <!-- Template : ${Template} -->
+    <meta http-equiv="pragma" content="no-cache">
+      <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+	  <link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+		<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+		<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script>  
+	  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+	   <style>
+  
+.icon_save{
+background-image:url(icons/icon16/floppy.gif) !important;
+}
+.icon_delete{
+background-image:url(icons/icon16/delete.gif) !important;
+}
+.icon_refresh {
+	background-image:url(icons/icon16/refresh.gif) !important;
+}
+.icon_first {
+	background-image:url(icons/icon16/arrow_absleft.gif) !important;
+}
+.icon_previous {
+	background-image:url(icons/icon16/arrow_left.gif) !important;
+}
+.icon_next {
+	background-image:url(icons/icon16/arrow_right.gif) !important;
+}
+.icon_last {
+	background-image:url(icons/icon16/arrow_absright.gif) !important;
+}
+.icon_first_off {
+	background-image:url(icons/icon16/arrow_absleft_off.gif) !important;
+}
+.icon_previous_off {
+	background-image:url(icons/icon16/arrow_right_off.gif) !important;
+}
+.icon_next_off {
+	background-image:url(icons/icon16/arrow_right_off.gif) !important;
+}
+.icon_last_off {
+	background-image:url(icons/icon16/arrow_absright_off.gif) !important;
+}
+</style>
+      <script>
+	  Ext.onReady(function(){
+	   <if !DTSDOM.NORECORD>
+		   var tb = new Ext.Toolbar({
+				renderTo: 'toolbar_record',
+		    	height: 25,
+	        items:[
+	               <if "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes">
+		                new Ext.Toolbar.Button({
+			            text: "${tr.Save}",
+						id:'id_save',
+			            handler:validateAndnext,
+			            iconCls :'icon_save'
+			        }),
+					
+					    new Ext.Toolbar.Button({
+					    id:'id_delete',
+			            text:"${tr.Delete}",
+			            handler:doDeleteItem,
+			            iconCls :'icon_delete'
+					})
+	               </if>
+			]});		
+		   <if DTSDOM.INVALIDPIVOT.@isfirst._text == "true">	   
+		   tb.addButton({id:'id_first',text: "${tr.First}", iconCls :'icon_first_off'});
+		   tb.addButton({id:'id_previous',text: "${tr.Previous}", iconCls :'icon_previous_off'});
+		   <else>
+		   <if "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes">
+		    tb.addButton({id:'id_first',text: "${tr.First}", iconCls :'icon_first',handler:getItemFirst});
+		   tb.addButton({id:'id_previous',text: "${tr.Previous}", iconCls :'icon_previous',handler:getItemPrevious});
+		   </if>
+		   </if>
+		   <if DTSDOM.INVALIDPIVOT.@islast._text == "true">
+		   tb.addButton({id:'id_next',text: "${tr.Next}", iconCls :'icon_next_off'});
+		   tb.addButton({id:'id_last',text: "${tr.Last}", iconCls :'icon_last_off'});
+		   <else>
+		   <if "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes">
+		   tb.addButton({id:'id_next',text: "${tr.Next}", iconCls :'icon_next',handler:getItemNext});
+		   tb.addButton({id:'id_last',text: "${tr.Last}", iconCls :'icon_last',handler:getItemLast});
+		   </if>
+		   </if>
+		   tb.addButton({text:"${tr.Reset}", iconCls :'icon_refresh',handler:function(){document.location.reload()}});	
+
+			var tb = new Ext.Toolbar({
+				renderTo: 'toolbar_file',
+		    	height: 25
+			});
+					
+		  <if DTSDOM.INVALIDPIVOT.FILES.@filesCount._plaintext?number &gt;1>		   
+		   tb.addButton({id:'id_ffirst',text: "${tr.First}", iconCls :'icon_first',handler:getFileFirst});
+		   tb.addButton({id:'id_fprevious',text: "${tr.Previous}", iconCls :'icon_previous',handler:getFilePrevious});		  
+		   tb.addButton({id:'id_fnext',text: "${tr.Next}", iconCls :'icon_next',handler:getFileNext});
+		   tb.addButton({id:'id_flast',text: "${tr.Last}", iconCls :'icon_last',handler:getFileLast});
+		   </if>	
+		</if>
+		});
+		
+				 
+			var attachments = new Array()
+			var curIdx=0;
+			var xmlDoc;
+			var totalFile="${DTSDOM.INVALIDPIVOT.FILES.@filesCount._text}"
+			var imgFirst, imgPrev, imgNext, imgLast;
+			
+			function displayImg(val1,val2,val3,val4){
+				imgFirst.style.display=val1;
+				imgPrev.style.display=val2;
+				imgNext.style.display=val3;
+				imgLast.style.display=val4;
+			}			
+            function initializeTemplates(){			
+				<if DTSDOM.NORECORD>
+					parent.document.getElementById("datasFrm").cols = "*,0px";
+					parent.document.getElementById("genFrm").rows = "*,0px";
+				<else>
+					<if DTSDOM.INVALIDPIVOT.FILES.file>	
+						parent.document.getElementById("datasFrm").cols = "50%,*";	
+					  <list DTSDOM.INVALIDPIVOT.FILES.file as pfile>
+						var docName ="${pfile.@filename._text}"
+						var docURI ="${pfile.@filepath._text}"
+						attachments.push([docName,docURI])
+					  </list>
+					  getFileFirst()
+					<else>
+						parent.document.getElementById("datasFrm").cols = "*,0px";
+					</if>
+				 document.forms.getFields.submit();
+				 </if>
+            }
+		  
+		  function getDocName(idx) {
+			curIdx=idx;			
+			return attachments[idx][0]
+		  }
+		  function getDocURI(idx) {
+			curIdx=idx;			
+			return attachments[idx][1]					
+		  }
+		  function getFileFirst() {
+			curIdx =0;
+			getFile(curIdx)
+		  }
+		  
+		  function getFileNext() {
+			curIdx=curIdx+1	
+			if(curIdx>=0 && curIdx<=attachments.length-1){			
+				getFile(curIdx)
+			}
+		  }
+		  
+		  function getFilePrevious() {
+			curIdx=curIdx-1
+			if(curIdx>=0 && curIdx<=attachments.length-1){
+				getFile(curIdx)
+			}
+			
+		  }
+		  
+		  function getFileLast(){			
+			curIdx = attachments.length-1;
+			getFile(curIdx)
+		  }
+		  
+		  function getFile(curIdx){
+			var curDocName=getDocName(curIdx)
+			var curDocURI=getDocURI(curIdx)
+			
+			if(curDocName != "" && curDocURI!= ""){
+				checkAddSecurityToken();
+			    window.parent.frames.doc.location.href=window.__ESSecurity.addSecurityToken("ShowPage?UseFM=yes&Template=apps/capture/templates/pivot/preIndexation/frmAis.htm&Location=file:///"+curDocURI+"&Format=&Page=1&dispfilename="+curDocName+"&VisuMode=Direct&Scale=100");
+		     }				  
+		  }
+		  function checkAddSecurityToken() {
+              if (!window.__ESSecurity){
+                  window.__ESSecurity = {};
+              }
+			    if (!window.__ESSecurity.addSecurityToken) {
+			        window.__ESSecurity.addSecurityToken = donothing;
+			    }
+			  }
+			  function donothing(url) {
+			     return url;
+			  }  
+	   function validateAndnext(){
+			var xml = window.parent.frames[1].validateAndnext();
+			
+			if(xml==""){
+			return;
+			}
+			document.forms.saveItem.XMLFields.value=xml;
+			document.forms.saveItem.JobThreadID.value="${DTSDOM.INVALIDPIVOT.@jobThreadId._text}";
+			document.forms.saveItem.submit();
+
+		}
+		function doDeleteItem(){		
+			if(confirm("${tr.ThisWillDeleteItemAnditsFolderIfExist}\n${tr.ConfirmDeletion?}")){
+				document.forms.deleteItem.submit();
+			}
+		}
+		function getItemFirst(){
+			getItem("first")
+		}
+		function getItemPrevious(){
+			getItem("previous")
+		}
+		function getItemNext(){
+			getItem("next")
+		}
+		function getItemLast(){
+			getItem("last")
+		}
+		 function getItem(item){			
+			 document.forms.getInfos.ItemPosition.value=item;
+			 document.forms.getInfos.CurrentPosition.value="${DTSDOM.INVALIDPIVOT.@currentPosition._text}";            
+			 document.forms.getInfos.submit();
+		}
+		
+		function showToolBar() {
+		  if (window.parent.showToolBar) {
+			window.parent.showToolBar();
+		  }
+		}
+			
+      </script>
+</head>
+<body onLoad="showToolBar();initializeTemplates();">
+	<if !DTSDOM.NORECORD>
+		<div><div id="toolbar_record"></div></div>
+	<if DTSDOM.INVALIDPIVOT.FILES.@filesCount._plaintext?number &gt;1>
+		<div><div id="toolbar_file"></div></div>
+	</if>
+	<else>
+		<div width="99%" align="center" style="font-size:20px;color: red;">${DTSDOM.NORECORD._text}</div>
+	</if>
+
+	  <form name="getFields" action="PivotUtilities" target="item" method="post">
+		<input name="Command" Type="hidden" value="getInvalidMetadata"/>
+		<input name="PivotPath" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@pivotFolder._text}"/>
+		<input name="DepositID" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@depositId._text}"/>
+		<input name="RecordID" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@recordId._text}"/>
+		<input name="DBName" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@dbname._text}"/>
+		<input name="TableName" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@tablename._text}"/>
+		<input name="XMLFields" Type="hidden" value=""/>
+        <input name="Template" Type="hidden" value="apps/capture/templates/pivot/preIndexation/genInsert.htm"/>
+      </form>    
+     <form name="saveItem" action="PivotUtilities" target="_parent" method="post">
+        <input name="Command" Type="hidden" value="saveItemFields"/>
+		<input name="PivotPath" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@pivotFolder._text}"/>
+		<input name="DepositID" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@depositId._text}"/>
+		<input name="RecordID" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@recordId._text}"/>
+		<input name="DBName" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@dbname._text}"/>
+		<input name="TableName" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@tablename._text}"/>
+        <input name="XMLFields" Type="hidden" value=""/>
+		<input name="JobThreadID" Type="hidden" value=""/>
+		<input name="CurrentPosition" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@currentPosition._text}"/>
+        <input name="Template" Type="hidden" value="apps/capture/templates/pivot/preIndexation/frm_main.htm"/>
+      </form>
+      <form name="deleteItem" action="PivotUtilities" target="_parent" method="post">
+        <input name="Command" Type="hidden" value="deleteIndexationItem"/>
+		<input name="PivotPath" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@pivotFolder._text}"/>
+		<input name="DepositID" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@depositId._text}"/>
+		<input name="RecordID" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@recordId._text}"/>   
+		<input name="JobThreadID" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@jobThreadId._text}"/>	
+        <input name="Template" Type="hidden" value="apps/capture/templates/pivot/preIndexation/frm_main.htm"/>
+      </form>
+      <form name="getInfos" action="PivotUtilities" target="_self" method="post">
+        <input name="Command" Type="hidden" value="getInvalidPivot"/>
+        <input name="PivotPath" Type="hidden" value="${DTSDOM.INVALIDPIVOT.@pivotFolder._text}"/>
+		<input name="ItemPosition" Type="hidden" value=""/>
+		<input name="CurrentPosition" Type="hidden" value=""/>
+        <input name="Template" Type="hidden" value="apps/capture/templates/pivot/preIndexation/toolbar_main.htm"/>
+        
+      </form>
+</body>
+</html>

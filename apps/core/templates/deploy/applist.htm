@@ -1,0 +1,159 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+<style>
+html,body{
+      margin:0;
+      padding:0;
+      height:100%;
+      border:none
+   }
+
+</style>
+  <head>
+    <!-- Version  : $Revision: 1.8 $ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite}</title>
+    
+    <meta http-equiv="pragma" content="no-cache">
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+    </if>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}">
+    <script>
+    
+      function setExportType(obj, toggle) {
+        var elements =  document.forms.send.elements;
+          for (i=0; i<elements.length; i++) {
+              if (elements[i].name == "AppName") {
+                 elements[i].disabled=toggle;
+              }
+          }
+          
+          if(toggle){
+          	document.getElementById("divRules").style.display="none";
+          }else{
+          	document.getElementById("divRules").style.display="";
+          }
+          document.getElementById("overview").src="";
+      }
+      
+      function getAppName() {
+        var appname = "";
+        var isExportDatas = document.getElementById("exportTypeDatas").checked;
+        if (isExportApplication()) {
+          var elements =  document.forms.send.elements;
+          for (i=0; i<elements.length; i++) {
+              if (elements[i].name == "AppName" && elements[i].checked) {
+                 appname = elements[i].value;
+                 break;
+              }
+          }
+        }
+        return appname;
+      }
+      
+      
+      function checkAppName() {
+        var bRet = true; 
+        
+        var appname = getAppName();
+        if (isExportApplication() && !appname) {
+           alert("${tr.PleaseSelectAnApplication} !");
+           bRet = false
+        }
+        return bRet;
+      }
+      
+      function send(target) {
+        var bret = false;
+        if (checkAppName()) {
+           var formSend = document.forms.send;
+           formSend.target = target;
+           formSend.submit();
+           bret = true;    
+        }
+        return bret;
+      }
+      
+      function isExportApplication() {
+        return document.getElementById('exportTypeApplication').checked;
+      }
+      
+      function showOverview(obj) {        
+        if(obj.checked){
+        	var appName = obj.value;
+        	var url="CoreMng?Template=apps/core/templates/deploy/appSummary.htm";
+        	url = url + "&Category=Application&Action=Report&AppName="+appName;
+			window.open(url, "overview");
+        }       
+      }
+      
+      function openAppRules(){
+      	if (checkAppName()) {
+      	   var appName = getAppName();      	   
+      	   var frm=document.forms.showOptions;
+      	   frm.srcDetails.value = "ShowPage?Template=apps/core/templates/deploy/exportAppRules.htm&UseFM=yes&AppName="+appName;
+      	   frm.srcButtons.value = "ShowPage?Template=apps/core/templates/deploy/optionsButtons.htm";
+     	   frm.submit();  
+        }
+      }
+      
+      function setExportRules(config){
+      	document.getElementById("AppRules").value=config;
+      }  
+      
+    </script>
+  </head>
+
+
+
+  <body>
+    <div id="gauche" style="float:left;width:40%" >
+    <form name="send" action="ShowPage" >     
+      <input type="hidden" name="Template" value="apps/core/templates/deploy/frmServices.htm">
+      <input type="hidden" id="AppRules" name="AppRules" value="">
+      <center>
+      <table style="font-size:19px" >
+        <tr>
+          <td height="40" valign="top">
+            <input id="exportTypeApplication" type="radio" checked  name="ExportType" value="APPLICATION" onclick="setExportType(this, false)">
+            <b>${tr.ExportApplication}</b>
+            <div id="divRules" style="display:" align="center"><a href="javascript:openAppRules()">${tr.ApplicationRule}</a></div>
+          </td>
+          <td>&nbsp;</td>
+          <td valign="top">
+            <input id="exportTypeDatas" type="radio" name="ExportType" value="DATAS" onclick="setExportType(this, true)">
+            <b>${tr.ExportDatas}</b>
+          </td>
+        </tr>
+      </table>      
+            
+      <table id="applist"  cellpadding="4" style = "background-color:#FAFAFA;border: 1px solid #1E71BE;">
+        <foreach app in EXPORT.Apps.Application>
+          <tr>
+        	  <td><input  type="radio" name="AppName" value="${app.APPNAME._text}" onclick="showOverview(this)"></td>
+        	  <td><b> ${app.APPNAME._text}</b></td>
+            <td width="10" >&nbsp;</td>
+            <td>${app.APPDESC._text}</td>
+        	</tr>
+        </foreach>
+      </table>
+      </center>      
+      
+    </form>
+    </div>
+    
+    <div id="principale"  style="float:left;width: 55%;height: 100%;">
+    	<iframe width="100%" height="100%" frameborder="0" marginwidth="0" marginheight="0"
+     	src="" name="overview" id="overview">
+    </iframe>
+    <div>
+    
+     <form name="showOptions" action="ShowPage" method="post" target="overview">
+    	<input type="hidden" name="srcButtons" value=""/>
+    	<input type="hidden" name="srcDetails" value=""/>
+    	<input type="hidden" name="Template" value="apps/core/templates/deploy/frmOptions.htm"/> 
+    </form> 
+  <body>
+</html>

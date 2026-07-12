@@ -1,0 +1,104 @@
+<assign sNodeID = "${decode(ContextParams, HDS.NodeID)}">
+<if sNodeID != "">
+<script type="text/javascript" src=".${sd.hdsPrfPath}/scripts/frm.js"></script>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/mngUri.js"></SCRIPT>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/HdsTpl.js"></SCRIPT>
+<script>
+    var _TreeFrame = findFrame('FolderTree');
+  
+    function copyDoc() {
+      if (_TreeFrame != null && _TreeFrame.callBackCopyDoc != null) {
+        _TreeFrame.callBackCopyDoc(getRecord().getURI(),"${decode(ContextParams, HDS.ObjName)}",'')
+      }
+    }
+    function rightsObj() {
+      MngRightObject(getRecord().getDBName(), getRecord().getTableName(), getRecord().getCleanKey(),getRecord().getProfileURI(),"${decode(ContextParams, HDS.ObjName)}");
+    }
+     function record_afterInitFields(record) {
+    
+        activateObjet(record);
+    }
+        
+    
+     function activateObjet(record) {
+     
+            var rights ="";
+            var objectURI = getRecord().getURI();
+            var sPrfUri = getRecord().getProfileURI();
+            var rights ="";
+            var dbName = record.getDBName();
+            rights = getRights(objectURI,sPrfUri,dbName);
+            var rightDel = rights.charAt(0) ;
+            var rightRight = rights.charAt(1) ;
+         
+          if ((rightDel == 1)||(rightRight == 1)){
+          document.getElementById("hds_Right_Left").style.display = "inline";
+          document.getElementById("hds_Right_Center").style.display = "inline";
+          document.getElementById("hds_Right_Right").style.display = "inline";
+          }
+            if (rightDel == 1){
+            document.getElementById("rightDel").style.display = "inline"; 
+             }
+            if (rightRight == 1){
+             document.getElementById("rightImg").style.display = "inline"; 
+                    }
+         }
+    function detachObj() {
+      if (_TreeFrame != null && _TreeFrame.getCurrentObject != null) {
+        var objectURI = getRecord().getURI();
+        var vLinkID = "${decode(ContextParams, HDS.LinkID)}";
+        var vNodeID = "${decode(ContextParams, HDS.NodeID)}";
+        var objName = "${decode(ContextParams, HDS.ObjName)}";
+        var vSelectedObj = _TreeFrame.getCurrentObject(vLinkID,objectURI);
+        if (vSelectedObj != null) {
+          if (_TreeFrame.detachObj(vSelectedObj.text,vSelectedObj.parentNode.csNodeID,vSelectedObj.csObjectURI,vSelectedObj.csLinkId,vSelectedObj.csPrfUri)) {
+            vSelectedObj.remove();
+          }
+        } else {
+          _TreeFrame.detachObj(objName,vNodeID,objectURI,vLinkID,getRecord().getProfileURI());
+        }
+        var vObjLst = findFrame('ObjLst');
+        if (vObjLst) {
+          vObjLst.deleteRow(vLinkID);
+          window.open("ShowPage?Template=${sd.hdsPrfPath}/templates/Blank.htm","HeaderFrameObj");
+        }
+        if (window.parent.hideAll) {
+          window.parent.hideAll();
+        } else {
+          if (findFrame('FWork')) {
+            window.open("ShowPage?Template=${sd.hdsPrfPath}/templates/Blank.htm","FWork");
+          } else if (findFrame('FolderObjs')) {
+            window.open("ShowPage?Template=${sd.hdsPrfPath}/templates/Blank.htm","FolderObjs");
+          } else {
+            window.open("ShowPage?Template=${sd.hdsPrfPath}/templates/Blank.htm","frmRecord_container");
+          }
+        }
+      }
+    }
+    function hideObj(obj) {
+      if (obj) {
+        obj.style.display = "none";
+      }
+    }
+	function doOnLoadhdsrecord() {
+      <if "${decode(ContextParams, HDS.Manage)}" != "yes">
+        hideObj(document.getElementById('Record.R1.TB1'));
+      </if>
+	}
+	function getViewManager() { return null;}
+</script>
+
+<if "${decode(ContextParams, HDS.Manage)}" == "yes">
+
+<li class="active has-sub"><a href='#'><span>${tr.TreeView}</span></a>
+    <ul>
+        <li class='last'><a href="javascript:rightsObj();"><span>${tr.Rights}</span></a></li>
+        <li class='last'><a href="javascript:detachObj();"><span>${tr.Unattach}</span></a></li>
+    </ul>
+</li>
+
+</if>
+<script>
+    doOnLoadhdsrecord();
+</script>
+</if>

@@ -1,0 +1,352 @@
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+	
+    <title>${tr.NodeToolBar}</title>
+    <link rel="stylesheet" type="text/css" href="apps/hds/css/eshds.css" />
+    <link rel="stylesheet" type="text/css" href="css/default.css" />
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language="JavaScript" src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != "">
+    <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+    </if>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+	<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/mngUri.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/HdsTpl.js"></SCRIPT>
+
+<assign R_READ = "0">
+<assign R_WRITE = "0">
+<assign R_MOVE = "0">
+<assign R_COPY = "0">
+<assign R_DEL = "0">
+<assign R_LINK = "0">
+<assign R_LINKOBJ = "0">
+<assign R_RIGHTS = "0">
+<if Rights?length == 8>
+  <assign R_READ = Rights[0..0]>
+  <assign R_WRITE = Rights[1..1]>
+  <assign R_MOVE = Rights[2..2]>
+  <assign R_COPY = Rights[3..3]>
+  <assign R_DEL = Rights[4..4]>
+  <assign R_LINK = Rights[5..5]>
+  <assign R_LINKOBJ = Rights[6..6]>
+  <assign R_RIGHTS = Rights[7..7]>
+</if>
+
+    <script language="JavaScript" type="text/javascript">
+      var _modifyAttrImg;
+      var _rightImg;
+      var _dispAttrImg;
+      var _DispToolBar;
+      var _NoDispToolBar;
+      var _toolBarDiv;
+
+      function getNodeID() {
+        return window.parent.getNodeID();
+      }
+      function getDfltAssoc() {
+        return window.parent.getDfltAssoc();
+      }
+      function getNodeType() {
+        return window.parent.getNodeType();
+      }
+      function getSkeleton() {
+        return window.parent.getSkeleton();
+      }
+      function getAttrObjectURI() {
+        return window.parent.getAttrObjectURI();
+      }
+      function getNodeShow() {
+        return window.parent.getNodeShow();
+      }
+      function getNodeName() {
+        return window.parent.getNodeName();
+      }
+
+
+
+    <assign tablename = "">
+    <assign prfURI = "">
+    <list PRFDOM.MngProfilesService.ProfilesServiceList.ProfileService as objProfileService>
+      <if objProfileService.PrfServType._text == "HDSNODE">
+        <if NodeType && objProfileService.PrfServiceId._text==NodeType>
+          <assign tablename = objProfileService.PrfServTableName._text>
+          <assign prfURI = objProfileService.Profile.ProfileURI._text>
+        </if>
+      </if>
+    </list>
+
+    var _nodeTypeTableName = "${tablename}";
+
+      var _TreeFrame = null;
+      function doOnLoad() {
+        _modifyAttrImg    = document.getElementById('modifyAttrImg');
+        _dispAttrImg    = document.getElementById('dispAttrImg');
+        _rightImg     = document.getElementById('rightImg');
+        _DispToolBar  = document.getElementById('DispToolBar');
+        _NoDispToolBar = document.getElementById('NoDispToolBar');
+        _toolBarDiv =  document.getElementById('DivToolBar');
+        if (getNodeShow() == "yes") {
+          <if R_READ != "0">
+            dispAttrNode();
+          </if>
+        }
+      }
+
+      function urlDisplayObj(sObjectURI,bModif) {
+        var vUrlToOpen = "";
+        if (sObjectURI != "") {
+          var attributes = getRecordAttributes ('', '', sObjectURI);
+              var sMode="VIEW";
+              if (bModif) {
+                  sMode="UPDATE";
+              }
+              vUrlToOpen = "ShowPage?Template=Records/frmOneRecord.htm"
+                          +"&Code="+attributes[2]
+                          +"&AlphaKey=no"
+                          +"&Action=this"
+                          +"&Mode="+sMode
+                          +"&DBName="+attributes[0]
+                          +"&TableName="+attributes[1]
+                          +"&UseFM=yes"
+                          +"&ContextParams=R.ProfileURI=${prfURI};R.ProfileContext=HDS,Tree;R.SERVICENAME=HDS;R.ServicesList=hds"
+        }
+        return vUrlToOpen;
+      }
+      function DispFoldAttr(bModif) {
+        var vNodeType = getNodeType();
+        var sObjectURI = getAttrObjectURI();
+        if (sObjectURI != "") {
+          var uriAttr = getRecordAttributes ('', '', sObjectURI)
+          if (uriAttr[2] != "") {
+            var vURL = urlDisplayObj(sObjectURI,bModif);
+            window.open(vURL,parent.frames.NodeShow.name);
+          }
+        }
+        else if (bModif) {
+          if (vNodeType != "-1") {
+            var vURL = "GetForm?Template=Records/frmInsert.htm"
+                     + "&NodeID=" + 
+                     + "&HDSFrom=FromMngNode"
+                     + "&DBName="+incDBName
+                     + "&TableName="+_nodeTypeTableName
+                     + "&ContextParams=R.ProfileURI=${prfURI};R.ProfileContext=HDS,Tree;R.SERVICENAME=HDS;R.ServicesList=hds;HDS.NodeID="+getNodeID()+";HDS.From=FromMngNode";
+            window.open(vURL,parent.frames.NodeShow.name);
+          }
+        }
+      }
+
+
+    function fctNoDispToolBar() {
+      window.parent.document.getElementById("NodeFrame").rows = "30,*";
+      _toolBarDiv.style.display = "none";
+      _DispToolBar.style.display = "";
+      _NoDispToolBar.style.display = "none";
+    }
+    function fctDispToolBar() {
+      window.parent.document.getElementById("NodeFrame").rows = "70,*";
+      _toolBarDiv.style.display = "";
+      _DispToolBar.style.display = "none";
+      _NoDispToolBar.style.display = "";
+    }
+
+    function refreshRights() {
+          var vURL = 'HDSTreeView?Command=GetLevelPage&DefaultDBName='+incDBName
+                                        + '&NodeID='+getNodeID()
+                                        + '&GetNode=False'
+                                        + '&GetObj=False'
+                                        + '&Count=0&First=0'
+                                        + '&NodeLst=False';
+          var xmlDoc = OpenXmlHttpSync(vURL);
+          if (xmlDoc != null) {
+            if (xmlDoc.getAttribute("R_READ") == "yes") {
+              _dispAttrImg.style.display="";
+            }
+            else {
+              _dispAttrImg.style.display="none";
+            }
+            if (xmlDoc.getAttribute("R_WRITE") == "yes") {
+              _modifyAttrImg.style.display="";
+            }
+            else {
+              _modifyAttrImg.style.display="none";
+            }
+            if (xmlDoc.getAttribute("R_RIGHTS") == "yes") {
+              _rightImg.style.display="";
+            }
+            else {
+              _rightImg.style.display="none";
+            }
+          }
+    }
+    function refreshAttr(sObjectURI) {
+      var vURL = "GetRecords?Template=${sd.hdsPrfPath}/templates/NodeToolBar.htm"
+               + "&NodeID=" + getNodeID()
+               + "&Rights=${Rights}"
+               + "&DfltAssoc=" + getDfltAssoc()
+               + "&NodeType=" + getNodeType()
+               + "&Skeleton=" + getSkeleton()
+               + "&ObjectURI="+sObjectURI
+               + "&UseFM=yes&NodeShow=no";
+      window.open(vURL,"_self");
+    }
+    function openAllDoc() {
+      var vURL = "ShowPage?Template=${sd.hdsPrfPath}/templates/ObjFullLstFrame.htm"
+               + "&DefaultDBName=" + incDBName
+               + "&NodeID=" + getNodeID()
+               + "&ShowNodes=true"
+               + "&UseFM=yes";
+      window.open(vURL,"FolderAllDocument");
+    }
+    function annotNode() {
+      var url = "Exec?Template=Records/annotations.htm"
+              + "&DataFlow=ras/List.dfl"
+              + "&URI="+getObjectURI(incDBName,'HDSNODE',getNodeID());
+      var features = 'width=800, height=500, left=200, top= 200,resizable=1,scrollbars=1';
+      window.open(url, 'nodeAnnots', features);
+    }
+    function dispNodeInfos(bModif) {
+      if (document.forms.sendMngNode) {
+        document.forms.sendMngNode.NodeID.value    = getNodeID();
+        document.forms.sendMngNode.NodeName.value  = getNodeName();
+        document.forms.sendMngNode.DfltAssoc.value = getDfltAssoc();
+        document.forms.sendMngNode.NodeType.value  = getNodeType();
+        document.forms.sendMngNode.Skeleton.value  = getSkeleton();
+        document.forms.sendMngNode.ObjectURI.value = getAttrObjectURI();
+        if (bModif) {
+          document.forms.sendMngNode.Modify.value="yes";
+        } else {
+          document.forms.sendMngNode.Modify.value="no";
+        }
+        document.forms.sendMngNode.submit();
+      } else {
+        var vNodeShow = parent.frames.NodeShow;
+        var vURL = "PRFMngProfiles?Template=${sd.hdsPrfPath}/templates/MngNode.htm"
+                 + "&PRFService=MngProfilesService"
+                 + "&Command=getProfilesServiceList"
+                 + "&ServiceName=HDS"
+                 + "&PRFDBName=${sd.prfDBName}"
+                 + "&NodeID=" + getNodeID()
+                 + "&NodeName="+escape(getNodeName())
+                 + "&DfltAssoc=" + getDfltAssoc()
+                 + "&NodeType=" + getNodeType()
+                 + "&Skeleton=" + getSkeleton()
+                 + "&ObjectURI=" + getAttrObjectURI();
+        if (bModif) {
+          vURL += "&Modify=yes";
+        } else {
+          vURL += "&Modify=no";
+        }
+        window.open(vURL,vNodeShow.name);
+      }
+    }
+    function modifyNode() {
+      dispNodeInfos(true)
+    }
+    function dispNode() {
+      dispNodeInfos(false)
+    }
+
+    function dispAttrNode() {
+      DispFoldAttr(false);
+    }
+    function modifyAttrNode() {
+      DispFoldAttr(true);
+    }
+    function rightsNode() {
+      MngRightNode(getNodeID(), escape(getNodeName()), parent.frames.NodeShow.name);
+    }
+    </script>
+  </head>
+  <body onload="javascript:doOnLoad();" >
+<table width="100%" border="0" cellspacing="0" cellpadding="0" class="GenTrTreeRoot">
+  <tr height="20px;">
+    <td></td>
+    <td align="right">
+      <div id="DispToolBar" style="display:none;">
+        <span id="dispImg">
+          <img src="./apps/hds/images/port3.gif" title="${tr.DisplayToolBar}" onclick="javascript:fctDispToolBar();" style="cursor:pointer"/>
+        </span>
+      </div>
+      <div id="NoDispToolBar">
+        <span id="hideImg">
+          <img src="./apps/hds/images/port2.gif" title="${tr.HideToolBar}" onclick="javascript:fctNoDispToolBar();" style="cursor:pointer"/>
+        </span>
+      </div>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2">
+    <form id="formObjToolBar">
+      <div id="DivToolBar" name="DivToolBar">
+      <table BORDER="0">
+          <tr valign="top" align="center">
+            <td>
+              <span id="dispAttrImg" <if R_READ == "0" || ObjectURI == "">style="display:none;"</if>>
+                <img src="icons/icon16/icon_info.png" title="${tr.DispAttr}" onclick="javascript:dispAttrNode();"  style="cursor:pointer"/>
+              </span>
+            </td>
+            <if Manage && Manage=="yes">
+              <td>
+                <span id="modifyAttrImg" <if R_WRITE == "0" || tablename == "">style="display:none;"</if>>
+                  <img src="icons/icon16/icon_pencil.png" title="${tr.CreateEditAttr}" onclick="javascript:modifyAttrNode();" style="cursor:pointer"/>
+                </span>
+              </td>
+            </if>
+            <td width="24">
+              <span id="dispNodeImg" <if R_READ == "0">style="display:none;"</if>>
+                <img src="icons/icon16/icon_info.png" title="${tr.DispSystInfos}" onclick="javascript:dispNode();" style="cursor:pointer"/>
+              </span>
+            </td>
+            <if Manage && Manage=="yes">
+              <td width="24">
+                <span id="modifyNodeImg" <if R_WRITE == "0">style="display:none;"</if>>
+                  <img src="icons/icon16/icon_pencil.png" title="${tr.ModifySystAttr}" onclick="javascript:modifyNode();" style="cursor:pointer"/>
+                </span>
+              </td>
+              <td width="24">
+                <span id="rightImg" <if R_RIGHTS == "0">style="display:none;"</if>>
+                  <img src="icons/icon16/icon_secu.png" title="${tr.Rights}" onclick="javascript:rightsNode();" style="cursor:pointer"/>
+                </span>
+              </td>
+            </if>
+            <td width="24">
+              <span id="dispNodeImg" <if R_READ == "0" || "${hasRight(RECORD.VIEW.ANNOT,ihm,user,${se.usercode})}" == "no">style="display:none;"</if>>
+                <img src="icons/icon16/icon_postit.png" title="${tr.Annotations}" onclick="javascript:annotNode();" style="cursor:pointer"/>
+              </span>
+            </td>
+            <if NodeType && NodeType!="-1">
+              <td width="100%">
+              </td>
+              <td width="24">
+                <span id="dispNodeImg" <if R_READ == "0">style="display:none;"</if>>
+                  <img src="icons/icon16/icon_copy.png" title="${tr.AllDocuments}" onclick="javascript:openAllDoc();" style="cursor:pointer"/>
+                </span>
+              </td>
+            </if>
+          </tr>
+      </table>
+      </div>
+    </form>
+    </td>
+  </tr>
+</table>
+    <form id="sendMngNode" method="post" action="PRFMngProfiles" target="NodeShow">
+      <input id="Template"    name="Template"    type="hidden" value="${sd.hdsPrfPath}/templates/MngNode.htm" />
+      <input id="PRFService"  name="PRFService"  type="hidden" value="MngProfilesService" />
+      <input id="Command"     name="Command"     type="hidden" value="getProfilesServiceList" />
+      <input id="ServiceName" name="ServiceName" type="hidden" value="HDS" />
+      <input id="PRFDBName"   name="PRFDBName"   type="hidden" value="${sd.prfDBName}" />
+      <input id="NodeID"      name="NodeID"      type="hidden" value="" />
+      <input id="NodeName"    name="NodeName"    type="hidden" value="" />
+      <input id="DfltAssoc"   name="DfltAssoc"   type="hidden" value="" />
+      <input id="NodeType"    name="NodeType"    type="hidden" value="" />
+      <input id="Skeleton"    name="Skeleton"    type="hidden" value="" />
+      <input id="ObjectURI"   name="ObjectURI"   type="hidden" value="" />
+      <input id="Modify"      name="Modify"      type="hidden" value="" />
+    </form>
+  </body>
+</html>
+

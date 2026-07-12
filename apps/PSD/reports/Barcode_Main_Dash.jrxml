@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="barcodeReport" language="groovy" pageWidth="350" pageHeight="210" orientation="Landscape" columnWidth="310" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="97ce2141-3b95-47e6-83dc-27982bbc368b">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="transferId" class="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="folderId" class="java.lang.String"/>
+	<parameter name="branchId" class="java.lang.String"/>
+	<queryString>
+		<![CDATA[select case when type = 'Incoming' then (select org_name_ar from CTS_EXT_ORGANIZATION where dkey = c.SOURCE) else (select description_ar from dportal520.CSROLE cr where cr.dkey = c.source) end source_name
+,c.type DOC_TYPE,c.reference_number,c.ATTACHMENT_DESCRIPTION ATTACHMENT_NUM ,c.CREATION_DATE_HIJRI,( REPLACE(reference_number, '/', '')) as barcode_reference_number,
+(select branch_name from CTS_LOOKUP_BRANCH where branch_id = $P{branchId}) as branchName
+from csfolder c
+where dkey = $P{folderId}]]>
+	</queryString>
+	<field name="SOURCE_NAME" class="java.lang.String"/>
+	<field name="DOC_TYPE" class="java.lang.String"/>
+	<field name="REFERENCE_NUMBER" class="java.lang.String"/>
+	<field name="ATTACHMENT_NUM" class="java.lang.String"/>
+	<field name="CREATION_DATE_HIJRI" class="java.lang.String"/>
+	<field name="BARCODE_REFERENCE_NUMBER" class="java.lang.String"/>
+	<field name="branchName" class="java.lang.String"/>
+	<background>
+		<band splitType="Stretch"/>
+	</background>
+	<columnHeader>
+		<band height="22">
+			<line>
+				<reportElement uuid="ed6adbbd-8c16-489a-a44e-954c8f0ec3e9" x="265" y="14" width="44" height="1"/>
+				<graphicElement>
+					<pen lineWidth="1.5" lineStyle="Dashed"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement uuid="4c150865-0903-4c01-a815-e0d6735be5fd" x="9" y="14" width="42" height="1"/>
+				<graphicElement>
+					<pen lineWidth="1.5" lineStyle="Dashed"/>
+				</graphicElement>
+			</line>
+			<textField>
+				<reportElement uuid="bcec619b-4aff-409d-a921-6c8e8ea783e8" x="51" y="-4" width="214" height="26"/>
+				<textElement textAlignment="Center">
+					<font size="20" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{branchName}]]></textFieldExpression>
+			</textField>
+		</band>
+	</columnHeader>
+	<detail>
+		<band height="148" splitType="Stretch">
+			<componentElement>
+				<reportElement uuid="0cb3f5a3-bab5-498f-85de-ba407d6c492f" mode="Opaque" x="68" y="116" width="197" height="32"/>
+				<jr:barbecue xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd" type="Code39" drawText="false" checksumRequired="false">
+					<jr:codeExpression><![CDATA[$F{BARCODE_REFERENCE_NUMBER}]]></jr:codeExpression>
+				</jr:barbecue>
+			</componentElement>
+			<line>
+				<reportElement uuid="79c59f12-483b-4e4f-b5e9-db3981cb44bf" x="11" y="147" width="298" height="1"/>
+				<graphicElement>
+					<pen lineWidth="1.5" lineStyle="Dashed"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement uuid="984d5525-0f66-4e06-b98a-006ea534a4c8" x="10" y="-8" width="1" height="155"/>
+				<graphicElement>
+					<pen lineWidth="1.5" lineStyle="Dashed"/>
+				</graphicElement>
+			</line>
+			<textField>
+				<reportElement uuid="8aa52caf-f58f-44f0-88ec-985ca1aafa2d" x="11" y="3" width="298" height="28"/>
+				<textElement textAlignment="Right">
+					<font fontName="SansSerif" size="20" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="false"/>
+					<paragraph rightIndent="5"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SOURCE_NAME}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="8aa52caf-f58f-44f0-88ec-985ca1aafa2d" x="11" y="31" width="298" height="28"/>
+				<textElement textAlignment="Right">
+					<font fontName="SansSerif" size="20" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="false"/>
+					<paragraph rightIndent="5"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{DOC_TYPE}.equals("Incoming") ? "الوارد/" : $F{DOC_TYPE}.equals("Outgoing") ? "الصادر/" : "الداخلي/") + "  " + ($F{REFERENCE_NUMBER}.substring(5).replace("0","۰").replace("1","۱").replace("2","۲").replace("3","۳").replace("4","٤").replace("5","٥").replace("6","٦").replace("7","۷").replace("8","۸").replace("9","۹") +"  " +  "في/" + "  " + $F{CREATION_DATE_HIJRI}.replace("0","۰").replace("1","۱").replace("2","۲").replace("3","۳").replace("4","٤").replace("5","٥").replace("6","٦").replace("7","۷").replace("8","۸").replace("9","۹"))]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="8aa52caf-f58f-44f0-88ec-985ca1aafa2d" x="9" y="59" width="300" height="30"/>
+				<textElement textAlignment="Right">
+					<font fontName="SansSerif" size="20" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+					<paragraph rightIndent="5"/>
+				</textElement>
+				<textFieldExpression><![CDATA["المرفقات/" + "  " + ($F{ATTACHMENT_NUM} == null ? "بدون" : ($F{ATTACHMENT_NUM}.replace("0","۰").replace("1","۱").replace("2","۲").replace("3","۳").replace("4","٤").replace("5","٥").replace("6","٦").replace("7","۷").replace("8","۸").replace("9","۹")))]]></textFieldExpression>
+			</textField>
+			<line>
+				<reportElement uuid="48e14646-a66d-4b98-8791-7d6a39f2d7a5" x="309" y="-6" width="1" height="153"/>
+				<graphicElement>
+					<pen lineWidth="1.5" lineStyle="Dashed"/>
+				</graphicElement>
+			</line>
+		</band>
+	</detail>
+</jasperReport>

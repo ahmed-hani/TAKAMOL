@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>everteam.board</title>
+<link rel="SHORTCUT ICON" href="favicon.ico">
+<link rel="stylesheet" type="text/css" href="apps/mobile/templates/webUI/css/webui-style.css" />
+<link rel="stylesheet" type="text/css" href="apps/mobile/css/tooltip.css" />
+<script src="apps/mobile/scripts/jquery-1.10.2.js"></script>
+<script src="apps/mobile/scripts/jquery-ui.js"></script>
+<script type="text/javascript" src="scripts/jquery-ui/js/jquery.json-2.3.min.js"></script>
+<script type="text/javascript" src="ShowPage?Template=apps/mobile/templates/webUI/js/main.js&CSRFId=${CSRFId}"></script>
+
+</head>
+<body style="overflow:hidden;">
+<div id="frame_loader" style="display:block;position:absolute;top:40%;left:50%;margin-left:-24px;">
+    <img src="apps/mobile/images/loader.gif" />
+</div>
+<div id="frame_container" stye="display:none;">
+    <div id="modal-window-frame"></div>
+    <div id="modal-window-bg" onclick="closemodal();"></div>
+    <header class="codrops-header" style="height:40px;">
+        <div class="logotypo">everteam.board</div>
+        <div class="icon-container">
+            <span><div id="webui-icn-meeting" style="background-color:#ffab4b;"><img src="apps/mobile/images/webui-icn-meeting.png" title="${tr.NextMeeting}"></div>
+            <span><div id="webui-icn-calendar" onclick="goToCalendar();"><img src="apps/mobile/images/webui-icn-calendar.png" title="${tr.MeetingCalendar}"></div>
+            <span><div id="webui-icn-organ" onclick="goToOrgans();"><img src="apps/mobile/images/webui-icn-organ.png" title="${tr.YourOrgans}"></div>
+        </div>
+        <div>
+            <img src="apps/mobile/images/webui-icn-params.png" onclick="openmodal('configuration')" title="${tr.Parameters}" id="webui-tools-params"/>
+            <img src="apps/mobile/images/webui-icn-disconnect.png" onclick="window.open('start','_self');" title="${tr.Disconnect}" id="webui-tools-disconnect"/>
+        </div>
+    </header>
+    <div id="meeting-main-container">
+    <list IBDOM.Result.Meeting as meeting>
+    <assign "meetingId" = "${meeting.Id._text}">
+        <div id="header-container">
+            <div id="meeting-detail-container">
+                <div id="meeting-logo">
+                    <img src="apps/mobile/images/logo.png" />
+                </div>
+                <div id="meeting-details">
+                    <h1>
+                        ${meeting.CompanyLabel._text}<br/>
+                        ${meeting.LabelEN._text}
+                    </h1><br/>
+                    <img src="apps/mobile/images/button-previous-meeting.png" id="button-get-last-meeting" style="position:relative;top:6px;cursor:pointer;" title="${tr.PreviousMeeting}" onclick="getMeeting('lastmeeting','${meeting.Id._text}');"/>
+                    ${meeting.Date._text}, ${meeting.Hour._text}
+                    <img src="apps/mobile/images/button-next-meeting.png" id="button-get-next-meeting" style="position:relative;top:6px;cursor:pointer;" title="${tr.FollowingMeeting}" onclick="getMeeting('nextmeeting','${meeting.Id._text}');"/>
+                    <img src="apps/mobile/images/icn-seance.png" id="button-get-imminent-meeting" title="${tr.BackToNextMeeting}" style="position:relative;top:6px;left:20px;display:none;cursor:pointer;" onclick="goToMeeting();">
+                    <br/>
+                </div>
+            </div>
+            <div id="member-detail-container">
+                <div id="member-detail">
+                    <h1>${tr.Members}</h1>
+                    <div id="member-sendMail" onclick="openmodal('message','${meeting.Id._text}')" title="${tr.SendAMail}"></div>
+                    <div id="member-list">
+                        <ul id="member-innerlist">
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <script>
+                var userlist = "${meeting.UsersName._text}";
+                var usercount = userlist.split("/");
+                var userscode = "${meeting.Users._text}";
+                var oneusercode = userscode.split("/");
+                for( var i=0 ; i<usercount.length ; i++){
+                    $( "<li><img src='apps/mobile/images/infos.png' style='padding-right:5px;cursor:pointer;' title='${tr.Infos}...' onclick='showUserInfos(this)' csUser='"+oneusercode[i]+"' >"+usercount[i]+"</li>" ).appendTo( "#member-innerlist" );
+                }
+            </script>
+        </div>
+        <div id="meeting-container">
+            <h1>${tr.MeetingSummary}</h1>
+            <img src="apps/mobile/images/icn-search.png" onclick="openmodal('search','${meetingId}');" id="icn-search" title="${tr.PerformASearch}">
+            <assign fileCount = 1>
+            <list meeting.Folders.Folder as folder>
+            <div id="folder-container">
+                <h2 style="cursor:pointer;" onclick="expandFolder('${fileCount}')">
+                    <img src="apps/mobile/images/button-opened-folder.png" class="collapse" id="img_${fileCount}">
+                    ${fileCount} - ${folder.Label._text}
+                </h2>
+                <div class="folder-innercontainer" id="folder_${fileCount}">
+                    <list folder.Files.File as file>
+                        <div style="position:relative;display:table-cell;" class="thumbnail-innercontainer">
+                            <img src="apps/mobile/images/icn-mail.png" class="icon-send-doc" csDocId="${file.Id._text}" title="${tr.SendByMail}" onclick="openmodal('mail','${meetingId}',this);"/>
+                            <if "${file.NewDocument._text}" == "true">
+                                <img src="apps/mobile/images/icn-new.png" style="position: relative;float: left;left: 25px;top: 15px;z-index: 500;" title="${tr.DocumentAddedInTwoPastDays}"/>
+                            </if>
+                            <img src="data:image/png;base64,${file.ThumbnailBase64._text}" class="file-thumbnail" onclick="showDoc('${file.Uri._text}')"/>
+                        </div>
+                    </list>
+                </div>
+            </div>
+            <assign fileCount = fileCount+1>
+            </list>
+        </div>
+    </list>
+    </div>
+</div>
+</body>
+</html>

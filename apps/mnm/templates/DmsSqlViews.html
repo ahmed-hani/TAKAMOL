@@ -1,0 +1,105 @@
+ <html>
+ <head>
+ 
+<link rel="stylesheet" href="apps/mnm/scripts/lib/codemirror.css">
+ </head>
+
+<body>
+
+
+
+
+<textarea id='views'>
+ 
+ 
+  CREATE VIEW [dbo].[V_PERM_MENUS]
+	AS
+  SELECT DISTINCT CASE  WHEN (CSM.DKEY IN (SELECT MENU FROM PERMISSION_MENUS WHERE Permission_Level = PL.DKEY ))  
+ THEN 1 
+ ELSE 0  
+ END as CHECKI, CSM.RANK AS RANK,PL.DKEY AS PERMISSION_LEVEL,  CSM.DKEY ,TITLE ,CSM.NAME FROM DMSHDS_PERMLVL PL, CSMENU CSM WHERE APPLIC = 'ES-DMS' AND DMSPARENTMENU IS NOT NULL AND DMSPARENTMENU NOT IN('DMS_APP','top') 	
+
+///////////////////////////////////////////////////////////
+
+CREATE  VIEW [dbo].[DMSAUDITTRAILVIEW] AS
+  SELECT f.BLOINFOSIN,
+    f.BLOINFOSOUT,
+    f.BLOTABLENAME,
+    f.BLOTYPE,
+    f.BLOACTION,
+    f.BLOTIME,
+    f.BLODKEY                                                        AS DKEY,
+    f.BLOUSERCODE                                                    AS USERCODE,
+    f.BLOACTION                                                      AS ACTION,
+    f.BLOTIME                                                        AS OCCURRED,
+    dbo.getpathfromroot(f.BLOINFOSIN)                                    AS LOCATION,
+    dbo.getOBJName(f.BLOINFOSIN,f.BLOINFOSOUT,f.BLOTYPE, f.BLOTABLENAME) AS OBJECT_NAME,
+    f.BLOTYPE                                                        AS OBJECT_TYPE
+  FROM csbamlog f;
+  
+  
+  ///////////////////////////////////////////////////////////
+CREATE VIEW [dbo].[V_DMS_NODE_PERMISSIONS]
+AS
+SELECT
+ PERMLVL.DKEY AS PERM_DKEY,
+ NODERIGHT.HNR_NODEID,
+ CASE 
+    WHEN NODERIGHT.HNR_ACTORTYPE = '0' THEN (SELECT U.USERCODE FROM CSUSER U WHERE U.DKEY = NODERIGHT.HNR_ACTORID)
+    WHEN NODERIGHT.HNR_ACTORTYPE = '1' THEN (SELECT R.NAME FROM CSROLE R WHERE R.DKEY = NODERIGHT.HNR_ACTORID)
+  END AS ACTOR_NAME,
+  CASE 
+    WHEN NODERIGHT.HNR_ACTORTYPE = '0' 
+      THEN 'USER'
+      ELSE 'ROLE'
+    END AS ACTOR_TYPE,
+    PERMLVL.PERM_NAME
+FROM
+HDSNODERIGHT NODERIGHT , DMSHDS_PERMLVL PERMLVL
+WHERE Noderight.Hnr_Right0 	= PERMLVL.READ_RIGHT
+    AND Noderight.Hnr_Right1   = PERMLVL.WRITE_RIGHT
+	AND Noderight.Hnr_Right2  = PERMLVL.LINK_FOLDER_RIGHT
+	AND Noderight.Hnr_Right3  = PERMLVL.LINK_OBJECT_RIGHT
+    AND Noderight.Hnr_Right4   = PERMLVL.MOVE_RIGHT
+    AND Noderight.Hnr_Right5    = PERMLVL.COPY_RIGHT
+    AND Noderight.Hnr_Right6  = PERMLVL.DELETE_RIGHT
+    AND Noderight.Hnr_Right7  = PERMLVL.MNGACCESS_RIGHT
+
+    AND Noderight.Hnr_Right8  = PERMLVL.HNR_RIGHT8;
+    
+ ///////////////////////////////////////////////////////////
+    
+create view [dbo].[V_DMS_RECYCLEBIN_VIEW] as
+select
+	   RBA.DKEY as DKEY,
+	   RBA.DATEACTION as DATE,
+	   NODEA.NAME as NODENAME,
+	   RBA.NODETYPE as TYPE,
+	   RBA.USERCODE as USERCODE,
+	   NODEP.NAME as NODEPARENT
+
+ from DMSRECYCLEB_ACTION RBA, HDSNODE NODEA , HDSNODE NODEP 
+ where NODETYPE = '1'
+ AND RBA.NODEID = NODEA.DKEY AND NODEA.FATHER_ID = NODEP.DKEY
+  UNION
+ select 
+		RBA.DKEY as DKEY,
+	    RBA.DATEACTION as DATE,
+		OBJ.NAME as NODENAME,
+	    RBA.NODETYPE as TYPE,
+	    RBA.USERCODE as USERCODE,
+		NODEA.NAME as NODEPARENT
+ from DMSRECYCLEB_ACTION RBA ,HDSNODE NODEA , HDSDATALST OBJ WHERE RBA.NODE_FROM = NODEA.DKEY  AND RBA.NODEID = OBJ.DKEY
+  AND NODETYPE = '0'
+    </textarea>
+<script src="apps/mnm/scripts/lib/codemirror.js"></script>
+<script>
+  var editor = CodeMirror.fromTextArea(document.getElementById("views"), {
+    lineNumbers: true,
+  	mode:"sql"
+  });
+</script>
+
+</body>
+ </html>
+ 

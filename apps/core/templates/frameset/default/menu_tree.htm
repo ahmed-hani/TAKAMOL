@@ -1,0 +1,303 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+   <!-- Version : $Revision: 1.4 $ -->
+   <!-- Template : ${Template}      -->
+<title>${tr.EverSuite} - ${tr.Menus}</title>
+<meta http-equiv="pragma" content="no-cache">
+
+<link rel="stylesheet" id="IDCSS" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<style>
+.parent { margin: 0 0 0 10; }
+.root { height: 1.5em }
+.item { text-overflow : ellipsis; overflow : hidden; width: 180; }
+
+</style>
+
+<script>
+
+var vSel;
+function doMenuClick(vElt) {
+
+  try {
+
+    if (vElt.tagName == 'IMG') vElt = vElt.parentElement;
+
+    if (vElt.className != 'parent' && vElt.className != 'item' && vElt.className != 'root') return;
+    var vSib = vElt.nextSibling;
+    if (vSib != null && vSib.nodeType == 3) vSib = vSib.nextSibling;
+    if (vSib != null && vSib.className == 'parent') {
+      var t = vElt.id;
+      var imgname = eval("document.images.chip_" + t.substring(4,t.length));
+
+      if (vSib.style.display == 'none') {
+        vSib.style.display = 'block';
+				var o = imgname.getAttribute('levelid');
+				var p = o + ".gif";
+        imgname.setAttribute("src", p);
+
+      } else {
+
+        vSib.style.display = 'none';
+				var q = imgname.getAttribute('levelid');
+				var r = q + "_C.gif";
+        imgname.setAttribute("src", r);
+
+      }
+    }
+ /*   else {
+      if (vElt.getAttribute('csAction') != undefined) {
+        if (vSel != null) vSel.style.color = '';
+        var vAct = vElt.getAttribute('csAction');
+        if (vAct != undefined && vAct != null && vAct != '') doAction(vElt);
+        vSel = vElt;
+        vSel.style.color = 'orange';
+      }
+    }*/
+  } catch (e) {
+//    alert(e.description);
+  }
+}
+
+function add_menu (parentmenu) {
+  var form;
+
+  form                  = document.forms.menu_add;
+  form.parentmenu.value = parentmenu;
+  form.target           = window.parent.menu_item.name;
+  form.submit ();
+}
+
+function add_menu_top () {
+  var form;
+
+  form                  = document.forms.menu_add;
+  form.parentmenu.value = "top";
+  form.target           = window.parent.menu_item.name;
+  form.submit ();
+}
+
+function edit_menu (dkey) {
+  var form;
+
+  form            = document.forms.menu_edit;
+  form.Code.value = dkey;
+  form.target     = window.parent.menu_item.name;
+  form.submit ();
+}
+
+function delete_menu (dkey) {
+  var form;
+
+  form            = document.forms.menu_delete;
+  form.target     = window.parent.name;
+  form.Code.value = dkey;
+  form.submit ();
+}
+
+<function subnString(src,beg,len)><compress>
+  <if (len &gt; 0) && (beg &lt; src?length)>
+    <assign dest=dest+src[beg]>
+    <call subnString(src,beg+1,len-1)>
+  </if>
+</compress></function>
+
+<function subString(src,beg)><compress>
+  <call subnString(src,beg,src?length)>
+</compress></function>
+
+<assign chaine="${se.stylesheet}">
+<assign dest="">
+<call subnString(chaine,0,chaine?length-4)>
+
+</script>
+<style>
+  body{
+    font-size : 0.7em;
+    background-color:#F2F2F2;
+  }
+  div{
+    color : #000000;
+  }
+</style>
+</head>
+
+<body csTableName="CSMENU">
+<input type=button name="addtop" value="${tr.addtop}" onclick="add_menu_top()" />
+
+<form name="menu_edit" action="GetRecords">
+   <input type="hidden" name="Template"  value="/apps/core/templates/conf/frm_update_menu" />
+   <input type="hidden" name="DBName"    value="dPortal" />
+   <input type="hidden" name="TableName" value="CSMENU" />
+   <input type="hidden" name="Code" />
+</form>
+
+<form name="menu_add" action="GetRecords">
+   <input type="hidden" name="Template"  value="/apps/core/templates/conf/frm_add_menu" />
+   <input type="hidden" name="DBName"    value="dPortal" />
+   <input type="hidden" name="TableName" value="CSMENU" />
+   <input type="hidden" name="parentmenu" />
+</form>
+
+<form name="menu_delete" action="Delete">
+   <input type="hidden" name="redirect"  value="GetRecords?Template=/apps/core/templates/conf/frm_menu" />
+   <input type="hidden" name="DBName"    value="dPortal" />
+   <input type="hidden" name="TableName" value="CSMENU" />
+   <input type="hidden" name="Code" />
+</form>
+
+
+<form method="POST" action="">
+
+<table width="100%" height="20" valign="top" border="0">
+<tr>
+<td valign="bottom" >
+  <font><b><i>${se.firstname} ${se.lastname}</i></b></font>
+</td>
+</tr>
+</table>
+
+<!-- nouvelle m&eacute;thode (tous les sous-niveaux) -->
+<if allmenus>
+<assign csLevel = 1>
+<assign csFirst = "yes">
+<div align="left">
+  <foreach record in allmenus>
+    <if record.int_level \gt csLevel>
+      <div class="parent" <if record.int_level != 1>style="display: none"</if>>
+    </if>
+
+    <if record.int_level \lt csLevel>
+      <assign csLevel = csLevel - 1 >
+      <assign COUNT = record.int_level..csLevel>
+      <foreach i in COUNT></div></foreach>
+    </if>
+
+    <assign csLevel = record.int_level>
+    <br/>
+    <img src="images/mnuTree_plus.gif"    onclick="add_menu('${record.NAME}')" title="${tr.addChildMenu}"/>
+    <img src="images/mnuTree_minus.gif" onclick="delete_menu(${record.DKEY})"  title="${tr.deleteThisMenu}"/>
+    <div style="display:inline" nowrap title="${record.TITLE}" <if record.int_level == 1>class="root" <else>class="item"</if> csTarget="${record.TARGET}" csAction="${record.ACTION}" onclick="doMenuClick(this);" id="div_${record.DKEY}" DKEY="${record.DKEY}" >
+            <img name="chip_${record.DKEY}" id="chip_${record.DKEY}" levelid="images/Chip/chip_checked_${record.int_level}"
+    		         <if record.ACTION == "">
+                        src="images/Chip/chip_checked_${record.int_level}_C.gif"
+    		         <else>
+                        src="images/Chip/chip_unchecked_${record.int_level}.gif"
+				     </if>
+			/>
+			&nbsp;&nbsp;<a href="#" onclick="edit_menu(${record.DKEY})">${record.CAPTION}</a>
+		</div>
+  </foreach>
+
+  <assign COUNT = 2..csLevel>
+  <foreach i in COUNT></div></foreach>
+<!--  <div class="root" csTarget="_top" csAction="url:logout?redirect=start" onclick="doMenuClick(this);"><img src="images/darrow.gif" />&nbsp;${tr.LogOut}</div> -->
+</div>
+
+</if>
+<!-- fin nouvelle m&eacute;thode (tous les sous-niveaux) -->
+
+<!-- ancienne m&eacute;thode (limit&eacute;e &agrave; 2 niveaux) -->
+<if !allmenus>
+
+<table>
+<tr>
+   <td class="tdleft" width="10%" style="cursor: pointer;"><img src="images/darrow.gif" csTarget="main" csAction="url:CoreMng?Template=UserApps&Category=User&Action=MyApps&Top=true" onclick="doAction(this);"></td>
+   <td class="tdleft" width="90%" title="${tr.ListMyApplications}" style="cursor: pointer;" csAction="url:CoreMng?Template=UserApps&Category=User&Action=MyApps&Top=true"
+    csTarget="main" onclick="doAction(this);" cs_dhtml="disp"><b>${tr.MyApplications}</b>
+   </td>
+  </tr>
+</table>
+
+<div id='n' name='n' style="display:none">
+</div>
+<foreach record in menus>
+ <if record.NAME != "Quit" && record.NAME != "UserApps">
+     <if (record.PARENTMENU == "top" && record.ACTION)>
+      <table><tr>
+       <td class="tdleft" width="10%" style="cursor: pointer;"><img <if "${sd.wanticon}" == "YES">src="${record.ICON}" <else>src="images/darrow.gif"</if> csTarget="${record.TARGET}" csAction="${record.ACTION}" onclick="doAction(this);"></td>
+       <td class="tdleft" width="90%" title="${record.TITLE}" style="cursor: pointer;" csAction="${record.ACTION}"
+        csTarget="${record.TARGET}" onclick="doAction(this);" cs_dhtml="disp"><b>${record.CAPTION}</b>
+       </td>
+      </tr></table>
+     <else>
+      <table><tr>
+       <td class="tdleft" width="10%" style="cursor: pointer;"><img <if "${sd.wanticon}" == "YES">src="${record.ICON}" <else>src="images/darrow.gif"</if> onclick="fnFlip(document.getElementById('${record.NAME}'),document.getElementById('${record.NAME}1'), this)"></td>
+       <td class="tdleft" width="90%" title="${record.TITLE}" style="cursor: pointer;" csAction="${record.ACTION}"
+        csTarget="${record.TARGET}" onclick="fnFlip(document.getElementById('${record.NAME}'),document.getElementById('${record.NAME}1'), this)" cs_dhtml="disp"><b>${record.CAPTION}</b>
+       </td>
+      </tr></table>
+     </if>
+     <span id='${record.NAME}' name='${record.NAME}' style="display:yes">
+     </span>
+     <div id='${record.NAME}1' name='${record.NAME}' style="display:none">
+      <table id="${record.NAME}2" border="0" width="85%" style="border-collapse: collapse">
+       <foreach submenu in record.submenus>
+        <tr>
+         <td width="10%"></td>
+         <td class="tdleft" width="90%" title="${submenu.TITLE}" style="cursor: pointer;" csAction="${submenu.ACTION}"
+          csTarget="${submenu.TARGET}" onclick="doAction(this);" cs_dhtml="disp"> ${submenu.CAPTION}
+         </td>
+        </tr>
+       </foreach>
+      </table>
+     </div>
+   </if>
+ </foreach>
+<table>
+
+<tr>
+   <td class="tdleft" width="10%" style="cursor: pointer;"><img src="images/darrow.gif" csTarget="_top" csAction="url:logout?redirect=start" onclick="doAction(this);"></td>
+   <td class="tdleft" width="90%" title="${tr.LogOut}" style="cursor: pointer;" csAction="url:logout?redirect=start"
+    csTarget="_top" onclick="doAction(this);" cs_dhtml="disp"><b>${tr.LogOut}</b>
+   </td>
+  </tr>
+</table>
+
+</if> <!-- fin ancienne m&eacute;thode (limit&eacute;e &agrave; 2 niveaux) -->
+
+</form>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+<SCRIPT LANGUAGE="JavaScript">
+var vInp = document.getElementsByTagName("DIV");
+
+function fnFlip(vObj, vObj1, vObjAct) {
+  var vInp = document.getElementsByTagName("DIV");
+  for (var i=0; i<vInp.length; i++) {
+    if(vInp[i].style.display!='none') vInp[i].innerHTML='';
+  }
+
+
+	if (vObj.innerHTML!='')
+		vObj.innerHTML=''
+	else
+		vObj.innerHTML=vObj1.innerHTML;
+
+  var vName = vObj.id + '2';
+  if (document.getElementById(vName).childNodes.length <= 1) {
+    var vAct = vObjAct.getAttribute('csAction');
+    if (vAct != undefined && vAct != null && vAct != '') doAction(vObjAct);
+    return;
+  }
+}
+</SCRIPT>
+<div id='UserMenus_div01' style="display:none">
+  <form id="Memo" name="Memo">
+    <input type="button" value="${tr.LastQuery}" onclick="javascript: fLastQuery('main');"/>
+    <input type="text" id="LastQuery" name="LastQuery" />
+    <input type="text" id="LastQueryID" name="LastQueryID" />
+    <input type="text" id="LastUrl" name="LastUrl" />
+    <input type="text" id="LastTarget" name="LastTarget" />
+    <input type="text" id="DBName" name="DBName" />
+    <input type="text" id="TableName" name="TableName" />
+    <textarea id="TextArea" name="TextArea" /></textarea>
+  </form>
+</div>
+</body>
+</html>

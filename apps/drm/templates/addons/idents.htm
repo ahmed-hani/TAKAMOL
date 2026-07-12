@@ -1,0 +1,72 @@
+<script type="text/javascript" src="scripts/xmlextras.js"></script> 
+    <select id="UserDataRooms">
+        <option value=""></option>
+    </select>
+    <img style="cursor:pointer;margin-right:10px;"
+         src="icons/icon16/icon_plus.png"
+         title="${tr.AddToDataRoom}"
+         onclick="addToDataRoom();"/>
+<script>
+var url = "DRMUtilities?srvAction=getDataRooms&Mode=UPLOAD&Status=OPEN";
+var retemp = SendXmlHttpDrm(url);  
+var xmlDocDrm = XmlDocument.create();
+try {
+    xmlDocDrm.loadXML(retemp);
+    var drms = xmlDocDrm.getElementsByTagName('DATAROOM');
+    var elSelect = document.getElementById("UserDataRooms");
+    if(elSelect) {
+        for(var c = 0; c < drms.length; c++){
+            var elt = document.createElement('OPTION');
+            elt.value = drms[c].getAttribute("UKValue");
+            elt.innerHTML = drms[c].getAttribute("DRName");
+            elSelect.appendChild(elt);
+        }
+    }
+}
+catch(e) {
+    alert("${tr.Error} \""+e+"\"");    
+}
+
+function SendXmlHttpDrm(sURL,sData, bAsync) { //it works with FIREFOX and IE 
+    var rtVal = "";
+    if (bAsync == null) {
+        bAsync = false;
+    }
+    var xmlHttp = XmlHttp.create();
+    xmlHttp.open("POST", sURL, bAsync);
+    var LikeNetScape = /Netscape/i;
+    if (LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) {
+        xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); // Netscape Browser
+        xmlHttp.setRequestHeader('charset','UTF8');
+        xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+        xmlHttp.send(sData);
+    }  
+    else {
+        xmlHttp.setRequestHeader('charset', 'UTF-8');
+        xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+        xmlHttp.send();
+    }
+    if (!bAsync) {
+        rtVal = xmlHttp.responseText;
+    }
+    return rtVal;
+} 
+
+function addToDataRoom() {
+    var dataRoomKey = document.getElementById('UserDataRooms').value;
+    if(dataRoomKey!="") {
+        var codech = getKeysSelected();
+        if(codech!="") {
+            var url = 'DRMUtilities?srvAction=uploadToDataRoom&DBName=${DBName}&TableName=${TableName}';
+            url += '&DRKey=' + dataRoomKey + '&Data=' + codech;
+            openPopup(url);
+        }
+        else {
+            alert("${tr.YouMustSelectARecord}");
+        }
+    }
+    else{
+        alert("${tr.YouMustSelectADataRoom}");
+    }
+}
+</script>

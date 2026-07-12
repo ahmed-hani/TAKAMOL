@@ -1,0 +1,467 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+   <!-- Version : $Revision$ -->
+   <!-- Template : ${Template}      -->
+<title>${tr.EverSuite} - ${tr.listMails}</title>
+<meta http-equiv="pragma" content="no-cache">
+<link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+<link rel="stylesheet" type="text/css" href="apps/mms/css/esmms.css">
+<link rel="stylesheet" id="IDCSS" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+	<script type="text/javascript" src="scripts/xmlextras.js"></script> 
+    <script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+ 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+ 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script>
+ 	<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=apps/mms/scripts/checkmail/tools.js"></script>  
+<script>
+var tr_NewMail = "${tr.NewMail}";
+var tr_LoadingMails = "${tr.LoadingEmails}...";
+var tr_refresh = "${tr.Refresh}";
+var tr_Archive = "${tr.Archive}";
+var tr_delete = "${tr.Delete}";
+var tr_Cancel = "${tr.Cancel}";
+var tr_UnreadOnly = "${tr.UnreadOnly}";
+var fullMail = "${fullMail}";
+var serverUri = "";
+var unreadMails = false;
+var enableButtons = false;
+var urlStore = "";
+var mailsPerPage = 10;
+var mailSelectedConfiguration ="${mail_SelectedConfiguration}";
+var srcFolderName = "";
+var mailsPaneLocation = "${sd.MMSMailsViewLocation}";
+mailsPaneLocation = mailsPaneLocation.toUpperCase();
+
+//for the paging
+Ext.namespace('Ext.ux');
+
+Ext.ux.PageSizePlugin = function(itemsPerPageText) {
+	this.itemsPerPageText = itemsPerPageText || "items per page";
+	Ext.ux.PageSizePlugin.superclass.constructor.call(this, {
+		store: new Ext.data.SimpleStore({
+			fields: ['text', 'value'],
+			data: [['10', 10], ['20', 20], ['30', 30], ['50', 50]]
+		}),
+		mode: 'local',
+		displayField: 'text',
+		valueField: 'value',
+		editable: false,
+		allowBlank: false,
+		triggerAction: 'all',
+		width: 50
+	});
+};
+
+Ext.extend(Ext.ux.PageSizePlugin, Ext.form.ComboBox, {
+	init: function(paging) {
+		paging.on('render', this.onInitView, this);
+	},
+	
+	onInitView: function(paging) {
+		paging.add('-',this.itemsPerPageText,this);
+		this.setValue(paging.pageSize);
+		this.on('select', this.onPageSizeChanged, paging);
+	},
+	
+	onPageSizeChanged: function(combo) {
+		this.pageSize = parseInt(combo.getValue());
+		mailsPerPage = combo.getValue();
+		loadGrid(true,true);
+	}
+});
+
+var panel,viewport,store,viewpanel,sm, grid;
+Ext.BLANK_IMAGE_URL = "apps/core/scripts/lib/ext-3.4.0/resources/images/default/s.gif";
+Ext.onReady(function(){
+	Ext.QuickTips.init();
+	
+	var btnNewMail = new Ext.Toolbar.Button({
+							text: tr_NewMail,
+							id:'btn_newMail',
+							iconCls: 'icon_newmail',
+							handler: onBtnClick
+					});
+	
+	var btnArchive = new Ext.Toolbar.Button({ 
+					        text: tr_Archive,
+							id:'btn_transfer',
+					        iconCls: 'icon_transfer',
+					        handler: onBtnClick					           
+					});
+					
+	var btnDelete = new Ext.Toolbar.Button({ 
+					        text: tr_delete,
+							id:'btn_delete',
+					        iconCls: 'icon_cancel',
+					        handler: onBtnClick					           
+					});
+	//building the toolbar
+	tbr=new Ext.Toolbar({ 
+                    id:'tbr',
+                    region:'north',                   
+                    items:[
+						btnNewMail,
+						btnArchive,
+						btnDelete,
+					    "-",
+						{
+				            xtype: 'checkbox',
+				            id:'chk_mail_unread',
+				            boxLabel: tr_UnreadOnly,
+				            listeners: {
+							    check: function (ctl, val) {
+    								unreadMails = val;
+							    }
+							} 
+		        		}
+					]
+	});
+	
+ 
+ 	var mailInfo = Ext.data.Record.create([
+	    {name: 'Subject', mapping: '@_subject', type: 'string'},
+	    {name: 'UID', mapping: '@_uid', type: 'string'},
+        {name: 'From', mapping: '@_emailfrom', type: 'string'},
+        {name: 'NameFrom', mapping: '@_namefrom', type: 'string'},
+        {name: 'ReceiveDate', mapping: '@_receiveddate', type: 'string'},
+        {name: 'Priority', mapping: '@_priority', type: 'string'},
+        {name: 'IsSeen', mapping: '@_isseen', type: 'string'},
+        {name: 'HasAttachment', mapping: '@_hasattachment', type: 'string'},
+        {name: 'EmailsUri', mapping: '@_uri', type: 'string'}
+	 ]);	
+	 
+    store = new Ext.data.Store({
+		proxy: new Ext.data.HttpProxy({url: 'MMSAPI?Action=chk_getlistmails&chkaction=mailInfo&mailsaction=listmails',
+			   method:'post', 
+			   timeout: 120000,
+			   listeners:{beforeload:onbeforepagingload}
+			   
+		}), 
+		listeners: {
+	        exception: function(proxy, type, action, options, response, arg) {
+	        	   alert("${tr.ResponseTimeOut}");
+	            }
+	     },
+	      baseParams : {
+             mail_SelectedConfiguration: mailSelectedConfiguration,
+             mail_EmailsMaxCount: mailsPerPage,
+             mail_UnSeenMsgOnly: unreadMails,
+             limit: mailsPerPage,
+             MMSSrcFolderName: srcFolderName
+          },   
+	    
+	    // the return will be XML
+		reader: new Ext.data.XmlReader(
+			{
+		        // records will have an "email" tag
+		        record: 'mailPLT/emails/email',
+		        id: '@_uid',
+		        totalProperty: 'mailPLT/emails@_realcount'
+		    }, 
+		    mailInfo
+	    )
+
+	});
+    sm = new Ext.grid.CheckboxSelectionModel();
+    
+    var colModel = new Ext.grid.ColumnModel([
+    	sm,
+        {
+        	header: '',
+        	width: '*', 
+        	dataIndex: 'NameFrom',
+    		renderer: function(value, metaData, record, rowIndex, colIndex, store) {
+    		   var seen = record.get("IsSeen");
+    		   var uid = record.get("id");
+    		   var attach = record.get("HasAttachment");
+    		   var subj = record.get("Subject");
+    		   var priority = record.get("Priority");
+    		   var receiveDate = record.get("ReceiveDate");
+    		   serverUri = record.get("EmailsUri");
+    		   var imgattach ="";
+    		   var bgcolor = "";
+    		   var imgpriority=""
+    		   var imgmail = "<img src='apps/plt/images/mails/msg_"+seen+".gif'>";
+    		   if(attach=="true"){
+    		   		imgattach = "<img src='apps/plt/images/mails/msg_attachment.gif'>";        		   		
+    		   }
+    		   if(seen=="unseen"){
+    		   		value = "<b>"+value+"</b>";
+    		   		receiveDate = "<b>"+receiveDate+"</b>";
+    		   }
+    		   if(priority==1 ||priority ==5){
+    		   		imgpriority = "<img src='apps/plt/images/mails/priority"+priority+".gif'>"
+    		   }
+    		   var det = "<br>"+ imgattach +subj
+    		    var table = '<table cellspacing=0 cellpadding=0><tr height="35">'
+    		    			+'<td width="20">'+imgmail+'</td>'
+    		    			+'<td width="250">'+value + '<br/>' + subj + '</td>'
+    		    			+'<td align="right" width="60">'+receiveDate+'<br>'+imgpriority + imgattach+'</td></tr>'
+    		    			+ '</tr></table>'
+               return String.format(table,Ext.BLANK_IMAGE_URL);
+        	}
+        
+        }
+    ]);
+    
+     paging= new Ext.PagingToolbar({
+            pageSize: mailsPerPage,
+            store: store,
+            displayInfo: false,
+           	plugins: [new Ext.ux.PageSizePlugin("${tr.MailsPerPage}")],
+            displayMsg: "${tr.Mails} {0} - {1} ${tr.Of} {2}",
+            emptyMsg: "${tr.NoMailsToDisplay}" ,
+        });
+     
+     paging.firstText="${tr.First}";
+     paging.lastText ="${tr.Last}";
+     paging.nextText ="${tr.Next}";
+     paging.prevText ="${tr.Previous}";
+     paging.refreshText ="${tr.Refresh}";  
+     paging.afterPageText  ="${tr.Of} {0}"; 
+     paging.beforePageText ="${tr.Page}";
+		
+	 grid = new Ext.grid.GridPanel({
+	 				id:'mails_gridpanel',
+	 				region:'center',
+	 				sm : sm,
+	 				loadMask: {msg:tr_LoadingMails},
+	 				store: store, 
+	 				cm: colModel,
+	 				tbar:tbr,
+	 				bbar:paging,
+	 				viewConfig: {
+				            forceFit: true
+				    },	 				
+	 				listeners:{
+	 					rowdblclick : onrowdblclick,
+						rowclick :onrowclick       				 
+        			}
+	 
+	 });
+	 
+	 if(mailsPaneLocation!="OFF"){
+		 if(mailsPaneLocation == "BOTTOM"){
+		 	viewpanel = new Ext.Panel({ 
+					id:'vpanel',
+	                region:'south',
+	                split:true,
+	                autoScroll: true,              
+	                collapsible: true,
+	                height: 200,
+					collapsed:false,
+					margins:'0 0 0 2',
+					activeOnTop:true,
+					layoutConfig:{
+						animate:true
+					},                
+	                html: "<iframe id='frm_viewpanel' name='frm_viewpanel' src='' scrolling=auto width='100%' height='100%'  frameborder=0 >"
+	                
+			});
+		 }else {
+		 	viewpanel = new Ext.Panel({ 
+					id:'vpanel',
+	                region:'east',
+	                split:true,
+	                autoScroll: true,              
+	                collapsible: true,
+	                width: 400,
+					collapsed:false,
+					margins:'0 0 0 2',
+					activeOnTop:true,
+					layoutConfig:{
+						animate:true
+					},                
+	                html: "<iframe id='frm_viewpanel' name='frm_viewpanel' src='' scrolling=no width='100%' height='99%'  frameborder=0 >"	                
+			});
+	 	}
+	 	viewport = new Ext.Viewport({ //viewport contains the grid and the panel
+					layout:'border',
+					items:[grid,viewpanel]
+		});
+	}else{
+		 viewport = new Ext.Viewport({ //viewport contains the grid
+					layout:'border',
+					items:[grid]
+		});
+	}
+	
+	tbr.items.get('btn_newMail').disable();
+	tbr.items.get('btn_transfer').disable();
+	tbr.items.get('btn_delete').disable();
+	paging.getEl().mask().select('button,input').each(function(e){e.dom.disabled=true});
+
+});
+
+function onbeforepagingload(proxy,args){
+	args.mail_SelectedConfiguration= mailSelectedConfiguration;
+	args.mail_EmailsMaxCount= mailsPerPage;
+	args.mail_UnSeenMsgOnly= unreadMails;
+	args.limit= mailsPerPage;
+	args.MMSSrcFolderName= srcFolderName;
+        
+        
+}
+function onrowdblclick(grid ,rowIndex){
+	var emailurl=grid.getStore().getAt(rowIndex).node.firstChild.data;
+	emailurl = encodeEWS(emailurl);
+	var winName = 'mailView'+rowIndex;
+	var url="ShowPage?Template=apps/mms/templates/checkmail/frmMail.htm&sTemplate=apps/mms/templates/checkmail/viewmail.htm&Action=getMailInfos&edit=false&mode=HTML"
+	url = url + "&FromEmail="+fullMail+"&Type=Open&UseFM=yes&uri="+emailurl;	
+	setTimeout("modalWin('"+url+"','"+winName+"','200','100','800','640px')",2000);
+}
+
+function onrowclick(grid ,rowIndex){
+	if(mailsPaneLocation!="OFF"){
+		var emailurl=grid.getStore().getAt(rowIndex).node.firstChild.data;
+		emailurl = encodeEWS(emailurl);
+		var url="ShowPage?Template=apps/mms/templates/checkmail/frmMail.htm&sTemplate=apps/mms/templates/checkmail/viewmail.htm&Action=getMailInfos&edit=false&mode=HTML"
+		url = url + "&FromEmail="+fullMail+"&Type=View&viewMode=true&UseFM=yes&uri="+emailurl; 
+		window.open(url,'frm_viewpanel');
+		grid.getStore().getAt(rowIndex).set("IsSeen","seen");
+	}
+}
+
+function loadGrid(updateParams, load){
+	if(load){
+		if(enableButtons == false){
+			enableButtons = true;
+			if(typeof tbr != 'undefined'){
+				tbr.items.get('btn_newMail').enable();
+				tbr.items.get('btn_transfer').enable();
+				tbr.items.get('btn_delete').enable();
+				paging.getEl().unmask();								
+			}else{
+				setTimeout("loadGrid("+ updateParams +","+ load + ")",2000);
+				return;
+			}
+		}
+		
+		if(updateParams){
+			mailSelectedConfiguration = unescape(mailSelectedConfiguration);
+			mailSelectedConfiguration = encodeEWS(mailSelectedConfiguration);
+			store.load({params: 
+	            {mail_SelectedConfiguration: mailSelectedConfiguration,
+	            mail_EmailsMaxCount: mailsPerPage,
+	            mail_UnSeenMsgOnly: unreadMails,
+	            limit: mailsPerPage,
+	            MMSSrcFolderName: srcFolderName}
+		    });
+
+		}else{
+			store.reload();
+		}
+	}
+}
+
+function refreshGrid(){
+	grid.getView().refresh();
+}
+
+function onBtnClick(btn){
+	switch(btn.id){  
+		case 'btn_newMail'		: NewMail();
+								  break;
+		case 'btn_transfer'  	: transferMails();
+								  break;
+		case 'btn_delete'  		: deleteMails();
+								  break;								
+	}	
+}
+
+function deleteMails(){
+	var recs=sm.getSelections();
+	var ids=getIdsSelected(recs);
+	if(ids!=""){
+		var url = "MMSAPI?Action=chk_getlistmails&chkaction=delete&mail_uri="+serverUri+"&mail_mail="+ids;
+		Ext.MessageBox.show({
+	           title:'${tr.Delete}',
+	           msg: "${tr.AreYouSureYouWantToDeleteTheSelectedMails}",
+	           buttons: Ext.MessageBox.YESNOCANCEL,
+	           fn:function(btn){
+		           	if(btn=="yes"){
+							fDeleteMails(url,recs);		
+				 	}
+			   },
+	           icon: Ext.MessageBox.QUESTION
+	     });
+	}else{
+		showError("${tr.YouMustSelectACheckbox}");
+		return;
+	}
+}
+
+function fDeleteMails(url,recs){
+	var retemp =SendXmlHttp(url);  
+    var xmlDoc = XmlDocument.create();
+    try{	     
+        xmlDoc.loadXML(retemp);
+    	var msg=xmlDoc.getElementsByTagName('infomessage')[0];
+    	if(msg.getAttribute("msg_type")=="warn"){
+        	throw msg.firstChild.nodeValue;     
+      	}else{
+      		for(var i=0;i<recs.length;i++){
+				store.remove(recs[i]);
+			}					
+        }
+    }catch(e){
+       showError(e);  
+    }
+}
+
+function NewMail() {	
+	var surl="ShowPage?edit=true&mode=HTML&Template=apps/mms/templates/checkmail/frmMail.htm&FromEmail="+fullMail+"&sTemplate=apps/mms/templates/checkmail/newmail.htm&UseFM=yes";
+	modalWin(surl,'newEmail','200','100','800','630px');
+}
+
+function transferMails(){
+	var recs=sm.getSelections();
+	var ids=getIdsSelected(recs);
+	if(ids!=""){	
+		var surl="MMSAPI?Action=chk_getlistmails&chkaction=mailInfo&mailsaction=listmails&Template=apps/mms/templates/checkmail/profiles.htm&UseFM=yes&ids="+ids+"&serverUri="+serverUri;	
+		setTimeout("openArchiveWindow('"+tr_Archive+"','"+surl+"','320','200')",1000);	
+	}else{
+		showError("${tr.YouMustSelectACheckbox}");
+		return;
+	}
+}
+
+function getIdsSelected(recs){
+	var ids="";
+	if(sm.getCount()>0){
+		var ids="";
+		for(var i=0;i<recs.length;i++){
+			if(ids!=""){
+				ids+=","+recs[i].data.UID;
+			}else{
+				ids+=recs[i].data.UID;
+			}
+		}
+	}
+	return ids;
+}
+
+function loadMails(){
+	var url = "${url}";
+	var load = ${load};
+	var updateParams = false;
+	if(url && url!=""){
+		updateParams = true;
+	}
+	loadGrid(updateParams,load);
+}
+
+function changeStoreBaseParams(vmailSelectedConfiguration, vSrcFolder){
+	mailSelectedConfiguration = vmailSelectedConfiguration;
+	srcFolderName = vSrcFolder;
+}
+
+</script>
+
+</head>
+<body onLoad="loadMails()">
+</body>
+</html>

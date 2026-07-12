@@ -1,0 +1,222 @@
+﻿function ResizeThumbnailsAndPageDiv() {
+    vpw = $(window).width();
+    vph = $(window).height();
+    var usedHeight = $("#topDiv").height();
+    var newSize = vph - usedHeight - 71;
+    $("#middleDiv").height(newSize);
+    $("#pageDiv").height(newSize);
+    //$("#internalPageDiv").height(newSize);
+    $("#ThumbnailsDiv").height(newSize - 22);
+}
+
+function ResizeMiddleSection() {
+    thumbnailsDivWidth = document.getElementById("thumbnailsMainDiv").clientWidth;
+    signaturesDivWidth = document.getElementById("signatureMainDiv").clientWidth;
+    $("#pageDiv").css("width", "calc(100% - (" + thumbnailsDivWidth + "px + " + signaturesDivWidth + "px ))");
+    setTimeout(function () { OriginalZoomButton_Click(); }, 100);
+}
+
+function ResizeInternalPageDiv() {
+    tabChosen = $(".NavigationBarUl>li.selected-menu-tab").attr("tabid");
+    if (tabChosen == undefined || tabChosen == '') {
+        console.log("undefined tab");
+        toolbarHeight = document.getElementById("FileTab").clientHeight;
+    } else {
+        toolbarHeight = document.getElementById(tabChosen).clientHeight;
+    }
+    $("#middleDiv").css("height", "calc(100% - (" + toolbarHeight + "px + 38px))");
+}
+
+function HideThumbnails() {
+    $('#thumbnailsMainDiv').animate({ width: '30px' }, function () { ResizeMiddleSection(); });
+    $("#ShowAnchor").show();
+    $("#HideAnchor").hide();
+    $("#ThumbnailsDiv").hide();
+    $("#thumbnailsMainDiv > div > span").hide();
+}
+
+function ShowThumbnails() {
+    $('#thumbnailsMainDiv').animate({ width: '160px' }, function () { ResizeMiddleSection(); });
+    $("#ShowAnchor").hide();
+    $("#HideAnchor").show();
+    $("#ThumbnailsDiv").show();
+    $("#thumbnailsMainDiv > div > span").show();
+}
+
+function ShowSignaturePart() {
+    $('#signatureMainDiv').animate({ width: '160px' }, function () { ResizeMiddleSection(); });
+    $("#ShowAnchorSignature").hide();
+    $("#HideAnchorSignature").show();
+    $("#SignatureDiv").show();
+    $("#signatureMainDiv > div > span").show();
+}
+
+function HideSignaturePart() {
+    $('#signatureMainDiv').animate({ width: '30px' }, function () { ResizeMiddleSection(); });
+    $("#ShowAnchorSignature").show();
+    $("#HideAnchorSignature").hide();
+    $("#SignatureDiv").hide();
+    $("#signatureMainDiv > div > span").hide();
+}
+
+function SelectTab(tabId) {
+    $("[menu-tab='true']").each(function () {
+        $(this).addClass('hidden');
+    });
+    $('#' + tabId).removeClass('hidden');
+    $("[tabId]").each(function () {
+        $(this).removeClass("selected-menu-tab");
+    });
+    $("[tabId='" + tabId + "']").addClass("selected-menu-tab");
+    ResizeInternalPageDiv();
+}
+
+//thumbnails
+function AddEmptyThumbnail(pageIndex) {
+	//alert("AddEmptyThumbnail");
+    var thumbnailsUl = document.getElementById('ThumbnailsUl');
+    var newThumbnailLi = document.createElement('li');
+    newThumbnailLi.id = "ThumbnailLi" + pageIndex;
+    var elementInnerHtml = '<div isThumbnail="true" loaded="false" id="ThumbnailDiv' + pageIndex + '" pageIndex="' + pageIndex + '" class="thumbnail-div" onclick="SelectPage(' + pageIndex + ');">' +
+                                '<div class="thumbnail-wrapper-div">' +
+                                    '<div id="ThumbnailDivImg' + pageIndex + '" class="thumbnail-img-div">' +
+                                        '<img id="ThumbnailImg' + pageIndex + '" src="" class="thumbnail-img" alt="' + pageIndex + '" />' +
+                                    '</div>' +
+                                    '<div class="pageNumber-label">' +
+                                        '<span>' + pageIndex + '</span>' +
+                                    '</div>' +
+                                '</div>' +
+                           '</div>';
+    newThumbnailLi.innerHTML = elementInnerHtml;
+    $(newThumbnailLi).height("180"); // needed for the sortable functionality
+    thumbnailsUl.appendChild(newThumbnailLi);
+}
+
+function GetThumbnailDiv(pageIndex) {
+	//alert("GetThumbnailDiv");
+    return document.getElementById('ThumbnailDiv' + pageIndex);
+}
+
+function GetThumbnailImg(pageIndex) {
+	//alert("GetThumbnailImg");
+    return document.getElementById('ThumbnailImg' + pageIndex);
+}
+
+function GetThumbnailImgContainer(pageIndex) {
+	//alert("GetThumbnailImgContainer")
+    return document.getElementById('ThumbnailDivImg' + pageIndex);
+}
+
+function SetThumbnailUrlById(pageIndex, url) {
+	//alert("SetThumbnailUrlById(: pageIndex: "+pageIndex+"--url:: "+url);
+    $(GetThumbnailImg(pageIndex)).attr('src', url);
+}
+
+function HideThumbnail(pageIndex) {
+    var thumbnailLi = document.getElementById('ThumbnailLi' + pageIndex);
+    var thumbnailDiv = document.getElementById('ThumbnailDivImg' + pageIndex);
+    var img = $(thumbnailDiv).find('img');
+    $(thumbnailLi).attr("deleted", "deleted");
+    $("<div deleteOverlay='true'>Deleted</div>").css({
+        position: "absolute",
+        width: "100%",
+        height: "100%",
+        top: 0,
+        left: 0,
+        background: 'gray',
+        opacity: '0.5'
+    }).appendTo($(thumbnailDiv).css("position", "relative"));
+    $(thumbnailLi).hide();
+}
+
+function DeleteThumbnail(pageIndex) {
+    var thumbnailsUl = document.getElementById('ThumbnailsUl');
+    var thumbnailLi = document.getElementById('ThumbnailLi' + pageIndex);
+    thumbnailsUl.removeChild(thumbnailLi);
+}
+
+//function ShowAllHiddenThumbnails() {
+//    //$("li[deleted='deleted']").each(function () {
+//    //    //window.location.href = window.location.href;
+//    //    $(this).show();
+//    //});
+//    $("div[deleteOverlay='true']").remove();
+//}
+
+//function RefreshAfterDelete() {
+//    $("li[deleted='deleted']").each(function () {
+//        $(this).remove();
+//    });
+//}
+
+//main page
+function SetSelectedPageUrl(url) {
+	//alert("SetSelectedPageUrl");
+    $(GetCurrentPageImg()).attr('src', url);
+}
+
+function GetCurrentPageImg() {
+	//alert("GetCurrentPageImg");
+    return $("[id$='CurrentPageImage']");
+}
+
+function GetPageDiv() {
+	//alert("GetPageDiv");
+    return $("#internalPageDiv");
+}
+
+//annotations buttons
+function CreateAnnotationButton(buttonId, buttonName, className, tooltip, functionName) 
+{
+    if (buttonId.indexOf('StampAnnotation') == 0) {
+        CreateStampButton(buttonId, buttonName, className, tooltip, functionName);
+    }
+    else {
+        var reviewTabUl;
+//        var relocateAnnotation = GetQueryVariable("relocateAnnotation");
+        if (relocateAnnotations === true) {
+            reviewTabUl = document.getElementById("FileTabUl");
+        } else {
+            reviewTabUl = document.getElementById("ReviewTabUl");
+        }
+        var newButtonLi = document.createElement('li');
+        newButtonLi.id = buttonId;
+        $(newButtonLi).addClass('SeparatorBorder');
+        $(newButtonLi).addClass('AnnotationButton');
+        newButtonLi.setAttribute("unselectable", "on");
+        var elementInnerHtml = '<a onclick="' + functionName + '(\'' + buttonId + '\')" unselectable="on" class="' + className + '" title="' + tooltip + '"></a>';
+        newButtonLi.innerHTML = elementInnerHtml;
+        reviewTabUl.appendChild(newButtonLi);
+    }
+}
+
+function CreateStampButton(buttonId, buttonName, className, tooltip, functionName) {
+    var reviewTabUl;
+//    var relocateAnnotation = GetQueryVariable("relocateAnnotation");
+    if (relocateAnnotations === true) {
+        reviewTabUl = document.getElementById("FileTabUl");
+    } else {
+        reviewTabUl = document.getElementById("ReviewTabUl");
+    }
+    var stampsDropDownUl = document.getElementById('StampsDropDownUl');
+    if (!stampsDropDownUl) {
+        var stampsDropDownLi = document.createElement('li');
+        stampsDropDownLi.id = 'StampsDropDownLi';
+        $(stampsDropDownLi).addClass('SeparatorBorder');
+        $(stampsDropDownLi).addClass('AnnotationButton');
+        var elementInnerHtml = '<a unselectable="on" class="' + className + '" title= "' + resources_Stamps + '"></a>';
+        stampsDropDownLi.innerHTML = elementInnerHtml;
+        stampsDropDownUl = document.createElement('ul');
+        stampsDropDownUl.id = 'StampsDropDownUl';
+        stampsDropDownLi.appendChild(stampsDropDownUl);
+        $(stampsDropDownUl).addClass('DropDownMenu');
+        reviewTabUl.appendChild(stampsDropDownLi);
+    }
+
+    var newButtonLi = document.createElement('li');
+    newButtonLi.id = buttonId;
+    newButtonLi.setAttribute("unselectable", "on");
+    var elementInnerHtml = '<a onclick="' + functionName + '(\'' + buttonId + '\')" unselectable="on" title="' + tooltip + '">' + tooltip + '</a>';
+    newButtonLi.innerHTML = elementInnerHtml;
+    stampsDropDownUl.appendChild(newButtonLi);
+}

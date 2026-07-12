@@ -1,0 +1,367 @@
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+<!-- Version  : $Revision: 1.115.2.3 $ -->
+<!-- Template : ${Template} -->
+<title>${tr.EverSuite} - ${tr.Thumbnails}</title>
+<meta http-equiv="pragma" content="no-cache">
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script src="scripts/jquery-ui/js/jquery-1.6.2.min.js"></script>
+<script src="scripts/jquery/jquery.filedrop.js"></script>
+<script type="text/javascript" src="ShowPage?UseFM=yes&Template=scripts/Records/documentViewers.js"></script>
+<script type="text/javascript" src="ShowPage?UseFM=yes&Template=scripts/Records/Thumbnails.js"></script>
+<script type="text/javascript" src="scripts/Records/Context.js"></script>
+<script type="text/javascript" src="scripts/Records/DocSet.js"></script>
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="scripts/TTFunctions.js"></script>
+<script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+
+
+<!-- interface -->
+<if "${sd.appScriptDir}" !="">
+    <script type="text/javascript" src="${sd.appScriptDir}/Records/Thumbnails.js"></script>
+</if>
+
+<style>
+.contextMenu_table {
+    display: table;
+    background-color: #FFFFFF;
+    padding: 10px;
+    padding-top: 5px;
+}
+
+.contextMenu {
+    -webkit-box-shadow: 0px 3px 8px rgba(50, 50, 50, 0.5);
+    -moz-box-shadow: 0px 3px 8px rgba(50, 50, 50, 0.5);
+    box-shadow: 0px 3px 8px rgba(50, 50, 50, 0.5);
+    z-index: 6000;
+    display:block;
+}
+
+.contextMenu_table td {
+    font-size: 10px;
+}
+
+.contextMenu_top {
+    background-image: url('icons/icon16/icon_cancel.png');
+    background-repeat: no-repeat;
+    background-position: 100% 0%;
+    height: 16px;
+    width: 16px;
+}
+
+.contextMenu_bg {
+    cursor: pointer;
+}
+
+.annotCount {
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: bold;
+    right: -145px;
+    position: absolute;
+    z-index: 5000;
+}
+
+.annotContainer {
+    right: -155px;
+    position: absolute;
+}
+
+A:link, A:visited, A:hover, A:active {
+    text-decoration: none;
+    font-size: 10px;
+}
+.contextMenu_bg tr:hover{
+    background-color:#f9f9f9;
+}
+.contextMenu_bg tr td:nth-child(2){
+    padding-left:5px;
+    color:#333333;
+}
+.thumbnail_on, .thumbnail_off{
+    height:150px;
+}
+.thumbnail-click-area {
+    cursor:pointer;
+}
+</style>
+
+</head>
+
+<assign L_FirstDoc="${decode(ContextParams, R.DOC.FirstDoc, FirstDoc)}">
+
+<body onload="initThumbnails('${Refresh}');">
+    <form>
+        <table id="DocSet.DS1" csDBName="${DBName}"
+            csTableName="${TableName}" csCode="${Code}"
+            csCount="<if Documents>${Documents.Documents.Document?size}<else>0</if>"
+            csATTRIBUTE_MaxFileSize="${sd.UploadMaxSize}"
+            csATTRIBUTE_AutoLoad="${sd.DocAutoLoad}"
+            csATTRIBUTE_Autoview="true" csParams="${ContextParams}"
+            width="100%" cellpadding="0" cellspacing="5">
+            <if Documents> 
+            <list Documents.Documents.Document as Document>
+            <if L_FirstDoc !="yes" ||  Document_index==0>
+            <assign lastestRevision = Document.Revisions.Revision[0]>
+            <tr id="DocSet.DS1.D${Document_index+1}"
+             csURI="${lastestRevision.URI._text}"
+             csKey="${lastestRevision.ID._text}"
+             csExt="${lastestRevision.File.Extension._text}"
+             csRaster="${lastestRevision.@isRaster._text}"
+             csStatus="${lastestRevision.Status._text}"
+             csFileName="${lastestRevision.File.Name._text}"
+             csRight_DELETE="${lastestRevision.Rights.Delete._text}"
+             csRight_UPDATE="${lastestRevision.Rights.Update._text}"
+             csIndex="${Document_index+1}"
+             csParams="${ContextParams}"
+             csATTRIBUTE_Locker="${lastestRevision.LockUser._text}"
+             class="thumbnail_off">
+              <td class="thumbnail_off" >
+                <table width="100%" cellpadding="0" cellspacing="1" style="position:absolute;top:90px;left:0px;bottom:0px;right:0px;">
+                  <if "${sd.ThumbnailsSmall}" != "yes">
+                  <tr>
+                  </if>
+                    <td height="15" align="left">
+                  <if "${sd.ThumbnailsSmall}" != "yes">
+                      <img src="icons/icon22/icon_menu.png" class="contextMenu_tools" style="cursor:pointer;margin:1px;position:absolute;top:-90px;" csIndex="${Document_index}">
+                      <div style="position:absolute;width:2px;top:-90px;left:55px;">
+                        <img id="tdAnnot" title="${tr.Annotations}" src="icons/icon22/postit.png" class="annotContainer">
+                        <div class="annotCount">${lastestRevision.@annotCount._text}</div>
+                     </div>
+                  <else>
+                      <img src="icons/icon16/icon_hamburger.png" class="contextMenu_tools" style="cursor:pointer;margin:1px;" csIndex="${Document_index}" >
+                  </if>
+                      <div id="grow_${Document_index}" class="contextMenu" style="display:none; position:absolute;z-index:6001;top:-70x;left:20px;">
+                        <table style="font-size:14px;position:relative;left:0px;" cellpadding="0" cellspacing="0" border="0" class="contextMenu_table">
+                          <tr>
+                            <td class="contextMenu_top" csIndex="${Document_index}"></td>
+                          </tr>
+                          <tr>
+                            <td align="left" class="contextMenu_bg">
+                              <table width="130px" cellpadding="0" cellspacing="0" border="0">
+                                
+                              
+                                <tbody id="checkInOut_${Document_index+1}"  style="display:none">
+                                    <tr id="checkOut_${Document_index+1}"  style="display:none" onclick="checkOut();closeAllContextMenu();">
+                                      <td>&nbsp;&nbsp;<img src="icons/icon16/icon_export.png" style="position:relative;top:2px"></td>
+                                      <td>${tr.Checkout}</td>
+                                    </tr>
+                                    
+                                    <tr id="checkIn_${Document_index+1}"  style="display:none" onclick="checkIn();closeAllContextMenu();">
+                                      <td>&nbsp;&nbsp;<img src="icons/icon16/icon_import.png" style="position:relative;top:2px"></td>
+                                      <td>${tr.CheckIn}</td>
+                                    </tr>
+                                    
+                                     <tr id="unlock_${Document_index+1}"  style="display:none" onclick="unlock();closeAllContextMenu();">
+                                      <td>&nbsp;&nbsp;<img src="icons/icon16/icon_eye.png" style="position:relative;top:2px"></td>
+                                      <td>${tr.Unlock}</td>
+                                    </tr>
+                                </tbody>                              
+                              
+                                <tr onclick="showDoc(event, '${Document_index+1}', 'DOCVIEW');closeAllContextMenu();">
+                                  <td>&nbsp;&nbsp;<img src="icons/icon16/icon_eye.png" style="position:relative;top:2px"></td>
+                                  <td>${tr.Overview}</td>
+                                </tr>
+                                <tr onclick="showDoc(event, '${Document_index+1}', 'FULLSCREEN');closeAllContextMenu();">
+                                  <td>&nbsp;&nbsp;<img src="icons/icon16/icon_clipboard.png" style="position:relative;top:2px"></td>
+                                  <td>${tr.OpenFullPage}</td>
+                                </tr>
+              <if "${hasRight(GLOBALRIGHT.VISUALISATION.VISUMODE.UNIVERSALVIEWER,ais,user,${se.usercode})}" == "yes" >
+                                <if "${sys.ais-gwt}" =="true">
+                                <tr onclick="showDoc(event, '${Document_index+1}', 'UNIVERSALVIEWER');closeAllContextMenu();">
+                                  <td>&nbsp;&nbsp;<img src="icons/icon16/icon_open.png" style="position:relative;top:2px"></td>
+                                  <td>${tr.OpenInUniversalViewer}</td>
+                                </tr>
+                                </if>
+              </if>
+              <if "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" >
+              <if "${lastestRevision.Rights.Update._text}" == "true" >
+                <if lastestRevision.Status._text!="locked" || lastestRevision.LockUser._text=="${se.usercode}">
+                                
+                  <if "${sd.AllowWebDav}" == "yes">
+                                
+                                <tr onclick="showDoc(event, '${Document_index+1}', 'WEBDAV');closeAllContextMenu();">
+                                  <td>&nbsp;&nbsp;<img src="icons/icon16/icon_open.png" style="position:relative;top:2px"></td>
+                                  <td>${tr.OpenInWebdav}</td>
+                                </tr>
+                  </if>
+              <if "${hasRight(GLOBALRIGHT.VISUALISATION.VISUMODE.DI,ais,user,${se.usercode})}" == "yes" >
+                                 <tr onclick="showDoc(event, '${Document_index+1}', 'DI');closeAllContextMenu();">
+                                  <td>&nbsp;&nbsp;<img src="icons/icon16/icon_open.png" style="position:relative;top:2px"></td>
+                                  <td>${tr.OpenInDI}</td>
+                                </tr>
+              </if>
+                                <tr onClick="updateDoc();closeAllContextMenu();">
+                                  <td>&nbsp;&nbsp;<img src="icons/icon16/icon_pencil.png" style="position:relative;top:2px"></td>
+                                  <td>${tr.Modify}</td>
+                                </tr>
+                                <tr onClick="doOcr();">
+                                    <td>&nbsp;&nbsp;<img src="icons/icon16/icon_param.png" style="position:relative;top:2px"></td>
+                                    <td>${tr.doOcr}</td>
+                                 </tr>
+                  <if ${se.UserHasSigningKey}=="true">
+                                <tr onClick="signDoc();closeAllContextMenu();">
+                                    <td>&nbsp;&nbsp;<img src="icons/icon16/icon_tag.png" style="position:relative;top:2px"></td>
+                                    <td>${tr.Signature}</td>
+                                </tr>
+                  </if>
+                </if>
+              </if>
+              <if "${lastestRevision.Rights.Delete._text}" == "true" >
+                                <tr onClick="deleteDoc();closeAllContextMenu();">
+                                  <td>&nbsp;&nbsp;<img src="icons/icon16/icon_bin.png" style="position:relative;top:2px"></td>
+                                  <td>${tr.Delete}</td>
+                                </tr>
+              </if>
+              </if>
+              <if "${hasRight(GLOBALRIGHT.VISUALISATION.VISUMODE.SAVE,ais,user,${se.usercode})}" == "yes" >
+                                <tr onClick="DownloadFile();closeAllContextMenu();">
+                                  <td>&nbsp;&nbsp;<img src="icons/icon16/icon_download.png" style="position:relative;top:2px"></td>
+                                  <td>${tr.DownloadFile}</td>
+                                </tr>
+              </if>
+              <if "${hasRight(GLOBALRIGHT.RIGHT,ais,user,${se.usercode})}" == "yes" >
+                                <tr onClick="updateRightsDoc();closeAllContextMenu();">
+                                  <td>&nbsp;&nbsp;<img src="icons/icon16/icon_secu.png" style="position:relative;top:2px"></td>
+                                  <td>${tr.Rights}</td>
+                                </tr>
+              </if>
+              <if "${lastestRevision.Rights.Update._text}" == "true" >
+              <if lastestRevision.File.Extension._text == "PDF">
+                                <tr onClick="openPDFToolbox('${lastestRevision.URI._text}', '${lastestRevision.File.Description._text}','${Document_index+1}');closeAllContextMenu();">
+                                  <td>&nbsp;&nbsp;<img src="icons/icon16/icon_pdf.png" style="position:relative;top:2px"></td>
+                                  <td>${tr.PDFToolbox}</td>
+                                </tr>
+              </if>
+              <if lastestRevision.File.Extension._text == "TIFF" | lastestRevision.File.Extension._text == "TIF">
+                                <tr onClick="openTIFToolbox('${lastestRevision.URI._text}', '${lastestRevision.File.Description._text}','${Document_index+1}');closeAllContextMenu();">
+                                  <td>&nbsp;&nbsp;<img src="icons/icon16/icon_pictures.png" style="position:relative;top:2px"></td>
+                                  <td>${tr.TIFFToolbox}</td>
+                                </tr>
+              </if>
+              </if>
+              <if lastestRevision.File.Extension._text == "JPEG" | lastestRevision.File.Extension._text == "JPG">
+                                <tr onClick="showImageMetadata('${lastestRevision.URI._text}', '${lastestRevision.File.Description._text}','${Document_index+1}');">
+                                  <td>&nbsp;&nbsp;<img src="icons/icon16/icon_pictures.png" style="position:relative;top:2px"></td>
+                                  <td>${tr.ImageMetadata}</td>
+                                </tr>
+              </if>
+              <if "${hasRight(GLOBALRIGHT.PERMALINK,ais,user,${se.usercode})}" == "yes" >
+                                <tr onClick="permalinkDoc();closeAllContextMenu();">
+                                  <td>&nbsp;&nbsp;<img src="icons/icon16/icon_link.png" style="position:relative;top:2px"></td>
+                                  <td>${tr.Permalink}</td>
+                                </tr>
+              </if>
+        
+        	  <if "${sd.NFZ42013}" == "true">
+              <tr onClick="compareSignatureNF461FromThumbnails(getDocSet());closeAllContextMenu();">
+                                  <td>&nbsp;&nbsp;<img src="icons/icon16/icon_synchro.png" style="position:relative;top:2px"></td>
+                                  <td>${tr.CompareSignatureNF461}</td>
+                                </tr>
+              <tr onClick="showrelatedLogsNF461FromThumbnails(getDocSet());closeAllContextMenu();">
+                                  <td>&nbsp;&nbsp;<img src="icons/icon16/icon_book.png" style="position:relative;top:2px"></td>
+                                  <td>${tr.showrelatedLogsNF461}</td>
+                                </tr>
+        	  </if>
+        
+                                <tr>
+                                  <td>&nbsp;&nbsp;<img src="icons/icon16/icon_basket.png" style="position:relative;top:2px" onClick="addToBasket(this, '${lastestRevision.URI._text}')"></td>
+                                  <td>
+                                 ${inc#BSKUtilities?BSKService=MngBasket&Command=GetTrsfToBskList&BskTypesCodes=STATICOBJLSTTYPE&Template=${sd.bskPath}/templates/view/incBskUserStaticList.htm&DbgTemplateName=no#}
+                                  </td>
+                                </tr>
+                              </table>
+                            </td>
+                          </tr>
+                          <tr>
+                            <td class="contextMenu_bottom"></td>
+                          </tr>
+                        </table>
+                      </div>
+<if "${sd.ThumbnailsSmall}" != "yes">
+                      <if lastestRevision.@isVerified._text == "1">
+                        <img title="${tr.ImageIsNotVerified}" src="images/Records/img_notverified.png" style="position:absolute;right:45px;top:-90px;margin-left:2px"/><br />
+        
+                      <elseif lastestRevision.@isVerified._text == "2">
+                        <img title="${tr.ImageIsVerified}" src="images/Records/img_verified.png" style="position:absolute;right:45px;top:-90px;margin-left:2px"/><br />
+                      </if>
+        
+                      <if lastestRevision.@isReference._text == "true">
+                        <img title="${tr.ImageIsReference}" src="images/Records/img_doublon.png" style="position:absolute;right:45px;top:-90px;margin-left:2px"/><br />
+        
+                      <elseif lastestRevision.@isVirtual._text == "true">
+                        <img title="${tr.ImageIsVirtual}" src="images/Records/img_virtual.png" style="position:absolute;right:45px;top:-90px;margin-left:2px"/>
+                      </if>
+        
+                      <if lastestRevision.@isAuthorized._text == "false">
+                        <img title='${tr.FormatIsNotAuthorized}' src="images/Records/img_notauthorized.png" style="position:absolute;right:45px;top:-90px;margin-left:2px"/>
+                      </if>
+                      <if lastestRevision.Status._text=="locked" && lastestRevision.LockUser._text!="${se.usercode}">
+                        <img title="${tr.LockUser} : ${lastestRevision.LockUser._text}" src="images/Records/img_lock.png" style="position:absolute;right:45px;top:-90px;margin-left:2px"/>
+                      </if>
+
+                      <assign FileDescription=lastestRevision.File.Description._plaintext>
+                      <div id="DocSet.DS1.D${Document_index+1}.File.Description" style="display:none">${FileDescription}</div>
+                      <div style="text-align:center;width:170px;margin-top:-20px">
+                      <a name="File.Description" href="#" title="${FileDescription}" style="color:#333333;">
+                        <if FileDescription><if FileDescription?length&gt;15>${FileDescription[0..13]}...<else>${FileDescription}</if></if>
+                      </a>
+                      </div>
+        
+                    </td>
+                  </tr>
+</if>
+                      ${inc#ShowPage?Template=Records/incThumbnails.htm;DBName=${DBName};TableName=${TableName}#}
+                      <img title="${lastestRevision.File.Name._text}" style="cursor:pointer;"
+                        src="${ImgSrc}" onclick="showDoc(event, '${Document_index+1}', '${sd.DocOpenWay}');"/>
+                    </td>
+                  <if "${sd.ThumbnailsSmall}" == "yes">
+                      <td align="left" width="100%">
+                  <else>
+                    </tr>
+                    <tr>
+                      <td height="15" align="center">
+                  </if>
+                      <div onclick="selectDoc(event, '${Document_index+1}');" style="width:100%">
+                      <table cellpadding="2" cellspacing="0" border="0" width="100%" height="20px">
+                        <tr>
+                          <td align="center" class="thumbnail-click-area">
+                                ${tr.ClickOrCTRLClick}
+                          </td>
+                        </tr>
+                      </table>
+                      </div>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+        </if>
+        </list>
+        </if>
+        </table>
+    </form>
+    <div style="position: absolute; top: 20px; left: 10px; width: 138px !important; width: 138px; height: 110px; display: none; x-overflow: hidden; y-overflow: scroll" id="divClipBoard">
+        <table style="font-size: 14px; position: relative; left: 0px;" cellpadding="0" cellspacing="0" border="0">
+            <tr>
+                <td class="contextMenu_top" style="cursor: pointer" onClick="javascript:document.getElementById('divClipBoard').style.display = 'none';"></td>
+            </tr>
+            <tr>
+                <td class="contextMenu_bg">
+                    <iframe name="ifrClipBoard" src="" width="131px" marginwidth="0" marginheight="0" style="position: relative; left: 3px" height="110px" frameborder="0" scrolling="no" border="no"></iframe>
+                </td>
+            <tr>
+                <td class="contextMenu_bottom"></td>
+            </tr>
+            </tr>
+        </table>
+    </div>
+    <div id="divViewersConfiguration" style="display: none">${sd.viewersConfiguration}</div>
+    <script>
+        createDocSet("DS1");
+    </script>
+    <iframe id="iframeWebDav" src="" height="0" width="0" border="0" frameborder="0" />
+</body>
+</html>

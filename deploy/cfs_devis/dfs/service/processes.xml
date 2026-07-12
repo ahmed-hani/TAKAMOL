@@ -1,0 +1,466 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<processes>
+   <process id="1" name="CFSProc" version="1">
+      <process-definition name="CFSProc">
+         <start-state name="début" x="350" y="0" width="100" height="30">
+            <task>
+               <assignment class="es.cls.flow.workflow.bpm.ESAssignmentHandler" />
+               <controller>
+                  <variable name="task_type" access="read,write" />
+                  <variable name="status" access="read" />
+                  <variable name="basketPrefix" access="read" />
+                  <variable name="basket" access="read" />
+                  <variable name="TREATMENT_DKEY" access="read,write" />
+               </controller>
+            </task>
+            <event type="node-leave">
+               <action class="es.cls.flow.workflow.action.utils.GetStaticParams">
+                  <variableNames>
+                     <element>SD_CFSDBNAME</element>
+                  </variableNames>
+                  <variableValues>
+                     <element>cfsDBName</element>
+                  </variableValues>
+               </action>
+            </event>
+            <transition name="Link5" to="Calcul panier?" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n" />
+         </start-state>
+         <end-state name="End1" x="300" y="450" width="200" height="30">
+            <event type="node-enter">
+                 <action class="es.cls.cfs.workflow.actions.CallAPI">
+                    <treatment_key >#{TREATMENT_DKEY}</treatment_key>
+                    <operation >END</operation>
+                 </action>
+             </event>
+         </end-state>
+         <node name="Appel Moteur de règles" x="330" y="110" width="140" height="40">
+            <description>Appel de la procedure stockée getParamsMRAppel du moteur de règle via XML
+Récupération du résultat sous forme de vecteur</description>
+            <transition name="Link2" to="Tache suivante ?" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n" />
+            <event type="node-enter">
+               <action class="es.cls.cfs.workflow.actions.rules.GetCFSREParams">
+                  <type>#{task_type}</type>
+                  <treatment_key>#{TREATMENT_DKEY}</treatment_key>
+                  <resultName>REParams</resultName>
+               </action>
+               <action class="es.cls.flow.workflow.action.rules.REQuery">
+                  <kbName>#{REParams.kbName}</kbName>
+                  <query>#{REParams.query}</query>
+                  <predicate>#{REParams.predicate}</predicate>
+                  <fact>#{REParams.fact}</fact>
+                  <resultName>resultsMR</resultName>
+               </action>
+               <action class="es.cls.cfs.workflow.actions.rules.SetBasketFromRE">
+                  <resultsMR>#{resultsMR}</resultsMR>
+                  <basketSlotName>CORBEILLE_ID</basketSlotName>
+                  <type>#{task_type}</type>
+                  <resultName>basket</resultName>
+               </action>
+            </event>
+            <event type="node-leave" />
+            <exception-handler />
+         </node>
+         <task-node name="Task" x="340" y="270" width="120" height="50">
+            <description>Envoi TacheAppel API</description>
+            <transition name="Link4" to="Recyclage ?" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n" />
+            <task>
+               <assignment class="es.cls.flow.workflow.bpm.ESAssignmentHandler">
+                  <expression />
+               </assignment>
+               <event type="task-create">
+                  <action class="es.cls.flow.workflow.action.task.SetAttributes">
+                     <basketPrefix>#{basketPrefix}</basketPrefix>
+                     <basket>#{basket}</basket>
+                     <type>#{task_type}</type>
+                     <dbname>#{SD_CFSDBNAME}</dbname>
+                     <tablename>CASE_TREATMENT</tablename>
+                     <code>#{TREATMENT_DKEY}</code>
+                     <profileURI />
+                     <template>apps/cfs/templates/task/task.htm</template>
+                     <variablesNames>
+                        <element>resultMR</element>
+                     </variablesNames>
+                     <variablesValues>
+                        <element>#{resultsMR[0]}</element>
+                     </variablesValues>
+                  </action>
+               </event>
+               <event type="task-create">
+                  <action class="es.cls.cfs.workflow.actions.CallAPI">
+                     <treatment_key>#{TREATMENT_DKEY}</treatment_key>
+                     <operation>CREATE_TASK</operation>
+                     <supInfo />
+                  </action>
+               </event>
+               <event type="task-create">
+                  <action class="es.cls.cfs.workflow.actions.CallAPI">
+                     <treatment_key>#{TREATMENT_DKEY}</treatment_key>
+                     <operation>SETSTATUS</operation>
+                     <supInfo>#{status}</supInfo>
+                  </action>
+               </event>
+               <event type="task-end">
+                  <action class="es.cls.cfs.workflow.actions.CallAPI">
+                     <treatment_key>#{TREATMENT_DKEY}</treatment_key>
+                     <operation>VALIDATION</operation>
+                     <supInfo>#{action}</supInfo>
+                  </action>
+               </event>
+               <controller>
+                  <variable name="TREATMENT_DKEY" access="read,write" />
+                  <variable name="action" access="read,write" />
+               </controller>
+            </task>
+         </task-node>
+         <decision name="Recyclage ?" x="350" y="360" width="100" height="50">
+            <transition name="non" to="End1" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n" />
+            <transition name="oui" to="Appel Moteur de règles" x1="0" y1="50" side1="w" x2="0" y2="50" side2="w">
+               <condition>#{action == "RECYCLAGE"}</condition>
+            </transition>
+         </decision>
+         <decision name="Tache suivante ?" x="340" y="180" width="120" height="50">
+            <transition name="non" to="Task" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n" />
+            <transition name="oui" to="End1" x1="100" y1="50" side1="e" x2="100" y2="50" side2="e">
+               <condition>#{resultsMR[0]["TACHE_SUIVANTE"] == "oui"}</condition>
+            </transition>
+         </decision>
+         <decision name="Calcul panier?" x="350" y="40" width="100" height="50">
+            <transition name="oui" to="Appel Moteur de règles" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n" />
+            <transition name="non" to="Task" x1="0" y1="50" side1="w" x2="0" y2="50" side2="w">
+               <condition>#{basket!=null &amp;&amp; basket!=""}</condition>
+            </transition>
+            <event type="node-enter">
+               <action class="es.cls.cfs.workflow.actions.GetBasketAndStatus">
+                  <treatment_key>#{TREATMENT_DKEY}</treatment_key>
+                  <type>#{task_type}</type>
+                  <basket>#{basket}</basket>
+                  <status>#{status}</status>
+                  <resultBasket>basket</resultBasket>
+                  <resultStatus>status</resultStatus>
+               </action>
+            </event>
+         </decision>
+      </process-definition>
+   </process>
+   <process id="3" name="SORTANTS" version="1">
+      <process-definition name="SORTANTS">
+         <start-state name="Start1" x="70" y="20" width="100" height="30">
+            <task>
+               <assignment class="es.cls.flow.workflow.bpm.ESAssignmentHandler" />
+            </task>
+            <transition name="Link1" to="A valider ?" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n" />
+         </start-state>
+         <end-state name="End2" x="310" y="130" width="100" height="30" />
+         <end-state name="End1" x="70" y="290" width="100" height="30" />
+         <process-state name="Impression" x="480" y="280" width="100" height="50">
+            <transition name="Link8" to="End1" x1="0" y1="50" side1="w" x2="100" y2="50" side2="e" />
+            <event type="node-enter">
+               <script>
+                  <expression>task_type = "SORTANTS_2"</expression>
+                  <variable name="task_type" access="write" />
+               </script>
+            </event>
+            <sub-process name="CFSProc" />
+            <variable name="TREATMENT_DKEY" access="read" />
+            <variable name="DEMAND_DKEY" access="read" />
+            <variable name="action" access="write" />
+            <variable name="task_type" access="read" />
+            <variable name="status" access="read" />
+            <variable name="basket" access="read" />
+            <variable name="basketPrefix" access="read" />
+            <variable name="params" access="write" />
+         </process-state>
+         <process-state name="Validation" x="310" y="200" width="100" height="50">
+            <transition name="Link4" to="Validé ?" x1="100" y1="50" side1="e" x2="0" y2="50" side2="w" />
+            <event type="node-enter">
+               <script>
+                  <expression>task_type = "SORTANTS_1"</expression>
+                  <variable name="task_type" access="write" />
+               </script>
+            </event>
+            <sub-process name="CFSProc" />
+            <variable name="TREATMENT_DKEY" access="read" />
+            <variable name="DEMAND_DKEY" access="read" />
+            <variable name="action" access="write" />
+            <variable name="task_type" access="read" />
+            <variable name="status" access="read" />
+            <variable name="basket" access="read" />
+            <variable name="basketPrefix" access="read" />
+            <variable name="params" access="write" />
+         </process-state>
+         <process-state name="Correction" x="480" y="110" width="100" height="50">
+            <transition name="Link2" to="Corr. à valider ?" x1="50" y1="0" side1="n" x2="100" y2="50" side2="e" />
+            <event type="node-enter">
+               <script>
+                  <expression>task_type = "SORTANTS_3"</expression>
+                  <variable name="task_type" access="write" />
+               </script>
+            </event>
+            <sub-process name="CFSProc" />
+            <variable name="TREATMENT_DKEY" access="read" />
+            <variable name="DEMAND_DKEY" access="read" />
+            <variable name="action" access="write" />
+            <variable name="task_type" access="read" />
+            <variable name="status" access="read" />
+            <variable name="basket" access="read" />
+            <variable name="basketPrefix" access="read" />
+            <variable name="params" access="write" />
+         </process-state>
+         <decision name="Validé ?" x="480" y="200" width="100" height="50">
+            <transition name="A corriger" to="Correction" x1="50" y1="0" side1="n" x2="50" y2="100" side2="s">
+               <condition>#{action=="ACORRIGER"}</condition>
+            </transition>
+            <transition name="Validé" to="Impression" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n">
+               <condition>#{action=="VALIDE"}</condition>
+            </transition>
+         </decision>
+         <decision name="Corr. à valider ?" x="310" y="50" width="100" height="50">
+            <transition name="Correction à valider" to="A valider ?" x1="0" y1="50" side1="w" x2="50" y2="0" side2="n">
+               <condition>#{action=="CORRIGEAVALIDER"}</condition>
+            </transition>
+            <transition name="Pas de validation" to="End2" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n">
+               <condition>#{action=="CORRIGEIMPRIME"}</condition>
+            </transition>
+         </decision>
+         <decision name="A valider ?" x="70" y="200" width="100" height="50">
+            <transition name="A valider" to="Validation" x1="100" y1="50" side1="e" x2="0" y2="50" side2="w">
+               <condition>#{AVALIDER=="1"}</condition>
+            </transition>
+            <transition name="Sans validation" to="End1" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n">
+               <condition>#{AVALIDER!="1"}</condition>
+            </transition>
+            <event type="node-enter">
+               <action class="es.cls.cfs.workflow.actions.QueryMaster">
+                  <treatment_key>#{TREATMENT_DKEY}</treatment_key>
+                  <cols>AVALIDER</cols>
+               </action>
+            </event>
+         </decision>
+      </process-definition>
+   </process>
+
+
+  <process id="2" name="ENTRANTS" version="1">
+<process-definition name="ENTRANTS">
+   <start-state name="Start1" x="300" y="10" width="100" height="30">
+      <task >
+         <assignment class="es.cls.flow.workflow.bpm.ESAssignmentHandler"></assignment>
+
+         <event type="task-end">
+            <action class="es.cls.flow.workflow.action.SetRecordAttributes"></action>
+         </event>
+      </task>
+
+      <event type="node-leave"></event>
+
+      <transition name="Link1" to="Identifié 1 ?" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n"></transition>
+   </start-state>
+
+   <end-state name="End1" x="300" y="680" width="100" height="30">
+      <event type="node-enter"></event>
+   </end-state>
+
+   <node name="Vérification" x="300" y="510" width="100" height="50">
+      <transition name="Link4" to="N° Adhérent ?" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n"></transition>
+
+      <event type="node-leave">
+         <action class="es.cls.cfs.workflow.actions.QueryMaster">
+            <treatment_key >${TREATMENT_DKEY}</treatment_key>
+
+            <cols >NUM_ADHERENT</cols>
+         </action>
+      </event>
+   </node>
+
+   <process-state name="A identifier" x="500" y="100" width="100" height="50">
+      <transition name="Link5" to="Identifié 2 ?" x1="100" y1="50" side1="e" x2="0" y2="50" side2="w"></transition>
+
+      <event type="node-enter">
+         <script >
+            <expression >task_type = "ENTRANTS_3"</expression>
+
+            <variable name="task_type" access="write"></variable>
+         </script>
+      </event>
+
+      <sub-process name="CFSProc"></sub-process>
+
+      <variable name="TREATMENT_DKEY" access="read"></variable>
+
+      <variable name="DEMAND_DKEY" access="read"></variable>
+
+      <variable name="action" access="write"></variable>
+
+      <variable name="task_type" access="read"></variable>
+
+      <variable name="status" access="read"></variable>
+
+      <variable name="basket" access="read"></variable>
+
+      <variable name="basketPrefix" access="read"></variable>
+
+      <variable name="params" access="write"></variable>
+   </process-state>
+
+   <process-state name="Contrôle" x="300" y="190" width="100" height="50">
+      <transition name="Link2" to="Complet ?" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n"></transition>
+
+      <event type="node-enter">
+         <script >
+            <expression >task_type = "ENTRANTS_1"</expression>
+
+            <variable name="task_type" access="write"></variable>
+         </script>
+      </event>
+
+      <sub-process name="CFSProc"></sub-process>
+
+      <variable name="TREATMENT_DKEY" access="read"></variable>
+
+      <variable name="DEMAND_DKEY" access="read"></variable>
+
+      <variable name="action" access="write"></variable>
+
+      <variable name="task_type" access="read"></variable>
+
+      <variable name="status" access="read"></variable>
+
+      <variable name="basket" access="read"></variable>
+
+      <variable name="basketPrefix" access="read"></variable>
+
+      <variable name="params" access="write"></variable>
+   </process-state>
+
+   <process-state name="Saisie ESQUIF" x="300" y="440" width="100" height="50">
+      <transition name="Link3" to="Vérification" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n"></transition>
+
+      <event type="node-enter">
+         <script >
+            <expression >task_type = "ENTRANTS_2"</expression>
+
+            <variable name="task_type" access="write"></variable>
+         </script>
+      </event>
+
+      <sub-process name="CFSProc"></sub-process>
+
+      <variable name="TREATMENT_DKEY" access="read"></variable>
+
+      <variable name="DEMAND_DKEY" access="read"></variable>
+
+      <variable name="action" access="write"></variable>
+
+      <variable name="task_type" access="read"></variable>
+
+      <variable name="status" access="read"></variable>
+
+      <variable name="basket" access="read"></variable>
+
+      <variable name="basketPrefix" access="read"></variable>
+
+      <variable name="params" access="write"></variable>
+   </process-state>
+
+   <process-state name="A rapprocher" x="450" y="440" width="100" height="50">
+      <transition name="Rapprochement" to="End1" x1="50" y1="100" side1="s" x2="100" y2="50" side2="e"></transition>
+
+      <event type="node-enter">
+         <script >
+            <expression >task_type = "ENTRANTS_4"</expression>
+
+            <variable name="task_type" access="write"></variable>
+         </script>
+      </event>
+
+      <sub-process name="CFSProc"></sub-process>
+
+      <variable name="TREATMENT_DKEY" access="read"></variable>
+
+      <variable name="DEMAND_DKEY" access="read"></variable>
+
+      <variable name="action" access="write"></variable>
+
+      <variable name="task_type" access="read"></variable>
+
+      <variable name="status" access="read"></variable>
+
+      <variable name="basket" access="read"></variable>
+
+      <variable name="basketPrefix" access="read"></variable>
+
+      <variable name="params" access="write"></variable>
+   </process-state>
+
+   <decision name="Identifié 1 ?" x="300" y="100" width="100" height="50">
+      <transition name="Non identifié" to="A identifier" x1="100" y1="50" side1="e" x2="0" y2="50" side2="w">
+         <condition >#{DUPLIQUE!="1" &amp;&amp; (NUM_ADHERENT&lt;0 || NUM_RO=="") &amp;&amp; TYPE!="01"}</condition>
+      </transition>
+
+      <transition name="Identifié 1" to="Contrôle" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n">
+         <condition >#{DUPLIQUE!="1" &amp;&amp; (NUM_ADHERENT&gt;=0 &amp;&amp; NUM_RO!="") || TYPE=="01"}</condition>
+      </transition>
+
+      <transition name="Dupliqué" to="Saisie ESQUIF" x1="0" y1="50" side1="w" x2="0" y2="50" side2="w">
+         <condition >#{DUPLIQUE==1"}</condition>
+      </transition>
+
+      <event type="node-enter">
+         <action class="es.cls.cfs.workflow.actions.QueryMaster">
+            <treatment_key >${TREATMENT_DKEY}</treatment_key>
+
+            <cols >DKEY,NUM_RO,NUM_ADHERENT,TYPE,DUPLIQUE,PIECE_COMPLEMENTAIRE</cols>
+         </action>
+      </event>
+
+      <event type="node-leave"></event>
+   </decision>
+
+   <decision name="Identifié 2 ?" x="640" y="100" width="100" height="50">
+      <transition name="Impossible" to="End1" x1="50" y1="100" side1="s" x2="100" y2="50" side2="e">
+         <condition >#{action=="IMPOSSIBLE"}</condition>
+      </transition>
+
+      <transition name="Identifié 2" to="Identifié 1 ?" x1="50" y1="0" side1="n" x2="50" y2="0" side2="n">
+         <condition >#{action=="IDENTIFIE"}</condition>
+      </transition>
+   </decision>
+
+   <decision name="Pièce comp. ?" x="300" y="350" width="100" height="50">
+      <transition name="Est une PC" to="A rapprocher" x1="100" y1="50" side1="e" x2="50" y2="0" side2="n">
+         <condition >#{PIECE_COMPLEMENTAIRE=="1"}</condition>
+      </transition>
+
+      <transition name="Pas une PC" to="Saisie ESQUIF" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n">
+         <condition >#{PIECE_COMPLEMENTAIRE!="1"}</condition>
+      </transition>
+   </decision>
+
+   <decision name="Complet ?" x="300" y="270" width="100" height="50">
+      <transition name="Complet" to="Pièce comp. ?" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n">
+         <condition >#{action=="COMPLET"}</condition>
+      </transition>
+
+      <transition name="Incomplet" to="Contrôle" x1="100" y1="50" side1="e" x2="100" y2="50" side2="e">
+         <condition >#{action=="INCOMPLET"}</condition>
+      </transition>
+
+      <event type="node-enter"></event>
+
+      <event type="node-leave"></event>
+   </decision>
+
+   <decision name="N° Adhérent ?" x="300" y="600" width="100" height="50">
+      <transition name="Link6" to="End1" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n">
+         <condition >#{NUM_ADHERENT&gt;=0}</condition>
+      </transition>
+
+      <transition name="Link7" to="Saisie ESQUIF" x1="0" y1="50" side1="w" x2="0" y2="50" side2="w">
+         <description>Manquant</description>
+         <condition >#{NUM_ADHERENT&lt;0}</condition>
+      </transition>
+   </decision>
+</process-definition>
+</process>
+</processes>
+

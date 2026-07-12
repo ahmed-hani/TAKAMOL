@@ -1,0 +1,1 @@
+This directory may contain standard ES global parameters in one or many XML files

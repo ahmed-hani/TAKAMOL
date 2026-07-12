@@ -1,0 +1,379 @@
+<script src="apps/ctsc/scripts/jquery-2.1.1.min.js" ></script>
+<script src="apps/ctsc/scripts/jquery-ui.js" ></script>
+<script src="apps/ctsc/scripts/jquery.autocomplete.min.js"></script>
+
+<table>
+	  <if IsMulti=="false"> 
+		  <tr id="SingleEntity_${name}" >
+		      <td>
+		          <input type="text" id="SingleEntityInput_${name}" size="${size}"></input>
+		      </td>
+		      <td>
+		            <i id="addEntityIcon_${name}" class="icon icon-addPerson" onclick="AddEntity(this,'${name}');"></i> 
+              </td>
+		  </tr>
+	  <else>
+	  	<tr id="MultiEntity_${name}"> 
+			<td>
+				<input type="text" id="MultipleEntityInput_${name}" size="${size}"/>
+			</td>
+			<td>
+				<i id="addEntityIcon_${name}" class="icon icon-addPerson" onclick="AddEntity(this,'${name}');"/>
+			</td>
+		</tr>
+		
+		<tr id="MultiEntityList_${name}">
+			<td>
+				<div id="MultiEntityDiv_${name}" class="textAreaInputWithActionControl"></div>
+			</td>
+			<td/>
+		</tr> 
+	  </if>
+</table>
+
+<input type="hidden" id="EntityHidden_${name}" />
+<input type="hidden" id="EntityNamesHidden_${name}" />
+<input type="hidden" id="MultipleEntityHidden_${name}" />
+<input type="hidden" id="MultipleEntityLoadHidden_${name}" />
+<input type="hidden" id="IsContactHidden" />
+ 
+<style>
+ 
+.textAreaInputWithActionControl{
+    border-color: rgb(233,233,233) !important;
+    border: solid;
+    border-width: 1px;
+    height: 80px;
+    overflow: auto;
+    margin-bottom: 5px !important;
+    width: calc(100% - 20px) !important;
+    /* width: calc(100% - 35px) !important; *//* mab */
+    padding: 0px 0px 0px 5px;
+}
+
+.inputWithActionControl
+ {
+    border-color: rgb(233,233,233) !important;
+    border-width: 1px;
+    width: calc(101% - 30px) !important;
+    border-radius: 3px;
+    border-width: 1px;
+    border-style: solid;
+    font-size: 1em;
+    background-color: #FFFFFF;
+    padding: 4px;
+    outline: 0;
+ }
+  
+.MultiContainerSpanP{
+    width: calc(100% - 26px);
+    padding: 0px 10px;
+    margin: 3px;
+    height: auto;
+    display: block;
+    line-height: 25px;
+    background-color: #efefef;
+    border-radius: 10px !important;
+    float: left;
+}
+
+.MultiContainerImage {
+    float: right;
+    margin: 5px 0px;
+    width: 15px;
+    height: 15px;
+}
+ 
+  
+</style> 
+ 
+<script>
+var changeEvnt = "${changeEvnt}";
+$("#EntityHidden_${name}").attr("changeEvnt",changeEvnt);
+//var changeEvnt = controlParams.changeEvnt;
+var allowUsers = "${allowUsers}";
+var allowFilter = "${allowFilter}";
+var multi = "${multi}";
+var internalTest = "${internal}";
+var internalVal = "true";
+if(internalTest != null && internalTest != "")
+	internalVal = internalTest;
+
+$(document).ready(function(){
+	  var data = new Object();
+	  data.IsInternal = internalVal;
+// 	  data.TransferId = parent.GetQueryString('TransferId','',parent.window.location);
+	  //data.TransferId = "asd";
+	  data.EntityId = "${value}";
+	  data.IsCC = ("${IsCC}" == "true")
+
+	  $.ajax({
+	        type: "POST",
+	        async: false,
+	        url: "CTSC?C=getEntitiesReport",
+	        data: data,
+	        dataType: "json",
+	        processData: true,
+	        success: onSuccess,
+	        error: onError
+	    });
+	
+})
+
+function AddEntity(obj,name) 
+{
+//  var controlParams = getControlParams(obj);
+    var internal = internalVal;//controlParams.IsInternal;
+//     var multi = true;//controlParams.IsMulti;
+    var showContacts  = allowUsers;//controlParams.ShowContacts;
+//    var sendingRules  = controlParams.SendingRules;
+//	alert("sendingRules === " + sendingRules);
+    var IsCC  = false;//controlParams.IsCC;
+	var textField = 'SingleEntityInput_'+name;
+ 	var valueField = 'EntityHidden_'+name;
+ 	var valueField1 = 'EntityNamesHidden_'+name;
+ 	multi = "${multi}";
+	if(multi == "true")
+	{
+		//textField = 'MultipleEntityInput_'+name;
+		textField = 'MultiEntityDiv_'+name;
+		valueField = 'MultipleEntityHidden_'+name;
+		var valueField1 = valueField;
+	}
+	//skl-issue m385 ->
+	var resource = '${tr.AddressBook} ';
+	OpenAddressBook(resource, showContacts, multi, false, internal, textField, valueField, valueField1,'', IsCC,name,allowFilter,allowUsers,changeEvnt);
+}
+
+
+function ClearMultiSelect(container) {
+    $('#' + container).empty();
+}
+
+function OpenAddressBook(title, showContact, multi, showCustomStructure, internal, textField, valueField, divName, prefix, isCarbon, fieldName,allowFilter,allowUsers,changeEvnt) {
+	if (typeof isCarbon == "undefined") {
+	        isCarbon = false;
+	    }
+	    var url = 'ShowPage?Template=apps/dms/templates/Controls/AddressBook/AddressBookTree.html&UseFM=yes&FrameName=' + window.name 
+	    		+ '&ShowContact=' + showContact + '&Multi=' + multi + '&ShowCustomStructure=' + showCustomStructure + '&Internal=' + internal 
+	    		+ '&TextField=' + textField + '&ValueField=' + valueField + '&DivName=' + divName + '&Prefix=' + prefix + '&isCarbon=' + isCarbon 
+	    		+ '&DocumentCategoryId=' + $('#DocumentCatgeoryHidden').val() + "&FieldName=" + fieldName +"&allowFilter=" + allowFilter + "&allowUsers="+allowUsers
+	    		+ '&changeEvnt=' + changeEvnt;
+	    //window.OpenWindow('DialogIframe', 'DialogDiv', url, 750, 520, title, false, false);
+		window.OpenDialog('DialogIframe', 'DialogDiv', url, window.innerWidth, window.innerHeight, title, false, "", false);	
+}
+
+
+function ClearEntity(obj,name)
+{
+	$('#SingleEntityInput_'+name).val('');
+	$('#EntityDiv').val('');
+	$('#MultipleEntityInput_'+name).val('');
+	
+}
+
+
+function FillMultipleControl(result, showUsers, control, hiddenValue, hiddenName, prefix, container) {
+    if (showUsers == null) {
+        showUsers = false;
+    }
+    var dataSetEntities = [];
+    if (showUsers) {
+        for (var i = 0; i < result.length; i++) {
+            if (result[i].ForGrouping != 'true' && result[i].IsCustomStructure != 'true') {
+                var name = result[i].FullName;
+                if ("${se.language1}" == 'AR') {
+                    name = result[i].FullNameAr;
+                }
+                var obj = { "value": name, "text": result[i].GctId.toString()};
+                dataSetEntities.push(obj);
+            }
+        }
+    } else {
+        for (var j = 0; j < result.length; j++) {
+            if (result[j].IsContact != 'true') {
+                if (result[j].ForGrouping != 'true' && result[j].IsCustomStructure != 'true') {
+                    var name = result[j].FullName;
+                    if ("${se.language1}" == 'AR') {
+                        name = result[j].FullNameAr;
+                    }
+                    var objStruct = { "value": name, "text": result[j].GctId.toString() };
+                    dataSetEntities.push(objStruct);
+                }
+            }
+        }
+    }
+    $('#' + control).autocomplete({
+        lookup: dataSetEntities,
+        onSelect: function (suggestion) {
+            if ($('#' + hiddenValue).val().toString().split(',').contains(suggestion.text) == false) {
+                if ($('#' + hiddenValue).val() == '') {
+                    $('#' + hiddenValue).val(suggestion.text);
+                    $('#' + hiddenName).val(suggestion.value);
+                } else {
+                    $('#' + hiddenValue).val($('#' + hiddenValue).val() + ',' + suggestion.text);
+                    $('#' + hiddenName).val($('#' + hiddenName).val() + '/' + suggestion.value);
+                }
+                writediv1(suggestion.value, suggestion.text, container, hiddenValue, prefix);
+            }
+            $('#' + control).val('');
+        }
+    });
+}
+
+function getControlParams(obj)
+{
+	var field = ESField.getFromObj(obj);     
+	var controlParams = field.getControl(ControlGeneric).getControlValue();
+	controlParams = controlParams.replaceAll(";",",\"");
+	controlParams = controlParams.replaceAll("=","\":");
+	controlParams = JSON.parse("{\""+controlParams+"}")
+	return controlParams;
+}
+
+function fillDataOnLoad(data)
+{
+	var language = "${se.language1}";
+	
+	FillSendingReceivingEntityCombo(data.Entity);
+
+	if (data.Recipient != 'null') {
+		 	if("${IsMulti}"=="false" && data.Recipient.length >0 ){
+/* 	        if ($('#FromInternalHidden').val() == 'False' && data.Recipient[0].FullName != '') { */
+	            $('#SingleEntityInput_${name}').val(data.Recipient[0].FullName);
+	            $('#EntityNamesHidden_${name}').val(data.Recipient[0].FullName);
+	            if (language.toUpperCase() == "AR") {
+	                $('#SingleEntityInput_${name}').val(data.Recipient[0].FullNameAr);
+	                $('#EntityNamesHidden_${name}').val(data.Recipient[0].FullNameAr);
+	            }
+	            $('#EntityHidden_${name}').val(data.Recipient[0].GctId);
+	        } else {
+	       /*      if ($("#ViewModeHidden").val() != 'True' && $("#StatusIdHidden").val() == 'Created') { */
+	                var names = '';
+	                var ids = '';
+	                for (var i = 0; i < data.Recipient.length; i++) {
+	                    var name = data.Recipient[i].FullName;
+	                    if (language.toUpperCase() == "AR") {
+	                        name = data.Recipient[i].FullNameAr;
+	                    }
+	                    if (names = '') {
+	                        names = name;
+	                        ids = data.Recipient[i].GctId;
+	                    } else {
+	                        names = names + '/' + name;
+	                        ids = ids + ',' + data.Recipient[i].GctId;
+	                    }
+
+	                    writeMultiplediv(name, data.Recipient[i].GctId);
+	                }
+	                if (names != '') {
+	                    $('#EntityNamesHidden_${name}').val(names);
+	                    // mfd - issue m270 ->
+	                    //$('#EntityHidden_${name}').val(ids);
+	                    $('#MultipleEntityHidden_${name}').val(ids);
+	                    // mfd - issue m270 <-
+	                }
+	        //    }
+
+	        }
+	    }
+	
+}
+
+
+function FillSendingReceivingEntityCombo(result) {
+	var dataSetSendingEntity = [];
+    var inputId = "MultipleEntityInput_${name}";
+    var showContact = "false";          
+    for (var i = 0; i < result.length ; i++) {
+//     	if(result[i].Disabled == "false" || result[i].Disabled == null){
+	        if(result[i].IsContact==showContact || result[i].IsContact=="false"){
+	 			if (result[i].ForGrouping != 'true' && result[i].IsCustomStructure != 'true') {
+	 				
+	 				var name = result[i].FullName;
+	 				if ("${se.language1}" == 'AR') {
+	 					name = result[i].FullNameAr;
+	 				}
+	 				var obj = { value: name, data: result[i].GctId.toString() };
+	 				dataSetSendingEntity.push(obj);
+	 			}
+	        }
+//     	}
+    }
+    if("${IsMulti}"=="false")
+    {
+    	inputId = "SingleEntityInput_${name}";
+    }
+    $('#'+ inputId).autocomplete({
+        lookup: dataSetSendingEntity,
+        onSelect: function (suggestion) {
+            $('#EntityHidden_${name}').val(suggestion.data);
+            $('#${name}_real').val(suggestion.data);
+        }
+    });
+    $("#"+inputId).on("input", function (val) {
+        if ($(this).val() === "") {
+            $('#EntityHidden_${name}').val('');
+            $('#${name}_real').val('');
+        }
+    });
+}
+
+function onSuccess(data)
+{
+	fillDataOnLoad(data)
+}
+function onError()
+{
+}
+
+function writeMultiplediv(text, value) {
+    writediv1(text, value, 'MultiEntityDiv_${name}', 'EntityHidden_${name}', '${name}');
+}
+
+function writediv1(text, value, container, hidden, prefix, splitter) {
+    if ($('#' + prefix + value).length == 0) {
+        var html = "<span class='MultiEntityDiv' id=\"" + value.toString().replace(',', '') + "\"><p>" + text;
+        html += "<img id='img_" + value.toString().replace(',', '') + "' src='apps/ctsc/images/Resources/DeleteName.svg' /></p></span>";
+        $('#' + container).append(html);
+        $('#img_' + value.toString().replace(',', '')).click(function () {
+            var existingIds = $("#MultipleEntityHidden_"+prefix).val().split(",");
+            var index = existingIds.indexOf(value.toString().replace(',', ''));
+            if (index > -1) {
+                existingIds.splice(index, 1);
+            }
+            $("#MultiEntityDiv_"+prefix+" #"+value.toString().replace(',', '')).remove();
+            $("#"+prefix+"_real").val(existingIds);
+            $("#MultipleEntityHidden_"+prefix).val(existingIds);
+        });
+    }
+}
+
+function saveCC()
+{
+	var ccIds = window.parent.frames['correspondence_form'].document.getElementById('MultipleEntityHidden_CARBON_COPY').value;
+	var ccIsContact = window.parent.frames['correspondence_form'].document.getElementById('IsContactHidden').value;
+
+	var data  = new Object();
+    data.EntityIds = ccIds;
+    data.IsContact = ccIsContact;
+    data.FolderId  = parent.GetQueryString('DocumentId','',parent.window.location.href)
+	$.ajax({
+        type: "POST",
+        async: false,
+        url: 'CTSC?C=saveCarbonCopy',
+        data: data, 
+        processData: true,
+        success: function(result)
+        {
+        	window.parent.frames['correspondence_form'].document.getElementById('CARBON_COPY_real').value = result;
+       	},
+        error: function(result)
+        {
+       	   parent.Alert(resources_AnErrorOccured);	
+        }
+    });
+}
+
+
+</script>

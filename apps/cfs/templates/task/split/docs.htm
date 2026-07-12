@@ -1,0 +1,128 @@
+<html>
+  <head>
+    <!-- Version  : $Revision$ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>
+
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+    </if>
+    <script type="text/javascript" src="scripts/Records/gIdents.js"></script>
+    <script type="text/javascript" src="scripts/Records/RecordSet.js"></script>
+    <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+    <script type="text/javascript" src="scripts/Records/Context.js"></script>
+    <script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+    <script type="text/javascript" src="scripts/xmlextras.js"></script>
+    <if "${sd.AppScript}" != "">
+      <script type="text/javascript" src="${sd.AppScript}"></script>
+    </if>
+
+    <script>
+    <assign imgSize = "60">
+       function addDocsIframe(dbName, tableName, tableViewDocument ,code, maxCols) {
+        var iframeSrc = '<iframe scrolling="no" width="${imgSize}" frameborder="0" height="${imgSize}"';
+				iframeSrc += ' marginwidth="0" marginheight="0"';
+				iframeSrc += ' src="Doc?Action=SearchFromRecord&Template=apps/cfs/templates/task/documents/Thumbnails.htm';
+				iframeSrc += '&Code=' + code + "&MaxSize=${imgSize}&Category=${Category}&ContextParams=${ContextParams}";
+				iframeSrc += '&TableName=' + tableName + '&DBName=' + dbName + '&TableViewDocument='+tableViewDocument+'">';
+        iframeSrc += '</iframe>';
+        iframeSrc += '<br/><br/>';
+				document.write(iframeSrc);
+      }
+
+      function refresh(keys) {
+
+      }
+      function selectOneDoc(obj, relIndex) {
+        var selected = false;
+        if (obj.checked) {
+          selected = true;
+        }
+        RS.selectOneRecord(relIndex, selected);
+      }
+    </script>
+  </head>
+  <body>
+    <if !MaxCols>
+      <assign MaxCols = 3>
+    </if>
+    <assign MaxCols = MaxCols?number>
+    <form id="work"  name="work" method="POST" action="">
+      <table id="RecordSet.RS1" border="0" width="500">
+        <tbody>
+          <list CASE.DEMAND.DOCUMENTS.DOCUMENT as document >
+            <tr width="100%" style="vertical-align: top;" >
+            <td  width="50%" id="RecordSet.RS1.R${document_index+1}" csCode="${document.ID._text}"
+			   csATTRIBUTE_URI ="${document.@URI._text}"
+               csATTRIBUTE_ViewThumbnails="${sd.ViewThumbnails}">
+              <table id="" width="100%" cellpadding="1" cellspacing="2">
+                  <tr>
+                  <td width="10px"><input type="checkbox" onclick="selectOneDoc(this, ${document_index+1} )"/></td>
+                  <td width="300px">
+                      <table>
+                        <list document.FIELDS._children as field>
+                        <if field._text != "">
+                          <tr id="RecordSet.RS1.R${document_index+1}.F${field_index+1}"
+                            csName="" >
+                            <td width="140px"><b>${field.@label._text}&nbsp;:&nbsp;</b></td>
+                            <td width="10px"></td>
+                  	        <td width="150px">
+                                  ${field._text}
+                            </td>
+                  	      </tr>
+                        </if>
+                        </list>
+                      </table>
+                    </td>
+                    <td align="center" width="${imgSize}">
+                      <script>addDocsIframe("${document.@dbname._text}", "${document.@dbtable._text}", "${TableViewDocument}" ,"${document.ID._text}", ${MaxCols})</script>
+                    </td>
+			        </td>
+			<td>&nbsp;</td>
+                  </tr>
+              </table>
+            <hr/>
+            </td>
+          </tr>
+          </list>
+        </tbody>
+      </table>
+    </form>
+
+
+    <form id="send" method="POST" action="${Servlet}">
+      <input type="hidden" name="Template" value="${Template}" />
+      <input type="hidden" name="DBName" value="${DBName}" />
+      <input type="hidden" name="TableName" value="${TableName}" />
+      <input type="hidden" name="Action" value="this" />
+      <input type="hidden" name="LastRec" value="${LastRec}" />
+      <input type="hidden" name="OrderBy" value="${L_OrderBy}" />
+      <input type="hidden" name="MaxRows" value="${L_MaxRows}" />
+      <input type="hidden" name="MaxCols" value="${MaxCols}" />
+      <input type="hidden" name="SortType" value="${SortType}" />
+      <input type="hidden" name="Keys" value="${L_Keys}" />
+      <input type="hidden" name="Where" value="${L_Where}" />
+
+      <input type="hidden" name="KeepKeys" value="${KeepKeys}" />
+      <input type="hidden" name="RSMode" value="${RSMode}" />
+      <input type="hidden" name="DoAfterOnload" value="" />
+      <input type="hidden" name="Servlet" value="${Servlet}" />
+      <input type="hidden" name="Query" value="${Query}" />
+      <input type="hidden" name="ContextParams" value="${ContextParams}" />
+    </form>
+    <form id="validOrder" method="POST" action="CaseManager">
+      <input type="hidden" id="Action"          name="Action"           value="SetDocsOrder" />
+      <input type="hidden" id="DemandKey"       name="DemandKey"        value="${DemandKey}" />
+      <input type="hidden" id="Template"        name="Template"         value="apps/cfs/templates/task/documents/generalView.htm" />
+      <input type="hidden" id="DocsId"          name="DocsId"           value="" />
+      <input type="hidden" id="AddDocs"         name="AddDocs"          value="true" />
+      <input type="hidden" id="Category"        name="Category"         value="${Category}" />
+      <input type="hidden" id="SearchDocuments" name="SearchDocuments"  value="yes" />
+    </form>
+  </body>
+  <script> doAfterLoad_Container('RS1', '${DoAfterOnload}');</script>
+</html>
+
+

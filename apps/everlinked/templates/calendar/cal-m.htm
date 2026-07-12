@@ -1,0 +1,143 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/calendar/calendar.css" />
+<if el && el.root>
+	<if el.root.@stylesheet._text!="default">
+		<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${el.root.@stylesheet._text}.css" />
+	</if>
+</if>
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="apps/everlinked/scripts/tools.js"></script> 
+<assign month = fmroot.el.month>
+<assign right= fmroot.el.@right._text>
+<script>
+function init(){
+	setTitle('${month.@month._text} - ${month.@year._text}');
+	if(parent){
+		parent.CALDATE='${month.@calDate._text}';
+		}
+}
+function setTitle(title){
+	if(parent.calPanel){
+		title="<center><img src='apps/everlinked/images/previous.gif' style='cursor:pointer' onClick='openCal(-1,\"${fmroot.el.month.@calDate._text}\")'/> "
+			  +title
+			  +" <img src='apps/everlinked/images/next.gif' style='cursor:pointer' onClick='openCal(1,\"${fmroot.el.month.@calDate._text}\")'/>"
+			  +"&nbsp;&nbsp;&nbsp; <img src='apps/everlinked/images/back.gif' style='cursor:pointer' onClick='openCal(0)'/></center>"
+		parent.calPanel.setTitle(title)
+	}
+}
+
+function selectDay(obj){
+	var tds=$("tbodyDays").getElementsByTagName("TD");
+	for(i=0;i<tds.length;i++){
+		var cell=tds[i];
+		
+		if(cell.id.indexOf("bigtd_")>=0){
+			cell.style.backgroundColor="";
+		}
+	}
+	obj.style.backgroundColor="#E0E0E0";
+	var isodate=obj.id.substr(6)
+	parent.CALDATE=isodate;
+	
+}
+</script>
+
+</head>
+
+<body onload="init();">
+
+<table class="cal-month" border="1" width="100%">
+  
+     
+    <th class="header">${tr.Monday}</td>
+    <th class="header">${tr.Tuesday}</th>
+    <th class="header">${tr.Wednesday}</th>
+    <th class="header">${tr.Thursday}</th>
+    <th class="header">${tr.Friday}</th>
+    <th class="header">${tr.Saturday}</th>
+    <th class="header">${tr.Sunday}</th>
+  </tr>
+  <tbody id="tbodyDays">
+  <list month.week as week>
+  <tr>
+    <list week.day as day>
+    <td id="bigtd_${day.@id._text}" nowrap="nowrap" class="bigtd" onclick="selectDay(this)"  <if month.@calDate._text==day.@id._text>style="background-color:#E0E0E0"</if><if right=="1"||right=="2">title="${tr.DoubleClickToAddEvents}" ondblclick="parent.addEventAtTime('${day.@csdate._text}')"</if>>
+      <table width="100%"  cellpadding="0" cellspacing="0" >
+	      <tr style="cursor:pointer"  id="tr_${day.@id._text}" <if day.@st._text = "today">id="today"</if> class="${day.@st._text}">	      
+		      <td id="td_${day.@id._text}">
+		      	<if day.elts&&day.@eventsCount._text!="1"&&day.@eventsCount._text!="2"> 
+		      	<a href="javascript:showPopup('day_${day.@id._text}','${tr.Events}(${day.@id._text})','td_${day.@id._text}')">${day.@moreCount._text} more</a>
+		      	</if>
+		      </td>
+		      <td align="right"> ${day.@prefix._text} ${day.@nbr._text}</td>
+	      </tr>
+	      <tr ><td colspan="2">
+		      <if day.elts>
+		      <assign i=0>
+		      <list day.elts.elt as elt>
+		      <if i&lt;2>	        
+		        <div id="event_${elt.@id._text}" class="eventDiv" >
+		        	<table width="100%" cellpadding="0" cellspacing="0">
+		        		<tr id="tr_ev_${elt.@id._text}">
+		        			<td style="cursor:pointer" onClick="parent.updateEvent('${elt.@id._text}')"><if elt.@ismarked._text=="true"><b style="color:black;">${elt.@name._text}</b><else>${elt.@name._text}</if></td>
+		        			<td align="right">
+			        			
+			        			&nbsp;
+			        			<if right=="1"||right=="2">
+								<img src="apps/everlinked/images/deleteL.gif" style="cursor:pointer" title="${tr.Delete}"
+									onClick="parent.frames[0].deleteEvent('${elt.@id._text}',ESdecode('${elt.@jsName._text}'))"
+								/>&nbsp;
+								</if>
+		        			</td>
+		        		</tr>
+		        		<if elt.@ismarked._text=="true">
+						 <script>animate('tr_ev_${elt.@id._text}',8000)</script>
+					    </if>
+		        	</table>
+		        	</div>
+		        	</if>
+		        	<assign i=i+1>
+		        </list>	
+		      <div id="day_${day.@id._text}" style="display:none">	     
+		        <list day.elts.elt as elt>		        
+		        <div id="${elt.@id._text}"  class="eventDiv" >
+		        	<table width="100%" cellpadding="0" cellspacing="0">
+		        		<tr >
+		        			<td style="cursor:pointer" onClick="parent.updateEvent('${elt.@id._text}')"> <if elt.@ismarked._text=="true"><b style="color:black;">${elt.@name._text}</b><else>${elt.@name._text}</if></td>
+		        			<td align="right">
+			        			
+			        			<if right=="1"||right=="2">
+								<img src="apps/everlinked/images/deleteL.gif" style="cursor:pointer" title="${tr.Delete}"
+									onClick="parent.frames[0].deleteEvent('${elt.@id._text}',ESdecode('${elt.@jsName._text}'))"
+								/>&nbsp;
+								</if>
+		        			</td>
+		        		</tr>
+		        		
+		        	</table>
+		        </div>
+		        <if elt.@ismarked._text=="true">
+				 <script>animate('tr_${day.@id._text}',8000)</script>
+			    </if>
+		        </list>
+		      </div>
+		      
+		      </if>
+		      
+	      </td></tr>
+      </table>
+    
+    </td>
+    </list>
+  </tr>
+  </list>
+  </tbody>
+</table>
+</body>
+</html>

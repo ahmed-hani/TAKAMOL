@@ -1,0 +1,345 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+<!-- Version : $Revision$ -->
+<!-- Template : ${Template} -->
+<title>${tr.Parameters}</title>
+
+<meta http-equiv="pragma" content="no-cache">
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<link rel="stylesheet" type="text/css" href="apps/esphotos/css/photos.css">
+<link rel="stylesheet" type="text/css" href="apps/esphotos/css/Import.css">
+<style>
+.label {width: 30%; float: left; font-size: .8em}
+.row {height: 30}
+.error {background-color: #ff3300}
+legend {background-color: gray; color: white}
+</style>
+
+<script language="JavaScript" type="text/javascript" src="ShowPage?ContentType=text/javascript&Template=../scripts/labels.js" ></script>
+<script language="JavaScript" type="text/javascript" src="scripts/widgets.js" ></script>
+<script language="JavaScript" type="text/javascript" src="scripts/xmlextras.js" ></script>
+
+<script>
+
+function doSubmitAndShow() {
+  var ret = controlParams();
+  if (ret) {
+    document.forms['work'].redirect.value = "ShowPage?Template=apps/esphotos/templates/import/params.est";
+    document.forms['work'].submit();
+  }
+}
+
+function prepXml() {
+  var str = '<Fields>';
+  var elts = document.forms.work.elements;
+  for (var i = 0; i < elts.length; i++) {
+    var elt = elts[i];
+    var eltName = elt.getAttribute('name');
+    if (elt.tagName == 'INPUT' && elt.type == 'text' && eltName != null) {
+      str += '<' + eltName + '>' + elt.value + '</' + eltName + '>';
+    }
+  }
+  str += '</Fields>';
+  return str;
+}
+
+var xmlHttp = XmlHttp.create();
+
+function controlParams() {
+  var ret = false;
+  var vUrl = 'apps/esphotos/flows/controlParams.dfl?ErrorProc=return';
+  xmlHttp.open('POST', vUrl, false);
+  xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+  xmlHttp.setRequestHeader('charset', 'UTF-8');
+  xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+  xmlHttp.setRequestHeader('StreamPName', 'XmlString');
+  var xml = prepXml();
+  xmlHttp.send(xml);
+  var str = xmlHttp.responseText;
+  if (str.indexOf('<errors></errors>') == -1) {
+    pointElements(str);
+    alert(vCorrectInvalidValues);
+    document.forms.work.scrollIntoView()
+  } else {
+    ret = true;
+  }
+  return ret;
+}
+
+function pointElements(str) {
+  var elts = document.forms.work.elements;
+  for (var i = 0; i < elts.length; i++) {
+    var elt = elts[i];
+    var eltName = elt.getAttribute('name');
+    if (elt.tagName == 'INPUT' && elt.type == 'text' && eltName != null) {
+      elt.className = '';
+      if (str.indexOf(eltName) > -1) {
+        elt.className = 'error';
+      }
+    }
+  }
+}
+
+function doSetDefaultValues() {
+  var url = 'apps/esphotos/flows/resetDefaultParams.dfl?redirect='
+          + escape('ShowPage?Template=apps/esphotos/templates/import/params.est');
+  window.open(url, '_self');
+}
+
+</script>
+</head>
+
+<body>
+  <form id="work" name="work"  method="POST" action="Exec">
+    <input type="hidden" name="DataFlow" value="apps/esphotos/flows/writeParams.dfl" />
+    <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=AutoClose" />
+
+
+  <fieldset><legend>${tr.ESPhotosDatabase}</legend>
+    <span class="label">${tr.EP_DBName}</span>
+    <input type="text" id="EP_DBName" name="EP_DBName" size="30" value="${sd.EP_DBName}" />
+    ${html.DBSelButton}
+  </fieldset>
+  <br/>
+
+  <fieldset><legend>${tr.AppDatabase}</legend>
+    <div class="row">
+      <span class="label">${tr.EP_AppDBName}</span>
+      <input type="text" id="EP_AppDBName" name="EP_AppDBName" size="30" value="${sd.EP_AppDBName}" />
+      ${html.DBSelButton}
+    </div>
+
+    <div class="row">
+      <span class="label">${tr.EP_AppImageTableName}</span>
+      <input type="text" id="EP_AppImageTableName" name="EP_AppImageTableName" size="30" value="${sd.EP_AppImageTableName}" csControl="DBName=#EP_AppDBName" />
+      ${html.TableSelButton}
+    </div>
+
+    <div class="row">
+      <span class="label">${tr.EP_AppDuplicataTableName}</span>
+      <input type="text" id="EP_AppDuplicataTableName" name="EP_AppDuplicataTableName" size="30" value="${sd.EP_AppDuplicataTableName}" csControl="DBName=#EP_AppDBName" />
+      ${html.TableSelButton}
+    </div>
+  </fieldset>
+  <br />
+
+  <fieldset><legend>${tr.FilePaths}</legend>
+    <div class="row">
+      <span class="label">${tr.EP_ImageFieldsMapping}</span>
+      <input type="text" id="EP_ImageFieldsMapping" name="EP_ImageFieldsMapping" size="60" value="${sd.EP_ImageFieldsMapping}" csControl="Filter=xml" />
+      ${html.idir}
+    </div>
+
+    <div class="row">
+      <span class="label">${tr.EP_DuplicataFieldsMapping}</span>
+      <input type="text" id="EP_DuplicataFieldsMapping" name="EP_DuplicataFieldsMapping" size="60" value="${sd.EP_DuplicataFieldsMapping}" csControl="Filter=xml" />
+      ${html.idir}
+    </div>
+
+    <div class="row">
+      <span class="label">${tr.EP_IPTCFields}</span>
+      <input type="text" id="EP_IPTCFields" name="EP_IPTCFields" size="60" value="${sd.EP_IPTCFields}" csControl="Filter=xml" />
+      ${html.idir}
+    </div>
+
+    <div class="row">
+      <span class="label">${tr.EP_AutoStartChannelList}</span>
+      <input type="text" id="EP_AutoStartChannelList" name="EP_AutoStartChannelList" size="60" value="${sd.EP_AutoStartChannelList}" csControl="Filter=xml" />
+      ${html.idir}
+    </div>
+  </fieldset>
+  <br />
+
+  <fieldset><legend>${tr.PreviewAndThumbnail}</legend>
+    <div class="row">
+      <span class="label">${tr.EP_ThumbnailSize}</span>
+      <input type="text" id="EP_ThumbnailSize" name="EP_ThumbnailSize" size="10" value="${sd.EP_ThumbnailSize}" />
+    </div>
+
+    <div class="row">
+      <span class="label">${tr.EP_PreviewSize}</span>
+      <input type="text" id="EP_PreviewSize" name="EP_PreviewSize" size="10" value="${sd.EP_PreviewSize}" />
+    </div>
+
+    <div class="row">
+      <span class="label">${tr.EP_WatermarkFontName}</span>
+      <input type="text" id="EP_WatermarkFontName" name="EP_WatermarkFontName" size="30" value="${sd.EP_WatermarkFontName}" />
+    </div>
+
+    <div class="row">
+      <span class="label">${tr.EP_WatermarkFontSize}</span>
+      <input type="text" id="EP_WatermarkFontSize" name="EP_WatermarkFontSize" size="10" value="${sd.EP_WatermarkFontSize}" />
+    </div>
+
+    <div class="row">
+      <span class="label">${tr.EP_CompressionCoef}</span>
+      <input type="text" id="EP_CompressionCoef" name="EP_CompressionCoef" size="10" value="${sd.EP_CompressionCoef}" />
+    </div>
+
+  </fieldset>
+  <br />
+
+  <fieldset><legend>${tr.GetImageQueries}</legend>
+    <div class="row">
+      <span class="label">${tr.EP_ImportTNSql}</span>
+      <input type="text" id="EP_ImportTNSql" name="EP_ImportTNSql" size="80" value="${sd.EP_ImportTNSql}" />
+    </div>
+
+    <div class="row">
+      <span class="label">${tr.EP_ImportPVSql}</span>
+      <input type="text" id="EP_ImportPVSql" name="EP_ImportPVSql" size="80" value="${sd.EP_ImportPVSql}" />
+    </div>
+
+    <div class="row">
+      <span class="label">${tr.EP_AppTNSql}</span>
+      <input type="text" id="EP_AppTNSql" name="EP_AppTNSql" size="80" value="${sd.EP_AppTNSql}" />
+    </div>
+
+    <div class="row">
+      <span class="label">${tr.EP_AppPVSql}</span>
+      <input type="text" id="EP_AppPVSql" name="EP_AppPVSql" size="80" value="${sd.EP_AppPVSql}" />
+    </div>
+
+    <div class="row">
+      <span class="label">${tr.EP_AppPVSql_Name}</span>
+      <input type="text" id="EP_AppPVSql_Name" name="EP_AppPVSql_Name" size="80" value="${sd.EP_AppPVSql_Name}" />
+    </div>
+
+  </fieldset>
+  <br />
+
+  <fieldset><legend>${tr.Rules}</legend>
+    <div class="row">
+      <span class="label">${tr.EP_KBName}</span>
+      <input type="text" id="EP_KBName" name="EP_KBName" size="30" value="${sd.EP_KBName}" csControl="TableName=CSKBASE;ReturnField=KB_NAME" />
+      ${html.SimpleLink}
+    </div>
+
+    <div class="row">
+      <span class="label">${tr.EP_ImportPVSql_Rule}</span>
+      <input type="text" id="EP_ImportPVSql_Rule" name="EP_ImportPVSql_Rule" size="30" value="${sd.EP_ImportPVSql_Rule}" />
+    </div>
+
+    <div class="row">
+      <span class="label">${tr.EP_ImageQueryDFL}</span>
+      <input type="text" id="EP_ImageQueryDFL" name="EP_ImageQueryDFL" size="30" value="${sd.EP_ImageQueryDFL}" />
+    </div>
+
+    <div class="row">
+      <span class="label">${tr.EP_ForbiddenImage}</span>
+      <input type="text" id="EP_ForbiddenImage" name="EP_ForbiddenImage" size="80" value="${sd.EP_ForbiddenImage}" csControl="Filter=img" />
+      ${html.idir}
+    </div>
+  </fieldset>
+  <br />
+
+  <fieldset><legend>${tr.StoredProcedures}</legend>
+    <div class="row">
+      <span class="label">${tr.EP_LinkControlProcedure}</span>
+      <input type="text" id="EP_LinkControlProcedure" name="EP_LinkControlProcedure" size="30" value="${sd.EP_LinkControlProcedure}" />
+    </div>
+
+    <div class="row">
+      <span class="label">${tr.EP_NewImageProcedure}</span>
+      <input type="text" id="EP_NewImageProcedure" name="EP_NewImageProcedure" size="30" value="${sd.EP_NewImageProcedure}" />
+    </div>
+
+    <div class="row">
+      <span class="label">${tr.EP_ErrorLoggingProcedure}</span>
+      <input type="text" id="EP_ErrorLoggingProcedure" name="EP_ErrorLoggingProcedure" size="30" value="${sd.EP_ErrorLoggingProcedure}" />
+    </div>
+
+  </fieldset>
+  <br />
+
+  <fieldset><legend>${tr.InterStepStoredProcedures}</legend>
+    <div class="row">
+      <span class="label">${tr.EP_UnicityVerification}</span>
+      <input type="text" id="EP_InterStepProcedure_01" name="EP_InterStepProcedure_01" size="30" value="${sd.EP_InterStepProcedure_01}" />
+    </div>
+    <div class="row">
+      <span class="label">${tr.EP_IPTCExtraction}</span>
+      <input type="text" id="EP_InterStepProcedure_02" name="EP_InterStepProcedure_02" size="30" value="${sd.EP_InterStepProcedure_02}" />
+    </div>
+    <div class="row">
+      <span class="label">${tr.EP_IPTC2ESPhotoFields}</span>
+      <input type="text" id="EP_InterStepProcedure_03" name="EP_InterStepProcedure_03" size="30" value="${sd.EP_InterStepProcedure_03}" />
+    </div>
+    <div class="row">
+      <span class="label">${tr.EP_MandatoryFieldsVerification}</span>
+      <input type="text" id="EP_InterStepProcedure_04" name="EP_InterStepProcedure_04" size="30" value="${sd.EP_InterStepProcedure_04}" />
+    </div>
+    <div class="row">
+      <span class="label">${tr.EP_PreviewCreation}</span>
+      <input type="text" id="EP_InterStepProcedure_05" name="EP_InterStepProcedure_05" size="30" value="${sd.EP_InterStepProcedure_05}" />
+    </div>
+    <div class="row">
+      <span class="label">${tr.EP_ThumbnailCreation}</span>
+      <input type="text" id="EP_InterStepProcedure_06" name="EP_InterStepProcedure_06" size="30" value="${sd.EP_InterStepProcedure_06}" />
+    </div>
+    <div class="row">
+      <span class="label">${tr.EP_DuplicataCreation}</span>
+      <input type="text" id="EP_InterStepProcedure_07" name="EP_InterStepProcedure_07" size="30" value="${sd.EP_InterStepProcedure_07}" />
+    </div>
+    <div class="row">
+      <span class="label">${tr.EP_DoubleDetection}</span>
+      <input type="text" id="EP_InterStepProcedure_08" name="EP_InterStepProcedure_08" size="30" value="${sd.EP_InterStepProcedure_08}" />
+    </div>
+    <div class="row">
+      <span class="label">${tr.EP_LinksProcessing}</span>
+      <input type="text" id="EP_InterStepProcedure_09" name="EP_InterStepProcedure_09" size="30" value="${sd.EP_InterStepProcedure_09}" />
+    </div>
+    <div class="row">
+      <span class="label">${tr.EP_ImageDataInsertion}</span>
+      <input type="text" id="EP_InterStepProcedure_10" name="EP_InterStepProcedure_10" size="30" value="${sd.EP_InterStepProcedure_10}" />
+    </div>
+    <div class="row">
+      <span class="label">${tr.EP_UrgentModeProcessing}</span>
+      <input type="text" id="EP_InterStepProcedure_11" name="EP_InterStepProcedure_11" size="30" value="${sd.EP_InterStepProcedure_11}" />
+    </div>
+
+  </fieldset>
+  <br />
+
+  <fieldset><legend>${tr.Links}</legend>
+    <div class="row">
+      <span class="label">${tr.EP_AppIndexingURL}</span>
+      <input type="text" id="EP_AppIndexingURL" name="EP_AppIndexingURL" size="80" value="${sd.EP_AppIndexingURL}" />
+    </div>
+
+    <div class="row">
+      <span class="label">${tr.EP_AppNewPubURL}</span>
+      <input type="text" id="EP_AppNewPubURL" name="EP_AppNewPubURL" size="80" value="${sd.EP_AppNewPubURL}" />
+    </div>
+
+  </fieldset>
+  <br />
+
+  <fieldset><legend>${tr.EP_OtherParameters}</legend>
+    <div class="row">
+      <span class="label">${tr.EP_ImageNameCase} (uppercase/lowercase)</span>
+      <input type="text" id="EP_ImageNameCase" name="EP_ImageNameCase" size="20" value="${sd.EP_ImageNameCase}" />
+    </div>
+    <div class="row">
+      <span class="label">${tr.EP_DocsSubDirectory}</span>
+      <input type="text" id="EP_DocsSubDirectory" name="EP_DocsSubDirectory" size="20" value="${sd.EP_DocsSubDirectory}" />
+    </div>
+    <div class="row">
+      <span class="label">${tr.EP_UseMultiStorage} (yes/no)</span>
+      <input type="text" id="EP_UseMultiStorage" name="EP_UseMultiStorage" size="20" value="${sd.EP_UseMultiStorage}" />
+    </div>
+  </fieldset>
+  <br />
+
+  <p align="center" >
+    <input type="button" class="button" value="${tr.Save}" title="${tr.SubmitMod}" onclick="doSubmitAndShow();" />
+    <input type="reset" class="button" value="${tr.Reset}" title="${tr.Reset}" />
+    <input type="button" class="button" value="${tr.DefaultValues}" title="${tr.DefaultValues}" onclick="doSetDefaultValues();" />
+  </p>
+
+  </form>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&Template=scripts/TTFunctions.js"></SCRIPT>
+</body>
+</html>

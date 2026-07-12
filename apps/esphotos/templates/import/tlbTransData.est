@@ -1,0 +1,96 @@
+<html>
+<head>
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.FieldMapping}</title>
+<link rel="stylesheet" type="text/css" href="${sd.ContextName}/css/${se.stylesheet}">
+<link rel="stylesheet" type="text/css" href="../../css/polices.css">
+<script type="text/javascript" src="${sd.ContextName}/ShowPage?Template=scripts/labels.js"></script>
+<script type="text/javascript" src="${sd.ContextName}/scripts/xmlextras.js"></script>
+<SCRIPT LANGUAGE="JavaScript" SRC="${sd.ContextName}/scripts/TTFunctions.js"></SCRIPT>
+<script>
+function doCopyLine(event) {
+  var win = window.parent['ep_main'];
+  var sel = win.vSel;
+  var table = getAncestor(sel, 'TABLE');
+  var row = table.insertRow(sel.rowIndex + 1);
+  row.onclick = sel.onclick;
+  row.style.cursor = sel.style.cursor;
+  for (var i = 0; i < sel.cells.length; i++) {
+    var cell = row.insertCell();
+    cell.setAttribute('align', sel.cells[i].getAttribute('align'));
+    cell.innerHTML = sel.cells[i].innerHTML;
+  }
+}
+
+function doDeleteLine() {
+  var win = window.parent['ep_main'];
+  var sel = win.vSel;
+  sel.removeNode(true);
+  // sel.parentNode.removeChild(sel);
+}
+
+function doSend() {
+  var doc = window.parent['ep_main'].document;
+  var send = document.getElementById('send');
+  send.MO_KEY.value = doc.getElementById('MO_KEY').getAttribute('csKey');
+  send.MO_CODE.value = doc.getElementById('MO_CODE').value;
+  send.MO_DESC.value = doc.getElementById('MO_DESC').value;
+  var table = doc.getElementById('MO_OPER');
+  var xml = '<TransData>\n';
+  var mand = '';
+  for (var i = 1; i < table.rows.length; i++) {
+    var row = table.rows[i];
+    var orig = row.cells[1].getAttribute('csName');
+    var dest = row.cells[2].firstChild.value;
+    var ftype = row.cells[3].firstChild.value;
+    if (row.cells[4].firstChild.checked) {
+      if (mand != '') mand += ',';
+      mand += dest;
+    } 
+    xml += '  <field MO_FIELD1="' + orig + '" MO_FIELD2="' + dest + '" MO_TYPE="' + ftype + '" />\n';
+  } 
+  xml += '</TransData>\n';
+  send.MO_OPER.value = xml;
+  send.MO_MAND.value = mand;
+  send.submit();
+}
+
+function doList() {
+  var url = 'TransDataList.est';
+  window.open(url, '_parent');
+}
+
+</script>
+</head>
+
+<body topmargin="0" csTableName="IMAGE" csDBName="${sd.EP_DBName}" bgcolor="F4CA91">
+<form name="work" method="post" action="">
+<table class="textnoir">
+  <tbody>
+    <tr>
+      <td valign="top" align="center"><img class="dim" alt="${tr.Copy}" src="../../images/renomdoublons.gif" onclick="doCopyLine();"><br>${tr.Copy}</td>
+		  <td width="5"></td>
+      <td valign="top" align="center"><img class="dim" alt="${tr.Delete}" src="../../images/suprep.gif" onclick="doDeleteLine();"><br>${tr.Delete}</td>
+		  <td width="5"></td>
+      <td valign="top" align="center"><img class="dim" alt="${tr.Submit}" src="../../images/import2.gif" onclick="doSend();"><br>${tr.Submit}</td>
+		  <td width="70%"></td>
+      <td valign="top" align="center"><img class="dim" alt="${tr.List}" src="../../images/retourrep.gif" onclick="doList();"><br>${tr.List}</td>
+  </tbody>
+</table>
+
+<input type="hidden" id="photos" name="photos"  value="" />
+
+
+</form>
+
+<form id="send" method="POST" action="../../flows/updTransdata.dfl" target="ep_main">
+  <input type="hidden" name="Template" value="../templates/import/TransData.est" />
+  <input type="hidden" name="MO_KEY" />
+  <input type="hidden" name="MO_CODE" />
+  <input type="hidden" name="MO_DESC" />
+  <input type="hidden" name="MO_OPER" />
+  <input type="hidden" name="MO_MAND" />
+</form>
+
+</body>
+</html>

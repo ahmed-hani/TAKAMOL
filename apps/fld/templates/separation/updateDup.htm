@@ -1,0 +1,181 @@
+<html>
+  <head>
+  <!-- Version : $Revision: 1.3 $ -->
+  <!-- Template : ${Template} -->
+  <title>${tr.EverSuite} - ${tr.RecordAdd}</title>
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+  <assign ServiceCSS = "${decode(ContextParams, R.SERVICENAME)}">
+      <link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+ 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+ 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script>  
+  <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+  
+    <script type="text/javascript" src="ShowPage?Template=scripts/xmlextras.js"></script>
+    <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+
+  <script type="text/javascript" src="ShowPage?Template=scripts/Records/genInsert.js"></script>
+  <script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+  <script type="text/javascript" src="scripts/assistants/genUtils.js"></script>
+  <script type="text/javascript" src="scripts/assistants/Assistants.js"></script>
+  <if "${sd.AppScript}" != "">
+    <script type="text/javascript" src="${sd.AppScript}"></script>
+  </if>
+  <style>
+  
+  .icon_save{
+    background-image:url(icons/icon16/floppy.gif) !important;
+	}
+
+.icon_refresh {
+	background-image:url(icons/icon16/refresh.gif) !important;
+}
+</style>
+  <script>
+Ext.onReady(function(){
+
+		var toolbar = new Ext.Toolbar({
+			renderTo: 'toolbar',
+	    	height: 25,
+	        items:[
+		                new Ext.Toolbar.Button({
+			            text: "${tr.Save}",
+						id:'id_save',
+			            handler:save,
+			            iconCls :'icon_save'
+			        }),
+					
+					    new Ext.Toolbar.Button({
+			            text:"${tr.Reset}",
+			            handler:function(){document.forms[0].reset();},
+			            iconCls :'icon_refresh'
+					})
+	
+			]});
+			
+			loadGenUpdate();
+});
+
+
+
+  function loadGenUpdate() {
+	  var xml = "";
+      xml = getXmlPrcHeader("xmlData", "${TableName}");
+     
+      var tree=parent.l_tree;
+
+      var nodes = tree.getSelectionModel().getSelectedNodes();
+      if(nodes.length == 1 && nodes[0]){
+
+        xml += nodes[0].attributes.xmlModif;
+      
+      }
+     
+      xml += getXmlPrcFooter("${TableName}", "${DBName}");
+
+        var xmlHttp = XmlHttp.create();
+
+        var url = "FLDUtilities?srvAction=LoadDataDuplicate&Template=Templates/Records/genInsert.htm&DBName=${DBName}&TableName=${TableName}&Code=${Code}";
+
+        xmlHttp.open('POST', url, false);
+
+        xmlHttp.setRequestHeader('charset', 'UTF-8');
+        xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+        xmlHttp.send(xml);
+
+        var responseText = xmlHttp.responseText;
+
+       document.getElementById("div_genInsert").innerHTML = responseText;
+       loadRecord();
+
+  }
+  
+  function getXmlPrcHeader(vMode, vTableName)
+  {
+    var xml = '';
+
+    xml = '<?xml version="1.0"?>\n';
+    xml += '<methodCall>\n';
+    xml += '   <methodName>' + vMode + '</methodName>\n';
+    xml += '   <'+'params>\n';
+    xml += '      <param>\n';
+    xml += '         <value>\n';
+    xml += '           <struct>\n';
+    xml += '       <member>\n';
+    xml += '         <name>Data</name>\n';
+    xml += '         <value><string><![CDATA[\n';
+    xml += '<' + vTableName + '>\n'
+
+    return xml;
+  }
+  
+  function getXmlPrcFooter(vTableName, vDBName)
+  {
+    var xml = '';
+
+    xml += '</' + vTableName + '>\n'
+
+    xml += ']]></string></value>\n';
+    xml += '         </member>\n';
+    xml += '         <member>\n';
+    xml += '           <name>TableName</name>\n';
+    xml += '           <value><string>' + vTableName + '</string></value>\n';
+    xml += '         </member>\n';
+    if ((vDBName != undefined) && (vDBName != '')) {
+      xml += '       <member>\n';
+      xml += '         <name>DBName</name>\n';
+      xml += '         <value><string>' + vDBName + '</string></value>\n';
+      xml += '       </member>\n';
+    }
+    xml += '           </struct>\n';
+    xml += '    </value>\n';
+    xml += '      </param>\n';
+    xml += '   </params>\n';
+    xml += '</methodCall>';
+
+    return xml;
+  } 
+  
+  function save(){
+			try{			
+				var xml;				
+				var fields = RECORD.getAllFields();
+				xml='<ATTRIBUTES Ukey="${Code}" DBName="${DBName}"  TableName="${TableName}" label="${label}" rank="${rank}">\n';
+				for (var i=0; i<fields.length; i++) 
+				{
+					var field =  fields[i];
+					xml+= '<ATTRIBUTE name="'+field.getName()+'">';
+					xml+=   field.getXMLValue().substring(6,field.getXMLValue().length-6);	
+					xml+= '</ATTRIBUTE>';
+				}
+				xml+= '    </ATTRIBUTES>\n';
+				
+			    var tree = parent.l_tree;
+                var nodes = tree.getSelectionModel().getSelectedNodes();
+                if(nodes.length == 1 && nodes[0]){
+                    nodes[0].attributes.xmlModif = xml;                  
+                    document.location.href= "ShowPage?UseFM=yes&Template=Records/done.htm";	                   
+	             }
+				
+			}catch(e){
+				alert(e)
+				return "";
+			}
+	}
+			
+  function loadRecord(){
+	RECORD = new Record();
+  	RECORD.init('R1', '');	
+	
+  }
+  </script>
+  </head>
+
+  <body>
+    ${inc#ShowPage?UseFM=yes;Template=webcomp/inc_assistants.htm;#}
+	<div><div id="toolbar"></div></div>
+    <div id="div_genInsert">
+	
+	</div>
+
+  </body>
+</html>

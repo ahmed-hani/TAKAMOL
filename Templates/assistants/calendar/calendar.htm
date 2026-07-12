@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<HTML>
+<head>
+<!-- Version : $Revision: 1.1 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.Agenda} - [${FieldDesc}]</title>
+<script language="JavaScript" type="text/javascript"  src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="scripts/assistants/Assistants.js"></script>
+
+<link rel="stylesheet" href="scripts/calendar/redmond.calendars.picker.css">
+
+<script type="text/javascript" src="scripts/jquery/jquery-1.11.1.js"></script>
+<script src="scripts/calendar/jquery.plugin.min.js"></script>
+<script src="scripts/calendar/jquery.calendars.all.min.js"></script>
+<script src="scripts/calendar/jquery.calendars.plus.min.js"></script>
+
+<if isHijri == "true">
+	<script src="scripts/calendar/jquery.calendars.ummalqura.min.js"></script>
+	<if "${se.language}" == "AR">
+		<script src="scripts/calendar/jquery.calendars.ummalqura-ar.js"></script>
+	</if>
+</if>
+
+<if "${se.language}" == "AR">
+	<script src="scripts/calendar/jquery.calendars.picker-ar.js"></script>
+</if>
+
+<style type="text/css">
+.calendars-month {
+width:280px
+}
+#inlineDatepicker{
+  padding-left: 15px
+}
+</style>
+
+</head>
+
+
+<body>
+<div id="inlineDatepicker"></div>
+
+</body>
+<script type="text/javascript">
+
+var language   = "${se.language}".toLowerCase() ;
+var isHijri    = ("${isHijri}" == "true")
+var rtl        = (isHijri && "ar"==language) || ("ar"==language);
+var type       = "Gregorian";
+var dateFormat = "${dateFormat}";
+
+if(isHijri)
+{
+	type = "UmmAlQura";
+}
+
+$.calendarsPicker.setDefaults({local:{dateFormat:dateFormat.toLowerCase(),isRTL:rtl}});
+$('#inlineDatepicker').calendarsPicker({calendar: $.calendars.instance(type,language)
+	                                   ,onSelect:returnSelectedDate
+	                                   ,option:{dateFormat:dateFormat.toLowerCase()}});
+
+function returnSelectedDate(date)
+{
+	console.log(date);
+	var field = Assistants.getCurrentField(window);
+	var dateStr  = date[0].day()+"/"+date[0].month()+"/"+date[0].year()
+
+	field.setControlValue(formatDate(dateStr));
+	Assistants.closeAssistant(window);	
+}
+
+function formatDate(dateStr)
+{
+    var dtFArr        = dateFormat.split("/");
+    var dtVal         = dateStr.split("/");
+    var formattedDate = [];
+
+    for(var i=0;i<dtFArr.length;i++)
+    {
+    	if(dtFArr[i].toLowerCase().indexOf("dd")>=0)
+    	{
+    		if(parseInt(dtVal[0])<10)
+    		{
+    			formattedDate.push("0"+dtVal[0]); 
+    		}
+    		else
+    		{
+    			formattedDate.push(dtVal[0]); 
+    		}
+    	}
+    	else if(dtFArr[i].toLowerCase().indexOf("mm")>=0)
+    	{
+    		if(parseInt(dtVal[1])<10)
+    		{
+    			formattedDate.push("0"+dtVal[1]); 
+    		}
+    		else
+    		{
+    			formattedDate.push(dtVal[1]); 
+    		}
+    	}
+    	else
+    	{
+    		formattedDate.push(dtVal[2]); 
+    	}
+
+    }
+    
+    return formattedDate.join("/");
+}
+
+</script>
+</HTML>

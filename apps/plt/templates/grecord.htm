@@ -1,0 +1,223 @@
+<!-- Template : ${Template} -->
+<if esportlet.esrecord.exception>
+  <table style               = "background-color: #FFFFFF; border-width:1px;border-style:solid;border-color:#000000;"
+         width               = "100%">
+    <tr>
+      <td colspan="2">${tr.Error}</td>
+    </tr>
+    <tr>
+      <td colspan="2">${esportlet.esrecord.exception._text}</td>
+    </tr>
+  </table>
+<else>
+  <script type="text/javascript" src="${esportlet.esrecord.contextinfos.contextpath._text}scripts/dynamic.js"></script>
+  <script type="text/javascript" src="${esportlet.esrecord.contextinfos.contextpath._text}scripts/window.js"></script>
+
+  <script type="text/javascript" src="${esportlet.esrecord.contextinfos.contextpath._text}ShowPage?Template=apps/plt/scripts/rcd/record.js"></script>
+  <script type="text/javascript" src="${esportlet.esrecord.contextinfos.contextpath._text}apps/plt/scripts/rcd/recordutils.js"></script>
+
+  <script type="text/javascript" src="${esportlet.esrecord.contextinfos.contextpath._text}apps/plt/scripts/rcd/tabs.js"></script>
+  <script type="text/javascript" src="${esportlet.esrecord.contextinfos.contextpath._text}scripts/date.js"></script>
+  <script>
+  
+    var RECORD = null;
+    function getRecord() {
+      return RECORD;
+    }
+    
+    function doOnload() {
+      var vTA = document.getElementsByTagName('TEXTAREA');
+      RECORD = new Record();
+      RECORD.init('Record','R1', Record.MODE_UPDATE);
+      selectFieldsGroup('1','');
+    }
+
+  function doUpdate(){
+    var form=document.forms.updateRecord;
+
+   // alert(form.outerHTML)
+    form.submit();
+    }
+
+  </script>
+
+
+
+  <table width="100%">
+  <thead>
+    <tr>
+      <th align="left">
+        <font size="+1" color="navy">
+          <b>${tr.ViewRecordPortlet}</b>
+        </font>
+      </th>
+      <td width="16px">
+<if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${esportlet.esrecord.record.tabledesc.dbname._text},${esportlet.esrecord.record.tabledesc.tbname._text})}" == "yes" >
+        <img src     = "${esportlet.esrecord.contextinfos.contextpath._text}icons/icon16/add.gif"
+             title   = "${tr.Add}"
+             onclick = "document.forms.insertRecord.submit();"
+             style   = "cursor:pointer" />
+</if>
+      </td>
+      <td width="16px">
+<if "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${esportlet.esrecord.record.tabledesc.dbname._text},${esportlet.esrecord.record.tabledesc.tbname._text})}" == "yes" >
+        <img src="${esportlet.esrecord.contextinfos.contextpath._text}icons/icon16/doc_write.gif" title="${tr.Modify}" onclick="doUpdate();" style="cursor:pointer" />
+</if>
+      </td>
+      <td width="16px">
+        <if esportlet.esrecord.esdocportlet>
+          <img src="${esportlet.esrecord.contextinfos.contextpath._text}images/attached.gif" title="${tr.ViewDocs}" onclick="document.forms.viewDocs.submit();" style="cursor:pointer" />
+        </if>
+      </td>
+    </tr>
+  </thead>
+</table>
+
+  <div   style               = "background-color: #FFFFFF; border-width:1px;border-style:solid;border-color:#000000;"
+         width               = "100%"
+         id                  = "Record.R1"
+         csTableName         = "${esportlet.esrecord.record.tabledesc.tbname._text}"
+         csDBName            = "${esportlet.esrecord.record.tabledesc.dbname._text}"
+         csCode              = "${esportlet.esrecord.code._text}"
+         csDBTable           = "${esportlet.esrecord.record.tabledesc.dbtable._text}"
+         csVisibleDateFormat = "${sd.VisibleDateFormat}"
+         csProfileURI        = "${esportlet.esrecord.prfuri._text}"
+         csProfileContext    = "${esportlet.esrecord.servicename._text}"
+         csATTRIBUTE_FirstTabLoaded="${sd.FirstTabLoaded}">
+    <if esportlet.esrecord.record>
+      <assign record = esportlet.esrecord.record>
+
+      <form id="work" method="POST" action="...">
+
+        <!-- tabulations display -->
+        <div id="divTabs" style="display:block;">
+          <if "${sd.UseTabs}" != "no">
+            <table id          = "tabs"
+                   style       = "cursor: pointer; border-collapse: collapse;"
+                   cellpadding = "5"
+                   cellspacing = "2"
+                   width       = "100%">
+              <tr id="rowtabs">
+                <assign count =0>
+                <td id          = "tab_${count}"
+                    class       = "seltab"
+                    onclick     = "selectFieldsGroup('${count}','');"
+                    onMouseOver = "rollOver('${count}','');"
+                    onMouseOut  = "rollOut('${count}','');"
+                    align       = "center">**</td>
+                  <assign count=count+1>
+                  <assign group = "">
+                  <list record.fields.Field as objField>
+                    <if objField.field.group._text != group>
+                        <td id          = "tab_${count}"
+                            class       = "unseltab"
+                            onclick     = "selectFieldsGroup('${count}','');"
+                            onMouseOver = "rollOver('${count}','');"
+                            onMouseOut  = "rollOut('${count}','');">${objField.field.group._text}</td>
+                        <assign group = objField.field.group._text>
+                        <assign count = count+1>
+                    </if>
+                  </list>
+              </tr>
+            </table>
+          </if>
+        </div>
+
+          <!-- record display -->
+          <div >
+            <table id="fieldsTable" border="0" width="100%">
+              <assign group = "">
+              <assign count =1>
+              <assign cpt = 0>
+              <list record.fields.Field as objField>
+                <assign cpt = cpt + 1>
+                <if objField.field.group._text != group>
+                  <if count &gt; 1></tbody></if>
+                  <tbody id="fieldsGroup_${count}">
+                  <th align="right" colspan="2"><b>${objField.field.group._text}</b></th>
+
+                  <assign group = objField.field.group._text>
+                  <assign count = count+1>
+                </if>
+                <tr>
+                  <td id="div_lib_${esportlet.esrecord.record.tabledesc.dbname._text}_${esportlet.esrecord.record.tabledesc.tbname._text}_${objField.field.name._text}_td">
+                       <div class="div_lib_${esportlet.esrecord.record.tabledesc.dbname._text}_${esportlet.esrecord.record.tabledesc.tbname._text}_${objField.field.name._text}" id="div_lib_${esportlet.esrecord.record.tabledesc.dbname._text}_${esportlet.esrecord.record.tabledesc.tbname._text}_${objField.field.name._text}">
+                           <b>${objField.field.label._text}</b>&nbsp;:&nbsp;
+                       </div>
+                  </td>
+                  <td id          = "Record.R1.F${cpt}"
+                      csDesc      = "${objField.field.label._text}"
+                      csName      = "${objField.field.name._text}"
+                      csGroup     = "${objField.field.group._text}"
+                      csControl   = "${objField.field.control._text}"
+                      csType      = "${objField.field.estype._text}"
+                      csMulti     = "${objField.field.multi._text}"
+                      csSep       = "${objField.field.separator._text}"
+                      csSqlType   = "${objField.field.sqlType._text}"
+                      csSqlSize   = "${objField.field.sqlSize._text}"
+                      csMandatory = "${objField.field.mandatory._text}">
+                       <div class = "div_${esportlet.esrecord.record.tabledesc.dbname._text}_${esportlet.esrecord.record.tabledesc.tbname._text}_${objField.field.name._text}"
+                            id    = "div_${esportlet.esrecord.record.tabledesc.dbname._text}_${esportlet.esrecord.record.tabledesc.tbname._text}_${objField.field.name._text}">
+                           ${objField.FieldValue._plaintext}
+                       </div>
+                  </td>
+                </tr>
+              </list>
+              </tbody>
+              <tr>
+                <td align="right">
+                  <table border="0" id="missingClassTable" class="missingClassTable">
+                  <tr><td></td></tr>
+                  </table>
+                </td>
+              </tr>
+              <tr>
+                <td colspan="2">
+                  <div class="placementDiv1" csInfo="placementDiv" name="placementDiv"></div>
+                  <div class="placementDiv2" csInfo="placementDiv" name="placementDiv"></div>
+                  <div class="placementDiv3" csInfo="placementDiv" name="placementDiv"></div>
+                  <div class="placementDiv4" csInfo="placementDiv" name="placementDiv"></div>
+                  <div class="placementDiv5" csInfo="placementDiv" name="placementDiv"></div>
+                </td>
+              </tr>
+            </table>
+          </div>
+        </form>
+        <script>
+        setPortalcontext("${esportlet.esrecord.contextinfos.contextpath._text}");
+        doOnload();
+        </script>
+
+      <else>
+        <tr>
+          <td colspan="2">
+            ${tr.NoDataToShow}
+          </td>
+        </tr>
+      </if>
+  </div>
+  <if esportlet.esrecord.esdocportlet>
+  <form id="viewDocs" name="viewDocs" method="post" action="${esportlet.esrecord.esdocportlet.portleturls.actionurlview._text}">
+    <input id="PrfURI"       name="PrfURI"       type="hidden" value="${esportlet.esrecord.prfuri._text}" />
+    <input id="DBName"       name="DBName"       type="hidden" value="${esportlet.esrecord.dbname._text}" />
+    <input id="TBName"       name="TBName"       type="hidden" value="${esportlet.esrecord.tbname._text}" />
+    <input id="Code"         name="Code"         type="hidden" value="${esportlet.esrecord.code._text}" />
+    <input id="ServiceName"  name="ServiceName"  type="hidden" value="${esportlet.esrecord.servicename._text}" />
+  </form>
+  </if>
+  <form id="updateRecord" name="updateRecord" method="post" action="${esportlet.esrecord.portleturls.actionurlview._text}">
+    <input id="PrfURI"       name="PrfURI"       type="hidden" value="${esportlet.esrecord.prfuri._text}" />
+    <input id="DBName"       name="DBName"       type="hidden" value="${esportlet.esrecord.dbname._text}" />
+    <input id="TBName"       name="TBName"       type="hidden" value="${esportlet.esrecord.tbname._text}" />
+    <input id="Code"         name="Code"         type="hidden" value="${esportlet.esrecord.code._text}" />
+    <input id="ServiceName"  name="ServiceName"  type="hidden" value="${esportlet.esrecord.servicename._text}" />
+    <input id="Mode"         name="Mode"         type="hidden" value="update" />
+  </form>
+  <form id="insertRecord" name="insertRecord" method="post" action="${esportlet.esrecord.portleturls.actionurlview._text}">
+    <input id="PrfURI"       name="PrfURI"       type="hidden" value="${esportlet.esrecord.prfuri._text}" />
+    <input id="DBName"       name="DBName"       type="hidden" value="${esportlet.esrecord.dbname._text}" />
+    <input id="TBName"       name="TBName"       type="hidden" value="${esportlet.esrecord.tbname._text}" />
+    <input id="ServiceName"  name="ServiceName"  type="hidden" value="${esportlet.esrecord.servicename._text}" />
+    <input id="Mode"         name="Mode"         type="hidden" value="insert" />
+  </form>
+</if>

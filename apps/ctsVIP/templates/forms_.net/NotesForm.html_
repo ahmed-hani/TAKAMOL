@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+
+<html>
+<head id="Head1">
+<title></title>
+<link href="apps/ctsVIP/css/Editor.css" rel="stylesheet" />
+<link rel="stylesheet" href="apps/ctsVIP/css/EverteamTheme/Fonts.css" />
+<link rel="stylesheet" href="apps/ctsVIP/css/EverteamTheme/jquery-ui-1.11.4.css" />
+<link href="apps/ctsVIP/scripts/Calendar/jquery.calendars.picker.css" rel="stylesheet" />
+<link href="apps/ctsVIP/scripts/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+<link href="apps/ctsVIP/scripts/bootstrap/css/bootstrap-theme.min.css" rel="stylesheet" />  
+<link id="reset" rel="stylesheet" href="apps/ctsVIP/css/EverteamTheme/reset.css" />
+<link rel="stylesheet" href="apps/ctsVIP/css/EverteamTheme/SweetAlert.css" />
+<link rel="stylesheet" href="apps/ctsVIP/css/EverteamTheme/jquery-te-1.4.0.css" />
+<link rel="stylesheet" href="apps/ctsVIP/css/EverteamTheme/jquery.dataTables.min.css" />
+<link rel="stylesheet" href="apps/ctsVIP/css/EverteamTheme/Tree.css" />
+<link href="apps/ctsVIP/css/EverteamTheme/Vip.css" id="VipCSS" rel="stylesheet" />   
+</head>
+<body>
+    <form id="form1" class="FullArea">
+<script src="apps/ctsVIP/scripts/jquery-2.1.1.min.js" type="text/javascript"></script>                    
+<script src="apps/ctsVIP/scripts/jquery-ui-1.11.4.js" type="text/javascript"></script>     
+<script src="apps/ctsVIP/scripts/jquery.scombobox.js" type="text/javascript"></script>                    
+<script src="apps/ctsVIP/scripts/bootstrap/js/bootstrap.min.js" type="text/javascript"></script>  
+<script src="apps/ctsVIP/scripts/CtsVip/Core.js" type="text/javascript"></script>                       
+<script src="apps/ctsVIP/scripts/Calendar/jquery.plugin.js" type="text/javascript"></script>              
+<script src="apps/ctsVIP/scripts/Calendar/jquery.calendars.all.js" type="text/javascript"></script>       
+<script src="apps/ctsVIP/scripts/Calendar/jquery.calendars-ar.js" type="text/javascript"></script>        
+<script src="apps/ctsVIP/scripts/Calendar/jquery.calendars.picker-ar.js" type="text/javascript"></script> 
+<script src="apps/ctsVIP/scripts/Calendar/jquery.calendars.islamic.js" type="text/javascript"></script>   
+<script src="apps/ctsVIP/scripts/Calendar/jquery.calendars.islamic-ar.js" type="text/javascript"></script>
+<script src="apps/ctsVIP/scripts/sweetalert-dev.js"  type="text/javascript"></script>
+<script src="apps/ctsVIP/scripts/LoadingMask.js" type="text/javascript"></script>
+<script src="apps/ctsVIP/scripts/spin.js" type="text/javascript"></script>
+
+        <div id="tb_Actions" class="inbox_Menu">
+            <ul class="site-toolbar" id="dropdown">
+                <li id="SaveLi" onclick="SaveNote();">
+                    <a>
+                        <i class="icon icon-save" resourcekey="resources_Save" resourceattribute="title">
+                        </i>
+                        <span resourcekey="resources_Save" resourceattribute="text" />
+                    </a>
+                </li>
+                <li id="ClearLi" onclick="ClearNotesForm();">
+                    <a>
+                        <i class="icon icon-clear" resourcekey="resources_Clear" resourceattribute="title">
+                        </i>
+                        <span resourcekey="resources_Clear" resourceattribute="text" />
+                    </a>
+                </li>
+                <li onclick="window.parent.CloseDialog();">
+                    <a>
+                        <i class="icon icon-close" resourcekey="resources_Close" resourceattribute="title">
+                        </i>
+                        <span resourcekey="resources_Close" resourceattribute="text" />
+                    </a>
+                </li>
+            </ul>
+        </div>
+        <div>
+            <div class="row noteInputList" style="overflow: hidden;">
+                <ul class="list-group">
+                    <li class="list-group-item">
+                        <div class="row">
+                            <div class="col-xs-6 floatNote">
+                                <select id="NotesInput" class="input"></select>
+                            </div>
+                            <div class="col-xs-6" style="text-align: justify !important; margin-top: 10px;">
+                                <input type="checkbox" id="PrivateInput" />
+                                <span resourcekey="resources_Private" resourceattribute="text"></span>
+                            </div>
+                        </div>
+                    </li>
+                    
+                    <li class="list-group-item" style="height: 200px;">
+                        <div class="row">
+                            <div class="col-xs-12">
+                                <textarea name="textarea" class="jqte-test" id="htmlEditor"></textarea>
+                            </div>
+                        </div>
+                    </li>
+
+                    
+                </ul>
+            </div>
+        </div>
+        <div id="preview"></div>
+        <div id="myOverlay"></div>
+    </form>
+    <script src="apps/ctsVIP/scripts/jquery-te-1.4.0.min.js"></script>
+    <script type="text/javascript">
+        var isNoteEdit = false;
+        var NoteStore = [];
+        $(document).ready(function () {
+            $("#reset").remove();
+            //Note Editor Initialize
+           
+            $('.jqte-test').jqte({
+                'titletext': varsTitle,
+            });
+            var jqteStatus = true;
+            $(".status").click(function () {
+                jqteStatus = jqteStatus ? false : true;
+                $('.jqte-test').jqte({
+                    "status": jqteStatus,
+                    'titletext': varsTitle
+                });
+            });
+            FillTemplate();
+
+            if (getQuerystring('isNoteEdit') == "true") {
+                //edit
+                var editedNoteIdHidden = getQuerystring('EditedNoteIdHidden');
+                var privateInput = getQuerystring('PrivateInput');
+                $("#EditedNoteIdHidden").val(editedNoteIdHidden);
+                if (privateInput == "true") {
+                    $("#PrivateInput").prop("checked", true);
+                }
+                $.ajax({
+                    url: document.getElementById("ActionsUrlHidden").value + 'GetNote?token=' + document.getElementById("TokenHidden").value + '&noteId=' + editedNoteIdHidden
+                }).then(function (data) {
+                    $('.jqte_editor').html(data.Text);
+                });
+            } else {
+                $("#EditedNoteIdHidden").val('');
+            }
+
+        });
+
+        function FillTemplate() {
+            $.ajax({
+                url: document.getElementById("ActionsUrlHidden").value + 'NotesTemplates',
+                cache: false
+            }).then(function (data) {
+                var htmlTempalte = "";
+                var NotesObj = [];
+                for (var i = 0; i < data.length ; i++) {
+                    var obj = { value: i, text: data[i].Key };
+                    NotesObj.push(obj);
+                    //htmlTempalte += "<option value='" + i + "'>" + data[i].Key + "</option>";
+                    NoteStore.push({ Id: i, Value: data[i].Value });
+                }
+                NotesObj.sort(function (a, b) {
+                    return ((a.text).trim()).localeCompare((b.text).trim());
+                });
+                //$('#NotesInput').html(htmlTempalte);
+                $('#NotesInput').scombobox({
+                    placeholder: resources_NoteTemplates,
+                    data: NotesObj,
+                    beforeOpen: function () {
+                        ScomboboxRelativeToParent(this);
+                    }
+                });
+                $('#NotesInput').change(function () {
+                    if (typeof ($('#NotesInput').find(":selected").val()) != "undefined") {
+                        var noteIndex = $('#NotesInput').find(":selected").val();
+                        $('.jqte_editor').html(NoteStore[noteIndex].Value);
+                    }
+                });
+            });
+        }
+
+        function SaveNote(element) {
+            if ($('.jqte_editor').text() == '') {
+                Alert(resources_EnterANote);
+            } else {
+                //if (!doubleClick) {
+                //    doubleClick = true;
+                //var elementCount = $("#notesList > li").length;
+                GetHomeParentWindow(window).ShowMask();
+                var delegateUser = 0;
+                if ($("#EditedNoteIdHidden").val() == "" || $("#EditedNoteIdHidden").val() == null || $("#EditedNoteIdHidden").val() == undefined) {
+                    isNoteEdit = false;
+                }
+                else {
+                    isNoteEdit = true;
+                }
+                var noteId = $("#EditedNoteIdHidden").val();
+                var data = null;
+                var postedData = '';
+                var methodName = 'AddNote';
+                if (isNoteEdit) {
+                    data = {
+                        token: document.getElementById('TokenHidden').value,
+                        noteId: noteId,
+                        noteText: $('.jqte_editor').html(),
+                        isPrivate: $('#PrivateInput').prop('checked')
+                    };
+                    postedData = JSON.stringify(data);
+                    methodName = 'EditNote';
+                } else {
+                    data = {
+                        token: document.getElementById('TokenHidden').value,
+                        documentId: getQuerystring('documentId', ''),
+                        transferId: getQuerystring('transferId', ''),
+                        note: $('.jqte_editor').html(),
+                        isPrivate: $('#PrivateInput').prop('checked'),
+                        delegatedUserGctId: delegateUser
+                    };
+                    postedData = JSON.stringify(data);
+                }
+                $.ajax({
+                    type: "POST",
+                    url: document.getElementById("ActionsUrlHidden").value + methodName,
+                    data: JSON.parse(postedData),
+                    processData: true,
+                    error: function (xhr) {
+                    }
+                }).then(function () {
+                    if (isNoteEdit) {
+                        isNoteEdit = false;
+                        $("#EditedNoteIdHidden").val('');
+                        $(".jqte_editor").text("");
+                        Alert(resources_NoteEditedSuccessfully);
+                    }
+                    else {
+                        isNoteEdit = true;
+                        $(".jqte_editor").text("");
+                        Alert(resources_NoteAddedSuccessfully);
+                    }
+                    window.parent.CloseDialog();
+                    GetHomeParentWindow(window).HideMask();
+                }).fail(function (xhr) {
+                    GetHomeParentWindow(window).HideMask();
+                    Alert(xhr);
+                });
+            }
+        }
+
+        function ClearNotesForm() {
+            $('#NotesInput').scombobox('val', '0');
+            $("#PrivateInput").prop("checked", false);
+            $(".jqte_editor").text("");
+        }
+
+    </script>
+    <script src="apps/ctsVIP/scripts/jquery-te-1.4.0.js"></script>
+    <input type="hidden"  id="TokenHidden" value="${se.ctsUserId}"/>
+    <input type="hidden"  id="ContactGcIdHidden" />
+    <input type="hidden"  id="ContactUserIdHidden" />
+    <input type="hidden"  id="StructureGcIdHidden" />
+    <input type="hidden"  id="AuthenticationUrlHidden" />
+    <input type="hidden"  id="ActionsUrlHidden" value="CTSVIP?C="/>
+    <input type="hidden"  id="ViewerUrlHidden" />
+	<input type="hidden"  id="LanguageHidden" value="${se.language1}" />
+    <input type="hidden"  id="TransferContactNumber" />
+    <input type="hidden"  id="EditedNoteIdHidden" />
+    <input type="hidden"  id="DelegatedUserGtIdHidden" />
+    
+</body>
+</html>

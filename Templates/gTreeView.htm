@@ -1,0 +1,260 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+<!-- Version : $Revision: 1.10 $ -->
+<title>${tr.TableTreeView} - ${DBName} - ${TableName}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<style>
+  .tlb { cursor: pointer; filter: alpha(opacity=100); border: 1px solid #F0F0F0}
+  .tlbfont { font-family:Ms Sans Serif;font-size:8 pt; }
+  .parent { margin: 0 0 0 10; }
+  .root { height: 1.5em; cursor: pointer; }
+  .item { text-overflow : ellipsis; overflow : hidden; width: 180; cursor: pointer; }
+</style>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+
+<script>
+var vFieldNbr = ${FieldNbr};
+
+var vFldArr = new Array();
+vFldArr[0] = '${Field1}';
+vFldArr[1] = '${Field2}';
+vFldArr[2] = '${Field3}';
+vFldArr[3] = '${Field4}';
+
+var vSel;
+var vCurrentPath = '';
+
+function doMenuClick(vElt) {
+  try {
+    if (vElt.tagName == 'IMG') vElt = vElt.parentElement;
+    if (vElt.className != 'parent' && vElt.className != 'item' && vElt.className != 'root') return;
+    var vSib = vElt.nextSibling;
+    if (vSib != null && vSib.nodeType == 3) vSib = vSib.nextSibling;
+    var vPath = vElt.getAttribute('csPath');
+    if (vSib != null && vSib.className == 'parent') {
+      var vImg = vElt.childNodes[0];
+      if (vImg.nodeType != 1) vImg = vImg.nextSibling;
+      if (vSib.style.display == 'none') {
+        vSib.style.display = 'block';
+        vImg.src = 'images/other/minus.gif';
+      } else {
+        vSib.style.display = 'none';
+        vImg.src = 'images/other/plus.gif';
+      }
+
+      if (event.offsetX < 15) return;
+      if (vPath == vCurrentPath) return;
+      var vUrl = 'GetRecords?Template=InterFrames&DBName=${DBName}&TableName=${TableName}';
+      vPath = vPath.replace(/---/g, '');
+      var vFlds = vPath.split('/');
+      var vWhere = vFldArr[0] + " = '" + vFlds[0] + "' ";
+      for (var i = 1; i < vFlds.length; i++) {
+        if (vFldArr[i] != 'none') {
+          vWhere += "And " + vFldArr[i] + " = '" + vFlds[i] + "' ";
+        }
+      }
+      vUrl += "&Where=" + vWhere;
+      window.open(vUrl, 'WA');
+    } else {
+      if (event.offsetX < 15) return;
+      if (vPath == vCurrentPath) return;
+      var vKey = vElt.getAttribute('csKey');
+      if (vKey != null && vKey != undefined) {
+        var vUrl = 'GetRecords?Template=Records/frmUpdate&DBName=${DBName}&TableName=${TableName}&dtlb=display:none&Code=' + vKey;
+        window.open(vUrl, 'WA');
+      }
+    }
+    vCurrentPath = vPath;
+    if (vSel != null) vSel.style.backgroundColor = '';
+    vSel = vElt;
+    vSel.style.backgroundColor = 'silver';
+  } catch (e) {
+    alert(e.description);
+  }
+}
+
+function fAdd(vElt) {
+  var vStr = getXmlPrcHeader('InsertData', '${TableName}');
+  vStr += '<record>\n';
+  var vFlds = vCurrentPath.replace(/---/g, '').split('/');
+  for (var i = 0; i < vFlds.length; i++) {
+    vStr += '<' + vFldArr[i] + '>' + vFlds[i] + '</' + vFldArr[i] + '>\n';
+  }
+  for (var i = vFlds.length; i < vFieldNbr; i++) {
+    vStr += '<' + vFldArr[i] + '>New ' + vFldArr[i] + '</' + vFldArr[i] + '>\n';
+  }
+  vStr += '</record>\n';
+  vStr += getXmlPrcFooter('InsertData', '${TableName}', '${DBName}');
+  if (sendXmlHttp('Modify', vStr)) {
+    window.location.reload();
+  }
+}
+
+function fCut(vElt) {
+  var vKey = vElt.getAttribute('csKey');
+  if (vKey != null && vKey != undefined) {
+    var vQuery = confirm ("${tr.ConfirmDelete}\n \${tr.ConfirmCancel}");
+    if (vQuery == true ){
+      var vUrl = 'Delete?DBName=${DBName}&TableName=${TableName}&Code=' + vKey
+               + '&redirect=ShowPage?Template=blank';
+      sendXmlHttp(vUrl);
+      window.location.reload();
+    }
+  }
+}
+
+function reload() {
+  window.location.reload();
+}
+
+function sendXmlHttp(vUrl, vXml) {
+  var xmlHttp = XmlHttp.create();
+  var bAsync = false;
+
+  var vMsgDiv;
+  if (document.getElementById('MsgDiv') == null) {
+    var vNew = document.createElement('<div id="MsgDiv" />');
+    document.body.appendChild(vNew);
+  }
+  vMsgDiv = document.getElementById('MsgDiv');
+  vMsgDiv.innerHTML = '';
+  vMsgDiv.style.display = 'none';
+
+  xmlHttp.open('POST', vUrl, bAsync);
+  xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+  xmlHttp.setRequestHeader('charset', 'UTF-8');
+  if (vXml && vXml != '') {
+    xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+  }
+  xmlHttp.send(vXml);
+  var vStr = xmlHttp.responseText;
+  if (vStr.substr(0, 2) == 'OK' || vStr.substr(0, 6) == 'NewKey') {
+    return true;
+  } else {
+    if (vIE) {
+      vMsgBody.innerHTML = vStr;
+      vMsgPopup.show((screen.width - 600) / 2, (screen.height - 400) / 2, 600, 400);
+    } else {
+      vMsgDiv.innerHTML = vStr;
+      vMsgDiv.style.display = 'block';
+    }
+  }
+}
+
+
+</script>
+
+
+<!--
+<params>
+  <param>
+    <Mode>query</Mode>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <command>Select distinct ${sd.${DBName}-${TableName}-UKField}, ${Field1}
+             <if ${FieldNbr} \gt 1>, ${Field2}</if>
+             <if ${FieldNbr} \gt 2>, ${Field3}</if>
+             <if ${FieldNbr} \gt 3>, ${Field4}</if>
+             from ${TableName}
+             Order By ${Field1}
+             <if ${FieldNbr} \gt 1>, ${Field2}</if>
+             <if ${FieldNbr} \gt 2>, ${Field3}</if>
+             <if ${FieldNbr} \gt 3>, ${Field4}</if>
+    </command>
+    <rs>records</rs>
+    <MaxRows>1000</MaxRows>
+  </param>
+</params>
+-->
+
+</head>
+
+<body background-repeat:"repeat"  topmargin="6" leftmargin="6" >
+
+  <!-- toolbar -->
+  <div id="header" style="background-color: #F0F0F0; margin-top:0; cursor: pointer;" onmouseover="tlbMouseOver();"
+       onmouseout="tlbMouseOut()" onmousedown="tlbMouseDown()" onmouseup="tlbMouseUp()" >
+    <img src="images/xmledit/insertnode.gif" class="tlb" title="${tr.NewElement}" unselectable="on" align="absmiddle" onclick="fAdd(vSel);" />
+    <img src="images/xmledit/cut.gif" class="tlb" title="${tr.Cut}" unselectable="on" align="absmiddle" onclick="fCut(vSel);;" />
+    <img src="images/xmledit/Vbreak.gif" unselectable="on" align="absmiddle" />
+    <img src="images/xmledit/reload.gif" class="tlb" title="${tr.Refresh}" unselectable="on" align="absmiddle" onclick="reload()" />
+  </div>
+  <!-- toolbar end -->
+  <br/>
+
+<assign csLevel = 0>
+<assign csFirst = "yes">
+<assign f1 = "">
+<assign f2 = "">
+<assign f3 = "">
+<assign f4 = "">
+<assign f5 = "">
+
+<assign v1 = "">
+<assign v2 = "">
+<assign v3 = "">
+<assign v4 = "">
+
+<assign csNbr = ${FieldNbr}>
+
+<div id="rootdiv" style="height: 92%; width: 100%; overflow: auto; font-size: 0.8em">
+<foreach record in records>
+  <assign v1 = record.${Field1}><if v1 == ""><assign v1 = "---"></if>
+  <assign v2 = record.${Field2}><if v2 == ""><assign v2 = "---"></if>
+  <assign v3 = record.${Field3}><if v3 == ""><assign v3 = "---"></if>
+  <assign v4 = record.${Field4}><if v4 == ""><assign v4 = "---"></if>
+
+  <if v1 != f1>
+    <if csLevel \gt 0><assign COUNT = 1..csLevel><foreach i in COUNT></div></foreach></if>
+    <div nowrap title="${v1}" class="root" csPath="${v1}" <if csNbr == 1>csKey="${record.UniqueKeyValue}" csLeaf="yes"</if> onclick="doMenuClick(this);">
+      <if csNbr \gt 1><img src="images/other/plus.gif" /><else><img src="images/title.gif" onclick="doMenuClick(this);" /></if>&nbsp;&nbsp;${v1}
+    </div>
+    <div class="parent" style="display: none" >
+    <assign csLevel = 1>
+    <assign f2 = "">
+  </if>
+  <if csNbr \gt 1>
+    <if v2 != f2>
+      <if csLevel \gt 1><assign COUNT = 2..csLevel><foreach i in COUNT></div></foreach></if>
+      <div nowrap title="${v2}" class="item" csPath="${v1}/${v2}" <if csNbr == 2>csKey="${record.UniqueKeyValue}" csLeaf="yes"</if> onclick="doMenuClick(this);">
+        <if csNbr \gt 2><img src="images/other/plus.gif" /><else><img src="images/title.gif" /></if>&nbsp;&nbsp;${v2}
+      </div>
+      <if csNbr \gt 2><div class="parent" style="display: none" ><assign csLevel = 2><assign f3 = ""></if>
+    </if>
+  </if>
+  <if csNbr \gt 2>
+    <if v3 != f3>
+      <if csLevel \gt 2><assign COUNT = 3..csLevel><foreach i in COUNT></div></foreach></if>
+      <div nowrap title="${v3}" class="item" csPath="${v1}/${v2}/${v3}" <if csNbr == 3>csKey="${record.UniqueKeyValue}" csLeaf="yes"</if> onclick="doMenuClick(this);">
+        <if csNbr \gt 3><img src="images/other/plus.gif" /><else><img src="images/title.gif" /></if>&nbsp;&nbsp;${v3}
+      </div>
+      <if csNbr \gt 3><div class="parent" style="display: none" ><assign csLevel = 3><assign f4 = ""></if>
+    </if>
+  </if>
+  <if csNbr \gt 3>
+    <if v4 != f4>
+      <if csLevel \gt 3><assign COUNT = 4..csLevel><foreach i in COUNT></div></foreach></if>
+      <div nowrap title="${v4}" class="item" csPath="${v1}/${v2}/${v3}/${v4}" <if csNbr == 4>csKey="${record.UniqueKeyValue}" csLeaf="yes"</if> onclick="doMenuClick(this);">
+        <if csNbr \gt 4><img src="images/other/plus.gif" /><else><img src="images/title.gif" /></if>&nbsp;&nbsp;${v4}
+      </div>
+      <if csNbr \gt 4><div class="parent" style="display: none" ><assign csLevel = 4><assign f5 = ""></if>
+    </if>
+  </if>
+  <assign f1 = v1>
+  <if csNbr \gt 1><assign f2 = v2></if>
+  <if csNbr \gt 2><assign f3 = v3></if>
+  <if csNbr \gt 3><assign f4 = v4></if>
+</foreach>
+
+<assign COUNT = 1..csLevel><foreach i in COUNT></div></foreach>
+</div>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+
+</body>
+</html>
+

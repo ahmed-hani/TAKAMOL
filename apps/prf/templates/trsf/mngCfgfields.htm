@@ -1,0 +1,256 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">	
+    <title>${tr.mngCfgfields}</title>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}">
+    <style>
+        h3 { padding-left:5px; }
+    </style>
+    <script>
+      function refreshLocal() {
+        window.location.href=window.location;
+      }
+      function doOnLoad() {
+          showGroup("0");
+      }
+      function valid() {
+        var sXml = "<fields>\n";
+        <list PRFDOM.doMngTransfer.cfg.target.groups.group as objGrp>
+          <list objGrp.fields.field as objTgtField>
+            if (document.forms.formCfgFields.${objTgtField.name._text}.value != "") {
+              sXml += "  <field>\n";
+              sXml += "    <source>"+document.forms.formCfgFields.${objTgtField.name._text}.value+"</source>\n";
+              sXml += "    <target>${objTgtField.name._text}</target>\n";
+              sXml += "  </field>\n";
+            }
+          </list>
+        </list>
+        sXml += "</fields>";
+        document.forms.sendCfgFields.CfgFieldsMapping.value = sXml;
+        document.forms.sendCfgFields.submit();
+      }
+      var helpState = "closed";
+      function showHideHelp(){
+        if(helpState == "closed"){
+          document.getElementById("help").style.display = "block";
+          helpState = "opened";
+        }else{
+          document.getElementById("help").style.display = "none";
+          helpState = "closed";
+        }
+      }
+      function showGroup(sIdGroup) {
+        <assign cpt = 0>
+        <list PRFDOM.doMngTransfer.cfg.target.groups.group as objGrp>
+          <if objGrp.fields.field>
+            document.getElementById("GROUP${cpt}").style.display = "none";
+            document.getElementById("tab_${cpt}").className = "tabs_center";
+            document.getElementById("link_${cpt}").className = "tab_link_inactive";
+            <assign cpt = cpt + 1>
+          </if>
+        </list>
+        document.getElementById("GROUP"+sIdGroup).style.display = "block";
+        document.getElementById("tab_"+sIdGroup).className = "tabs_active";
+        document.getElementById("link_"+sIdGroup).className = "tab_link_active";
+      }
+    </script>
+  </head>
+
+<!--
+<doMngTransfer>
+  <cfg>
+    <interpret/>
+    <target>
+      <groups>
+        <group>
+        <groupname></groupname>
+        <fields>
+          <field>
+            <name></name>
+            <estype></estype>
+            <label></label>
+            <source></source>
+          </field>
+          ...
+        </fields>
+        </group>
+        ...
+      </groups>
+    </target>
+    <source>
+      <fields>
+        <field>
+        <name></name>
+        <estype></estype>
+        <label></label>
+        </field>
+        ...
+      </fields>
+    </source>
+  </cfg>
+  <Info>
+    <Command>getCfgFields</Command>
+    <Return>true</Return>
+  </Info>
+</doMngTransfer>
+-->
+
+  <body onload="javascript:doOnLoad();">
+      <p class="pagetitle">
+          <table>
+            <tr>
+              <td width="100%" align="left" class="pagetitle">${tr.FieldsConfiguration}&nbsp;:&nbsp;<i>${PRFDOM.doMngTransfer.cfg.label_lbl._text}</i></td>
+            </tr>
+          </table>
+      </p>
+    <if PRFDOM.doMngTransfer.Info.Return._text == "true">
+    
+    <div class="tabs_container" style="display: block; height: 26px; overflow: hidden;" id="divTabs_R1">
+          <assign cpt = 0>
+          <list PRFDOM.doMngTransfer.cfg.target.groups.group as objGrp>
+            <if objGrp.fields.field>
+                <div onclick="showGroup('${cpt}');" class="tabs_center" id="tab_${cpt}">
+                    <a id="link_${cpt}" class="tab_link_inactive" href="#">${objGrp.groupname._text}</a>
+                </div>
+              <assign cpt = cpt + 1>
+            </if>
+          </list>
+    </div>
+
+      <form id="formCfgFields">
+        <assign cpt = 0>
+        <list PRFDOM.doMngTransfer.cfg.target.groups.group as objGrp>
+          <if objGrp.fields.field>
+            <div id="GROUP${cpt}" name="GROUP${cpt}" <if cpt==0>style="display:block;"<else>style="display:none"</if>>
+              <h3>${objGrp.groupname._text}</h3>
+              <table border="0" width="100%" cellpadding="2" cellspacing="5">
+                <list objGrp.fields.field as objTgtField>
+                  <tr>
+                    <td align = "right">
+                      <if PRFDOM.doMngTransfer.cfg.interpret._text != "">
+                        <textarea id   = "${objTgtField.name._text}"
+                                  name = "${objTgtField.name._text}"
+                                  rows = "1"
+                                  cols = "30" <if ModeTpl == "Show">readonly disabled</if>>${objTgtField.source._text}</textarea>
+                      <else>
+                        <select id="${objTgtField.name._text}" name="${objTgtField.name._text}" onChange="" <if ModeTpl == "Show">readonly disabled</if>>
+                          <option value=""></option>
+                          <list PRFDOM.doMngTransfer.cfg.source.fields.field as objSrcField>
+                            <if objSrcField.estype._text == objTgtField.estype._text>
+                              <option value="${objSrcField.name._text}"
+                                      <if objTgtField.source._text == objSrcField.name._text>selected</if>>
+                                ${objSrcField.label._text}
+                              </option>
+                            </if>
+                          </list>
+                        </select>
+                      </if>
+                    </td>
+                    <td width="16">
+                      <img src     = "./icons/icon16/orderRight.gif"
+                           title   = ""/>
+
+                    </td>
+                    <td align = "left">${objTgtField.label._text}</td>
+                  </tr>
+                </list>
+              </table>
+            </div>
+            <assign cpt = cpt + 1>
+          </if>
+        </list>
+        <table border="0" width="100%" cellpadding="2" cellspacing="5">
+          <tr>
+            <td colspan=3 align = "center">
+              <if ModeTpl != "Show">
+              <table>
+                <tr>
+                  <td>
+                    <a class="button" border="0" href="javascript:document.forms.formCfgFields.reset()"><span><img src="icons/icon16/undo.gif" border="0" class="icon">${tr.Reset}</span></a>
+                  </td>
+                  <td>
+                    <a class="button" border="0" href="javascript:valid()"><span><img src="icons/icon16/valid.gif" border="0" class="icon">${tr.SubmitAdd}</span></a>
+                  </td>
+                  <if PRFDOM.doMngTransfer.cfg.interpret._text != "">
+                	<td>
+                  		<img src="icons/icon22/help.gif" style="cursor:pointer;" onClick="showHideHelp();" title="${tr.clickToShowHideHelp}">
+                	</td>
+                  </if>
+                </tr>
+              </table>
+              </if>
+            </td>
+          </tr>
+          <tr>
+            <td colspan=3 align = "center">
+              <div id="help" style="display:none;">
+                <if PRFDOM.doMngTransfer.cfg.interpret._text == "es.cls.core.tools.Interpreter">
+                  <table border="1" cellpadding="2" cellspacing="0" width="70%" style="border-collapse:collapse;border-color:#DDDDDD;">
+                    <tr>
+                      <th>${tr.KeyWord}</th>
+                      <th>${tr.Description}</th>
+                    </tr>
+                    <tr>
+                      <td>concat(String1,String2, ...)</td>
+                      <td>${tr.InterpretConcat}</td>
+                    </tr>
+                    <tr>
+                      <td>date(yyyyMMdd)</td>
+                      <td>${tr.InterpretDate}</td>
+                    </tr>
+                    <tr>
+                      <td>date_format(StringDate,OldFormat,NewFormat)</td>
+                      <td>${tr.InterpretDateFormat}</td>
+                    </tr>
+                    <tr>
+                      <td>first(String1,String2, ...)</td>
+                      <td>${tr.InterpretFirst}</td>
+                    </tr>
+                    <tr>
+                      <td>text_substring(String,IndexBegin,IndexEnd)</td>
+                      <td>${tr.InterpretTextSubString}</td>
+                    </tr>
+                  </table>
+                </if>
+                <table border="1" cellpadding="2" cellspacing="0" width="70%" style="border-collapse:collapse;border-color:#DDDDDD;">
+                  <tr>
+                    <th>${tr.Fields}</th>
+                  </tr>
+                  <tr>
+                    <td>
+                    /
+                    <list PRFDOM.doMngTransfer.cfg.source.fields.field as objSrcField>
+                      ${objSrcField.name._text} /
+                    </list>
+                    </td>
+                  </tr>
+                </table>
+              </div>
+            </td>
+          </tr>
+        </table>
+      </form>
+      <form id="sendCfgFields" method="post" action="PRFMngProfiles">
+        <input id="Template"           name="Template"           type="hidden" value="${sd.prfPath}/templates/trsf/mngCfgfields.htm" />
+        <input id="PRFService"         name="PRFService"         type="hidden" value="MngTransfer"                                  />
+        <input id="PRFDBName"          name="PRFDBName"          type="hidden" value="${sd.prfDBName}"                              />
+        <input id="ServiceName"        name="ServiceName"        type="hidden" value="${ServiceName}"                               />
+        <input id="Command"            name="Command"            type="hidden" value="updCfgFields"                                 />
+        <input id="CfgFieldsMapping"   name="CfgFieldsMapping"   type="hidden" value=""                                             />
+        <input id="CfgCode"            name="CfgCode"            type="hidden" value="${PRFDOM.doMngTransfer.cfg.code._text}"       />
+      </form>
+    <else>
+      <table width="100%" height="100%">
+        <tr valign="middle">
+          <td align="center">
+            <h3>${PRFDOM.doMngTransfer.ERROR._text}</h3>
+          </td>
+        </tr>
+      </table>
+    </if>
+  </body>
+</html>
+

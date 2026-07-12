@@ -1,0 +1,378 @@
+  <html>
+<head>
+<!-- Version : $Revision$ -->
+  <!-- Template : ${Template} -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<meta name=vs_defaultClientScript content="JavaScript">
+<meta http-equiv="Content-Language" content="fr">
+<title>${tr.EverSuite} - ${tr.CreateTable}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language="JavaScript" src="scripts/XMLFunctions.js"></SCRIPT>
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/window.js"></SCRIPT>
+<style>
+input {border-style: solid; border-width: 1}
+.MenuDiv {font-family: Verdana,Impact,Comic Sans MS, Arial;
+   font-size: 1em;
+   background-color: window;
+   border: 2px solid silver;
+   border-top: 7px solid silver;
+   cursor: pointer;
+   height: 1.1in;
+   width: 175px;
+   overflow: auto;
+  }
+
+.MenuElt { font-size: 1em; border: 1px solid window; width: 100%;}
+</style>
+</head>
+<script>
+n = (document.all)? false:true
+var selectedoption = "VARCHAR";
+ function insertOneEmptyRow(vPos) {
+    var curTBody = document.getElementById('fieldsTBody');
+    var tabRows= curTBody.getElementsByTagName('TR');
+
+    // Clonage de la premiere ligne
+	var newNode = tabRows[0].cloneNode(true);
+
+	if (vPos == 'ROWINDEX')
+      vPos = vRowIndex;
+	if (vPos == 'ATEND')
+      vPos = tabRows.length;
+
+	if (vPos == tabRows.length  ) {
+	  // Insere la ligne a la fin
+	  curTBody.appendChild(newNode);
+	}
+	else {
+	  // Insere la ligne au dessous
+      curTBody.insertBefore(newNode,tabRows[vPos]);
+ 	}
+
+	// Mise a jour des valeurs de la ligne
+	var tabObjInput = newNode.getElementsByTagName('INPUT');
+	for (var i = 0; i < tabObjInput.length; i++) {
+	  var obj = tabObjInput[i];
+	  var objId = obj.getAttribute('id');
+	  var objType = obj.getAttribute('type');
+
+	  if (objType.toUpperCase() == 'TEXT') {
+	    obj.value = '';
+	  }
+	  else if ( objType.toUpperCase() == 'RADIO') {
+	    obj.checked = false;
+	    obj.disabled = false;
+	  }
+	  else if ( objType.toUpperCase() == 'CHECKBOX') {
+	    obj.checked = true;
+	    obj.disabled = false;
+	  }
+	}
+	updateCellsId();
+	fRenumAnPaintRows(1,0);
+	vPos = vPos + 1;
+    document.getElementById('name_' + vPos ).focus();
+  }
+
+
+  function updateCellsId()  {
+    var tab = document.getElementById('fields');
+    var nbr = tab.rows.length;
+
+    for (var i = 1; i < nbr; i++) {
+      var obj = tab.rows[i];
+      modifyRowIds(obj, i);
+    }
+  }
+
+  function modifyOneId(elt, rowIndex) {
+    var elementId = elt.getAttribute("id");
+    var idx = elementId.indexOf("_");
+    if (idx > -1) {
+      var elementName = elementId.substring(0, idx);
+      elt.setAttribute("id" ,elementName + "_" + rowIndex);
+    }
+  }
+
+  function modifyRowIds(obj, idx) {
+    var inputIdsToModify = obj.getElementsByTagName("INPUT");
+    for (var j=0; j<inputIdsToModify.length; j++)
+      modifyOneId(inputIdsToModify[j], idx);
+  }
+
+  function fRenumAnPaintRows(nAdd, nRemove)
+  {
+    var tab = document.getElementById('fields');
+    var nbr = tab.rows.length;
+    var vOrder=1;
+    for (var i = 1; i < nbr; i++) {
+      if ( nRemove > 0  || nAdd > 0 ) {
+        var className=i%2==0?"":"alternation";
+        fmodifyRowBG (tab.rows[i], className);
+      }
+      var obj = tab.rows[i];
+      var inputIdsToModify = obj.getElementsByTagName("INPUT");
+      for (var j=0; j<inputIdsToModify.length; j++)
+        if (inputIdsToModify[j].getAttribute("id").indexOf("count_")>-1)
+           inputIdsToModify[j].value = vOrder++;
+    }
+  }
+
+  function removeOneRow() {
+    var curTBody = document.getElementById('fieldsTBody');
+    var tabRows = curTBody.getElementsByTagName('TR');
+
+    if ( tabRows.length > 1 ) {
+        // Suppression ligne
+        curTBody.removeChild(tabRows[vRowIndex - 1]);
+    }
+    else {
+      // Tableau a une seule ligne
+      insertOneEmptyRow('ATEND');
+      curTBody.removeChild(tabRows[0]);
+    }
+    updateCellsId();
+    fRenumAnPaintRows(0,1);
+    var vPos = vRowIndex;
+    if (vPos == (tabRows.length +1) )
+      vPos = vPos - 1 ;
+    document.getElementById('name_' + vPos).focus();
+  }
+
+   function updateSqlNullable()  {
+    var obj = document.getElementById('fields');
+    var nbr = obj.rows.length;
+    var vIdSqlNullable ="";
+    var vIdSqlPK = "";
+
+    for (var RowNum = 1; RowNum < nbr; RowNum++) {
+      vIdSqlNullable = "sqlNullable_" + RowNum;
+      if (    document.getElementById("sqlPK_" + RowNum).checked == true
+           || document.getElementById("sqlCounter_" + RowNum).checked == true ) {
+        document.getElementById(vIdSqlNullable).checked = false;
+        document.getElementById(vIdSqlNullable).disabled = true;
+      }
+      else  {
+        document.getElementById(vIdSqlNullable).disabled = false;
+      }
+    }
+  }
+
+  function setEmptyTableDesc(AskConfirm) {
+    var vResult = true;
+    if ( AskConfirm )
+	     vResult = confirm("${tr.WantToClearTableDescriptionGrid}");
+    if ( vResult )  {
+      // Vider zone id="CreateAs"
+      document.getElementById('CreateAs').value = '';
+      // Suppression du nom du fichier de description
+	  document.getElementById('csFileOpen').value = '';
+	  // Suppression du nom de la table
+	  document.getElementById('DBTable').value = '';
+	  // Suppression de la zone de script sql
+	  document.getElementById('DivSqlSchema').style.display = 'none';
+	  insertOneEmptyRow('ATEND');
+	  var obj = document.getElementById('fields');
+	  while ( obj.rows.length > 2) {
+	    obj.deleteRow(1);
+	  }
+      updateCellsId();
+	  fRenumAnPaintRows(0,1);
+	  document.getElementById('DBTable').focus();
+	}
+  }
+function disablingTBName(){
+	window.parent.frames['choosedb'].document.getElementById('cmbDatabase').disabled = true;
+	window.parent.frames['choosedb'].document.getElementById('tbname').disabled = true;
+}
+
+function trim(s)
+{
+    var l=0; var r=s.length -1;
+    while(l < s.length && s[l] == ' ')
+    {     l++; }
+    while(r > l && s[r] == ' ')
+    {     r-=1;     }
+    return s.substring(l, r+1);
+}
+
+function createTB() {
+  var trow = document.getElementById('fieldsTBody').getElementsByTagName('TR');
+  var slct = document.getElementById('fieldsTBody').getElementsByTagName('SELECT');
+  var td , slct;
+  var input;
+  var strFields="";
+  var trnumber;
+  var form = document.forms.send;
+  for (var i = 0; i < trow.length; i++) {
+	  input = trow[i].getElementsByTagName('INPUT');
+
+	  strFields += input[1].value +',';
+	  if(input[1].value.length == 0){
+	  trnumber = i + 1;
+	  alert("${tr.fldwrong} :" +trnumber);
+	  return;
+	  }
+	  if(i==0) form.UKField.value = trim(input[1].value);
+	  strFields += slct[i].options[slct[i].selectedIndex].value +',';
+	  strFields += input[2].value +',';
+	  if(input[2].value.length == 0){
+	  trnumber = i + 1;
+	  alert("${tr.sqllengthwrong} :" +trnumber);
+	  return;
+	  }
+	  strFields += input[3].checked +',';
+	  if(input[3].checked=="checked") {
+	      form.UKField.value = trim(input[1].value);
+	  }
+	  strFields += input[4].checked +',';
+	  strFields += input[5].checked +'/';
+  }
+  form.DBName.value = window.parent.frames['choosedb'].document.getElementById('cmbDatabase').value;
+  form.TBName.value = window.parent.frames['choosedb'].document.getElementById('tbname').value;
+  form.Fields.value = strFields;
+  form.submit();
+}
+
+
+
+function saveselected(elmt){
+  selectedoption =elmt.options[elmt.selectedIndex].value;
+
+}
+
+  function isNumberKey(evt)
+      {
+         var charCode = (evt.which) ? evt.which : event.keyCode
+         if (charCode > 31 && (charCode < 48 || charCode > 57))
+            return false;
+
+         return true;
+      }
+
+function specialchar(e)
+{
+                var nbr = (window.event)?event.keyCode:e.which;
+                if(nbr == 32 || nbr == 39)
+                                return false;
+                return true;
+}
+
+</script>
+<!--
+<params>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <command>Select * From CSDATABASES Order By DBNAME</command>
+    <TableName>CSDATABASES</TableName>
+    <rs>DataBases</rs>
+  </param>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <command>Select distinct(DBTABLE) From CSTABLES Order By DBTABLE</command>
+    <TableName>CSTABLES</TableName>
+    <rs>CSTABLES</rs>
+  </param>
+</params>
+-->
+
+
+<function AddAndSelectOption(OptionValue, OptionView, ValueOfOptionToSelect)>
+<option value=${OptionValue}<if OptionValue == ValueOfOptionToSelect> selected </if>>
+${OptionView}</option>
+</function>
+<function SetClassOfOneElt(Flag)>
+<if Flag==0> class="alternation" </if>
+</function>
+
+  <body onkeyup="doKeyUp();" onload="disablingTBName();">
+  <br/>
+  <br/>
+  <table name="fields" id="fields" border="1" style="border-color:#FFFFFF;border-collapse:collapse;" width="100%" cellpadding="0" cellspacing="0">
+
+     <thead>
+       <tr>
+         <th width="20px">
+           <img src="icons/icon16/add.gif" style="cursor:pointer;" title="${tr.InsertLineBelow}" ></img>
+         </th>
+         <th width="20px">
+           <img src="icons/icon16/cancel2.gif" style="cursor:pointer;" title="${tr.ClearForm}" ></img>
+         </th>
+         <th id="count_" colLabel="${tr.Count}" title="${tr.Count}" >${tr.NO.}</th>
+         <th noid="name_" colLabel="${tr.Name}" title="${tr.FieldName}">${tr.Name}</th>
+         <th id="sqlType_" colLabel="${tr.SqlType}" title="${tr.SqlType}" >${tr.SqlType}</th>
+         <th id="sqlSize_" colLabel="${tr.SqlLength}" title="${tr.SqlLength}" >${tr.SqlLength}</th>
+         <th id="sqlPK_" colLabel="${tr.SqlPK}" title="${tr.SqlPK}" >${tr.SqlPK}  </th>
+         <th id="sqlNullable_" colLabel="${tr.SqlNullable}" title="${tr.SqlNullable}">${tr.SqlNullable}</th>
+         <th id="sqlCounter_" colLabel="${tr.SqlCounter}" title="${tr.SqlCounter}" >${tr.AutoInc} </th>
+       </tr>
+     </thead>
+     <assign flag=0>
+     <assign row=1>
+     <tbody id='fieldsTBody'>
+     <tr onkeyup="vRowIndex = this.rowIndex;" onmouseup="vRowIndex = this.rowIndex;"
+           <call SetClassOfOneElt(flag)>>
+         <td width="20px" align="center">
+           <img id="img" src="icons/icon16/add.gif" style="cursor:pointer;" title="${tr.InsertLineBelow}" onclick="insertOneEmptyRow('ROWINDEX');"></img>
+         </td>
+         <td width="20px" align="center">
+           <img align="center" id="img" src="icons/icon16/cancel2.gif" style="cursor:pointer;" title="${tr.DeleteLine}" onclick="removeOneRow();"></img>
+         </td>
+         <td align="center">
+           <input id="count_${row}" type="text" size="3" readonly value="1" name="order" style="background-color:#D4D0C8;" />
+         </td>
+         <td>
+           <input id="name_${row}" type="text" size="20" value="" name="name" onkeypress="return specialchar(event)" onpaste="return false" torqueAttribute="name" />
+         </td>
+         <td noWrap>
+           <select id="sqlType" onchange="saveselected(this);">
+					<option value="VARCHAR">VARCHAR</option>
+					<option value="INTEGER">INTEGER</option>
+					<option value="DATE">DATE</option>
+					<option value="BIGINT">BIGINT</option>
+					<option value="TIMESTAMP">TIMESTAMP</option>
+					<option value="LONGVARCHAR">LONGVARCHAR</option>
+					<option value="FLOAT">FLOAT</option>
+					<option value="CHAR">CHAR</option>
+					<option value="NUMERIC">NUMERIC</option>
+		   </select>
+         </td>
+         <td align="center">
+           <input id="sqlSize_${row}" type="text" maxlength="5" size="4" align="right" value="" onpaste="return false" onkeypress="return isNumberKey(event)" name="sqlSize" torqueAttribute="size" />
+         </td>
+         <td align="center">
+           <input id="sqlPK_${row}" type="radio" name="sqlPK" checked="checked" torqueAttribute="primaryKey" />
+         </td>
+         <td align="center">
+           <input id="sqlNullable_${row}" type="checkbox" checked="checked" name="sqlNullable" torqueAttribute="required" />
+         </td>
+         <td align="center">
+           <input id="sqlCounter_${row}" type="radio" checked="checked" name="sqlCounter" torqueAttribute="autoIncrement"  />
+         </td>
+
+     </tr>
+     <assign flag=(flag+1)%2>
+     <assign row=row+1>
+     </tbody>
+   </table>
+   <table>
+   <tr align="center">
+	 <td >
+	  <br/>
+        ${inc#ShowPage?Template=button.htm;Label=${tr.Submit};Action=createTB()#}
+      </td>
+	 </tr>
+   </table>
+   </body>
+<form name="send" method="POST" action="ESAUtilities" target="fields" >
+    <input type="hidden" name="ESAService" value="SQLTables" />
+		<input type="hidden" name="Action"     value="CreateTable" />
+		<input type="hidden" name="DBName"     value="" />
+		<input type="hidden" name="UKField"    value="" />
+		<input type="hidden" name="Template"   value="apps/core/templates/tbc/Fields" />
+		<input type="hidden" name="TBName"     value="" />
+		<input type="hidden" name="Fields"     value="" />
+</form>
+</html>

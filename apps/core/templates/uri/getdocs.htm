@@ -1,0 +1,140 @@
+<html lang="${se.language1}">
+<head>
+<!-- Version : $Revision: 1.6.2.1 $ -->
+  <title>${tr.EverSuite} - ${tr.LinkURI} - ${Scheme}</title>
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+  
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <link rel="stylesheet" type="text/css" href="apps/core/css/uri/jquery.autocomplete.css" />
+    
+	<script type="text/javascript" src="scripts/xmlextras.js"></script>
+	<script type="text/javascript" src="apps/core/scripts/uri/link.js"></script>
+	<script type="text/javascript" src="scripts/jquery/jquery-1.2.6.js"></script>
+	<script type="text/javascript" src="scripts/jquery/jquery.autocomplete.js"></script>
+<script>
+var _TBNAME = "CSDOCS";
+var _DBNAME;
+$().ready(function() {
+
+		function formatItem(row, i, max) {
+			return  formatResult(row);
+		}
+		function formatResult(row) {
+			return  row.dbname;
+		}
+		
+		function formatMatch(row, i, max){
+			return  formatResult(row);
+		}
+		
+	    var src = getCompletion();
+	    
+      	$("#linkuri").autocomplete(src,{
+      	minChars: 0,
+		multiple: false,
+  		matchContains:false,
+  		autoFill: false,
+  		matchContains: "word",
+		formatItem: formatItem,
+		formatMatch: formatMatch,
+		formatResult: formatResult
+      	}).result(function(event, data, formatted) {
+	        _DBNAME = data.dbname;
+	        document.getElementById("linkuri").value = "DocMapCSDOCS." + data.dbname + "/";
+   		}); 
+});
+      
+function doSearch(){
+	var url = "";
+	var uri = document.getElementById("linkuri").value;
+	if(_DBNAME && uri!=""){	
+		url = "ShowPage?UseFM=yes&CSRFId=${se.CSRFId}&Template=Search/frmSearchAndRecords.htm&DBName="+ _DBNAME
+		+"&DBTable="+_TBNAME+"&TableName="+_TBNAME+"&Mode=search&QueryMode=SQL&BasketType=&QueryKey=&ContextParams=R.LIST_TLB.ADDON=ShowPage?Template=apps/core/templates/addons/addon_selectIdents.htm";			
+	}else{
+		 alert("${tr.KindlyChooseADatabase}");
+		 return;
+	}
+	
+	var frmDocs = parent.parent.document.getElementById("frmDocs");
+	frmDocs.cols = "0,0,*";
+	var frmSearch = parent.parent.document.getElementById('frmDoc_messsages');
+	checkAddSecurityToken();
+	frmSearch.src = window.__ESSecurity.addSecurityToken(url);
+	
+}
+function checkAddSecurityToken() {
+    if (!window.__ESSecurity){
+        window.__ESSecurity = {};
+    }
+    if (!window.__ESSecurity.addSecurityToken) {
+        window.__ESSecurity.addSecurityToken = donothing;
+     }
+ }
+ function donothing(url) {
+       return url;
+ }
+function getCompletion(){
+	var sql = "Select DBNAME From CSTABLES  Where TABLENAME = 'CSDOCS' Order By DBNAME";
+	var fields = "DBNAME";
+	
+	var url="ESURIUtilities?command=getCompletion&CSRFId=${se.CSRFId}&sql="+sql+"&fields="+fields;
+	var retemp=SendXmlHttp(url);
+    // check if the we have error message from server
+    var error = (retemp.indexOf("msgerr") > -1);
+    if(error !=null && error==true){
+        $("#form_work").html("");
+        $("#ErrorMessage").html("");
+        $("#ErrorMessage").html(retemp);
+    }
+    var xmlDoc = XmlDocument.create();
+    var src=new Array();
+        try {
+          xmlDoc.loadXML(retemp);
+          for(i=0;i<xmlDoc.getElementsByTagName('Source').length;i++){		
+			if(xmlDoc.getElementsByTagName('Source')[i].getElementsByTagName("DBNAME")[0]) {
+				var dbname =xmlDoc.getElementsByTagName('Source')[i].getElementsByTagName("DBNAME")[0].firstChild.nodeValue;
+				src[i] = new Object();
+				src[i] = { dbname: dbname};
+			}
+		  }                                   
+        } catch(e) {
+	        e=e.message?e.message:e;
+	        alert("${tr.Error} : " +e); 
+   		}
+	return src;
+}
+
+function concatUri(){
+	var dbname = document.getElementById("DBName").value;
+	var tbname = document.getElementById("TBName").value;
+	var code = document.getElementById("Code").value;
+	document.getElementById("linkuri").value = "DocMapCSDOCS." + dbname + "/" + code;	
+}
+
+
+</script>
+</head>
+<body>
+    <div id="ErrorMessage"></div>
+    <div id="form_work">
+        <form id="work" name="work" method="POST" action="">
+              
+               <table summary="${tr.URI}">
+        	      <tr>
+        	        <td>
+              			<input type="text" id="txtScheme" size="15" value="${Scheme}:///" title="${tr.Scheme}" disabled />
+              			<input type="text" id="linkuri" title="${tr.URI}" size="60"/>
+              		</td>	    
+        	        <td>
+        	          <input type="button" id="divBtn_search" onclick="doSearch()" value="${tr.Search}" />
+        	        </td>
+        	      </tr>
+        	    </table>
+        	    
+        	    <input type="hidden" id="DBName" size="15" value=""  />
+              	<input type="hidden" id="TBName" size="15" value=""  />
+              	<input type="hidden" id="Code" size="15" value=""  />
+        </form>
+    </div>
+</body >
+</html>

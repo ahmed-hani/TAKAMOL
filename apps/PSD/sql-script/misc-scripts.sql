@@ -1,0 +1,2 @@
+Insert into CSNEWDICO (DKEY,APPLIC,KEYWORD,EN,FR,ES,DE,IT,SV,NO,NL,AR,HE,JA,FI,DA,PT,EL,EU,CA) 
+values ((select max(dkey)+1 from csnewdico),'es','NotAuthoried','NotAuthoried',null,null,null,null,null,null,null,'عفواً  .. لا يوجد صلاحية',null,null,null,null,null,null,null,null);

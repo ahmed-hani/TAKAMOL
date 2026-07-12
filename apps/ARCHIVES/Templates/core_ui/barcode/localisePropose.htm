@@ -1,0 +1,347 @@
+<html <if "${se.language}"=="AR">  dir="rtl" <else> dir="ltr" </if>>
+  <head>
+     <!-- Version  : $Revision: 1.12.2.1 $ -->
+     <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></SCRIPT>
+    <script type="text/javascript" language="JavaScript" src="scripts/xmlextras.js" ></script>
+    <script type="text/javascript" language="JavaScript" >
+
+
+
+
+function MarquePlein() {
+  var llc = document.getElementById("Loc");
+
+   if (llc.value == "") {
+     alert("${tr.NoPosition}");
+     llc.focus();
+   }
+   else {
+      var vurl = "Archives?DBName=${sd.ArchiveDatabase}&xml=yes&Template=apps/ARCHIVES/Templates/core_ui/barcode/localiseProposeResult";
+      vurl += "&Action=BarcodeLocalisationMarquePlein";
+      vurl += "&BarcodeLoc=" + llc.value;
+
+      window.open(vurl, "dresult");
+   }
+}
+
+
+
+function MarqueNonPlein() {
+  var llc = document.getElementById("Loc");
+
+   if (llc.value == "") {
+     alert("${tr.NoPosition}");
+     llc.focus();
+   }
+   else {
+      var vurl = "Archives?DBName=${sd.ArchiveDatabase}&xml=yes&Template=apps/ARCHIVES/Templates/core_ui/barcode/localiseProposeResult";
+      vurl += "&Action=BarcodeLocalisationMarqueNonPlein";
+      vurl += "&BarcodeLoc=" + llc.value;
+
+      window.open(vurl, "dresult");
+   }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+function localiseClicked() {
+  var radio = document.getElementById("actlocalise");
+  radio.click();
+}
+
+function delocaliseClicked() {
+  var radio = document.getElementById("actdelocalise");
+  radio.click();
+}
+
+
+var ACT = "localise";
+
+function actchanged() {
+  var localise = document.getElementById("actlocalise").checked;
+  var loc = document.getElementById("divLoc");
+  var divloc = document.getElementById("divActLocaliser");
+  var divdeloc = document.getElementById("divActDelocaliser");
+  var plei = document.getElementById("divPlein");
+  var nplei = document.getElementById("divNonPlein");
+
+  if (localise) {
+     ACT = "localise";
+     loc.style.display="block";
+     plei.style.display="block";
+     nplei.style.display="none";
+
+     divloc.style.color="black";
+     divdeloc.style.color="#CECECE";
+
+     var inpLoc = document.getElementById("Loc");
+     inpLoc.focus();
+  }
+  else {
+     ACT = "delocalise";
+     loc.style.display="none"
+     plei.style.display="none"
+     nplei.style.display="block"
+
+     divloc.style.color="#CECECE";
+     divdeloc.style.color="black";
+
+     var inpCode = document.getElementById("code");
+     inpCode.focus();
+  }
+}
+
+
+
+function validate() {
+  if (ACT == "localise") {
+     return localise();
+  }
+  else {
+     return delocalise();
+  }
+}
+
+
+
+function validateCodeEmpl() {
+  var llc = document.getElementById("Loc");
+
+   if (llc.value == "") {
+     alert("${tr.NoPosition}");
+     llc.focus();
+     return false;
+   }
+   else {
+      var vurl = "Archives?DBName=${sd.ArchiveDatabase}";
+      vurl += "&Action=BarcodeLocalisationCheck";
+      vurl += "&BarcodeLoc=" + llc.value;
+
+      //recuperation du resultat en xmlhttp;
+      var ret = getXmlHttpResponseText(vurl);
+      // affichage du message de retour
+      vurl += "&xml=yes&Template=apps/ARCHIVES/Templates/core_ui/barcode/localiseCheckResult";
+      window.open(vurl, "dresult");
+
+
+
+     if (ret == "OK") {
+        var frm = document.forms.inp;
+        var inpcod = frm.code;
+        inpcod.focus();
+     }
+     else {
+        llc.select();
+     }
+   }
+
+   return false;
+}
+
+
+
+///////////////////////
+//     XMLHTTP       //
+///////////////////////
+function getXmlHttpResponseText(urlToOpen) {
+      var xmlHttp = XmlHttp.create();
+      var async = false;
+      xmlHttp.open("POST", urlToOpen, async);
+      xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+      var dcharset="${se.dcharset}";
+      if (dcharset) {
+        xmlHttp.setRequestHeader('charset', dcharset);
+      }
+      xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+      xmlHttp.send(null);
+      return xmlHttp.responseText;
+}
+
+
+
+function localise() {
+  var ret = false;
+  var frm = document.forms.inp;
+  var val = frm.code.value;
+
+  var frm2 = document.forms.localise;
+
+  var llc = document.getElementById("Loc");
+
+  var forc = document.getElementById("force");
+
+   if (llc.value == "") {
+     alert("${tr.NoPosition}");
+     llc.focus();
+     return false;
+   }
+   else {
+      frm2.BarcodeLoc.value = llc.value;
+   }
+
+
+  frm.code.setAttribute('readonly','readonly');
+  if (val != "") {
+     frm.code.value = "";
+      frm2.Barcode.value =  val;
+      if ( forc.checked) {
+          frm2.ForceDelocalise.value = "yes";
+      }
+      else {
+          frm2.ForceDelocalise.value = "no";
+      }
+
+
+     frm2.submit();
+  }
+  else {
+     alert('${tr.BadCode}\r\n\r\n'+val);
+  }
+  frm.code.removeAttribute('readonly');
+  return false;
+}
+
+
+function delocalise() {
+  var ret = false;
+  var frm = document.forms.inp;
+  var val = frm.code.value;
+  var frm2 = document.forms.delocalise;
+
+  var nplei = document.getElementById("nonplein");
+
+  frm.code.setAttribute('readonly','readonly');
+  if (val != "") {
+     frm.code.value = "";
+        frm2.Barcode.value =  val;
+        if ( nplei.checked) {
+            frm2.PositionIsNotFull.value = "yes";
+        }
+        else {
+            frm2.PositionIsNotFull.value = "no";
+        }
+     frm2.submit();
+  }
+  else {
+     alert('${tr.BadCode}\r\n\r\n'+val);
+  }
+  frm.code.removeAttribute('readonly');
+  return false;
+}
+    </script>
+  </head>
+
+
+ <body csTableName="${TableName}" csDBName="${DBName}" csDBTable="${DBTable}" csUKType="${records_UKType}"
+        csTemplate="${Template}" csFirstRec="${records_FirstRecNbr}"
+        csLastRec="${records_LastRecNbr}" onLoad="actchanged();">
+<center class="fontAdjust">
+
+  <table width="100%" height="100%" >
+  <tr height="10px">
+          <td  height="10px" colspan="2" valign="middle" align="center">
+            <form id="localise" name="localise" method="POST" action="Archives" target="dresult">
+              <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        	    <input type="hidden" id="Action" name="Action" size="50" value="BarcodeLocalisationPlace" />
+        	    <input type="hidden" id="Barcode" name="Barcode" value="" />
+        	    <input type="hidden" id="BarcodeLoc" name="BarcodeLoc" value="" size="" />
+        	    <input type="hidden" id="ForceDelocalise" name="ForceDelocalise" value="" size="" />
+        	    <input type="hidden" id="PositionIsFull" name="PositionIsFull" value="no" size="" />
+        	    <input type="hidden" id="Template" name="Template" value="apps/ARCHIVES/Templates/core_ui/barcode/localiseProposeResult" />
+        	    <input type="hidden" id="xml" name="xml" value="yes" />
+            </form>
+            <form id="delocalise" name="delocalise" method="POST" action="Archives" target="dresult">
+              <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        	    <input type="hidden" id="Action" name="Action" size="50" value="BarcodeLocalisationEnleve" />
+        	    <input type="hidden" id="Barcode" name="Barcode" value="" />
+        	    <input type="hidden" id="PositionIsNotFull" name="PositionIsNotFull" value="" size="" />
+        	    <input type="hidden" id="Template" name="Template" value="apps/ARCHIVES/Templates/core_ui/barcode/localiseProposeResult" />
+        	    <input type="hidden" id="xml" name="xml" value="yes" />
+            </form>
+              <h1>
+                 <div id="divActLocaliser" style="cursor:pointer;display:inline"
+                     onclick="localiseClicked()" >
+                 <input type="radio" id="actlocalise" name="actiion" size="18" maxlength="50"
+                    style="cursor:pointer;FONT-FAMILY: Arial, Verdana, Helvetica, sans-serif;FONT-SIZE: 16px;display:none"
+                    checked="checked" onclick="actchanged()"/>
+                 ${tr.AssignPosition}
+                 </div>&nbsp;/&nbsp;
+                 <div id="divActDelocaliser" style="cursor:pointer;display:inline"
+                     onclick="delocaliseClicked()" >
+                 <input type="radio" id="actdelocalise" name="actiion" size="18" maxlength="50"
+                    style="cursor:pointer;FONT-FAMILY: Arial, Verdana, Helvetica, sans-serif;FONT-SIZE: 16px;display:none"
+                    onclick="actchanged()"/>
+                 ${tr.RemoveFromPosition}
+                 </div>
+              </h1>
+
+     		</td>
+  </tr>
+  <!--tr>
+          <td width="100%" height="10px" colspan="2" valign="middle" align="center">
+     		</td>
+  </tr-->
+  <tr>
+          <td valign="middle" align="center">
+           <div id="divLoc" style="height: 50px;margin-bottom:20px;">
+              	<form action="" id="fcodempl" name="fcodempl" onsubmit="return validateCodeEmpl()">
+       	    ${tr.Emplacement} : <input accesskey="x" onfocus="this.select();"  type="text" id="Loc" name="Loc" value="" size="14" />
+       	        </form>
+                <br />
+
+                <a class="button" style="float:left;margin-left:20%" border="0" id="bplein" href="#" onclick="MarquePlein();" csTarget="_self" ><span>${tr.Full}</span></a>
+                <a class="button" style="float:left" border="0" id="bnonplein" href="#" onclick="MarqueNonPlein();" csTarget="_self" ><span>${tr.NotFull}</span></a>
+          </div>
+                <br />
+                <br />
+                <img width="250px" src="apps/ARCHIVES/images/core_ui/impression/codeBarreOk.gif"/><br />
+                <br />
+
+
+              	<form action="" id="inp" name="inp" onsubmit="return validate()">
+                   <input type="text" id="code" name="code" size="18" maxlength="50" style="FONT-FAMILY: Arial, Verdana, Helvetica, sans-serif;FONT-SIZE: 16px;text-align: center;" />
+
+                </form>
+          <div id="divPlein">
+                 <input type="checkbox" id="force" name="force" size="12" maxlength="12" style="FONT-FAMILY: Arial, Verdana, Helvetica, sans-serif;FONT-SIZE: 16px;" />
+                 ${tr.MoveIfNecessary}
+                 <br/>
+          </div>
+          <div id="divNonPlein">
+                 <br/>
+                 <input type="checkbox" id="nonplein" name="nonplein" size="12" maxlength="12" style="FONT-FAMILY: Arial, Verdana, Helvetica, sans-serif;FONT-SIZE: 16px;"
+                     checked="checked"
+                 />
+                 ${tr.PositionNotFull}
+                 <br/>
+          </div>
+
+     		</td>
+          <td valign="middle" align="center">
+    <iframe  scrolling="auto" frameborder="0" border="0" width="400px" height="250px" id="dresult" name="dresult"></iframe>
+     		</td>
+  </tr>
+  </table>
+
+
+</center>
+
+
+  </body>
+</html>
+
+

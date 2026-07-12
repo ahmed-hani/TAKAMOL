@@ -1,0 +1,181 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/tools.js"></script>
+<script type="text/javascript" src="apps/everlinked/scripts/encoding.js"></script>
+<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/search/search.js"></script> 
+
+${inc#ShowPage?Template=apps/everlinked/css/icons.htm#}
+<style>
+.searchtxt{ border:1px solid #d3d3d3; height:16px; width:130px;  padding-top:2px; padding-left:2px; valign:center}
+.searchcmb{ width:130px; valign:center}
+</style>
+<script>
+var keys="${fmroot.el.SearchResult.@keys._text}";
+
+function init(){
+ Ext.QuickTips.init();
+var tb = new Ext.Toolbar("toolbar");
+    span = document.createElement("span");
+    span.innerHTML='&nbsp;&nbsp;&nbsp;<b>${tr.Search}:</b>&nbsp;<input type="text" name="query" onkeypress="return search(event)" size="25" id="q" class="searchtxt" value=" ${tr.Search}..." onfocus="clearSearchText(this)" onblur="resetSearchText(this)"/>';
+    tb.addElement(span);
+    span = document.createElement("span");
+    span.innerHTML='<select class="searchcmb" id="t">'+
+					'<option value="Blog;Documents;Events;Tasks;Wiki">${tr.All}</option>'+
+					'<option value="Blog">${tr.Blog}</option>'+
+					'<option value="Documents">${tr.Documents}</option>'+
+					'<option value="Events">${tr.Events}</option>'+
+					'<option value="Tasks">${tr.Tasks}</option>'+
+					'<option value="Wiki">${tr.Wiki}</option>'+				
+				'</select>';
+   tb.addElement(span);
+   tb.addButton({text: "${tr.Search}", iconCls :'icon_search',handler:function(){doLinkSearch()}});
+ 
+    var Tree = Ext.tree;
+  
+      var tree = new Tree.TreePanel({el:'tree',animate:true, autoScroll:true,enableDD:false,containerScroll: true});
+    var root = new Tree.TreeNode({  text: '${tr.SearchResults}', id: 'root_node' });
+    tree.setRootNode(root); 
+     var spaceNode,eventnode,tasknode,node,documentnode
+    <list fmroot.el.SearchResult.SpaceImpl as space>
+    	 spaceNode = new Tree.TreeNode({  text: Ext.util.Format.htmlEncode(ESdecode('${tr.Space}[${space.SpaceName.@jsValue._text}]')),iconCls:'icon_space',qtip:ESdecode('${space.description.@jsvalue._text}') });
+    	 root.appendChild(spaceNode);
+    	 <if space.Events>
+    	  	eventnode = new Tree.TreeNode({  text: '${tr.Events}[<b>${space.Events.@count._text}</b>]',iconCls:'icon_events',qtip:'${tr.Event}' });
+	    	spaceNode.appendChild(eventnode);
+	    	 <list space.Events.EventsImpl as event>
+		    	 node = new Tree.TreeNode({  text: ESdecode('${event.eventName.@jsValue._text}'),qtip:ESdecode('${event.description.@jsValue_text}'),id:'${space.id._text}_event_${event.id._text}' });
+		    	 eventnode.appendChild(node);
+		    	 node.on("click",nodeClick)
+	    	 </list>
+    	 </if>
+    	 <if space.Tasks>
+    	  	tasknode = new Tree.TreeNode({  text: '${tr.Tasks}[<b>${space.Tasks.@count._text}</b>]',iconCls:'icon_task',qtip:'${tr.Tasks}' });
+	    	spaceNode.appendChild(tasknode);
+	    	 <list space.Tasks.TasksImpl as task>
+		    	  node = new Tree.TreeNode({  text: ESdecode('${task.taskName.@jsValue._text}'),qtip:ESdecode('${task.taskDesc.@jsValue._text}'),id:'${space.id._text}_task_${task.id._text}' });
+		    	  node.on("click",nodeClick)
+		    	 tasknode.appendChild(node);
+	    	 </list>
+    	 </if>
+		
+		<if space.Documents>
+    	  	documentnode = new Tree.TreeNode({  text: '${tr.Documents}[<b>${space.Documents.@count._text}</b>]',iconCls:'icon_docs',qtip:'${tr.Documents}' });
+	    	spaceNode.appendChild(documentnode);
+	    	 <list space.Documents.DocumentImpl as doc>
+		    	 node = new Tree.TreeNode({  text: ESdecode('${doc.name.@jsValue._text}'),iconCls:'icon_docs',qtip:ESdecode('${doc.description.@jsValue._text}'),id:'${space.id._text}_doc_${doc.id._text}'
+		    	 ,docEXT:'${doc.Document.Revisions.Revision.File.Extension._text}',docURL:'${doc.Document.Revisions.Revision.URI._text}',docID:'${doc.Document.Revisions.Revision.ID._text}' });
+		    	 node.on("click",nodeClick)
+		    	 documentnode.appendChild(node);
+	    	 </list>
+    	 </if> 
+		 
+		 <if space.WikiPagesImpls>
+    	  	wikipagenode = new Tree.TreeNode({  text: '${tr.Wikis}[<b>${space.WikiPagesImpls.@count._text}</b>]',iconCls:'icon_wiki',qtip:'${tr.Wikis}' });
+	    	spaceNode.appendChild(wikipagenode);
+	    	 <list space.WikiPagesImpls.WikiPagesImpl as wiki>
+		    	 node = new Tree.TreeNode({  text: Ext.util.Format.htmlEncode(ESdecode('${wiki.title.@jsValue._text}')),qtip:Ext.util.Format.htmlEncode(ESdecode('${wiki.title.@jsValue._text}')),iconCls:'icon_wiki',id:'${space.id._text}_wiki_${wiki.id._text}_${wiki.code._text}' });
+				 node.on("click",nodeClick)
+				 wikipagenode.appendChild(node);
+	    	 </list>
+    	 </if>
+		 
+		 <if space.BlogPostImpls>
+    	  	blogpostnode = new Tree.TreeNode({  text: '${tr.Blogs}[<b>${space.BlogPostImpls.@count._text}</b>]',iconCls:'icon_blog',qtip:'${tr.Blogs}' });
+	    	spaceNode.appendChild(blogpostnode);
+	    	 <list space.BlogPostImpls.BlogPostImpl as blog>
+				var blogTitle = Ext.util.Format.htmlEncode(ESdecode('${blog.title.@jsValue._text}'));
+				blogTitle = ESformat(blogTitle);
+		    	 node = new Tree.TreeNode({  text: blogTitle,qtip:'${blog.creDate._text}',iconCls:'icon_blog',id:'${space.id._text}_blog_${blog.id._text}_${blog.category._text}' });
+		    	 node.on("click",nodeClick)
+				
+				 blogpostnode.appendChild(node);
+	    	 </list>
+    	 </if>
+		
+    </list>
+    
+    tree.render();
+    root.expand(false, false);
+}
+
+function nodeClick(node,event){
+objectDesc=node.text;
+var subObjectId;
+arr=node.id.split("_");
+spaceId=arr[0];
+objectType=arr[1];
+objectId=arr[2];
+if(arr[3]){
+	subObjectId=arr[3];
+	if(arr[4]){
+		latestVersionId=arr[4];
+	}
+	
+}
+
+switch(objectType){
+	case "event": parent.setLink("ELopen('Events',"+objectId+")");break;
+	case "task": parent.setLink("ELopen('Tasks',"+objectId+")");break;
+	case "doc" :
+				if(node.attributes.docEXT && node.attributes.docURL && node.attributes.docID){
+					parent.setLink("parent.getUrlViewDoc('"+node.attributes.docEXT+"','"+node.attributes.docURL+"' , "+node.attributes.docID+")");
+				}
+				break;
+	case "wiki":parent.setLink('openWiki("'+subObjectId+'")');break;
+	case "blog": parent.setLink("ELopen('Blog',"+objectId+","+subObjectId+")");break;
+	
+	
+}
+}
+function chooseLink() {
+
+	var val=$('txt_link').value;	
+	val="openURL('"+val+"','"+val+"')";
+	parent.setLink(val);
+	
+}
+</script>
+<style>
+   #tree {
+    	float:left;
+    	margin:2px;
+    	border:1px solid #c3daf9;
+    	width:95%;
+    	height:190px;
+    }
+</style>
+</head>
+<body onload="init();">
+
+<div><div id="toolbar"></div></div>
+<table >
+<tr><td ><b>${tr.ExternalWebsite}</b></td><td><input type="text" id="txt_link" value="http://" />&nbsp;&nbsp;<input type="button" style="cursor:pointer" value="${tr.AddLink}" onClick="chooseLink()" /></td></tr>
+
+</tr>
+
+<tr><td colspan="2"><b>${tr.CollaborationSpaceLinks}</b></td></tr>
+<tr>
+<td colspan="2" align="left">
+<div id="tree"></div>
+</td>
+</tr>
+
+</table>
+<form name="work" action="ShowPage" method="post">
+	<input type="hidden" name="type" value=""/>
+	<input type="hidden" name="keys" value="">
+	<input type="hidden" name="Template" value="apps/everlinked/templates/search/linkSearching.htm">
+	
+</form>
+</body>
+</html>

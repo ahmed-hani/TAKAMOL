@@ -1,0 +1,503 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<!-- Version  : $Revision: 1.5 $ -->
+     <!-- Template : ${Template}           -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/docs/thumb-view.css" />
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="apps/everlinked/scripts/tools.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/document/documentsList.js"></script>
+<style>
+.icon_edit {
+	background-image:url(icons/icon16/doc_write.gif)!important;
+}
+.icon_delete {
+	background-image:url(apps/everlinked/images/delete.gif)!important;
+}
+.icon_open {
+	background-image:url(apps/everlinked/images/space.gif)!important;
+}
+.icon_properties {
+	background-image:url(apps/everlinked/images/settings.png)!important;
+}
+.icon_locked {
+	background-image:url(icons/icon16/lock.gif)!important;
+}
+.icon_ready {
+	background-image:url(icons/icon16/lock_open.gif)!important;
+}
+.icon_history {
+	background-image:url(apps/everlinked/images/history.gif)!important;
+}
+.icon_version {
+	background-image:url(apps/everlinked/images/version.gif)!important;
+}
+</style>
+<script> 
+var store;
+Ext.onReady(function(){
+    var xd = Ext.data;
+var cat="";
+
+if (parent&&parent.getSelectedCategory){
+	cat=parent.getSelectedCategory();
+}
+	store = new Ext.data.JsonStore({
+		url: 'ELUtilities?Service=Documents&action=getJsonDocs&SpaceId=${SpaceId}&Keys=${Keys}&Category='+cat,
+		root: 'images',
+		totalProperty: 'totalCount',
+		 listeners: {
+				load: onStoreLoad
+				},
+		fields: ["name","getDocs","id","esFileId","description","authorId","status","lockedBy","userRight","category","dbName","dbTable","creDate","extension",'ext',"to","page","max", {name:'size', type: 'float'}]
+	});
+   
+
+    var tpl = new Ext.XTemplate(
+		'<tpl for=".">',
+            '<div class="thumb-wrap" id="{name}">',
+		    '<div class="thumb"><img src="{url}" title="{name}"></div>',
+		    '<span class="x-editable"><img  align="left" src="{lockUrl}" title="${tr.LockedBy} {lockedBy}">{shortName}</span></div>',
+        '</tpl>',
+        '<div class="x-clear"></div>'
+	);
+
+    var panel = new Ext.Panel({
+        id:'images-view',
+       
+        width:'100%', height:'100%',
+        autoHeight:true,
+        collapsible:false,
+        layout:'fit',
+       bodyBorder:false, border :false,
+
+        items: new Ext.DataView({
+            store: store,
+            tpl: tpl,
+            autoHeight:true,
+            multiSelect: true,
+            overClass:'x-view-over',
+            itemSelector:'div.thumb-wrap',
+            emptyText: '<br><center style="color:red"><b>${tr.NoFilesFound}!</b></center><br>',
+
+            prepareData: function(data){
+                data.shortName = Ext.util.Format.ellipsis(data.name, 15);
+				data.url=getUrlFromEXT(data.getDocs,data.ext);
+                data.sizeString = Ext.util.Format.fileSize(data.size);
+                data.dateString = data.creDate;
+                data.UserRight = data.userRight;
+				if(data.UserRight==1 || data.UserRight==2){
+					if(data.status=="locked"){
+						data.lockUrl="icons/icon16/lock.gif";
+					}else{
+						data.lockUrl="icons/icon16/lock_open.gif";
+					}
+				}
+                return data;
+            },
+            listeners: {
+				dblclick: openDocOnDblClick,
+				contextmenu: rightClick,
+				scope: this,
+            	selectionchange: {
+            		fn: function(dv,nodes){
+            			var l = nodes.length;
+            			
+            		}
+            	}
+            }
+        })
+    });
+	
+    panel.render(document.body);
+	var curpage=${Page};
+	var l=${Limit};
+	var s=curpage*l;
+	store.load({params:{start:s, limit:l}});
+});
+
+function openDocOnDblClick(dataView, index, node, e){
+	var recrod = dataView.getRecord(node);
+	var extension = recrod.get("extension");
+	var getDocs = recrod.get("getDocs");
+	var id = recrod.get("id");
+	showDocView(extension,getDocs,id)
+}
+
+function rightClick(dataView, index, node, e){
+	//building menu items
+	var recArray =dataView.getSelectedRecords();
+	dataView.select(node,recArray.length>1?true:false)
+
+	var rec=dataView.getRecord(node);
+	var name=rec.get("name");
+	var id=rec.get("id");
+	var esFileId=rec.get("esFileId");
+	var description=rec.get("description");
+	var authorId=rec.get("authorId");
+	var creDate=rec.get("dateString");
+	var docSize=rec.get("sizeString");
+	var status=rec.get("status");
+	var category=rec.get("category");
+	var getDocs=rec.get("getDocs");
+	var lockedBy=rec.get("lockedBy");
+	var userRight=rec.get("UserRight");
+	var dbName=rec.get("dbName");
+	var dbTable=rec.get("dbTable");
+	var extension=rec.get("extension");
+	var itemOpen=new Ext.menu.Item({ text: '<b>${tr.Open}</b>',iconCls: 'icon_open', handler: function(){
+		showDocView(extension,getDocs,id)
+	} });
+	var itemModify=new Ext.menu.Item({ text: '${tr.Modify}',iconCls: 'icon_edit', handler: function(){
+		editDocument(getDocs)
+	} });
+	var itemDelete=new Ext.menu.Item({ text: '${tr.Delete}',iconCls: 'icon_delete', handler:function(){
+	if(confirm("${tr.AreYouSureYouWantToDeleteTheFollowingDocument}(s)?")){
+		if(recArray.length==0){
+			var block=Delete(id,name,extension,getDocs)
+				if(block){
+					store.reload();
+				}
+		}else {
+			for(var i=0;i<recArray.length;i++){
+				var id1=recArray[i].get("id");
+				var name1=recArray[i].get("name");
+				var extension1=recArray[i].get("extension");
+				var getDocs1=recArray[i].get("getDocs");
+				var block1=Delete(id1,name1,extension1,getDocs1)
+				if(block1){
+					store.reload();
+				}
+			}
+		}
+	} }});
+	var itemHistory=new Ext.menu.Item({ text: '${tr.History}',iconCls: 'icon_history', handler:function(){
+		viewHistory(getDocs)
+	}});
+	var itemVersion=new Ext.menu.Item({ text: '${tr.NewVersion}',iconCls: 'icon_version', handler:function(){
+		addVersion(getDocs,name,dbName,dbTable,extension,esFileId,id,description)
+	} });
+	var itemProperties=new Ext.menu.Item({ text: '${tr.Properties}',iconCls: 'icon_properties', handler:function(){
+		viewDocProperties(name,status,description,authorId,creDate,category,lockedBy,docSize,getDocs)
+	}});
+	if(status=="locked"){
+		var itemLock=new Ext.menu.Item({ text: '${tr.Unlock}',iconCls: 'icon_ready', handler:function(){
+			var block=unlock(getDocs);			
+			if(block){
+				rec.data.status="ready";
+				rec.data.lockUrl="icons/icon16/lock_open.gif";
+				rec.data.lockedBy="";
+				dataView.refreshNode(index);
+			}
+		} });
+	}else{
+		var itemLock=new Ext.menu.Item({ text: '${tr.Lock}',iconCls: 'icon_locked', handler:function(){
+			var block=lock(getDocs)
+			if(block){
+				rec.data.status="locked";
+				rec.data.lockUrl="icons/icon16/lock.gif";
+				rec.data.lockedBy="${se.usercode}";
+				dataView.refreshNode(index);
+			}
+		} });
+	}
+	//building menu
+	dataView.menu = new Ext.menu.Menu({id:'right-click',items: [itemOpen,itemModify,itemDelete,"-",itemLock,itemHistory,itemVersion,itemProperties]});
+	//enabling/disabling menu items
+	if(userRight==1 || userRight==2){
+		if(dataView.getSelectedNodes().length>1){
+			itemOpen.disabled =true;
+			itemModify.disabled =true;
+			itemLock.disabled=true;
+			itemProperties.disabled=true;
+			itemVersion.disabled=true;
+			itemHistory.disabled=true;
+			for (var i =0; i<recArray.length;i++){
+				var stat=recArray[i].get("status");
+				if(stat=="ready"){
+					itemDelete.disabled=true;
+				}
+			}
+		}
+		else if(status=="locked"&&rec.data.lockedBy!="${se.usercode}"){
+			itemDelete.disabled =true;
+			itemModify.disabled =true;
+			itemVersion.disabled =true;
+			itemHistory.disabled=true;
+			itemLock.disabled=true;
+		}else if(status=="ready"){
+			itemDelete.disabled =true;
+			itemModify.disabled =true;
+			itemVersion.disabled =true;
+			itemHistory.disabled=true;
+		}
+	}else{
+		itemModify.disabled =true;
+		itemLock.disabled=true;
+		itemProperties.disabled=true;
+		itemVersion.disabled=true;
+		itemHistory.disabled=true;
+		itemDelete.disabled =true;
+	}
+	//showing the menu
+	dataView.menu.showAt(e.getXY());
+	e.stopEvent();
+}
+
+function showDocView(extension,getDocs,DocId){
+	var url = 'ShowPage?UseFM=yes&Template=Templates/ais/frmAis.htm&Location=' + getDocs + '&Scale=FULLWIDTH';
+    var page = "1";
+    switch (extension) {
+      case "SVG" :
+        url += '&Format=application/pdf';
+      case "SVG" :
+      case "PDF" :
+      case "TIF" :
+    }
+    url += "&Page="+ page;
+
+
+    switch (extension) {
+      case "MOV" :
+      case "AVI" :
+      case "WMA" :
+        url = "GetVideo?UniqueKeyValue="+ DocId;
+      break;
+
+      }
+
+    openNewWindow("${tr.DocumentView}",url,false,'',800);  
+    return url;
+}
+
+function editDocument(getDocs){
+	openNewWindow('${tr.EditDocument}',"ELUtilities?Service=Documents&action=getDocToEdit&Template=apps/everlinked/templates/document/editDocument.htm&SpaceId=${SpaceId}&URI="+getDocs,false,'',500,400)
+}
+
+function viewHistory(getDocs){
+	openNewWindow('${tr.History}',"Doc?Action=GetDocHistory&Template=apps/everlinked/templates/document/documentHistory.htm&DocURI="+getDocs,false,'',400,300)
+}
+
+function viewDocProperties(name,status,description,authorId,creDate,category,lockedBy,docSize,getDocs){
+	docName=escape(name);
+	status=escape(status);
+	description=escape(description);
+	authorId=escape(authorId);
+	creDate=escape(creDate);
+	category=escape(category);
+	lockedBy=escape(lockedBy);
+	getDocs=escape(getDocs);
+	openNewWindow("&nbsp;${tr.PropertiesOf} : "+name,"ShowPage?status="+status+"&lockedBy="+lockedBy+"&name="+docName+"&category="+category+"&description="+description+"&authorId="+authorId+"&docSize="+docSize+"&URI="+getDocs+"&creDate="+creDate+"&Template=apps/everlinked/templates/document/properties.htm&UseFM=yes",false,'icon_properties',400,300)
+}
+
+function addVersion(getDocs,name,dbName,dbTable,extension,esFileId,docId,description){
+var sUrl="ShowPage?RealDocName="+name
+		+"&DocDBName="+dbName
+		+"&DocDBTable="+dbTable
+		+"&DocURI="+getDocs
+		+"&UseFM=yes"
+		+"&Service=Documents"
+		+"&action=addVersion"
+		+"&DocumentId="+docId
+		+"&DocName="+name
+		+"&esFileId="+esFileId
+		+"&FileExt="+extension
+		+"&RevisionID="+docId
+		+"&DocDescription="+description
+		+"&Template=apps/everlinked/templates/document/documentVersion.htm"
+		+"&uploadMode=JApplet"
+	openNewWindow('${tr.AddVersion}',sUrl,false,'',600,350);
+}
+
+function lock(getDocs){
+	var url = "ELUtilities?Service=Documents&action=Lock&URI="+getDocs+"&SpaceId=${SpaceId}";
+	var retemp = SendXmlHttp(url);
+	var xmlDoc = XmlDocument.create();
+	try{
+        xmlDoc.loadXML(retemp);
+        var root=xmlDoc.getElementsByTagName('el')[0]
+		var result=root.getElementsByTagName('Result')[0]
+        if(result.firstChild.nodeValue!="done"){
+            alert(result.firstChild.nodeValue);     
+        }else{
+			return true;
+        }
+        }catch(e){
+            alert(e.message); 
+        }
+		return false;
+}
+
+function unlock(getDocs){
+	var url = "ELUtilities?Service=Documents&action=unLock&URI="+getDocs+"&SpaceId=${SpaceId}";
+	var retemp = SendXmlHttp(url);
+	var xmlDoc = XmlDocument.create();
+	try{
+        xmlDoc.loadXML(retemp);
+        var root=xmlDoc.getElementsByTagName('el')[0]
+		var result=root.getElementsByTagName('Result')[0]
+        if(result.firstChild.nodeValue!="done"){
+            alert(result.firstChild.nodeValue);     
+        }else{
+			return  true;
+	    }
+        }catch(e){
+            alert("error"); 
+        }
+	return  false;
+}
+
+function Delete(docId,docName,docExt,docUri ){
+	var keys="getUrlViewDoc('"+docExt+"','"+docUri
+	var url="ELUtilities?Service=gen&action=Search&type=Wiki&keys="+keys+"&searchType=SQL"
+	var retemp = SendXmlHttp(url);
+	var xmlDoc = XmlDocument.create();
+	xmlDoc.loadXML(retemp);
+	var wikiCount=xmlDoc.getElementsByTagName("SearchResult")[0].getAttribute("count_wiki")
+	if(wikiCount != "0"){
+		var wikiTitles="";
+		for(var j=0;j<xmlDoc.getElementsByTagName("WikiPagesImpl").length;j++){
+			if(wikiTitles == ""){
+				wikiTitles = ESdecode(xmlDoc.getElementsByTagName("WikiPagesImpl")[j].getElementsByTagName("title")[0].getAttribute("jsValue"));
+			}else{
+				wikiTitles += ","+ESdecode(xmlDoc.getElementsByTagName("WikiPagesImpl")[j].getElementsByTagName("title")[0].getAttribute("jsValue"));
+			}
+		}
+		alert("${tr.YouCannotDeleteTheSelectedDocumentItIsReferencedByTheWikiPage(s)} "+wikiTitles)
+	}else{
+		var deleteUrl="ELUtilities?Service=Documents&action=DeleteDoc&URI="+docUri+"&SpaceId=${SpaceId}&DocumentId="+docId;
+		var retemp = SendXmlHttp(deleteUrl);
+		var xmlDoc = XmlDocument.create();
+		try{
+			xmlDoc.loadXML(retemp);
+			var root=xmlDoc.getElementsByTagName('el')[0]
+			var result=root.getElementsByTagName('Result')[0]
+			if(result.firstChild.nodeValue!="done"){
+				alert(result.firstChild.nodeValue);     
+			}else{
+				return  true;
+			}
+		}catch(e){
+			alert(e); 
+		}
+	return  false;
+	}
+}
+	
+
+	function getUrlViewDoc(extension,docURI,dockey) {
+    var url = 'ShowPage?UseFM=yes&Template=Templates/ais/frmAis.htm&Location=' + docURI + '&Scale=FULLWIDTH';
+    var page = "1";
+    switch (extension) {
+      case "SVG" :
+        url += '&Format=application/pdf';
+      case "SVG" :
+      case "PDF" :
+      case "TIF" :
+    }
+    url += "&Page="+ page;
+    switch (extension) {
+		case "MOV" :
+		case "AVI" :
+		case "WMA" :
+		url = "GetVideo?UniqueKeyValue="+ docKey;
+		break;
+      }
+    openNewWindow("${tr.DocumentView}",url,false,'',800);  
+    return url;
+}
+	
+function SendXmlHttp(sURL,sData, bAsync) //it works with FIREFOX and IE
+	{
+		var rtVal = "";
+		if (bAsync == null) 
+						bAsync = false;
+		var xmlHttp = XmlHttp.create();
+		xmlHttp.open("POST", sURL, bAsync);
+		var LikeNetScape = /Netscape/i;
+		if (LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) 
+		{
+			xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); // Netscape Browser
+			xmlHttp.setRequestHeader('charset','UTF8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send(sData);
+		}  
+		else
+		{
+			xmlHttp.setRequestHeader('charset', 'UTF-8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send();
+		}                              
+		if (!bAsync) 
+			rtVal = xmlHttp.responseText;
+		return rtVal;
+	}		
+
+function getUrlFromEXT(getdocs,ext){
+	var url="";
+	if(ext=="JPG"||ext=="GIF"||ext=="BMP"||ext=="TIF"||ext=="JPEG"||ext=="TIFF"||ext=="PNG"){
+		url="AisManager?Action=ViewDoc&Page=1&Format=image/jpeg&MaxSize=100&Location="+getdocs+"&onErrorFile=icons/icon64/JPG.gif"
+	}else if( ext == "DOC")
+		url="icons/icon64/DOC.gif";
+	else if( ext == "DOCX")
+		url="icons/icon64/DOC.gif";
+	else if( ext == "XLS"||ext == "XLSX")
+		url="icons/icon64/XLS.gif";
+	else if( ext == "PDF") 
+		url="icons/icon64/PDF.gif";
+	else if( ext == "PPT")
+		url="icons/icon64/PPT.gif";
+	else if( ext == "PPTX")
+		url="icons/icon64/PPT.gif";
+	else if( ext == "TXT")
+		url="icons/icon64/TXT.gif";
+	else if( ext == "ODT")
+		url="icons/icon64/ODT.gif";
+	else if( ext == "MSG")
+		url="icons/icon64/MSG.gif";
+	else if( ext == "MPP")
+		url="icons/icon64/MPP.gif";
+	else if( ext == "ZIP")
+		url="icons/icon64/ZIP.gif";
+	else if( ext == "MOV")
+		url="icons/icon64/MOV.gif";
+	else if( ext == "WMA")
+		url="icons/icon64/WMA.gif";
+	else if( ext == "AVI")
+		url="icons/icon64/AVI.gif";
+	else if( ext == "FLV")
+		url="icons/icon64/FLV.gif";
+	else if( ext == "SWF")
+		url="icons/icon64/SWF.gif";
+	else if( ext == "EML")
+		url="icons/icon64/EML.gif";
+	else
+		url="icons/icon64/JPG.gif";
+return url;
+}
+
+function onStoreLoad(rec,op){
+	var totalCount = store.getTotalCount();
+	//store.
+	var curpage=${Page};
+	var totalPages=totalCount/${Limit};
+	var iTotal=Math.round(totalPages);
+	if(iTotal<totalPages){
+		iTotal++;
+	}
+	if(parent){
+		parent.onDetailsFrameLoad(curpage,iTotal);
+	}
+}
+</script>
+</head>
+<body>
+
+  </body>   
+</html>

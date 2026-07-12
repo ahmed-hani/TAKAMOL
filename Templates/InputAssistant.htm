@@ -1,0 +1,114 @@
+<html>
+  <head>
+  <!-- template ${Template} -->
+  <!-- Version : $Revision: 1.13 $ -->
+    <title>${tr.EverSuite} -  ${tr.InputAssistant} </title>
+    
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+	<if "${sd.AppCSS}" != "">
+	  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+	</if>
+    <script type="text/javascript" language="JavaScript">
+function fInputAssistantRenvoyer(p_sId) {
+  var vEl=document.getElementById(p_sId);
+  var ix=0;
+  sTarget="${Target}";
+  ssVal=sTarget.split('.');
+  sForm=ssVal[0];
+  sUidVal=ssVal[1];
+  vForm=window.opener.document.forms[sForm];
+  for(ix=0; ix<vForm.elements.length; ix++) {
+    vElt=vForm.elements[ix];
+    if(vElt.getAttribute('${Uid}')==sUidVal) {
+      //vElt.value=vEl.value2;
+      vElt.value = fAddOrReplace(vElt.value, vEl.getAttribute('value2'), '${Multi}', '${Sep}');
+      vElt.csChanged="true";
+    }
+  }
+  window.close();
+}
+function fHref(p_sId) {
+  var vEl=document.getElementById(p_sId);
+  var sCom=vEl.getAttribute('csVal');
+  //if(confirm(sCom))
+  window.location=sCom;
+}
+    </script>
+  </head>
+<!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <command>select distinct(${FieldName}) from ${TableName} where upper(${FieldName}) like upper('${WhereClause}%') order by ${FieldName}</command>
+    <MaxRows>${MaxRows}</MaxRows>
+    <Count>DistinctCount</Count>
+    <FieldName>${FieldName}</FieldName>
+    <rs>records</rs>
+
+    <FieldList>min</FieldList>
+    <LinkType>both</LinkType>
+    <generic>yes</generic>
+    <Mode>query</Mode>
+
+  </param>
+</params>
+
+<assign  VALUE = "${FieldName}" >
+-->
+  <body>
+    <assign iCnt=0>
+    <if records>
+      <table class="TableDefault" border="1" style="border-collapse: collapse" >
+        <thead>
+          <tr><th> ${tr.Values} (${TableName}.${FieldName}) </th></tr>
+        </thead>
+        <tbody>
+          <foreach record in records>
+            <if ""!=record[VALUE]>
+              <assign iCnt=iCnt+1>
+              <tr><td>
+              <foreach field in record.fields>
+      					<if field.links && !Version>
+      					  <foreach lnk in field.links>
+      					    <a id="id_${lnk.RealValue}" value2="${lnk.RealValue}" href="javascript: fInputAssistantRenvoyer('id_${lnk.RealValue}');">${lnk.VisibleValue} <small>(${lnk.RealValue})</small></a>
+      					    <br/>
+              </td></tr><tr><td>
+      					  </foreach>
+                <else>
+                  <a id="id_${record[VALUE]}" value2="${record[VALUE]}" href="javascript: fInputAssistantRenvoyer('id_${record[VALUE]}');">${record[VALUE]}</a>
+      					</if>
+              </foreach>
+              </td></tr>
+            </if>
+          </foreach >
+        </tbody>
+      </table>
+      <p align="center">
+        <assign pg=0>
+        <foreach page in records_Pages>
+          <assign pg=pg+1>
+          <if records_CurrentPage == page.PageNbr >
+            <strong>${page.PageNbr}&nbsp;</strong>
+          <else>
+<!--            <a id="pg_${pg}" href="javascript: fHref('pg_${pg}');" csVal="GetRecords?Template=InputAssistant&DBName=${DBName}&TableName=${TableName}&Action=next&LastRec=${page.LastRecNbr}&Page=${page.PageNbr}&OrderBy=${OrderBy}&SortType=${SortType}&MaxRows=${MaxRows}&Mode=${Mode}&FieldName=${FieldName}&WhereClause=${WhereClause}&Uid=${Uid}&Target=${Target}&Multi=${Multi}&Sep=${Sep}">${page.PageNbr}</a>&nbsp;-->
+            <a id="pg_${pg}" href="javascript: fHref('pg_${pg}');" csVal="GetRecords?Template=InputAssistant&DBName=${DBName}&TableName=${TableName}&Action=next&LastRec=${page.LastRecNbr}&Page=${page.PageNbr}&OrderBy=${OrderBy}&SortType=${SortType}&MaxRows=${MaxRows}&FieldName=${FieldName}&WhereClause=${WhereClause}&Uid=${Uid}&Target=${Target}&Multi=${Multi}&Sep=${Sep}">${page.PageNbr}</a>&nbsp;
+          </if>
+        </foreach>
+      </p>
+    </if>
+    <if 0==iCnt>
+      <p>
+        ${tr.NoValueFor} ${TableName}.${FieldName}
+      </p>
+    </if>
+    <p align="center" >
+      <input type="button" value="${tr.Close}" class="CommandButton" onclick="javascript: window.close();" />
+    </p>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></script>
+    <script type="text/javascript" language="JavaScript" src="scripts/XMLFunctions.js"></script>
+    <if "${sd.AppScript}" != ""><script type="text/javascript" language="JavaScript" src="${sd.AppScript}"></script></if>
+  </body>
+</html>
+

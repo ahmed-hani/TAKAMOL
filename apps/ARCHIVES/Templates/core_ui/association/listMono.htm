@@ -1,0 +1,493 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+<head>
+<title>EverSuite - Liste Archive</title>
+<link rel="stylesheet" id="csslink" type="text/css" href="css/${se.stylesheet}" />
+<script type="text/javascript" src="scripts/jquery-ui/js/jquery-1.6.2.min.js"></script>
+<script src="scripts/jquery-ui/js/jquery-ui-1.8.16.custom.min.js" type="text/javascript"></script>
+<script type="text/javascript" language="JavaScript" src="apps/ihm/scripts/uiManager.js"></script>
+<SCRIPT LANGUAGE="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></SCRIPT>
+
+<if specialColScript !="">
+    <SCRIPT LANGUAGE="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${specialColScript}"></SCRIPT>
+</if>
+
+<assign nbRow="35">
+<assign emptySearchWord="${tr.QuickSearch}">
+<assign no_check="${decode(ContextParams, R.LIST_NO_CHECK)}">
+<script type="text/javascript">
+
+var rightFrameFilteredOnParent = "";
+var currentId = "";
+
+function initLazy( ) {
+	  //vurl += "&LastRec=0";
+	  var vurl = initUrlLazy();
+
+document.getElementById("debugWhere").innerHTML = whereCond;
+document.getElementById("debugOrder").innerHTML = OrderCond;
+
+initLazyTable("GetRecords?"+ vurl, "lazyTable");
+}
+
+function initLazyTable( purl, eltid){
+	var iplus = document.getElementById('iplus');
+	var iplusoff = document.getElementById('iplusoff');
+	$.ajax( {
+        type : 'POST',
+        url : purl,
+        success : function(result) {
+		      $("#"+eltid).html(result);
+
+		        //rempli le nombre de record total ( getResultCount est dans gIdentsLazy)
+		        document.getElementById("ttl").innerHTML = "" +getResultCount();
+		        if(iplus) iplus.style.display = "block";
+		        if(iplusoff) iplusoff.style.display = "none";
+		        if (rightFrameFilteredOnParent != "") {
+		            setParent();
+		        }
+        },
+        dataType : "html"
+    });
+}
+
+  function initUrlLazy() {
+	  filterSearch();
+
+	  var vurl = "DBName=${sd.ArchiveDatabase}&TableName=${TableName}";
+	  vurl += "&ContextParams=R.LIST.MaxRows=${nbRow};";
+	  vurl += "R.LIST_NO_CHECK=yes;";
+	  if ("${DBTable}" == "VERSEMENT" ) {
+    	  vurl += "R.SPECIALCOL=VE_LIBELLE;";
+	  }
+	  if ("${DBTable}" == "BOITE" ) {
+    	  vurl += "R.SPECIALCOL=BT_CODE;"
+	  }
+	  if ("${DBTable}" == "DOCUMENT" ) {
+    	  vurl += "R.SPECIALCOL=DC_CODE;"
+	  }
+
+	  vurl += "R.LIST.OrderBy="+OrderCond +";";
+
+	  vurl += "&Where=" + whereCond;
+
+	  vurl += "&Template=apps/ARCHIVES/Templates/core_ui/Records/gIdentsLazy";
+
+	  return vurl;
+  }
+
+//click sur l'image dans la ligne
+  function setSelectedAndShowRecord( id , key) {
+	  // ensure click on button has also selected row
+
+	  setRowSelected( id, key, true);
+      currentId = id;
+	     _fillFormWithSel(key);
+
+	  enableToolbar(1, key, listContentOnRightFrame);
+  }
+
+function listContentOnRightFrame() {
+ 	  setParent(getLazySelectedKeys());
+}
+
+  function showRecord( db, tb, key) {
+      var vurl = "GetRecords?Template=Records/frmOneRecord.htm&Mode=VIEW&ContextParams=A.Archive_Obj="+"${DBTable}"+";R.ServicesList=ARCHIVES&DBName="+db+"&TableName="+tb+"&Code="+key;
+	  window.open(vurl, "record");
+
+  }
+
+
+
+  //callback appelé par gIdentLazy pour chaque ligne
+	 function addSpecial( id, key, fname, fval) {
+
+	  var cell = document.getElementById(id);
+	  <if TableName == "VERSEMENT">
+	  var txt = "<img src=\"icons/icon16/icon_report.png\" onclick=\"setSelectedAndShowRecord('"+id+"', '"+key+"')\" />";
+    <else>
+	  var txt = "<img src=\"icons/icon16/icon_search.png\" onclick=\"setSelectedAndShowRecord('"+id+"', '"+key+"')\" />";
+	  </if>
+	  cell.innerHTML = txt;
+
+	 }
+
+	 function UIManage(){
+	   var toolbarHeight = 38;
+	   var footerHeight = 40;
+		 var marginHeight = 20;
+	   var topElem = document.getElementById("MainToolbarContainer");
+		 var mainElem = document.getElementById("RecordListContainer");
+		 var mainInnerElem = document.getElementById("lazyTable");
+     topElem.style.height = toolbarHeight + "px";
+     mainElem.style.height = screenHeight - toolbarHeight + "px";
+     mainElem.style.marginTop = marginHeight + "px";
+     mainInnerElem.style.height = screenHeight - toolbarHeight - footerHeight - marginHeight + "px";
+	 }
+
+//callback generic Record + in-genInsert/update ArchivesRM
+ function pluginAddFieldOnGenericInsertOrUpdate() {
+	 return "";
+ }
+ function pluginCallBackRecord(rec) {
+	 //don't work
+	 //insertRecAtTop(rec.getKey());
+	 refillList();
+ }
+ //toolbar
+
+ function detachElem() {
+	  var keys = getLazySelectedKeys().trim();
+	  if (keys == "") {
+		  alert("${tr.EmptySelection}");
+	  }
+	  else {
+
+		   var frm = document.forms.detach;
+		    <if TableName == "BOITE">
+			    frm.BoitesCles.value = keys;
+			<else>
+		        frm.DocsCles.value = keys;
+	     	</if>
+//	     	frm.submit();
+	  }
+ }
+
+
+ function attachElem() {
+	  var keys = getLazySelectedKeys().trim();
+	  if (keys == "") {
+		  alert("${tr.EmptySelection}");
+	  }
+	  else {
+
+		   var frm = document.forms.attach;
+		    <if TableName == "BOITE">
+			    frm.VersementCle.value = parentIsSelected;
+			    frm.BoitesCles.value = keys;
+			<else>
+			    <if TableName == "DOSSIER">
+    			    frm.BoiteCle.value = parentIsSelected;
+				<else>
+			        frm.DocCle.value = parentIsSelected;
+			    </if>
+		        frm.DocsCles.value = keys;
+	     	</if>
+//	     	frm.submit();
+	  }
+
+ }
+
+
+
+
+
+ //toolbar
+
+// callback de la lazy list
+ function lazyListSelectionChanged(idx, key) {
+	enableToolbar(getLazySelectedCount(), key, fireSelection);
+
+    window.parent.hideEditionFrame();
+    currentId = idx;
+
+    _fillFormWithSel(key);
+ }
+
+ function fireSelection() {
+   if (rightFrameFilteredOnParent) {
+	 setParent();
+   }
+   else {
+		 setRightFrameParentSelected(getLazySelectedKeys());
+   }
+ }
+
+
+ function _fillFormWithSel(key) {
+     var frm = document.forms.delet;
+  	  <if DBTable == "VERSEMENT">
+    frm.VersementsCles.value = key;
+  	  <elseif DBTable == "BOITE">
+     frm.BoitesCles.value = key;
+ 	  <elseif DBTable == "DOCUMENT">
+     frm.DocsCles.value = key;
+  	  </if>
+ }
+
+ //left panel
+  function setParent( key) {
+      var vurl="ShowPage?CSRFId=${se.CSRFId}&DBName=${sd.ArchiveDatabase}&TableName="+"${TableName2}"+"&DBTable="+"${DBTable2}"+"&Template=/apps/ARCHIVES/Templates/core_ui/association/listMulti.htm&UseFM=yes";
+      rightFrameFilteredOnParent = key ? key : "";
+      if (key) {
+    	  vurl += "&Parent=" + key;
+    	  vurl += "&canEditParent=" + CAN_EDIT;
+      }
+//alert("CAN_EDIT :  " + CAN_EDIT)
+
+	  var frm = findFrame("listElem");
+	  if (frm && frm.document) {
+		  frm.document.location = vurl;
+	  }
+	  else {
+		  window.open(vurl, "listElem");
+	  }
+  }
+
+ function setRightFrameParentSelected(key) {
+	 if (key) {
+		  var frm = findFrame("listElem");
+		  if (frm && frm.document) {
+			  frm.setParentSelected(key, CAN_EDIT);
+		  }
+
+
+	 }
+ }
+
+ /*
+ function setRightFrameParentEditable(canEd) {
+	  var frm = findFrame("listElem");
+	  if (frm && frm.document) {
+		  frm.setParentEditable(key, canEd);
+	  }
+ }
+ */
+ function refillList() {
+ 	var vurl = document.location;
+ 	initLazy();
+ }
+
+
+ function refresh() {
+
+ 	replaceRow(currentId, getLazySelectedKeys());
+ }
+
+</script>
+<style>
+body,html {
+    margin: 0px;
+    padding: 0px;
+}
+
+th div {
+    display: table;
+}
+
+th table {
+    width: 100%;
+}
+input[type="button"] {
+    padding:4px;
+    font-size:.9em;
+}
+.icon {
+    
+}
+
+.click {
+    cursor: pointer;
+}
+
+.noclick {
+    cursor: default;
+    opacity:0.4;
+}
+
+#FilterToolbarContainer {
+    background: #f2f2f2;
+    position: absolute;
+    right: 3px;
+    top: 3px;
+    z-index: 11;
+    width: 268px;
+    height: 236px;
+    /*background-image: url('apps/ARCHIVES/images/core_ui/frameset/filter_bg.png');
+    background-repeat: no-repeat;*/
+    cursor: pointer;
+    display:none;
+    -webkit-box-shadow: 0 0 6px 3px #CCCCCC;
+    box-shadow: 0 0 6px 3px #CCCCCC;
+}
+
+#FilterToolbarInnerContainer {
+    margin-top: 38px;
+    margin-left: 15px;
+}
+
+#arrowToggle {
+    width: 16px;
+    height: 16px;
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    z-index:10;
+    background-image:url('icons/icon16/icon_filter.png');
+    background-repeat:no-repeat;
+    -webkit-transition: all 0.4s ease;
+    -moz-transition: all 0.4s ease;
+    -o-transition: all 0.4s ease;
+    -ms-transition: all 0.4s ease;
+    transition: all 0.4s ease;
+}
+
+#arrowToggle img {
+    cursor:pointer;
+}
+
+#dynsearchmenu {
+    padding: 0px;
+    padding-left: 4px;
+    margin-top: 15px;
+}
+
+#filtertext {
+    font-size: 11px;
+    margin: 0px;
+    padding: 0px;
+}
+
+#MainToolbarContainer {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    height: 1px;
+}
+
+#RecordListContainer {
+    height: 1px;
+    width: 100%;
+}
+
+#FooterToolbarContainer {
+    position: absolute;
+    top: 100%;
+    margin-top: -40px;
+    left: 2%;
+    right: 0px;
+    width: 100%;
+    z-index: 10;
+}
+
+#FooterToolbarContainerEnded {
+    position: absolute;
+    top: 100%;
+    margin-top: -40px;
+    left: 2%;
+    right: 0px;
+    width: 100%;
+    z-index: 10;
+}
+
+th th {
+    background: linear-gradient(to bottom, transparent 0%, transparent 100%)
+        repeat scroll 0 0 transparent;
+}
+
+.selected {
+    background-color: #ffeedb;
+}
+
+#lazyTable {
+    overflow: auto;
+}
+</style>
+</head>
+<!--
+<params>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <command>SELECT * FROM ${TableName}</command>
+    <ProfileURI></ProfileURI>
+    <ProfileContext></ProfileContext>
+    <Mode>query</Mode>
+    <Where></Where>
+    <OrderBy></OrderBy>
+    <SortType></SortType>
+    <FieldList>min</FieldList>
+    <generic>yes</generic>
+    <Keys></Keys>
+    <rs>records</rs>
+    <Count>yes</Count>
+    <MaxRows></MaxRows>
+    <DocCount>no</DocCount>
+  </param>
+</params>
+-->
+<body onLoad="initLazy();UIManage();" onResize="doResize();UIManage();">
+    ${inc#ShowPage?UseFM=yes&Template=/apps/ARCHIVES/Templates/core_ui/association/inc_tlb_assoc.htm&DBTable=${DBTable}&TableName=${TableName}&Multi=no#}
+    <form style="display: none" action="Archives" name="delet"
+        id="delet" method="POST" target="hframe">
+        <input name="DBName" id="DBName" value="${sd.ArchiveDatabase}"
+            type="_hidden" />
+        <if DBTable=="VERSEMENT"> <input name="TableName"
+            id="TableName" value="VERSEMENT" type="_hidden" /> <input
+            name="Action" id="Action" value="DescVersementsDelete"
+            type="_hidden" /> <input name="VersementsCles"
+            id="VersementsCles" value="" type="_hidden" /> </if>
+        <if DBTable=="BOITE"> <input name="Action" id="Action"
+            value="DescBoitesDelete" type="_hidden" /> <input
+            name="TableName" id="TableName" value="BOITE" type="_hidden" />
+        <input name="BoitesCles" id="BoitesCles" value="" type="_hidden" />
+        </if>
+        <if DBTable=="DOCUMENT"> <input name="Action" id="Action"
+            value="DescDocsDelete" type="_hidden" /> <input
+            name="TableName" id="TableName" value="DOCUMENT"
+            type="_hidden" /> <input name="DocsCles" id="DocsCles"
+            value="" type="_hidden" /> </if>
+
+        <input name="redirect" id="redirect"
+            value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=listCont;UseFM=yes"
+            type="_hidden" />
+    </form>
+
+
+    <div id="SectionToolbarContainer"
+        style="position: absolute; top: 0px; left: 330px; z-index: 10; display: block">
+        <div style="width: 100px; margin: 0px;" class="toolbar_main">
+            <div style="width: 80px;">
+                <table cellpadding="0" cellspacing="0" height="32px">
+                    <tr>
+                        <td style="white-space:nowrap;">
+                            <if TableName=="VERSEMENT">
+                                <assign BDOnClick="window.parent.switchToBox()">
+                                <assign VBOnClick="">
+                                <assign VBIsSelected="selected=selected">
+                                <assign BBIsSelected="">
+                            <else>
+                                <assign VBOnClick="window.parent.switchToVerse()">
+                                <assign BDOnClick="">
+                                <assign VBIsSelected="">
+                                <assign BBIsSelected="selected=selected">
+                            </if>
+                            <select onchange="eval(this.value)">
+                                <option value="${VBOnClick}" class="icon" id="icontlb_VB" ${VBIsSelected}>${tr.VerseBoxAssociation}</option>
+                                <option value="${BDOnClick}" class="icon" id="icontlb_BD" ${BBIsSelected}>${tr.BoxFolderAssociation}</option>
+                            </select>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+
+
+    <div id="RecordListContainer" style="width: 100%;">
+
+        <if DBTable=="VERSEMENT"> <assign
+            icons="<img src='icons/icon16/icon_pencil.png'>"></if>
+        <if DBTable=="BOITE"> <assign
+            icons="<img src='icons/icon16/icon_search.png'>"></if>
+
+
+        <div id="lazyTable">${tr.PleaseWait}</div>
+
+    </div>
+
+</body>
+</html>

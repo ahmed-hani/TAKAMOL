@@ -1,0 +1,480 @@
+<script type="text/javascript" src="${esportlet.mailPLT.contextinfos.contextpath._text}scripts/xmlextras.js"></script>
+<script>
+var serverUri = "${esportlet.mailPLT.emails.@_uri._text}";
+var refreshurl="${esportlet.mailPLT.refreshURL._text}";
+var profileCode = "";
+//var _objType = "";
+var transferEmailNos = "";
+//var dispPrf = "false";
+var DBName="";
+
+function hideTR() {
+	document.getElementById("mail_transferTD").innerHTML = "";
+	
+	var result=document.getElementById("table_result");
+	
+	if(result){
+		var rows=result.getElementsByTagName("tr");
+		for(i=0;i<rows.length;i++){
+			var chk=rows[i].getElementsByTagName("td")[1].getElementsByTagName("input")[0];
+			
+			if(chk.checked){
+				chk.checked = false;
+				changeImage(chk.getAttribute("uid"),'out')
+				transferEmailNos = "";
+			}
+		}
+	}
+	document.getElementById('prftr').style.display = "none";
+}
+function ShowProfiles(){
+var trDisplay = document.getElementById('prftr').style.display;
+
+	if(trDisplay == "none"){
+		if(verifyCheckbox()){
+			
+			/*var selectValue="";
+	
+			var url;
+			var retemp;
+			var profiles = new Array();
+		
+			selectValue = "<select id='mail_transferCmb' onchange='savePrfCode( this.value )'><option value=''>&lt;select&gt;</option>";
+			
+			url = "${esportlet.mailPLT.contextinfos.contextpath._text}GetRecords?DBName=dPortal&TableName=CSODS_SOURCEROUTER&command=Select * From CSODS_SOURCEROUTER";
+			retemp = SendXmlHttp(url);
+			var xmlDoc = XmlDocument.create();
+			xmlDoc.loadXML(retemp);
+			alert(1)
+			alert(xmlDoc.xml)
+			for(i=0;i<xmlDoc.getElementsByTagName('record').length;i++)
+			{
+				alert(xmlDoc.getElementsByTagName('record').length)
+				var ClassTR = "";
+				if(i%2 == 0){
+					ClassTR = "alternation";
+				}
+				
+				var prfdesc=xmlDoc.getElementsByTagName('record')[i].getElementsByTagName("DESCRIPTION")[0].firstChild.nodeValue;
+				if(xmlDoc.getElementsByTagName('record')[i].getElementsByTagName("PARAMS")[0].getElementsByTagName("profile")[0].firstChild){
+					var prfcode = xmlDoc.getElementsByTagName('record')[i].getElementsByTagName("PARAMS")[0].getElementsByTagName("profile")[0].firstChild.nodeValue;
+					var objType = "profile;"+prfcode;
+				} else {
+					var prfcode = xmlDoc.getElementsByTagName('record')[i].getElementsByTagName("PARAMS")[0].getElementsByTagName("tablename")[0].firstChild.nodeValue;
+					var dbname = xmlDoc.getElementsByTagName('record')[i].getElementsByTagName("PARAMS")[0].getElementsByTagName("dbname")[0].firstChild.nodeValue;
+					var objType = "table;"+dbname+";"+prfcode;
+				}
+				
+					selectValue +="<option id='"+prfcode+"' value='"+objType+"' class='"+ClassTR+"' >"+prfdesc+"</option>";
+			
+			}
+			
+			selectValue +="</select>";
+			document.getElementById("mail_transferTD").innerHTML +=selectValue;*/
+			document.getElementById('prftr').style.display = "";
+		} else {
+			
+			alert("${tr.YouMustSelectACheckbox}");
+			return;
+		}
+	}
+}
+
+function savePrfCode(val) {
+	profileCode = val;//.substring(val.lastIndexOf(';')+1);
+	/*_objType = val.substring(0,val.indexOf(';'));
+	if(_objType == "table"){
+		DBName = val.substring(val.indexOf(';')+1,val.lastIndexOf(';'));
+	}*/
+	
+}
+
+function chooseProfile(){
+var msg = "";
+var frm = document.forms["mail_transfer"];
+var check_del = document.getElementById('check_deleteAfterCopy');
+
+if(check_del.checked){
+	msg = "${tr.AreYouSureYouWantToTransferAndDelete}";
+	frm.deleteAfterCopy.value = "true";
+} else {
+	msg = "${tr.AreYouSureYouWantToTransfer}";
+	frm.deleteAfterCopy.value = "false";
+}
+	if(profileCode != ""){
+		if(confirm(msg)){
+			frm.mail_uri.value = serverUri;
+			frm.mail_mail.value = transferEmailNos;
+			frm.mail_SelectedConfiguration.value=document.getElementById("mail_configurationCmb").value;
+			frm.prfCode.value = profileCode;
+			frm.objType.value = "profile";
+			frm.DBName.value = "dPortal";
+			frm.submit();
+			setTimeout("document.getElementById('prftr').style.display='none';",500);
+			DBName = "";
+			_objType = "";
+		}
+	} else {
+		alert("${tr.PleaseChooseATableOrAProfile}")
+		return;
+	}
+}
+
+
+function verifyCheckbox() {
+
+	var result=document.getElementById("table_result")
+	
+	if(result){
+		var rows=result.getElementsByTagName("tr");
+		for(i=0;i<rows.length;i++){
+			var chk=rows[i].getElementsByTagName("td")[1].getElementsByTagName("input")[0];
+			
+			if(chk.checked){
+			if(transferEmailNos!=""){ transferEmailNos=transferEmailNos+",";}
+			transferEmailNos +=chk.getAttribute("uid");
+			}
+			
+		}
+		if(transferEmailNos==""){
+			return false;
+		} else {
+			return true;
+		}
+		
+	
+	}
+}
+
+function SendXmlHttp(sURL,sData, bAsync) //it works with FIREFOX and IE
+	{
+	
+		var rtVal = "";
+		if (bAsync == null) 
+						bAsync = false;
+		var xmlHttp = XmlHttp.create();
+		xmlHttp.open("POST", sURL, bAsync);
+		var LikeNetScape = /Netscape/i;
+		if (LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) 
+		{
+			xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); // Netscape Browser
+			xmlHttp.setRequestHeader('charset','UTF8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send(sData);
+		}  
+		else
+		{
+			xmlHttp.setRequestHeader('charset', 'UTF-8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send();
+		}                              
+		if (!bAsync) 
+			rtVal = xmlHttp.responseText;
+		return rtVal;
+	}	
+
+function showEmail(emailUrl){
+	document.forms["reloader"].redirect.value="ShowPage?Template=apps/plt/templates/mails/frmMail.htm;sTemplate=apps/plt/templates/mails/viewmail.htm;Action=getMailInfos;edit=false;mode=HTML;FromEmail=${esportlet.mailPLT.@FullEmail._text};Type=View;UseFM=yes;uri="+emailUrl;
+	the_win= window.open("_blank",'mailView','height=600px,width=800px, resizable=1,screenX=100,screenY=100')
+	document.forms["reloader"].submit();
+	the_win.moveTo(100,100);
+	the_win.focus();
+}
+
+function changeRowColorOnSelection(row,isMouseOver){
+	if(isMouseOver){
+		row.style.backgroundColor="khaki"
+	}else{	
+		var c="";
+		if(row.getAttribute("_oldColor")=="1"){
+			c="#E6E6E6";	
+		}
+		row.style.backgroundColor=c;
+	}
+}
+
+function verifyNumeric(event) {
+  var ret = false;
+  if (event == undefined) {
+    event = window.event;
+  }
+  if (event.keyCode == 13) {
+   mail_submit();
+  }
+  else if (event.keyCode == 8) {
+    ret = true;
+  }
+  else {
+    var obj = document.getElementById('mail_EmailsMaxCountTlb');
+    var filter = '0123456789';
+    if (obj.value == "")
+      filter = '123456789';
+    var charCode = -1;
+    if (document.all) {
+      charCode = event.keyCode;
+    }
+    else {
+      charCode = event.charCode;
+    }
+    if (filter.indexOf(String.fromCharCode(charCode))>-1) {
+        ret =true;
+    }
+  }
+  return ret;
+}
+
+
+function NewMail() {
+	
+	var surl="${esportlet.mailPLT.contextinfos.contextpath._text}PLTUtilities?PltUserSessionMode=yes&PltUserSession=${PltUserSession}&redirect=ShowPage?edit=true;mode=HTML;Template=apps/plt/templates/mails/frmMail.htm;FromEmail=${esportlet.mailPLT.@FullEmail._text};sTemplate=apps/plt/templates/mails/newmail.htm;UseFM=yes";
+	//var surl="${esportlet.mailPLT.contextinfos.contextpath._text}PLTUtilities?PltUserSessionMode=yes&PltUserSession=${PltUserSession}&redirect=ShowPage?edit=true;mode=HTML;Template=apps/plt/templates/mails/newmail.htm;FromEmail=${esportlet.mailPLT.@FullEmail._text};sTemplate=apps/plt/templates/mails/newmail.htm";
+	the_win= window.open(surl,'newEmail','height=600px,width=800px, resizable=1,screenX=100,screenY=100');	
+	the_win.moveTo(100,100);
+	the_win.focus();
+}
+
+
+
+function DeleteMail() {
+	var emailNos = "";
+	var deleteFrom = document.forms["mail_delete"];
+	var result=document.getElementById("table_result")
+	
+	if(result){
+		var rows=result.getElementsByTagName("tr");
+		for(i=0;i<rows.length;i++){
+			var chk=rows[i].getElementsByTagName("td")[1].getElementsByTagName("input")[0];
+			
+			if(chk.checked){
+			if(emailNos!=""){ emailNos=emailNos+",";}
+			emailNos +=chk.getAttribute("uid");
+			}
+			
+		}
+	if(emailNos==""){
+		alert("${tr.YouMustSelectACheckbox}");
+		return;
+	}
+		if(confirm("${tr.AreYouSureYouWantToDeleteTheSelectedMails}")){
+			deleteFrom.mail_uri.value = serverUri;
+			deleteFrom.mail_mail.value = emailNos;
+		
+			deleteFrom.submit();
+		}
+	
+	}
+}
+
+function changeImage(row,mode){
+var chk=document.getElementById("chk_"+row);
+var img=document.getElementById("img_"+row);
+
+	if(mode=="out"){
+		if(!chk.checked){
+		img.style.display="";
+		chk.style.display="none";
+		}
+	}else{
+		if(!chk.checked){
+		img.style.display="none";
+		chk.style.display="";
+		}
+	}
+}
+
+
+
+function mail_submit(){
+document.getElementById("mail_EmailsMaxCount").value=document.getElementById("mail_EmailsMaxCountTlb").value;
+document.getElementById("mail_UnSeenMsgOnly").value=document.getElementById("mail_unreadChk").checked;
+document.getElementById("mail_SelectedConfiguration").value=document.getElementById("mail_configurationCmb").value;
+document.forms["mail_refresh"].submit();
+}
+function hide_msg(){
+
+document.getElementById('msgtr').style.backgroundColor='white';
+setTimeout("document.getElementById('msgtr').style.display='none';",1000);
+
+}
+
+
+</script>
+<style type="text/css">
+.classTH{
+   FONT-FAMILY: verdana;
+   BACKGROUND-COLOR: #1E71BE;
+   font-size : 12px;
+   COLOR: #FFFFFF;
+   background-image:url('${esportlet.mailPLT.contextinfos.contextpath._text}apps/core/images/pages/background_tableHeader.gif');
+   background-repeat:repeat-x;
+   background-position : top;
+  }
+  
+  /* 1 ligne sur deux d'un tableau: */
+  .alternation{background:#E6E6E6;}
+  .clsmsg_info{
+		background-color:#E1F5F8 ;
+		}
+  .clsmsg_warn{
+	background-color:#FFFFAE;
+	color:#FF0000
+   }   
+</style>
+
+<div id="mail_contacts" style="display:none">
+${esportlet.mailPLT.CONTACTS._text}
+</div>
+<table width= "100%"  cellspacing=0>
+     <th align="left" class="classTH">
+		&nbsp;<img src="${esportlet.mailPLT.contextinfos.contextpath._text}icons/icon16/add.gif" id="mail_new" title="${tr.NewMail}" style="cursor:pointer;" onClick="NewMail()"/>
+		&nbsp;<img src="${esportlet.mailPLT.contextinfos.contextpath._text}icons/icon16/delete.gif" id="mail_delete" title="${tr.Delete}" style="cursor:pointer;" onClick="DeleteMail()"/>
+		&nbsp;<img src="${esportlet.mailPLT.contextinfos.contextpath._text}icons/icon16/arrow_top.gif" id="mail_transfer" title="${tr.Transfer}" style="cursor:pointer;" onClick="ShowProfiles()"/>
+		&nbsp;<img src="${esportlet.mailPLT.contextinfos.contextpath._text}apps/plt/images/mails/grid-split.gif"/>&nbsp;
+		<input id="mail_unreadChk" type=checkbox<if esportlet.mailPLT.@UnSeenMsgOnly._text=="true" > checked </if>> ${tr.UnreadOnly}
+		&nbsp;&nbsp;<img src="${esportlet.mailPLT.contextinfos.contextpath._text}apps/plt/images/mails/grid-split.gif"/>&nbsp;&nbsp;
+		${tr.Configuration}:
+		<if esportlet.mailPLT.@Force._text=="true">
+		<select disabled id="mail_configurationCmb">
+		<option value="${esportlet.mailPLT.@Configuration._text}">${esportlet.mailPLT.@Configuration._text}</option>
+		</select>
+		<else>
+		<select id="mail_configurationCmb" >
+		<list esportlet.mailPLT.mailconfigs.mailconfig as cfg>		
+		<option value=${cfg.@_code._text} <if esportlet.mailPLT.@Configuration._text==cfg.@_code._text>selected</if>>${cfg._text}</option>
+		</list>
+		</select>
+		</if>
+	
+		&nbsp;&nbsp;<img src="${esportlet.mailPLT.contextinfos.contextpath._text}apps/plt/images/mails/grid-split.gif"/>&nbsp;&nbsp;
+		${tr.ReturnLast} <input id="mail_EmailsMaxCountTlb" type="text" maxlength="3" style="width :30"  onkeypress="return verifyNumeric(event)" value="${esportlet.mailPLT.@EmailsMaxCount._text}"/> ${tr.Emails}
+		
+		<img src="${esportlet.mailPLT.contextinfos.contextpath._text}apps/plt/images/mails/refresh.gif"  style="cursor:pointer;" title="${tr.Go}" onClick="mail_submit()" />
+		
+		</th>
+	</tr>
+	<tr id="prftr" style="cursor:pointer;display:none">
+		<td>
+			<table width="100%" bgColor="#E3EFFF">
+			<tr>
+				<td width="20%">${tr.PleaseChooseAProfile}:</td>
+				<td id="mail_transferTD" width="10%">
+					<select id='mail_transferCmb' onchange='savePrfCode( this.value )'>
+						<option value=''>&lt;select&gt;</option>
+						<list esportlet.mailPLT.ROUTERMAPPINGS.ROUTERPROFILE as rtprf>
+							<option id="${rtprf.@ProfileCode._text}" value="${rtprf.@ProfileCode._text}">${rtprf._text}</option>
+						</list>
+					</select>
+				</td>
+				
+				<td width="10%"><input type="checkbox" id="check_deleteAfterCopy">${tr.DeleteAfterTransfer}</td>
+				<td align="left" width="10%">&nbsp;&nbsp;<img src="${esportlet.mailPLT.contextinfos.contextpath._text}icons/icon16/go.gif" id="mail_transferConfirm" title="${tr.Transfer}" style="cursor:pointer;" onClick="chooseProfile()"/></td>
+				<td align="right"><img src="${esportlet.mailPLT.contextinfos.contextpath._text}icons/icon16/delete.gif" id="transfer_cancel" title="${tr.Cancel}" style="cursor:pointer;" onClick="hideTR()"/></td>
+			</tr>
+			</table>
+		</td>
+	</tr>
+
+	
+	<if esportlet.mailPLT.infomessage>
+	<tr id="msgtr"class="clsmsg_${esportlet.mailPLT.infomessage.@msg_type._text}"  style="cursor:pointer"
+	 onClick="hide_msg();">
+		<td align="left">
+			&nbsp;&nbsp;&nbsp;&nbsp;<img src="${esportlet.mailPLT.contextinfos.contextpath._text}apps/plt/images/mails/i_${esportlet.mailPLT.infomessage.@msg_type._text}.gif"/>&nbsp;
+			${esportlet.mailPLT.infomessage._text}
+		</td>
+	</tr>
+	<if esportlet.mailPLT.infomessage.@msg_type._text=="info">
+	<script language="javascript">
+	
+	timeout=4*1000
+	setTimeout("hide_msg()",timeout);
+	</script>
+	</if>
+	</if>
+	<tr>
+	</table>
+<if esportlet.mailPLT.emails.@_realcount._text=="0">
+<br/><br/><br/><br/>
+<center style="color:red">${tr.TheResultOfYourQueryIsEmpty}!</center>
+<br/><br/><br/><br/>
+<else>
+	<table width= "100%"  cellspacing=0 id="table_result">
+	<assign row=0>
+	<assign classtr="">
+<list esportlet.mailPLT.emails.email as email>
+	<if row=0>
+	<assign classtr="alternation">
+	<assign row=1>
+	<else>
+	<assign classtr="">
+	<assign row=0>
+	</if>
+	
+	
+	<tr _oldColor="${row}" class="${classtr}" onMouseOver="changeRowColorOnSelection(this,true)" onMouseOut="changeRowColorOnSelection(this,false)" style="cursor:pointer">
+	<td width="10px">
+	<if email.@_priority._text=="5"||email.@_priority._text=="1">
+		<img src="${esportlet.mailPLT.contextinfos.contextpath._text}apps/plt/images/mails/priority${email.@_priority._text}.gif">
+	</if>
+	</td>
+	<td height="25px"width="10px"onMouseOver="changeImage('${email.@_uid._text}','over')" onMouseout="changeImage('${email.@_uid._text}','out')">
+	<img id="img_${email.@_uid._text}"src="${esportlet.mailPLT.contextinfos.contextpath._text}apps/plt/images/mails/msg_${email.@_isseen._text}.gif">
+	<input id="chk_${email.@_uid._text}" type="checkbox" uid="${email.@_uid._text}" style="display:none">
+	</td>
+	<td >
+	
+	</td>
+	<td width="10px">
+	<if email.@_hasattachment._text=="true">
+		<img src="${esportlet.mailPLT.contextinfos.contextpath._text}apps/plt/images/mails/msg_attachment.gif">
+	</if>
+	</td>
+	<if email.@_isseen._text=="unseen">
+	<td title="${email.@_emailfrom._text}" onClick="showEmail('${email._text}')"><b>${email.@_namefrom._text}</b></td>
+	<td onClick="showEmail('${email._text}')"><b>${email.@_subject._text}</b></td>
+	<td align="right"><b>${email.@_receiveddate._text}</b></td>
+	<else>
+	<td title="${email.@_emailfrom._text}" onClick="showEmail('${email._text}')">${email.@_namefrom._text}</td>
+	<td onClick="showEmail('${email._text}')">${email.@_subject._text}</td>
+	<td align="right">${email.@_receiveddate._text}</td>
+	</if>
+	
+	</tr>
+
+	
+</list>
+</table>	
+</if>
+
+<form id="mail_refresh" name="mail_refresh"  method="post" action="${esportlet.mailPLT.refreshURL._text}">
+	<input type="hidden" id="mailsaction" name="mailsaction" value="listmails">
+	<input type="hidden" id="mail_EmailsMaxCount" name="mail_EmailsMaxCount" value="${esportlet.mailPLT.@EmailsMaxCount._text}">
+	<input type="hidden" id="mail_SelectedConfiguration" name="mail_SelectedConfiguration" value="${esportlet.mailPLT.@Configuration._text}">
+	<input type="hidden" id="mail_UnSeenMsgOnly" name="mail_UnSeenMsgOnly" value="${esportlet.mailPLT.@UnSeenMsgOnly._text}">
+</form>
+<form id="mail_delete" name="mail_delete"  method="post" action="${esportlet.mailPLT.deleteURL._text}">
+	
+	<input type="hidden" id="mail_EmailsMaxCount" name="mail_EmailsMaxCount" value="${esportlet.mailPLT.@EmailsMaxCount._text}"/>
+	<input type="hidden" id="mail_SelectedConfiguration" name="mail_SelectedConfiguration" value="${esportlet.mailPLT.@Configuration._text}"/>
+	<input type="hidden" id="mail_UnSeenMsgOnly" name="mail_UnSeenMsgOnly" value="${esportlet.mailPLT.@UnSeenMsgOnly._text}"/>
+	<input type="hidden" id="mail_uri" name="mail_uri" value="123"/>
+	<input type="hidden" id="mail_mail" name="mail_mail" value="1234"/>
+</form>
+  <form id="reloader" name="reloader" action="${esportlet.mailPLT.contextinfos.contextpath._text}PLTUtilities" method="post" target="mailView">
+	  <input type="hidden" id="PltUserSessionMode" name="PltUserSessionMode" value="yes"/>
+	  <input type="hidden" id="PltUserSession" name="PltUserSession" value="${PltUserSession}"/>
+      <input type="hidden" name="redirect" value=""/>
+	  
+  </form>
+<form id="mail_transfer" name="mail_transfer" action="${esportlet.mailPLT.transferURL._text}" method="post">
+	<input type="hidden" id="mail_uri" name="mail_uri" value="123"/>
+	<input type="hidden" id="mail_mail" name="mail_mail" value="1234"/>
+	<input type="hidden" id="mail_SelectedConfiguration" name="mail_SelectedConfiguration" value="${esportlet.mailPLT.@Configuration._text}"/>
+	<input type="hidden" id="prfCode" name="prfCode" value=""/>
+	<input type="hidden" id="objType" name="objType" value=""/>
+	<input type="hidden" id="DBName" name="DBName" value=""/>
+    <input type="hidden" id="deleteAfterCopy" name="deleteAfterCopy" value="false"/>
+ </form>  
+  
+ 
+  

@@ -1,0 +1,803 @@
+
+<head>
+<!-- Version : $Revision: 1.14 $ -->
+<!-- ${Template} -->
+<title>${tr.EverSuite} - ${tr.Control} ${Control?upper_case}</title>
+<META http-equiv="PRAGMA" content="NO-CACHE">
+
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" !="">
+<link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+
+<script type="text/javascript" src="scripts/dynamic.js"></script>
+ <script type="text/javascript" src="ShowPage?Template=scripts/xmlextras.js"></script>
+<script type="text/javascript" src="scripts/ajax/prototype.js"></script>
+<if "${sd.AppScript}" !="">
+<SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+</if>
+
+<script>
+      
+      function doOnload() { 
+        var dbname = $("DBName").value;    
+            
+        var control = parent.getControlSet().getCurrentControl();
+        if (control) {
+          loadLinkTableNames(dbname);    
+          var profileURI = control.getProfileURI();
+          if (profileURI) {
+              setProfileURI(profileURI);              
+          }
+          else {
+            loadTableNames(dbname, null);
+            loadInsertTableNames(dbname, null);
+          }    
+          var tablename =  control.getTableName();
+          if (tablename) {
+            setTableName(dbname, tablename);
+          }
+          
+          
+          setLabelField(control.getSrcFields());
+          setLinkField(control.getLinkField());
+
+          var searchFields = control.getSearchFields();
+                  
+          if (searchFields && searchFields.length>0) {
+              setSearchField(searchFields[0]); 
+              for (var i=1; i<searchFields.length; i++) {
+                addSearchField(searchFields[i]);
+              }
+          }
+            
+
+          setInsertTableName(dbname, control.getInsertTableName());
+
+          var unicityFields = control.getUnicityFields();
+          if (unicityFields && unicityFields.length>0) {
+              setUnicityField(unicityFields[0]); 
+              for (var i=1; i<unicityFields.length; i++) {
+                addUnicityField(unicityFields[i]);
+              }
+          }
+          
+          setLinkTableName(dbname, control.getLinkTableName());
+          setLinkParentField(control.getLinkParentField());
+          setLinkChildField(control.getLinkChildField());
+          setDeleteMode(control.getDeleteMode());
+          setSortFieldList(control.getFieldList());
+          $("SearchFilter").value = control.getFilterQuery();
+          
+
+          
+          $("ViewMode").checked = control.isViewMode();
+          $("UpdateMode").checked = control.isUpdateMode();
+          $("IdentMode").checked = control.isIdentMode();
+          //setOthersParameters();
+        }
+      }
+
+
+
+      function setSelectValue(obj, value) {
+          if (value) {
+            obj.value = value;
+          }
+      }
+      
+
+      function setProfileURI(profileURI) {
+          setSelectValue($("ProfileURI"), profileURI);
+          changeProfile($("ProfileURI"));
+      }
+
+
+      function setInsertTableName(dbname, tablename) {
+          setSelectValue($("InsertTableName"), "esdb:///"+ dbname + "/" + tablename);
+          changeInsertTableName($("InsertTableName"))
+          
+      }
+      
+      function setTableName(dbname, tablename) {
+          setSelectValue($("TableName"), "esdb:///"+ dbname + "/" + tablename);
+          changeTableName($("TableName"));
+      }
+
+      function setLabelField(labelField) {
+          setSelectValue($("LabelField"), labelField);
+      }
+		function  setSortFieldList(fieldList) {
+          setSelectValue($("FieldList"), fieldList);
+      }
+
+
+      function setLinkField(linkField) {
+          setSelectValue($("LinkField"), linkField);
+          changeLinkField($("LinkField"))
+      }
+
+      function setDeleteMode(deleteMode) {
+          setSelectValue($("DeleteMode"), deleteMode);
+      }
+      
+
+      
+
+      function setLinkTableName(dbname, tablename) {
+          setSelectValue($("LinkTableName"), "esdb:///"+ dbname + "/" + tablename);
+          changeLinkTableName($("LinkTableName"))
+      }
+
+      function setLinkParentField(linkParentField) {
+          setSelectValue($("LinkParentField"), linkParentField);
+      }
+
+      function setLinkChildField(linkChildField) {
+          setSelectValue($("LinkChildField"), linkChildField);
+      }
+
+
+      
+      function addField(tableId, value) {
+          var obj = cloneRow(tableId);
+          var aSelect = $(obj).getElementsBySelector('select');
+          setSelectValue(aSelect[0], value);          
+      } 
+        
+      function addUnicityField(value) {
+          addField("UNICITYFIELDS", value);
+      }
+
+      function addSearchField(value) {
+          addField("SEARCHFIELDS", value);
+      }
+
+      function setSearchField(value) {
+          setSelectValue($("SearchField"), value);     
+      }
+      
+  
+      function setUnicityField(value) {
+          setSelectValue($("UnicityField"), value);     
+      } 
+      
+  
+
+      
+      
+      function loadTableNames(dbname, dbtable) {
+          loadTables("TableName",dbname, dbtable); 
+      }
+
+      function loadInsertTableNames(dbname, dbtable) {
+          loadTables("InsertTableName",dbname, dbtable); 
+      }
+
+      function loadLinkTableNames(dbname) {
+          loadTables("LinkTableName",dbname, null); 
+      }
+      
+      function loadLabelFields(dbname, tablename){
+          loadField("LabelField", dbname, tablename);
+      }
+
+      function loadLinkFields(dbname, tablename){
+          loadField("LinkField", dbname, tablename);
+      }
+      
+      function loadSearchFields(dbname, tablename){
+          removeAll("SEARCHFIELDS");
+          loadField("SearchField", dbname, tablename);
+      }
+      
+      function loadLinkChildFields(dbname, tablename){
+          loadField("LinkChildField", dbname, tablename)
+      }
+
+      function loadLinkParentFields(dbname, tablename){
+          loadField("LinkParentField", dbname, tablename)
+      }
+      
+      function loadUnicityFields(dbname,tablename){
+          removeAll("UNICITYFIELDS");
+          loadField("UnicityField", dbname, tablename)
+      }
+      
+
+      
+      
+      function changeProfile(obj) {
+          
+          
+          var option = obj.options[obj.selectedIndex];
+          var dbname = option.getAttribute("csDBName");
+          if (!dbname) {
+              dbname = $("DBName").value;
+          }
+          var dbtable = option.getAttribute("csDBTable")
+          loadTableNames(dbname, dbtable);
+          setTableName(dbname, dbtable);
+      }
+
+      
+      function changeTableName(obj) {
+          var idx = obj.selectedIndex;
+          if (idx<0) {idx = 0;}
+          
+          var option = obj.options[idx];
+          var dbname = option.getAttribute("csDBName");
+          if (!dbname) {
+              dbname = $("DBName").value;
+          }
+          var tablename = option.getAttribute("csTableName");
+          var dbtable = option.getAttribute("csDBTable");
+
+          loadInsertTableNames ( dbname, dbtable);
+          setInsertTableName(dbname, dbtable);
+          
+          loadLabelFields(dbname, tablename);
+          loadLinkFields(dbname, tablename);
+          loadSearchFields(dbname, tablename);
+          
+          changeInsertTableName($("InsertTableName"));
+          
+      }
+
+      function changeLinkField(obj) {
+          var labelField  = obj.value;
+
+          var displayLinks = labelField?false:true;
+          setEnableLinks(displayLinks);
+      }
+
+
+      function setEnableLinks(toogle) {
+          $("group_links").style.display=toogle?"":"none";
+          $("option_deleteMode").style.display=toogle?"none":"";
+      }
+      
+      function changeInsertTableName(obj) {
+          var idx = obj.selectedIndex;
+          if (idx<0) {idx = 0;}
+          
+          var option = obj.options[idx];
+          var dbname = option.getAttribute("csDBName");
+          var tablename = option.getAttribute("csTableName");
+
+          
+          loadUnicityFields(dbname,tablename);
+      }
+
+      function changeLinkTableName(obj) {
+          var idx = obj.selectedIndex;
+          if (idx<0) {idx = 0;}
+          
+          var option = obj.options[idx];
+          var dbname = option.getAttribute("csDBName");
+          var tablename = option.getAttribute("csTableName");
+          
+          loadLinkParentFields(dbname,tablename);
+          loadLinkChildFields(dbname,tablename);
+      }
+
+
+
+      
+
+      function refreshTables(resp){
+          var xmlResult = resp.responseXML;
+          var comboObj = $(resp.responseXML.documentElement.nodeName);
+
+          // clear options 
+          var vItems=xmlResult.getElementsByTagName("record");
+
+          comboObj.options.length = 0;
+
+          initCombo(comboObj, "", "");
+      
+ 
+          //load Options
+          for(var i=0;i<vItems.length;i++){ 
+            var dbname = vItems.item(i).getElementsByTagName("DBNAME").item(0).firstChild.nodeValue;  
+            var tablename = vItems.item(i).getElementsByTagName("TABLENAME").item(0).firstChild.nodeValue;
+            var dbtable = vItems.item(i).getElementsByTagName("DBTABLE").item(0).firstChild.nodeValue;
+            var optValue="esdb:///" + dbname + "/" + tablename;
+         
+ 
+            var optLabel=vItems.item(i).getElementsByTagName("DESCRIPTION").item(0).firstChild.nodeValue;  
+              var optS = comboObj.options[i];
+              var opt = new Option();
+              opt.name = optLabel;
+              opt.value = optValue;
+              opt.text = optLabel;
+              opt.setAttribute("csDBName",dbname);
+              opt.setAttribute("csTableName",tablename);
+              opt.setAttribute("csDBTable",dbtable);
+              comboObj.options[comboObj.options.length]=opt; 
+          }            
+     }
+
+
+      function initCombo(objId, value, label) {
+          var comboObj = $(objId);
+          
+          comboObj.options.length = 0;
+
+          var opt = new Option();
+          opt.name = label;
+          opt.value = value;
+          opt.text = label;
+          comboObj.options[comboObj.options.length]=opt;
+      }
+
+
+      function refreshFields(resp){
+          var xmlResult = resp.responseXML;
+          var comboObj = $(resp.responseXML.documentElement.nodeName);
+
+          // clear options 
+          var vItems=xmlResult.getElementsByTagName("field");
+
+          comboObj.options.length = 0;
+          initCombo(comboObj, "", "");
+          
+
+          //load Options
+          for(var i=0;i<vItems.length;i++){ 
+            var optValue=vItems.item(i).getElementsByTagName("name").item(0).firstChild.nodeValue;
+            var optLabel=vItems.item(i).getElementsByTagName("desc").item(0).firstChild.nodeValue;  
+              var optS = comboObj.options[i];
+              var opt = new Option();
+              opt.name = optLabel;
+              opt.value = optValue;
+              opt.text = optLabel;
+              comboObj.options[comboObj.options.length]=opt; 
+          }            
+     }
+      
+
+     function loadField(objId, dbname, tablename) {
+         if ( dbname && tablename) {
+             var where = "TableName='" + tablename + "' And DBName='" + dbname + "'";
+             
+             var url = "GetRecords?DBName=dPortal&TableName=CSTABLES&rs=" + objId;
+             url+="&FieldList=${db.FIELDS}";
+             url+="&Indicator=FieldList";
+             url+="&Where=" + where;    
+             // alert(url);
+    
+             var ajax = new Ajax.Request(url, {
+                 method: "post", 
+                 asynchronous: false, 
+                 onSuccess: refreshFields,
+                 onFailure: function(resp) {
+                   alert("Error : " + resp.responseText);
+                 } 
+             });
+         }
+         else {
+            initCombo(objId, "", "${tr.SelectATable}");
+         }
+         
+         
+     } 
+      
+     function loadTables(objId, dbname, dbtable) {
+          var url = "GetRecords?DBName=dPortal&TableName=CSTABLES&rs=" + objId;
+          url+="&FieldList=DBNAME,DBTABLE,TABLENAME,DESCRIPTION";
+          url+="&Indicator=FieldList";
+          var where = "";
+
+          
+          if (dbname) {
+              where = "DBName='" + dbname + "'";
+              if (dbtable) {
+                  where += " And DBTable='" + dbtable + "'";
+              }
+          }
+              
+          url+="&OrderBy=DESCRIPTION";
+          if (where) {
+              url+="&Where=" + where;
+              var ajax = new Ajax.Request(url, {
+                  method: "post",
+                  asynchronous: false, 
+                  onSuccess: refreshTables,
+                  onFailure: function(resp) {
+                    alert("Error : " + resp.responseText);
+                  } 
+              });
+              
+          }
+      }
+
+
+     function cloneRow(tableId) {
+         var table=$(tableId).tBodies[0];
+         var row = table.rows[0];
+         var clone = row.cloneNode(true);
+         row.parentNode.appendChild(clone);
+         return clone;
+     }
+
+     function removeRow(tableId) {
+         var table=$(tableId).tBodies[0];
+         var rows = table.rows;
+         if (rows.length >1) {
+            var row = rows[rows.length-1]
+            row.parentNode.removeChild(row);
+         }
+     }
+
+     function removeAll(tableId) {
+         var table=$(tableId).tBodies[0];
+         var rows = table.rows;
+         for (var i=rows.length-1; i>0; i--) {
+            var row = rows[i]
+            row.parentNode.removeChild(row);
+         }
+     }
+
+     function getFields(tableId) {
+         var values = new Array();
+         
+         var table=$(tableId).tBodies[0];
+         var rows = table.rows;
+         for (var i=0; i<rows.length; i++) {
+             var aSelect = $(rows[i]).getElementsBySelector('select');
+             values.push(aSelect[0].value);
+         }
+         return values;
+     }
+
+
+    function getTableName(tableId) {
+        var obj=$(tableId);
+        var option = obj.options[obj.selectedIndex];
+        return option.getAttribute("csTableName");
+    }
+
+    function getProfileURI() {
+        var obj=$("ProfileURI");
+        var option = obj.options[obj.selectedIndex];
+        return option.getAttribute("csPrfURI");
+    }
+
+     function fSendResult() {
+
+
+        var control = "details:"
+
+        var dbname = $("DBName").value;
+        control += "DBName=" +  dbname + ";";
+
+        control += "TableName=" + getTableName("TableName") + ";";
+                
+        var profileURI = getProfileURI();
+        if (profileURI) {
+            control +=   "ProfileURI=" + getProfileURI() + ";";
+        }
+
+        //control += "LabelField=" + $("LabelField").value + ";";
+        
+        control += "SearchField=" + getFields("SEARCHFIELDS") + ";";
+       
+        //control += "InsertTableName=" + getTableName("InsertTableName") + ";";
+        
+        //control += "UnicityFields=" + getFields("UNICITYFIELDS") + ";";
+         
+
+        var linkField = $("LinkField").value;
+        if (linkField) {
+            control += "LinkField=" + linkField + ";";
+            control += "DeleteMode=" + $("DeleteMode").value  + ";";
+        }
+        else {
+            control += "LinkTableName=" +  getTableName("LinkTableName")+ ";";
+            control += "LinkChildField=" + $("LinkChildField").value + ";";
+            control += "LinkParentField=" + $("LinkParentField").value + ";";
+        }
+        
+        control += "ViewMode=" + ($("ViewMode").checked?"yes":"no") + ";";
+        control += "UpdateMode=" +  ($("UpdateMode").checked?"yes":"no") + ";";
+        control += "IdentMode=" + ($("IdentMode").checked?"yes":"no") + ";";
+      	control +="FieldList=" +$("FieldList").value +";";
+        control += "SearchFilter=" + $("SearchFilter").value;
+        
+        return  control;
+     }
+     
+    -->
+    </script>
+<head>
+<!--
+<params>
+  
+  <param>
+    <command>
+      SELECT PRFDBNAME,PRFCODE,PRFLABEL,PRFDBTABLE
+        FROM PRFPROFILES
+       WHERE PRFDBNAME  = '${DBName}'
+         AND PRFDBTABLE IS NOT NULL
+       ORDER BY UPPER(PRFLABEL)
+    </command>
+    <DBName>${sd.prfDBName}</DBName>
+    <TableName>PRFPROFILES</TableName>
+    <rs>rsProfiles</rs>
+  </param>
+</params>
+-->
+<body onload="doOnload()">
+    <form id="work" method="POST" action=""><u><b>${tr.ControlParameters}
+    ${Control?upper_case}</b></u> <br />
+    <br />
+    
+    
+    
+    
+    
+    <table cellpadding="3" cellspacing="0" border="1" width="100%">
+        <tHead>
+            <tr>
+                <th colspan="2" align="center"><b>${tr.MasterTable}</b></th>
+                <th colspan="2" align="center"><b>${tr.LinkedTable}</b></th>
+            </tr>
+        </tHead>
+        <tbody>
+            <tr>
+                <td width="25%"><b>${tr.DataBase}</b></td>
+                <td width="25%">${DBName}<input type="hidden" value="${DBName}"></td>
+                
+                <td width="25%"><b>${tr.Profiles_ctrldetails}</b></td>
+                <td width="25%"><select id="ProfileURI" size="1"
+                    name="ProfileURI" onchange="changeProfile(this);">
+                    
+                    <option value=""></option>
+                    <foreach profile in rsProfiles>
+                   
+                    <assign pseudoURI="${sd.prfDBName}/"+profile.PRFCODE>
+                    <option value="esprf:///${profile.PRFDBNAME}/${profile.PRFCODE}/" 
+                        csDBName="${profile.PRFDBNAME}"
+                        csDBTable="${profile.PRFDBTABLE}"
+                        csPrfCode="${profile.PRFCODE}"
+                        csPrfURI="${pseudoURI}"> ${profile.PRFLABEL}</option>
+                    </foreach>
+                </select></td>
+            </tr>
+    
+            <tr>
+                <td><b>${tr.TableName}</b></td>
+                <td>${DestTableName}</td>
+                <td><b>${tr.TableName_ctrldetails}</b></td>
+                <td><select id="TableName" size="1" name="TableName" onchange="changeTableName(this)"></select></td>
+            </tr>
+    
+            <tr>
+                <td><b>${tr.OpenerField}</b></td>
+                <td>${RField}</td>
+    
+                
+                
+                <td><div ><b>${tr.LinkField_ctrldetails}</b></div></td>
+                <td><select  id="LinkField" size="1" name="LinkField" onchange="changeLinkField(this)"></select></td>
+                
+                <td><div style="display:none"><b>${tr.LabelField}</b></div></td>
+                <td><select style="display:none" id="LabelField" size="1" name="LabelField" ></select></td>
+            </tr>
+            
+    
+    
+    
+    
+    
+    
+            <tr>
+                <td colspan="2">&nbsp</td>
+                <th colspan="2" align="center"><b>${tr.SearchRecords}</b></th>
+            </tr>
+    
+                
+            <tr>
+				<td colspan="2">&nbsp</td>
+                <td colspan="2">
+                <table border="0" width="100%">
+                    <tr>
+                        <td width="30%"><b>${tr.SearchFields_ctrldetails}</b>
+                        <td width="35%">
+                          <a class="button" border="0" href="#" onclick="cloneRow('SEARCHFIELDS');"><span><img src="icons/icon16/icn_add.png" border="0" class="icon">${tr.Add}</span></a>
+                        </td>
+                        <td width="35%">
+                          <a class="button" border="0" href="#" onclick="removeRow('SEARCHFIELDS');"><span><img src="icons/icon16/icn_eliminate.png" border="0" class="icon">${tr.Delete}</span></a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="3">
+                        <table cellpadding="2" cellspacing="0"
+                            id="SEARCHFIELDS" border="0">
+                            <tBody>
+                                <tr>
+                                    <td>
+                                    <select id="SearchField" size="1" name="SearchField"></select>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        </td>
+                    </tr>
+                </table>
+                </td>
+            </tr>
+            </tbody> 
+    
+            <tbody id="group_links" style="display:none">
+                <tr >
+                    <th colspan="4" align="center"><b>${tr.LinksTable}</b></th>
+                </tr>
+                
+                <tr>
+                    <td colspan="2"><b>${tr.LinksTableName_ctrldetails}</b></td>
+                    <td colspan="2"><select id="LinkTableName" size="1" name="LinkTableName" onchange="changeLinkTableName(this)"> 
+                        
+                    </select></td>
+        
+                </tr>
+        
+                <tr>
+                    <td><b>${tr.LinkParentField_ctrldetails}</b></td>
+                    <td><select id="LinkParentField" size="1"
+                        name="LinkParentField">
+                    </select>
+                    </td>
+        
+                    <td><b>${tr.LinkChildField_ctrldetails}</b></td>
+                    <td><select id="LinkChildField" size="1"
+                        name="LinkChildField" >
+               
+                    </select></td>
+                </tr>
+        
+        
+        
+        
+                <tr style="display:none">
+                    <th colspan="2" align="center"><b>${tr.CreateRecords}</b></th>
+                </tr>
+                <tr  style="display:none">
+                    <td><b>${tr.InsertTableName}</b></td>
+                    <td><select id="InsertTableName" size="1"
+                        name="InsertTableName" onchange="changeInsertTableName(this)"></select></td>
+                </tr>
+                <tr style="display:none">
+                    <td colspan="2">
+                    <table border="0" width="100%"   >
+                        <tr>
+                            <td width="50%"><b>${tr.UnicityFields}</b>
+                            <td class="block"><input
+                                style="display: inline" type="button"
+                                value="${tr.Add}"
+                                onclick="cloneRow('UNICITYFIELDS')"
+                                class="CommandButton"> <input
+                                style="display: inline" type="button"
+                                value="${tr.Delete}"
+                                onclick="removeRow('UNICITYFIELDS')"
+                                class="CommandButton"></td>
+                        </tr>
+                        <tr>
+                            <td width="50%">&nbsp;</td>
+                            <td width="50%">
+                            <table cellpadding="2" cellspacing="0"
+                                id="UNICITYFIELDS" border="0">
+                                <tBody>
+                                    <tr>
+                                        <td><select id="UnicityField"
+                                            size="1" name="UnicityField">  
+                                        </select></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            </td>
+                        </tr>
+                    </table>
+                    </td>
+                </tr>
+        </tbody>
+        
+        
+        
+         <tbody id="group_options">
+                <tr >
+                    <th colspan="4" align="center"><b>${tr.Options}</b></th>
+                </tr>
+                
+                <tr id="option_deleteMode"  style="display:none">
+                    <td colspan="2"><b>${tr.DeleteMode}</b></td>
+                    <td colspan="2">
+                        <select id="DeleteMode" size="1" name="DeleteMode"> 
+                            <option value="LOGICAL" >${tr.Logic}</option>
+                            <option value="PHYSICAL">${tr.Physic}</option>
+                        </select>
+                    </td>
+        
+                </tr>
+                
+                
+                <tr>
+                    <td colspan="2"><b>${tr.DisplayMode}</b></td>
+                    <td colspan="2">
+                    <table>
+                    <tr>
+                    
+                    <td colspan="2">
+                        ${tr.View_ctrldetails}
+                        <input type="checkbox" id="ViewMode" name="ViewMode" > 
+                    </td>
+                     <td colspan="2">
+                        ${tr.Update_ctrldetails}
+                        <input type="checkbox" id="UpdateMode" name="UpdateMode"> 
+                           
+                    </td>
+                    <td colspan="2">
+                        ${tr.List_ctrldetails}
+                        <input type="checkbox" id="IdentMode" name="IdentMode" > 
+                           
+                    </td>
+                    </tr>
+                    </table>
+                </tr>
+                
+                
+                 <tr>
+                    <td colspan="2"><b>${tr.SearchFilter_ctrldetails}</b></td>
+                    <td colspan="2">
+                        <input size="80" id="SearchFilter" size="1" name="SearchFilter"/> 
+                    </td>
+                </tr>
+              <tr>
+              <td colspan="2"><b>${tr.SortFieldlist}</b>
+              
+              
+              </td>
+               <td colspan="2">
+                <select id="FieldList" size="1" name="fieldList"> 
+                            <option value="min" >${tr.min}</option>
+                            <option value="min_ordered">${tr.min_ordered}</option>
+                             <option value="allOrder">${tr.allorder}</option>
+                        </select>
+              
+              
+              </td>
+              </tr>
+                </tr>
+                
+           
+         </tbody>
+        
+    </table>
+    
+     
+    
+   
+            
+            
+            
+            
+   
+    
+    </form>
+    <form id="send" method="post" action="GetRecords"><input
+        id="DBName" name="DBName" type="hidden" value="${DBName}" /> <input
+        id="SrcTableName" name="SrcTableName" type="hidden" value="" /> <input
+        id="DestDBName" name="DestDBName" type="hidden"
+        value="${DestDBName}" /> <input id="DestTableName"
+        name="DestTableName" type="hidden" value="${DestTableName}" /> <input
+        id="Template" name="Template" type="hidden"
+        value="Control/${Control}" /> <input id="Control" name="Control"
+        type="hidden" value="${Control}" /> <input id="RField"
+        name="RField" type="hidden" value="${RField}" /> <input
+        id="csMulti" name="csMulti" type="hidden" value="${csMulti}" /> <input
+        id="RowIndex" name="RowIndex" type="hidden" value="${RowIndex}" />
+    <input id="PrfURI" name="PrfURI" type="hidden" value="${PrfURI}" /></form>
+    
+    </body>
+</html>

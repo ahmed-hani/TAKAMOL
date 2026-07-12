@@ -1,0 +1,184 @@
+<html <if "${se.language}"=="AR">  dir="rtl" <else> dir="ltr" </if>>
+  <head>
+     <!-- Version  : $Revision: 1.8 $ -->
+     <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></SCRIPT>
+    <script>
+
+/*
+<if curAction != "Douch" && curAction != "Pda">
+   <assign curAction = "Douch">
+</if>
+
+<if curEtat != "confirm" && curEtat != "refuse">
+   <assign curEtat = "confirm">
+</if>
+*/
+
+<if curAction != "Douch" && curAction != "Pda">
+var curAction = 'Douch';
+<else>
+var curAction = '${curAction}';
+</if>
+<if curEtat != "confirm" && curEtat != "refuse">
+var curEtat = 'confirm';
+<else>
+var curEtat = '${curEtat}';
+</if>
+
+
+var codeOK = "";
+function checkAddSecurityToken() {
+    if (!window.__ESSecurity){
+        window.__ESSecurity = {};
+    }
+    if (!window.__ESSecurity.addSecurityToken) {
+        window.__ESSecurity.addSecurityToken = donothing;
+    }
+  }
+  function donothing(url) {
+     return url;
+  }
+function recharge(  etat ) {
+
+ var vUrl = "GetRecords?Template=${Template}";
+ vUrl += "&curAction="+curAction;
+ vUrl += "&curEtat="+etat;
+ vUrl += "&UseFM=yes";
+
+ checkAddSecurityToken();
+ document.location.href = window.__ESSecurity.addSecurityToken(vUrl);
+}
+
+
+
+function validate() {
+  var ret = false;
+  var frm = document.forms.inp;
+  var val = frm.code.value;
+  var frm2 = document.forms.traite;
+
+  frm.code.setAttribute('readonly','readonly');
+  if (val != "") {
+     frm.code.value = "";
+     frm2.Barcode.value =  val;
+     frm2.submit();
+  }
+  else {
+     alert('${tr.BadCode}\r\n\r\n'+val);
+  }
+  frm.code.removeAttribute('readonly');
+  return false;
+}
+
+
+
+
+
+function fonload() {
+
+     var inpCode = document.getElementById("code");
+     inpCode.focus();
+}
+
+
+    </script>
+  </head>
+<!--
+<params>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>EXTERNE</TableName>
+    <OrderBy>XT_CODE</OrderBy>
+    <Mode>query</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <rs>records</rs>
+    <command>select XT_KEY, XT_CODE, XT_LIBELLE from EXTERNE</command>
+    <Count>no</Count>
+    <Count>no</Count>
+    <MaxRows>1000000</MaxRows>
+    <FieldDescType>FieldDesc2</FieldDescType>
+    <LinkType>both</LinkType>
+  </param>
+</params>
+-->
+
+
+
+
+
+
+
+ <body csTableName="${TableName}" csDBName="${DBName}" csDBTable="${DBTable}" csUKType="${records_UKType}"
+        csTemplate="${Template}" csFirstRec="${records_FirstRecNbr}"
+        csLastRec="${records_LastRecNbr}" onLoad="fonload();">
+<center class="fontAdjust">
+
+<if records>
+<div id="csCommand" style="display: none">${command}</div>
+      <div id="editdiv" class="editdiv" style="display: none">
+        ${tr.Replace}&nbsp;<input id="oldstring" type="text"/>&nbsp;
+        ${tr.By}&nbsp;<input id="newstring" type="text"/>&nbsp;
+        ${tr.Column}&nbsp;<input id="colnbr" type="text" size="5"/>&nbsp;&nbsp;&nbsp;
+        <input type="button" class="Commandbutton" value="${tr.Execute}" onclick="fReplace()"/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+        <input type="button" class="Commandbutton" value="${tr.Save}" onclick="fSave()" />
+      </div>
+
+
+  <table width="100%" height="100%" >
+  <tr height="10px">
+          <td  height="10px" colspan="2" valign="middle" align="center">
+              <h1>${tr.SubmitForOutsourcing}</h1>
+     		</td>
+  </tr>
+  <tr>
+          <td width="100%" height="10px" colspan="2" valign="middle" align="center">
+            <form id="traite" name="traite" method="POST" action="Archives" target="dresult">
+          ${tr.Provider}
+              <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        	    <input type="hidden" id="Action" name="Action" size="50" value="BarcodeExternalisePropose" />
+        	    <input type="hidden" id="Barcode" name="Barcode" value="" />
+        	    <input type="hidden" id="ConfirmeAuto" name="ConfirmeAuto" value="no" />
+        	    <input type="hidden" id="Template" name="Template" value="apps/ARCHIVES/Templates/core_ui/barcode/externeProposeResult" />
+        	    <input type="hidden" id="xml" name="xml" value="yes" />
+              <select id="ExterneRef" name="ExterneRef">
+              <foreach record in records>
+                 <option value="${record.XT_KEY}">${record.XT_CODE} - ${record.XT_LIBELLE}</option>
+              </foreach>
+              </select>
+            </form>
+     		</td>
+  </tr>
+  <tr>
+          <td valign="middle" align="center">
+                <img width="250px" src="apps/ARCHIVES/images/core_ui/impression/codeBarreOk.gif"/><br />
+                <br />
+
+
+              	<form action="" id="inp" name="inp" onsubmit="return validate()">
+                   <input type="text" id="code" name="code" size="18" maxlength="50" style="FONT-FAMILY: Arial, Verdana, Helvetica, sans-serif;FONT-SIZE: 16px;" />
+
+                </form>
+
+     		</td>
+          <td valign="middle" align="center">
+    <iframe  scrolling="auto" frameborder="0" border="0" width="400px" height="250px" id="dresult" name="dresult"></iframe>
+     		</td>
+  </tr>
+  </table>
+
+<else>
+
+</if>
+
+
+</center>
+
+  </body>
+</html>
+
+

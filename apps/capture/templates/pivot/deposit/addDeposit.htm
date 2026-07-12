@@ -1,0 +1,136 @@
+<html>
+
+<head>
+<!-- Template : ${Template}   -->
+<!-- Version : $Revision: 1.7 $ -->
+
+  <link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+ 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+ 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script>  
+	<script type="text/javascript" src="scripts/xmlextras.js"></script>
+	<script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+
+<title>${tr.EverSuite}</title>
+<style>
+html,body,div,dl,dt,dd,table,ul,ol,li,h1,h2,h3,h4,h5,h6,pre,form,fieldset,input,p,blockquote,th,td{margin:0;padding:0;}
+.headinv{	
+	background-color:#c3daf9;
+}
+.cttable{
+    font:normal 12px Verdana, arial, helvetica, sans-serif;
+	border:1px solid #c3daf9;
+}
+
+.trclass{	
+	background-color:#E6E6E6;
+}
+.icon_save{
+    background-image:url(icons/icon16/floppy.gif) !important;
+	}
+
+.icon_refresh {
+	background-image:url(icons/icon16/refresh.gif) !important;
+}
+</style>
+<script>
+	function getInfos(obj){
+		var opts=obj.getElementsByTagName("option");
+		var dbname;
+		var tbname;
+		var profile;
+		for(var i=0;i<opts.length;i++){
+			if(opts[i].selected){
+				dbname=opts[i].getAttribute("_dbname");
+				tbname=opts[i].getAttribute("_tbname");
+				profile=opts[i].getAttribute("_profile");
+				break;
+			}
+		}
+		
+		document.getElementById("DBNAME").value=dbname;
+		document.getElementById("TABLENAME").value=tbname;
+		document.getElementById("PROFILE").value=profile;
+	}
+
+	Ext.onReady(function(){	
+		var toolbar = new Ext.Toolbar({
+			renderTo: 'toolbar',
+	    	height: 25,
+	        items:[
+				<if "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes">
+		                new Ext.Toolbar.Button({
+			            text: "${tr.Save}",
+						id:'id_save',
+			            handler:save,
+			            iconCls :'icon_save'
+			        }),
+					
+					    new Ext.Toolbar.Button({
+			            text:"${tr.Reset}",
+			            handler:function(){document.location.reload()},
+			            iconCls :'icon_refresh'
+					})
+				</if>
+			]});
+	});	   
+
+
+	function save(){		
+		var ruleName=document.getElementById('RULENAME').value;
+		if(ruleName == "<select>"){
+			Ext.MessageBox.show({
+			   title: 'Error',
+			   msg: "${tr.RuleNameCannotBeEmpty}",
+			   buttons: Ext.MessageBox.OK,
+			   animEl: 'id_save',           
+			   icon: Ext.MessageBox.ERROR
+		   });
+		   return;
+		}		
+		document.forms.send.RULENAME.value=ruleName;
+		document.forms.send.submit();
+	}
+
+</script>
+</head>
+
+<body>
+<div><div id="toolbar"></div></div>
+
+<table border="0"  class="cttable" id="TARGET" width="100%"  >
+  <tr>
+	  <td width="45%" >${tr.RuleName}</td>
+	  <td>
+		<select id="RULENAME" name="RULENAME" onChange="getInfos(this)">
+		 <option value="&lt;select&gt;">&lt;select&gt;</option>
+		  <list DTSDOM.rules.rule as rul>
+			<if rul.@GLOBAL._text == "NO">
+			<option _dbname="${rul.classparams.dbname._text}" _tbname="${rul.classparams.tablename._text}" 
+					_profile="${rul.classparams.profile._text}" value="${rul.rulename._text}">
+			  ${rul.rulename._text}
+			</option>
+			</if>
+		  </list>
+		</select>		
+	  </td>
+  </tr>
+  <tr>
+	  <td width="45%" >${tr.DBName}</td>
+	  <td ><input id="DBNAME" value="" readonly disabled /></td>
+  </tr>
+ <tr>
+	<td width="45%">${tr.TableName}</td>
+	<td ><input id="TABLENAME" value="" readonly disabled /></td>
+ </tr>
+  <tr>
+	  <td >${tr.Profile}</td>
+	  <td ><input id="PROFILE" value="" readonly disabled /></td>
+  </tr>
+</table>    		    
+   		
+<form name="send" action="PivotUtilities?Command=addDeposit&Template=apps/capture/templates/pivot/done.htm" method="post">
+	<input type="hidden" name="DATAPATH" value="${DATAPATH}">
+	<input type="hidden" name="RULENAME" value="">
+</form>
+</body>
+</html>

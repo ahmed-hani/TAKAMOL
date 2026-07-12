@@ -1,0 +1,241 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html<if "${se.language}"=="AR"> dir="rtl" <else> dir="ltr" </if>>
+<head>
+<!-- Version : $Revision$ -->
+<!-- Template : ${Template} -->
+<title>${tr.EverSuite} - ${tr.ReservatePositions}</title>
+<META http-equiv="PRAGMA" content="NO-CACHE">
+
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<!--
+<params>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>STLOCATION</TableName>
+		<rs>codes</rs>
+    <Count>yes</Count>
+		<MaxRows>100000</MaxRows>
+    <command>select LOC_CODE,LOC_KEY,LOC_SIZE from STLOCATION where 
+                   LOC_IS_EMPL = 1
+               and LOC_IS_FULL = 0
+               and LOC_PATH like '${curPath},%'
+               and ( LOC_CNTNBR = 0 or LOC_CNTNBR is null )
+               and ( LOC_SERVICE = 0 or LOC_SERVICE is null )
+               order by LOC_CODE
+    </command>
+  </param>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>SERVICE</TableName>
+		<rs>services</rs>
+    <Count>yes</Count>
+		<MaxRows>100000</MaxRows>
+    <command>select SER_KEY, SER_CODE, SER_LIBELLE from SERVICE where SER_SER_KEY is not null order by SER_CODE
+    </command>
+  </param>
+</params>
+-->
+
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+<script>
+
+
+function sendXmlHttp( vUrl) {
+  var xmlHttp = XmlHttp.create();
+  var bAsync = false;
+
+ 	xmlHttp.open('POST', vUrl, bAsync);
+ 	xmlHttp.send(null);
+
+  return xmlHttp.responseText;
+}
+
+/*
+<function toCentimeters( val)>
+<if val &gt; 0>
+#{(val/100); m2}
+</if>
+</function>
+*/
+
+function reserv() {
+
+  var frm = document.forms.reserver;
+  
+  var empldeb = frm.LocDebutCle.value;
+  var empqtty = frm.NbToReserve.value;
+  var serv    = frm.ServiceCle.value;
+  var IdReserv    = frm.IdReserv.value;
+
+  if ( empqtty > 0 ) {
+     var vUrl = "Archives?DBName=${sd.ArchiveDatabase}&Action=LocalisationReserve";
+     vUrl += "&LocContenantCle=${curKey}";
+     vUrl += "&LocDebutCle=" + empldeb;
+     vUrl += "&ServiceCle=" + serv;
+     vUrl += "&IdReserv=" + IdReserv;
+     vUrl += "&NbToReserve=" + empqtty;
+     var cnt = sendXmlHttp( vUrl);
+     
+     alert(cnt + " ${tr.ReservedLocations}");
+     
+     if (cnt > 0) {
+       parent.refresh();
+     }
+  }
+}
+
+function sizeVerify( field) {
+ var cval = (field.value).replace( ',', '.');
+ var val2 = parseFloat(cval);
+ var ret = false;
+
+ if ( val2 > 0 ) {
+    var ival = parseInt(val2*100);
+    val2 = ival /100;
+    ret = true;
+    if ( val2 != cval ) {
+       ret = confirm('${tr.WantedLength} (' + cval + ') ${tr.WasRoundedTo} ' + val2 + '\r\n\r\n${tr.ConfirmReservation} ?');
+    }
+ }
+ else {
+    alert( "${tr.PleaseInputAPositiveLengthInMeters}");
+    ret = false;
+ }
+
+ if (ret) {
+   field.value = val2;
+ }
+ return ret;
+
+}
+
+
+function reservSize() {
+  var frm = document.forms.reserver;
+  
+  if (sizeVerify( frm.SizeToReserve)) {
+     var empldeb = frm.LocDebutCle.value;
+     var emplng  = frm.SizeToReserve.value;
+     var serv    = frm.ServiceCle.value;
+     var IdReserv    = frm.IdReserv.value;
+   
+     var vUrl = "Archives?DBName=${sd.ArchiveDatabase}&Action=LocalisationReserveSize";
+     vUrl += "&LocContenantCle=${curKey}";
+     vUrl += "&LocDebutCle=" + empldeb;
+     vUrl += "&ServiceCle=" + serv;
+     vUrl += "&IdReserv=" + IdReserv;
+     vUrl += "&SizeToReserve=" + parseInt(emplng*100);
+     var cnt = sendXmlHttp( vUrl);
+     
+     alert(cnt + " ${tr.ReservedLocations}");
+     
+     if (cnt > 0) {
+       parent.refresh();
+     }
+  }
+  
+}
+
+
+
+function parNB() {
+  
+ document.getElementById('divPerQty').style.display="inline";
+ document.getElementById('divPerSize').style.display="none";
+ 
+   /* Changer le bouton actif */
+  document.getElementById('perQty').color = '#0367AB';
+  document.getElementById('perSize').color = '#ACACAC';
+}
+
+
+function parTaille() {
+  
+ document.getElementById('divPerQty').style.display="none";
+ document.getElementById('divPerSize').style.display="inline";
+ 
+   /* Changer le bouton actif */
+  document.getElementById('perQty').color = '#ACACAC';
+  document.getElementById('perSize').color = '#0367AB';
+}
+
+
+</script>
+</head>
+
+<body >
+ <fieldset class="field_reservation">
+           <legend class="legend">${tr.Reservate} ${tr.Emplacements}</legend>
+<center>
+<if !codes>
+    <h3><br/> ${tr.arch_no_location_free}</h3>
+<else>
+    <form id="reserver" method="POST" action="Archives" target="_popup" >
+       <input type="hidden" name="Action" id="Action" value="LocalisationReserve">        
+       <input type="hidden" name="LocContenantCle" id="LocContenantCle" value="${curKey}">
+       <input type="text" name="IdReserv" id="IdReserv" value="">
+               
+       <input type="hidden" name="xml" id="xml" value="no">
+               
+    <br />
+    		
+    ${tr.From} <select id="LocDebutCle" name="LocDebutCle">
+    <foreach record in codes>
+       <option value="${record.LOC_KEY}" >${record.LOC_CODE}</option>
+    </foreach>   
+    </select>	
+    <br />
+    <br />
+    ${tr.Department} <select id="ServiceCle" name="ServiceCle">
+    <foreach record in services>
+       <option value="${record.SER_KEY}" >${record.SER_CODE + " - " + record.SER_LIBELLE}</option>
+    </foreach>   
+    </select>	
+
+    <br />
+    <br />
+ <table border="0"  cellpadding="0"  cellspacing="0" width="80%">
+    <tr style="vertical-align:middle;">
+      <td id="perQty">
+        <a class="button" style="margin-left:30%;width:250px;text-align:center;" border="0" id="1" href="#" onclick="parNB();" csTarget="_self" ><span>${tr.NumberAbrev} ${tr.Emplacements}</span></a>
+       </td>
+       <td id="perSize">
+        <a class="button" border="0" id="2" href="#" onclick="parTaille();" csTarget="_self" ><span>${tr.Size}</span></a>
+       </td>                
+    </tr>
+ 
+ </table> 
+        <br />
+        <br />
+   <div id="divPerQty" name="divPerQty">
+    
+    ${tr.NumberAbrev} ${tr.Emplacements} <input id="NbToReserve" name="NbToReserve" maxlength="4" size="4" type="text" value="5"/>
+    (${codes_RecordCount} ${tr.available})  
+    <br />
+    <br />
+    <a class="button" style="margin-left:40%" border="0" id="3" href="#" onclick="reserv();" csTarget="_self" ><span>${tr.Confirm}</span></a>
+   </div>        
+   <div id="divPerSize" name="divPerSize" style="display:none;">
+    <assign tot = 0>
+    <foreach record in codes>
+       <assign tot = tot + record.LOC_SIZE?number>
+    </foreach>   
+
+    ${tr.LinearMeterAbrev} <input id="SizeToReserve" name="SizeToReserve" maxlength="7" size="7" type="text" value="10"/>
+    (<call toCentimeters(tot)> ${tr.available})
+    
+    <br />
+    <br />
+    <a class="button" style="margin-left:40%" border="0" id="imder2" href="#" onclick="reservSize();" csTarget="_self" ><span>${tr.Confirm}</span></a>
+   </div>        
+
+
+    </form>
+</if>
+</center>
+</fieldset>
+</body>
+</html>

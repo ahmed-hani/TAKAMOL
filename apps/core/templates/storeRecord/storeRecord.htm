@@ -1,0 +1,212 @@
+<html>
+<head>
+ <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+<script language="javascript">
+function getTableName(dBname){
+var divValue="";
+if(dBname=="<select>"){
+	divValue="<select id='cmbTable' disabled><option value='&lt;select&gt;'>&lt;select&gt;</option></select>";
+}else{
+	var url;
+	 divValue="<select id='cmbTable' ><option value='&lt;select&gt;'>&lt;select&gt;</option>";
+	var retemp;
+	url = "ESAUtilities?ESAService=Views&Command=ESTBNames&DBName="+dBname;
+	retemp = SendXmlHttp(url);   
+	var xmlDoc = XmlDocument.create();
+	xmlDoc.loadXML(retemp);
+	for(i=0;i<xmlDoc.getElementsByTagName('TBNAME').length;i++)
+	{
+		var tbn=xmlDoc.getElementsByTagName('TBNAME')[i].firstChild.nodeValue;
+		divValue +="<option value='"+tbn+"'>"+tbn+"</option>";
+	}
+	divValue+="</select>";
+}
+	
+document.getElementById("cmbTablesdiv").innerHTML=divValue;
+	
+}
+function SendXmlHttp(sURL,sData, bAsync) //it works with FIREFOX and IE
+	{
+	
+		var rtVal = "";
+		if (bAsync == null) 
+						bAsync = false;
+		var xmlHttp = XmlHttp.create();
+		xmlHttp.open("POST", sURL, bAsync);
+		var LikeNetScape = /Netscape/i;
+		if (LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) 
+		{
+			xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); // Netscape Browser
+			xmlHttp.setRequestHeader('charset','UTF8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send(sData);
+		}  
+		else
+		{
+			xmlHttp.setRequestHeader('charset', 'UTF-8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send();
+		}                              
+		if (!bAsync) 
+			rtVal = xmlHttp.responseText;
+		return rtVal;
+	}	
+	
+	function CreateBatch(){
+	var DBName=document.getElementById("cmbDatabase").value;
+	if(DBName=="<select>"||DBName==""){	alert("${tr.YouMustSelectA} ${tr.Database}!");return;}
+	var TableName=document.getElementById("cmbTable").value;
+	if(TableName=="<select>"||TableName==""){	alert("${tr.YouMustSelectA} ${tr.Table}!");return;}
+		var frmSend=document.forms.send;		
+		frmSend.DBName.value=DBName;
+		frmSend.TableName.value=TableName;
+		frmSend.Where.value=document.getElementById("csquery").value;	
+		frmSend.srvaction.value="batch";
+		frmSend.submit();
+		
+	}
+	function makeastep(){
+	var frmSend=document.forms.send;		
+		frmSend.step.value=document.getElementById("txt_step").value;
+		frmSend.stoponerror.value=document.getElementById("chk_error").checked;
+	   frmSend.srvaction.value="step";
+		frmSend.submit();
+	}
+</script>
+  <!--
+  <params>
+    <assign L_OrderBy="${decode(ContextParams, R.LIST.OrderBy, OrderBy)}">
+    <assign L_SortType="${decode(ContextParams, R.LIST.SortType, SortType)}">
+    <assign L_Keys="${decode(ContextParams, R.LIST.Keys, Keys)}">
+    <assign L_MaxRows="${decode(ContextParams, R.LIST.MaxRows, MaxRows)}">
+    <assign L_Where="${decode(ContextParams, R.LIST.Where, Where)}">
+    <param>
+      <DBName>dPortal</DBName>
+      <TableName>CSDATABASES</TableName>
+      <ProfileURI>${decode(ContextParams, R.ProfileURI)}</ProfileURI>
+      <ProfileContext>${decode(ContextParams, R.ProfileContext)}</ProfileContext>
+      <Mode>query</Mode>
+      <Where>${L_Where}</Where>
+      <OrderBy>${L_OrderBy}</OrderBy>
+      <SortType>${L_SortType}</SortType>
+      <FieldList>min</FieldList>
+      <generic>yes</generic>
+      <Keys>${L_Keys}</Keys>
+      <rs>records</rs>
+      <Count>yes</Count>
+      <MaxRows>${L_MaxRows}</MaxRows>
+      <FieldDescType>FieldDesc2</FieldDescType>
+      <LinkType>both</LinkType>
+      <DocCount>${sd.DocCount}</DocCount>
+    </param>
+  </params>
+  -->
+</head>
+<body>
+
+<div class="toolbar_main">
+<div class="toolbar_left"></div>
+<div class="toolbar_center">
+     	  <table cellpadding="0" cellspacing="0" border="0" style="height:38px;width:100%">
+     	    <tr>
+     	      <td>      
+							<b>${tr.StoreRecordMetadata}</b>
+							<b>${tr.ProcessSteps}</b>
+						</td>
+					</tr>
+				</table>
+</div>
+<div class="toolbar_right"></div>
+</div>
+				
+	<table width="95%" cellpadding="0" cellspacing="0" border="0"  style="margin-left:10px;margin-right:10px;">				
+		<tr>
+			<td/>
+			<td>
+				<table border="0" cellpadding="2" cellspacing="2" width="100%" style="margin-left:10px;margin-right:10px;">
+					<tr>
+						<td class="bggrey" width="100px"><b>${tr.Database}:</b></td>
+						<td ><select id="cmbDatabase" onChange="getTableName(this.value)">
+						<option value="&lt;select&gt;">&lt;select&gt;</option>
+							<list records as  record>
+							<option _dkey="${record.fields[0].value}" value="${record.fields[0].value}">${record.fields[0].value}</option>
+							</list>
+							</select>
+						</td>
+					</tr>
+					<tr>
+						<td class="bggrey"><b>${tr.TableName}:</b></td>
+						<td><div id="cmbTablesdiv">
+								<select id="cmbTable"disabled >
+									<option value="&lt;select&gt;">&lt;select&gt;</option>
+									<list publication.pub.tables.table as table>
+									<option value="${table._text}" <if table._text==publication.pub.tables.@_choosedTB._text>selected</if> >${table._text}</option>
+									</list>
+								</select>
+							</div>
+						</td>
+					</tr>
+					<tr>
+						<td class="bggrey"><b>${tr.WhereCondition}:</b></td>
+						<td valign="top">
+							<textarea name="csquery" id="csquery" rows="5" cols="40">DKEY in ( )</textarea>
+							<br>
+							<input type="button" value="${tr.CreateBatch}" onclick="CreateBatch();">
+							
+		                       
+						</td>
+					</tr>			
+					
+				</table>	
+			</td>
+			<td style="background-color:blue">&nbsp;</td>
+			<td valign="top">
+				<table border="0" cellpadding="2" cellspacing="2" width="95%" style="margin-left:10px;margin-right:10px;">
+					<tr>
+						<td class="bggrey" width="150px"><b>${tr.Step}:</b></td>
+						<td align="left"><input id="txt_step" type="text" value="1000"/></td>					
+					</tr>
+					<tr>
+						<td class="bggrey" width="150px"><b>${tr.StopOnFirstError}:</b></td>
+						<td align="left"><input id="chk_error" type="checkbox" /></td>					
+					</tr>
+					<tr>
+						<td align="center" valign="top">
+							<input type="button" value="${tr.RunStepManually}" onclick="makeastep()"><br><br><br><br><B>${tr.OrAddThisScheduler} --></b>
+						</td>
+						<td>
+						<div style="  border: 1px solid #c3daf9;">						
+						    &lt;task&gt;<br>
+						      &nbsp;&nbsp;&nbsp;&nbsp;&lt;class&gt;es.cls.core.db.rcd.StoreRecordChecker&lt;/class&gt;<br>
+						      &nbsp;&nbsp;&nbsp;&nbsp;&lt;entrypoint&gt;callFromScheduler&lt;/entrypoint&gt;<br>
+						      &nbsp;&nbsp;&nbsp;&nbsp;&lt;periodicity&gt;10000&lt;/periodicity&gt;<br>
+						      &nbsp;&nbsp;&nbsp;&nbsp;&lt;session&gt;<br>
+         					  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;usercode&gt;admin&lt;/usercode&gt;<br>
+     						  &nbsp;&nbsp;&nbsp;&nbsp;&lt;/session&gt;<br>
+						      &nbsp;&nbsp;&nbsp;&nbsp;&lt;autostart&gt;true&lt;/autostart&gt;<br>
+						      &nbsp;&nbsp;&nbsp;&nbsp;&lt;args&gt;<br> 
+							  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;arg&gt;1000&lt;/arg&gt;<br> 
+							  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;arg&gt;true<font style="color:'green'">&lt;!--to continue if errors found--&gt;</font>&lt;/arg&gt; <br>
+							  &nbsp;&nbsp;&nbsp;&nbsp;&lt;/args&gt;<br>
+						   &lt;/task&gt;
+  						 </div>
+						</td>
+						</tr>			
+				</table>				
+			</td>
+			<td/>
+		</tr>
+	</table>
+	 <form name="send" method="POST" action="ShowPage?useFM=yes" target="result" >
+		<input type="hidden" name="srvaction" value="" />
+		<input type="hidden" name="DBName" value="" />
+		<input type="hidden" name="TableName" value="" />
+        <input type="hidden" name="Where" value="" />
+        <input type="hidden" name="step" value="" />
+        <input type="hidden" name="stoponerror" value="" />
+        <input type="hidden" name="Template" value="apps/core/templates/storeRecord/loading.htm" />
+    </form>
+</body>
+</html>

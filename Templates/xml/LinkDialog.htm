@@ -1,0 +1,113 @@
+<html XMLNS:ecs>
+<head>
+<!-- Version : $Revision: 1.9 $ -->
+<title>${tr.LinkDialog}</title>
+
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<SCRIPT language=JavaScript src="scripts/TTFunctions.js"></SCRIPT>
+<script>
+
+var vRPath = '${FilesPath}';
+var vGPath = '${sd.XmlEditorFilesPath}';
+var vWndProps = "toolbar=no, location=no, directories=no, status=no, menubar=no, resizable=yes, scrollbars=yes, width=700, height=500, left=100, top= 100";
+
+function doInit() {
+  if (vRPath == '' || vRPath.substr(0,1) == '$') vRPath = vGPath;
+  document.onkeyup = doKeyUp;
+  var ctrls = document.getElementsByTagName('A');
+  for (var i = 0; i < ctrls.length; i++) {
+    var ctrl = ctrls[i];
+    var url = ctrl.href;
+    var dbName = getControlParam(url, 'DBName');
+    var tbName = getControlParam(url, 'TableName'); 
+    var xmlField = getControlParam(url, 'XmlField'); 
+    var p = url.indexOf(':');
+    if (p != -1) {
+      url = url.substr(p + 1);
+      url = 'GetRecords?' + url.replace(/;/g, '&');
+      ctrl.href = url + '&OpenerField=ld-keys&DestFields=ld-values';
+      ctrl.innerHTML += ' [' + dbName + ' - ' + tbName + ']';
+      if (xmlField != null) ctrl.setAttribute('csField', xmlField);
+    }
+  }     
+}
+
+function doKeyUp() {
+  if (event.keyCode == 13) {
+    doValidate(); 
+  } else if (event.keyCode == 27) {
+    doCancel();
+  }
+}
+
+function setLink(eltId) {
+  var link = document.getElementById(eltId).getAttribute('csLink');
+  document.getElementById('ld-link').value = link;
+}
+
+function doChangeValue() {
+  var elt1 = document.getElementById('ld-fileurl');
+  var elt2 = document.getElementById('ld-fileurl-hidden');
+  elt1.value = elt2.getAttribute('csFullPath');
+  }
+
+function doFileOpen() {
+  var vUrl = 'ShowPage?Template=FileSel&UseFM=yes&OpenerField=ld-fileurl-hidden&AccessMode=open';
+  if (vRPath != '') vUrl += '&path=' + vRPath;
+  var vWnd = window.open(vUrl, '_blank', vWndProps);
+}
+
+function doValidate() {
+  var doc = window.opener.document;
+  if (document.getElementById('ld-url').value != 'http://www.') {
+    doc.getElementById('ldUrl').value = document.getElementById('ld-url').value;
+  } else if (document.getElementById('ld-fileurl').value != '') {
+    doc.getElementById('ldUrl').value = 'GetDoc?FilePath=' + document.getElementById('ld-fileurl').value;;
+  } else if (document.getElementById('ld-values').value != '') {
+    doc.getElementById('ldLink').value = document.getElementById('ld-link').value + ';key='
+                                       + document.getElementById('ld-keys').value + ';';
+  } else {
+    alert('${tr.NoReturnValue}');
+    return;
+  }
+  close();
+}
+
+function doCancel() {
+  close();
+}
+</script>
+</head>
+
+<body csType="main" onload="doInit();" csRoot="${Root}">
+  <form id="work" onsubmit="doValidate()">
+    <input type="hidden" name="ld-FieldName" id="ld-FieldName" />
+    <input type="hidden" name="ld-keys" id="ld-keys" />
+    <input type="hidden" name="ld-link" id="ld-link" />
+    <input type="hidden" name="ld-fileurl-hidden" id="ld-fileurl-hidden"  onpropertychange="doChangeValue();" />
+    <div>
+      <span style="width: 100">${tr.URL}</span>
+      <input type="text" id="ld-url" size="40" value="http://www." />
+    </div>
+    <div>
+      <span style="width: 100">${tr.FilePath}</span>
+      <input type="text" id="ld-fileurl" size="40" value="" />
+      <img src="icons/icon22/folderOpened.gif" style="cursor: pointer" title="${tr.FileSelect}" onclick="doFileOpen()" />
+    </div>
+    <br/>
+    <span style="width: 100">${tr.InnerLink}</span><input type="text" name="ld-values" id="ld-values" size="40" />
+    <span>
+      <foreach elt in elts>
+        <div> 
+          <span style="width: 100"></span>
+          <a id="id-${elt.EL_NAME}" href="${elt.EL_CONTROL}" target="_blank" csLink="${elt.EL_CONTROL}" onclick="setLink('id-${elt.EL_NAME}');">${elt.EL_DESC}</a>
+        </div>
+      </foreach>
+    </span>
+  </form>
+  <p align="center">
+    <input type="button" value="${tr.OK}" onclick="doValidate();" />
+    <input type="button" value="${tr.Cancel}" onclick="doCancel();" />
+  </p>
+</body>
+</html>

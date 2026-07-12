@@ -1,0 +1,79 @@
+  <table id="servers-table" cellpadding="8" cellspacing="4" border="0">
+  
+          <if EMS.Servers.Server?size &gt;0>
+              <input type="hidden"  id="Server" value="${EMS.Servers.Server[0].Url._text}"></input>
+          </if>
+  
+          <tr>
+          	  <th colspan="4"><img src="icons/icon16/help_header.gif" style="position:relative;top:3px;margin-left:10px;margin-right:10px;" csTitle="${tr.ServersList_help}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()">${tr.ServersList}</th>
+        	</tr>
+          
+					<assign count = 0>
+          <list EMS.Servers.Server as server >
+          <tr id="row_server_${server_index}">
+              <td width="40px" align="center">
+							  <input type="radio" onclick="showServer('${server.Url._text}','${server_index}');displayTab('clients');" name="serverselect" <if count == 0>checked</if>>
+							</td>
+              <td>&nbsp;&nbsp;&nbsp;${tr.Server} ${server_index}&nbsp;&nbsp;&nbsp;</td>
+              <td>
+              
+              
+              <assign styleStarted="display:block" />
+              <assign styleStopped="display:none" />
+              <if server.Status.Code._text == "Started">
+                <assign styleStarted="display:none" />
+                <assign styleStopped="display:block" />
+              </if>
+              
+							  <img src="icons/icon16/next.gif" onclick="startServer('${server.Url._text}','${server_index}')" onMouseOver="tooltipShow('${tr.StartServer}');" onMouseOut = "tooltipHide();" id="btn_start_${server_index}" style="${styleStarted}"/>
+								<img src="icons/icon16/stop.gif" onclick="stopServer('${server.Url._text}','${server_index}')" onMouseOver="tooltipShow('${tr.StopServer}');" onMouseOut = "tooltipHide();"  id="btn_stop_${server_index}" style="${styleStopped}"/>
+								<img src="icons/icon16/preload_blue.gif" id="btn_wait_${server_index}" style="display:none;"/>
+								
+							</td>
+          </tr>
+					<if count == 0>
+  					<script>showActiveServer('${server_index}');</script>
+					</if>					
+					<assign count = count + 1>
+          </list>
+  </table>
+
+<script>
+
+var activeIdx;
+
+stopServer =  function(server,idx) {
+
+    activeIdx = idx;
+    document.getElementById("btn_stop_" + idx).style.display ="none";
+    document.getElementById("btn_wait_" + idx).style.display ="block";
+
+    $("Server").value = server;
+
+
+    
+    ajaxR("EMSManager?Action=Stop", afterStopServer);
+}
+
+afterStopServer =  function() {
+    document.getElementById("btn_wait_" + activeIdx).style.display ="none";
+    document.getElementById("btn_start_" + activeIdx).style.display ="block";
+    showClients();
+}
+
+startServer =  function(server,idx) {
+
+    activeIdx = idx;
+    document.getElementById("btn_start_" + idx).style.display ="none";
+    document.getElementById("btn_wait_" + idx).style.display ="block";
+
+    $("Server").value = server;
+    ajaxR("EMSManager?Action=Start", afterStartServer)
+}
+
+afterStartServer =  function() {
+    document.getElementById("btn_wait_" + activeIdx).style.display ="none";
+    document.getElementById("btn_stop_" + activeIdx).style.display ="block";
+    showClients();
+}
+</script>

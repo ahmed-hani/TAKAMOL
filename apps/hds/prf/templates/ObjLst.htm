@@ -1,0 +1,707 @@
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+    <title>${tr.ObjLst}</title>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="apps/hds/css/eshds.css" />
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language="JavaScript" src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != "">
+    <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+    </if>
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/mngUri.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/HdsTpl.js"></SCRIPT>
+    
+    <script type="text/javascript" src="scripts/jquery-ui/js/jquery-1.6.2.min.js"></script>
+    <script type="text/javascript" src="scripts/jquery/jquery.tablednd.0.7.min.js"></script>
+    
+
+<if FOLDERDOM.Node.@R_LINKOBJ>
+  <assign R_LINKOBJ = FOLDERDOM.Node.@R_LINKOBJ._text>
+<else>
+  <assign R_LINKOBJ = FOLDERDOM.Node.@R_WRITE._text>
+</if>
+<assign _MaxDispAttr=3>
+    <script language="JavaScript" type="text/javascript">
+      var nodeID = "${FOLDERDOM.Node.@NodeId._text}";
+      var nodeName = "${FOLDERDOM.Node.@Label_._text}";
+      var nodeNameCode = "${FOLDERDOM.Node.@LabelCode._text}";
+      var dfltAssoc = "${FOLDERDOM.Node.@DfltAssoc._text}";
+      var nodeType = "${FOLDERDOM.Node.@NodeType._text}";
+      var skelVal = "${FOLDERDOM.Node.@Skeleton._text}";
+      var dataURI = "${FOLDERDOM.Node.@DataURI._text}";
+      var _nextPage = "${FOLDERDOM.Node.@Next._text}";
+      var _divNext = null;
+      var _divLoading = null;
+
+      function updDataURICallBack(newValue) {
+        dataURI = newValue;
+      }
+      function NextPage() {
+        hideDivNext();
+        showLoading();
+        NextPg();
+      }
+      function showDivNext() {
+        _divNext.style.display = "";
+      }
+      function hideDivNext() {
+        _divNext.style.display = "none";
+      }
+      function showLoading() {
+        setCursor("wait");
+        //_divLoading.style.display = "";
+      }
+      function hideLoading() {
+        setCursor("");
+        //_divLoading.style.display = "none";
+      }
+
+
+      function NextPg() {
+        if (_nextPage > 0) {
+          var vURL = "HDSTreeView?DefaultDBName=${DefaultDBName}"
+                    + "&Command=GetLevelPage"
+                    + "&GetNode=False"
+                    + "&GetObj=True"
+                    + "&NodeID=${NodeID}"
+                    + "&Count="+_nCountPg
+                    + "&First="+_nextPage
+                    + "&ObjSortArg="+_sObjSortArg
+                    + "&ObjSortAsc="+_sObjSortAsc
+                    + "&FieldList="+_sFieldList
+                    + "&UseFM=yes";
+          xmlHttpHdsTpl.open("POST", vURL, true);
+          //xmlHttpHdsTpl.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+          xmlHttpHdsTpl.setRequestHeader('charset', curDCharset);
+          xmlHttpHdsTpl.setRequestHeader('RequestType', 'XmlHttpStream');
+          xmlHttpHdsTpl.onreadystatechange=function() {
+            if (xmlHttpHdsTpl.readyState==4) {
+              hideLoading();
+              showDivNext();
+              //alert(xmlHttpHdsTpl.responseText);
+              fctXMLDoc.loadXML(xmlHttpHdsTpl.responseText);
+              DispNextPg(fctXMLDoc.documentElement);
+            }
+          }
+          xmlHttpHdsTpl.send(null);
+        }
+      }
+
+      function buildTableAttr(objDOM,mycurrent_row) {
+        var nMxAttr = ${_MaxDispAttr};
+        // Ajout des td
+        var objEls = objDOM.getElementsByTagName("Attribute");
+        var i;
+        for (i = 0; i < objEls.length && i < nMxAttr; i++) {
+          var attrValue = document.createTextNode(objEls[i].getAttribute("Value"));
+          var tdEltValue = document.createElement("td");
+          tdEltValue.appendChild(attrValue);
+          mycurrent_row.appendChild(tdEltValue);
+        }
+        for (; i < nMxAttr; i++) {
+          var tdEltValue = document.createElement("td");
+          mycurrent_row.appendChild(tdEltValue);
+        }
+      }
+      function DispNextPg(tmpXMLDoc) {
+          if (tmpXMLDoc != null) {
+            _nextPage = tmpXMLDoc.getAttribute("Next");
+            if (tmpXMLDoc.getAttribute("End") == "yes") {
+              hideDivNext();
+            }
+
+            var sTextToAdd;
+            var vLinkID;
+            var vObjectURI;
+            var vObjectDBTable;
+            var vDocsDBName;
+            var vPrfUri;
+            var objLabel;
+            var objLabelCode;
+            var vRead;
+            var vWrite;
+            var vMove;
+            var vCopy;
+            var vDel;
+            var vRight;
+            var mycurrent_row;
+            var mycurrent_cell;
+            var currenttext;
+            var currentHref;
+            var vNumOrder;
+
+            var vTableBody = document.getElementById('tblBodyObjLst');
+            var objEls = tmpXMLDoc.getElementsByTagName("Object");
+            var sTextToAdd,sTextToAddParam;
+            for (var i = 0; i < objEls.length; i++) {
+              _cptAltern = _cptAltern+1;
+              vLinkID = objEls[i].getAttribute("LinkId");
+              vObjectURI = objEls[i].getAttribute("ObjectURI");
+              objLabel = objEls[i].getAttribute("Label");
+              objLabelCode = objEls[i].getAttribute("LabelCode_");
+                    var objElt;
+                    for(var j=0; j < objEls[i].childNodes.length; j++) {
+                      objElt = objEls[i].childNodes[j];
+                      if (objElt.nodeName == "RIGHTS") {
+                        vRead      = objElt.getAttribute("R_READ");
+                        vWrite     = objElt.getAttribute("R_WRITE");
+                        vMove      = objElt.getAttribute("R_MOVE");
+                        vCopy      = objElt.getAttribute("R_COPY");
+                        vDel       = objElt.getAttribute("R_DEL");
+                        vRight     = objElt.getAttribute("R_RIGHTS");
+                      }
+                      if (objElt.nodeName == "Attributes") {
+                        vObjectDBTable   = objElt.getAttribute("ObjectDBTable");
+                        vDocsDBName      = objElt.getAttribute("DocsDBName");
+                        vPrfUri          = objElt.getAttribute("PrfUri");
+                        vNumOrder        = objElt.parentNode.getAttribute("NumOrder");
+                      }
+                    }
+
+              sTextToAddParam = "javascript:dispObjParam(";
+              sTextToAdd = vLinkID;
+              sTextToAdd += ",'" + vObjectURI;
+              sTextToAdd += "','" + vObjectDBTable;
+              sTextToAdd += "','" + vDocsDBName;
+              sTextToAdd += "','" + nodeID;
+              sTextToAdd += "','" + vRead;
+              sTextToAdd += "','" + vWrite;
+              sTextToAdd += "','" + vMove;
+              sTextToAdd += "','" + vCopy;
+              sTextToAdd += "','" + vDel;
+              sTextToAdd += "','" + vRight;
+              sTextToAdd += "','${R_LINKOBJ}');";
+
+              mycurrent_row=document.createElement("tr");
+              mycurrent_row.setAttribute("id","Link"+vLinkID);
+              mycurrent_row.setAttribute("csObjURI",vObjectURI);
+              mycurrent_row.setAttribute("csPrfURI",vPrfUri);
+              mycurrent_row.setAttribute("NumOrder",vNumOrder);
+                            
+              
+              if(_cptAltern%2 == 0) {
+                //mycurrent_row.setAttribute("class","alternation",0);
+                mycurrent_row.setAttribute("bgcolor","#F2F2F2",0);
+              }
+
+              mycurrent_cell=document.createElement("td");
+              currentHref=document.createElement("a");
+              currentHref.setAttribute("href",sTextToAddParam+sTextToAdd);
+              currentHref.setAttribute("target","_self");
+              currentHref.setAttribute("id","href"+vLinkID);
+              currentHref.setAttribute("csLabel",objLabelCode);
+              currentHref.setAttribute("csPrfUri",vPrfUri);
+
+              currenttext=document.createTextNode(objLabel);
+              currentHref.appendChild(currenttext);
+
+              var td = document.createElement('td');
+              mycurrent_row.appendChild(td);
+              
+              mycurrent_cell.appendChild(currentHref);
+              mycurrent_row.appendChild(mycurrent_cell);
+
+              buildTableAttr(objEls[i].childNodes[1],mycurrent_row);
+
+              vTableBody.appendChild(mycurrent_row);
+              
+              fInitTableDnD();
+              
+            }
+          }
+        setCursor("");
+      }
+      function fInitTableDnD(){
+				  $('#tblObjLst').tableDnD({
+					  onDrop: function(table, row) {
+					            var rows = table.tBodies[0].rows;
+					            for(var i=1 ; i<rows.length ; i++){
+					            	 if(rows[i].id == row.id){
+					            		  if(rows[i-1] && i>1){
+					            		    NewRank = rows[i-1].getAttribute('NumOrder');
+					            		  }else{
+					            			  NewRank = '1';
+					            		  }
+					            		  LinkID = row.getAttribute('LinkId');    		            		  
+					            		  PrfURI = row.getAttribute('csPrfURI');
+					            		  ObjURI = row.getAttribute('csObjURI');
+					            	 }    		            	
+					            }
+					     setNewOrder();
+				    },
+				    onDragStart: function(table, row) {
+					}
+				  });
+				  
+				  $("#tblObjLst tr").hover(function() {
+			          $(this.cells[0]).addClass('showDragHandle');
+			    }, function() {
+			          $(this.cells[0]).removeClass('showDragHandle');
+			    });
+		  }
+      
+      
+      function getRowByLinkID(lLinkId) {
+        return document.getElementById("Link"+lLinkId);
+      }
+      function deleteRow(lLinkId) {
+        var vTable = document.getElementById('tblBodyObjLst');
+        if (vTable) {
+          var iRowsSize = vTable.rows.length;
+          var linkIdArg = "Link"+lLinkId;
+          for(var i=0; i < iRowsSize; i++) {
+            var linkIdRow = vTable.rows[i].getAttribute('id');
+            if (linkIdArg == linkIdRow) {
+              vTable.deleteRow(i);
+              break;
+            }
+          }
+        }
+      }
+      function getHrefByLinkID(lLinkId) {
+        return document.getElementById("href"+lLinkId);
+      }
+
+      function dispObjParam(linkId,ObjectURI,sDBTable,sDocsDBName,nodeID,R_READ,R_WRITE,R_MOVE,R_COPY,R_DEL,R_RIGHTS,vR_LINKOBJ) {
+        var bModif = false;
+        if (_ModeShowObj == "Upd") {
+          bModif = true;
+        }
+        var obj = document.getElementById("href"+ linkId);
+        var sObjLabel = escape(obj.innerHTML);
+        var sPrfUri   = obj.getAttribute("csPrfUri");
+
+        dispObj(bModif,sObjLabel,linkId,ObjectURI,sPrfUri,sDBTable,sDocsDBName,nodeID,R_READ,R_WRITE,R_MOVE,R_COPY,R_DEL,R_RIGHTS,vR_LINKOBJ)
+      }
+      function dispObj(bModif,objLabel,linkId,ObjectURI,sPrfUri,sDBTable,sDocsDBName,nodeID,R_READ,R_WRITE,R_MOVE,R_COPY,R_DEL,R_RIGHTS,vR_LINKOBJ) {
+        var sRights = "";
+        var sLinkObj = "0";
+        if (R_READ == "yes") {
+          sRights += "1";
+        }
+        else {
+          sRights += "0";
+        }
+        if (R_WRITE == "yes") {
+          sRights += "1";
+        }
+        else {
+          sRights += "0";
+        }
+        if (R_MOVE == "yes") {
+          sRights += "1";
+        }
+        else {
+          sRights += "0";
+        }
+        if (R_COPY == "yes") {
+          sRights += "1";
+        }
+        else {
+          sRights += "0";
+        }
+        if (R_DEL == "yes") {
+          sRights += "1";
+        }
+        else {
+          sRights += "0";
+        }
+        if (R_RIGHTS == "yes") {
+          sRights += "1";
+        }
+        else {
+          sRights += "0";
+        }
+        if (vR_LINKOBJ == "yes") {
+          sLinkObj = "1";
+        }
+        var lkName = objLabel;
+        //var vHrefToModify = getHrefByLinkID(linkId);
+        //if (vHrefToModify) {
+        //   lkName = vHrefToModify.innerHTML;
+        //}
+        //window.open("ShowPage?Template=${sd.hdsPrfPath}/templates/HeaderFrameObj.htm&NodeID=${FOLDERDOM.Node.@NodeId._text}&CutString="+_sCutString+"&MaxLgthName="+_MaxLgthName+"&ModeShortLabel="+_sModeShortLabel+"&ObjLabel="+lkName+"&LinId="+linkId+"&Manage=${Manage}&UseFM=yes","HeaderFrameObj");
+        document.forms.sendToHeaderFrameObj.CutString.value = _sCutString;
+        document.forms.sendToHeaderFrameObj.MaxLgthName.value = _MaxLgthName;
+        document.forms.sendToHeaderFrameObj.ModeShortLabel.value = _sModeShortLabel;
+        document.forms.sendToHeaderFrameObj.ObjLabel.value = lkName;
+        document.forms.sendToHeaderFrameObj.LinId.value = linkId;
+        document.forms.sendToHeaderFrameObj.submit();
+
+        showObj(bModif,incDBName, '', ObjectURI,sPrfUri,sDBTable,sDocsDBName, linkId, nodeID, lkName, 'FWork', ""/*sRights*/,sLinkObj,<if Manage && Manage=="yes">"yes"<else>"no"</if>);
+      }
+      function showCurrentNode() {
+        var sRights = "";
+        if ("${FOLDERDOM.Node.@R_READ._text}" == "yes") {
+          sRights += "1";
+        } else {
+          sRights += "0";
+        }
+        if ("${FOLDERDOM.Node.@R_WRITE._text}" == "yes") {
+          sRights += "1";
+        } else {
+          sRights += "0";
+        }
+        if ("${FOLDERDOM.Node.@R_MOVE._text}" == "yes") {
+          sRights += "1";
+        } else {
+          sRights += "0";
+        }
+        if ("${FOLDERDOM.Node.@R_COPY._text}" == "yes") {
+          sRights += "1";
+        } else {
+          sRights += "0";
+        }
+        if ("${FOLDERDOM.Node.@R_DEL._text}" == "yes") {
+          sRights += "1";
+        } else {
+          sRights += "0";
+        }
+        if ("${FOLDERDOM.Node.@R_LINK._text}" == "yes") {
+          sRights += "1";
+        } else {
+          sRights += "0";
+        }
+        if ("${R_LINKOBJ}" == "yes") {
+          sRights += "1";
+        } else {
+          sRights += "0";
+        }
+        if ("${FOLDERDOM.Node.@R_RIGHTS._text}" == "yes") {
+          sRights += "1";
+        } else {
+          sRights += "0";
+        }
+        /*
+        var vURLNode = "ShowPage?Template=${sd.hdsPrfPath}/templates/HeaderFrameNode.htm"
+                     + "&NodeName="+escape(shortLabel(nodeName))
+                     + "&NodeID="+nodeID
+                     + "&DfltAssoc="+dfltAssoc
+                     + "&NodeType="+nodeType
+                     + "&Skeleton="+skelVal
+                     + "&ObjectURI="+dataURI
+                     + "&UseFM=yes";
+        window.open(vURLNode,"HeaderFrameObj");
+        */
+        document.forms.sendToHeaderFrameNode
+        document.forms.sendToHeaderFrameNode.NodeID.value=nodeID;
+        document.forms.sendToHeaderFrameNode.NodeName.value=escape(shortLabel(nodeName));
+        document.forms.sendToHeaderFrameNode.DfltAssoc.value=dfltAssoc;
+        document.forms.sendToHeaderFrameNode.NodeType.value=nodeType;
+        document.forms.sendToHeaderFrameNode.Skeleton.value=skelVal;
+        document.forms.sendToHeaderFrameNode.ObjectURI.value=dataURI;
+        document.forms.sendToHeaderFrameNode.submit();
+        showNode(nodeID, nodeNameCode, dfltAssoc, nodeType, skelVal, dataURI, 'FWork', ""/*sRights*/,<if Manage && Manage=="yes">"yes"<else>"no"</if>);
+      }
+      
+      //Making the table draggable for files rank
+ 		  var NewRank;
+ 		  var LinkID;
+ 		  var PrfURI;
+ 		  var ObjURI;
+
+<if "${sd.hdsObjSortArg}" == "NUMORDER">
+      $(document).ready(function() {
+
+    	  $('#tblObjLst').tableDnD({
+    		  onDrop: function(table, row) {
+    		            var rows = table.tBodies[0].rows;
+    		            for(var i=1 ; i<rows.length ; i++){
+    		            	 if(rows[i].id == row.id){
+    		            		  if(rows[i-1] && i > 1){
+    		            		    NewRank = rows[i-1].getAttribute('NumOrder');
+    		            		  }else{
+    		            			  NewRank = '1';
+    		            		  }
+    		            		  LinkID = row.getAttribute('LinkId');    		            		  
+    		            		  PrfURI = row.getAttribute('csPrfURI');
+    		            		  ObjURI = row.getAttribute('csObjURI');
+    		            	 }    		            	
+    		            }
+    		     setNewOrder();
+    	    },
+    	    onDragStart: function(table, row) {
+    		}
+    	  });
+    	  
+    	  $("#tblObjLst tr").hover(function() {
+              $(this.cells[0]).addClass('showDragHandle');
+        }, function() {
+              $(this.cells[0]).removeClass('showDragHandle');
+        });
+    	});
+      
+      function setNewOrder(){
+		      $(function() {
+		          $.ajax( {
+		              type : 'POST',
+		              url : "HDSTreeView?DefaultDBName=${DefaultDBName}&Command=MoveObject&NodeID="+nodeID+"&LinkID="+LinkID+"&DestNodeID="+nodeID+"&ObjectURI="+ObjURI+"&PrfURI="+PrfURI+"&FullObjects=True&FullNodes=False&NumOrder="+NewRank,
+		              success : function(result) {
+		            	   <if "${sd.hdsModePg}" != "0">
+		            	     location.reload();
+		            	   </if>
+		              },
+		              dataType : "html"
+		          });
+		      })
+      }
+</if>
+    </script>
+    <style>
+    .showDragHandle{
+	    background-image:url("icons/iconSpec/updown.gif");
+	    background-repeat:no-repeat;
+    }
+    </style>
+  </head>
+
+
+<!--   <body class="insert" onload="javascript:doOnLoad();"> -->
+  <body onload="javascript:doOnLoad();">
+  <form id="OBJLST">
+<table border="0" width="100%" >
+  <tr>
+    <td align="center">
+    <br/>
+      <table id="tblObjLst" border="0" style="border-collapse: collapse;border-color:white;" width="100%">
+        <tbody id="tblBodyObjLst">
+          <tr>
+            <td class="grecord_th"></td>
+            <td class="grecord_th" colspan="1"><b>${tr.Label}</b></td>
+            <td class="grecord_th" colspan="${_MaxDispAttr}"><b>${tr.Attributes}</b></td>
+          </tr>
+          <assign bChildObj = 0>
+          <assign cptAltern = 0>
+          <assign rank = 1>
+          <foreach obj in FOLDERDOM.Node.Objects.Object>
+            <assign cptAltern = cptAltern + 1>
+            <assign bChildObj = 1>
+            <tr <if (cptAltern?number)%2==0> bgcolor="#F2F2F2" </if> id="Link${obj.@LinkId._text}" NumOrder="${obj.@NumOrder._text}" LinkId="${obj.@LinkId._text}" csPrfURI="${obj.Attributes.@PrfUri._text}" csObjURI="${obj.@ObjectURI._text}">
+              <td></td>
+              <td>
+                <a id="href${obj.@LinkId._text}" csPrfUri="${obj.Attributes.@PrfUri._text}" csLabel="${obj.@LabelCode_._text}" href="javascript:dispObjParam('${obj.@LinkId._text}','${obj.@ObjectURI._text}','${obj.Attributes.@ObjectDBTable._text}','${obj.Attributes.@DocsDBName._text}','${FOLDERDOM.Node.@NodeId._text}','${obj.RIGHTS.@R_READ._text}','${obj.RIGHTS.@R_WRITE._text}','${obj.RIGHTS.@R_MOVE._text}','${obj.RIGHTS.@R_COPY._text}','${obj.RIGHTS.@R_DEL._text}','${obj.RIGHTS.@R_RIGHTS._text}','${R_LINKOBJ}');" target="_self">${obj.@Label._text}</a>
+              </td>
+              <assign cpt = 1>
+              <foreach attr in obj.Attributes.Attribute>
+                <if cpt &gt; _MaxDispAttr>
+                  <break>
+                </if>
+                <assign cpt = cpt + 1>
+                <td>${attr.@Value._text}</td>
+              </foreach>
+              <if cpt &lt; _MaxDispAttr>
+                <list cpt.._MaxDispAttr as i>
+                  <td></td>
+                </list>
+              </if>
+            </tr>
+          <assign rank = rank+1>
+          </foreach>
+
+        </tbody>
+      </table>
+    </td>
+  </tr>
+</table>
+      <div id="DivNext" style="<if ModePg!="0">display:none;</if>">
+        <if bChildObj && FOLDERDOM.Node.@End._text == "no">
+          </br>
+          <img src="icons/icon16/arrow_bottom.gif" style="cursor:pointer;" border="0" title="${tr.NextPage}" onclick="javascript:NextPage();"/>
+        </if>
+      </div>
+      <div id="DivLoading" style="display:none">
+        <if bChildObj && FOLDERDOM.Node.@End._text == "no">
+          ${tr.Working}
+        </if>
+      </div>
+    </form>
+
+    <form id="sendToHeaderFrameObj" method="post" action="ShowPage" target="HeaderFrameObj">
+      <input id="Template"       name ="Template"       type="hidden" value="${sd.hdsPrfPath}/templates/HeaderFrameObj.htm" />
+      <input id="NodeID"         name="NodeID"          type="hidden" value="${FOLDERDOM.Node.@NodeId._text}" />
+      <input id="CutString"      name ="CutString"      type="hidden" value="" />
+      <input id="MaxLgthName"    name="MaxLgthName"     type="hidden" value="" />
+      <input id="ModeShortLabel" name ="ModeShortLabel" type="hidden" value="" />
+      <input id="ObjLabel"       name="ObjLabel"        type="hidden" value="" />
+      <input id="LinId"          name ="LinId"          type="hidden" value="" />
+      <input id="Manage"         name="Manage"          type="hidden" value="${Manage}" />
+      <input id="UseFM"          name="UseFM"           type="hidden" value="yes" />
+    </form>
+    <form id="sendShowNode" method="post" action="ShowPage" target="FWork">
+      <input id="Template"   name="Template"  type="hidden" value="" />
+      <input id="DBName"     name="DBName"    type="hidden" value="" />
+      <input id="NodeID"     name="NodeID"    type="hidden" value="" />
+      <input id="NodeName"   name="NodeName"  type="hidden" value="" />
+      <input id="Manage"     name="Manage"    type="hidden" value="" />
+      <input id="DfltAssoc"  name="DfltAssoc" type="hidden" value="" />
+      <input id="NodeType"   name="NodeType"  type="hidden" value="" />
+      <input id="Skeleton"   name="Skeleton"  type="hidden" value="" />
+      <input id="ObjectURI"  name="ObjectURI" type="hidden" value="" />
+      <input id="Rights"     name="Rights"    type="hidden" value="" />
+      <input id="UseFM"      name="UseFM"     type="hidden" value="yes" />
+    </form>
+    <form id="sendShowNodeContent" method="post" action="ShowPage" target="FolderObjs">
+      <input id="Template"      name="Template"      type="hidden" value="" />
+      <input id="DefaultDBName" name="DefaultDBName" type="hidden" value="" />
+      <input id="NodeID"        name="NodeID"        type="hidden" value="" />
+      <input id="ObjSortArg"    name="ObjSortArg"    type="hidden" value="" />
+      <input id="ObjSortAsc"    name="ObjSortAsc"    type="hidden" value="" />
+      <input id="ModePg"        name="ModePg"        type="hidden" value="" />
+      <input id="Manage"        name="Manage"        type="hidden" value="" />
+      <input id="FieldList"     name="FieldList"     type="hidden" value="" />
+      <input id="Count"         name="Count"         type="hidden" value="" />
+      <input id="NodeName"      name="NodeName"      type="hidden" value="" />
+      <input id="NodeName_"     name="NodeName_"     type="hidden" value="" />
+      <input id="ListSize"      name="ListSize"      type="hidden" value="" />
+      <input id="UseFM"         name="UseFM"         type="hidden" value="yes" />
+    </form>
+    <form id="sendToHeaderFrameNode" method="post" action="ShowPage" target="HeaderFrameObj">
+      <input id="Template"   name="Template"  type="hidden" value="${sd.hdsPrfPath}/templates/HeaderFrameNode.htm" />
+      <input id="NodeID"     name="NodeID"    type="hidden" value="" />
+      <input id="NodeName"   name="NodeName"  type="hidden" value="" />
+      <input id="DfltAssoc"  name="DfltAssoc" type="hidden" value="" />
+      <input id="NodeType"   name="NodeType"  type="hidden" value="" />
+      <input id="Skeleton"   name="Skeleton"  type="hidden" value="" />
+      <input id="ObjectURI"  name="ObjectURI" type="hidden" value="" />
+      <input id="UseFM"      name="UseFM"     type="hidden" value="yes" />
+    </form>
+  </body>
+    <form id="sendShowObj" method="post" action="ShowPage" target="FWork">
+      <input id="Template"       name="Template"       type="hidden" value="" />
+      <input id="Code"           name="Code"           type="hidden" value="" />
+      <input id="Mode"           name="Mode"           type="hidden" value="VIEW" />
+      <input id="IsUKFieldAlpha" name="IsUKFieldAlpha" type="hidden" value="" />
+      <input id="DBName"         name="DBName"         type="hidden" value="" />
+      <input id="TableName"      name="TableName"      type="hidden" value="" />
+      <input id="DBTable"        name="DBTable"        type="hidden" value="" />
+      <input id="ContextParams"  name="ContextParams"  type="hidden" value="" />
+      <input id="UseFM"          name="UseFM"          type="hidden" value="yes" />
+      
+      <input id="hdsShowObjDoc"      name="hdsShowObjDoc"      type="hidden" value="${sd.hdsShowObjDoc}" />
+      <input id="hdsDisplayFirstDoc" name="hdsDisplayFirstDoc" type="hidden" value="${sd.hdsDisplayFirstDoc}" />
+    </form>
+  <script language="JavaScript" type="text/javascript">
+      var _cptAltern = ${cptAltern};
+      function doOnLoad() {
+        _divNext = document.getElementById("DivNext");
+        _divLoading = document.getElementById("DivLoading");
+        <if DispNode && DispNode=="yes">
+          showCurrentNode();
+        </if>
+        <if bChildObj == 0>
+          if (window.parent.hideLst) {
+            window.parent.hideLst();
+          }
+		<else>//reopen the panel
+		  if (window.parent.showNormal) {
+            window.parent.showNormal();
+          }
+        </if>
+        <if ModePg=="1" && FOLDERDOM.Node.@FirstArg._text=="0">
+          if (parent.frames.HeaderFrameObjList) {
+            initNavBar(parent.frames.HeaderFrameObjList);
+          }
+        </if>
+      }
+
+      function comboStd(headerFrame, divNavBar) {
+          var vEndVal           = "${FOLDERDOM.Node.@End._text}";
+          var vFirstArgVal      = ${FOLDERDOM.Node.@FirstArg._text};
+          var vCountArgVal      = ${FOLDERDOM.Node.@CountArg._text};
+          var vTotalChildrenVal = ${FOLDERDOM.Node.@TotalChildren._text};
+          var vNextVal          = ${FOLDERDOM.Node.@Next._text};
+          var vCountVal         = ${FOLDERDOM.Node.@Count._text};
+          if (vCountArgVal != -1 && vTotalChildrenVal > vCountArgVal) {
+            if (vTotalChildrenVal%vCountArgVal == 0) {
+              headerFrame.setLastPg(vTotalChildrenVal-vCountArgVal);
+            }
+            else {
+              headerFrame.setLastPg(vTotalChildrenVal-(vTotalChildrenVal%vCountArgVal));
+            }
+
+            var divHtmlContent='<table>\n';
+            divHtmlContent+='  <tr>\n';
+            divHtmlContent+='    <td width="40"><img id="FirstBtn" style="display:none;" src="icons/icon16/arrow_absleft.gif" title="${tr.First}" onclick="javascript:goFirst();" style="cursor:pointer"/></td>\n';
+            divHtmlContent+='    <td width="20"><img id="PreviousBtn" style="display:none;" src="icons/icon16/arrow_left.gif" title="${tr.Previous}" onclick="javascript:goPrevious();" style="cursor:pointer"/></td>\n';
+            divHtmlContent+='    <td>\n';
+            divHtmlContent+='      <select id="PgSel" name="PgSel"  onChange="javascript:goToSelPg();">\n';
+
+            var tmp1;
+            var tmp2;
+            var tmp3;
+            for (var i = 0; i < (vTotalChildrenVal/vCountArgVal) - 1 ; i++) {
+              tmp1 = i*vCountArgVal;
+              tmp2 = tmp1+1;
+              tmp3 = tmp1+vCountArgVal;
+              divHtmlContent+='        <option value="'+tmp1+'">'+tmp2+'-'+tmp3+'</option>\n';
+            }
+            tmp1 = i*vCountArgVal;
+            tmp2 = tmp1+1;
+            tmp3 = vTotalChildrenVal;
+            divHtmlContent+='        <option value="'+tmp1+'">'+tmp2+'-'+tmp3+'</option>\n';
+
+            divHtmlContent+='      </select>\n';
+            divHtmlContent+='    </td>\n';
+            divHtmlContent+='    <td width="20"><img id="NextBtn" src="icons/icon16/arrow_right.gif" title="${tr.Next}" onclick="javascript:goNext();" style="cursor:pointer"/></td>\n';
+            divHtmlContent+='    <td width="40"><img id="LastBtn" src="icons/icon16/arrow_absright.gif" title="${tr.Last}" onclick="javascript:goLast();" style="cursor:pointer"/></td>\n';
+            divHtmlContent+='  </tr>\n';
+            divHtmlContent+='</table>\n';
+
+            divNavBar.innerHTML=divHtmlContent;
+            headerFrame.initNavBtn();
+          }
+      }
+      <if FOLDERDOM.Node.Objects.select>
+      function comboLbl(headerFrame, divNavBar) {
+          var vEndVal           = "${FOLDERDOM.Node.@End._text}";
+          var vFirstArgVal      = ${FOLDERDOM.Node.@FirstArg._text};
+          var vCountArgVal      = ${FOLDERDOM.Node.@CountArg._text};
+          var vTotalChildrenVal = ${FOLDERDOM.Node.@TotalChildren._text};
+          var vNextVal          = ${FOLDERDOM.Node.@Next._text};
+          var vCountVal         = ${FOLDERDOM.Node.@Count._text};
+          if (vTotalChildrenVal > vCountArgVal) {
+            if (vTotalChildrenVal%vCountArgVal == 0) {
+              headerFrame.setLastPg(vTotalChildrenVal-vCountArgVal);
+            }
+            else {
+              headerFrame.setLastPg(vTotalChildrenVal-(vTotalChildrenVal%vCountArgVal));
+            }
+            var divHtmlContent='<table>\n';
+            divHtmlContent+='  <tr>\n';
+            divHtmlContent+='    <td width="40"><img id="FirstBtn" style="display:none;" class="ImgButton" src="icons/icon16/arrow_absleft.gif" title="${tr.First}" onclick="javascript:goFirst();"></td>\n';
+            divHtmlContent+='    <td width="20"><img id="PreviousBtn" style="display:none;" class="ImgButton" src="icons/icon16/arrow_left.gif" title="${tr.Previous}" onclick="javascript:goPrevious();"></td>\n';
+            divHtmlContent+='    <td>\n';
+            divHtmlContent+='      <select id="PgSel" name="PgSel"  onChange="javascript:goToSelPg();">\n';
+            <foreach option in FOLDERDOM.Node.Objects.select.option>
+              divHtmlContent+='        <option value="${option.begidx._text}">'+"${option.beglbl._text} - ${option.endlbl._text}"+'</option>\n';
+            </foreach>
+            divHtmlContent+='      </select>\n';
+            divHtmlContent+='    </td>\n';
+            divHtmlContent+='    <td width="20"><img id="NextBtn" style="" class="ImgButton" src="icons/icon16/arrow_right.gif" title="${tr.Next}" onclick="javascript:goNext();"></td>\n';
+            divHtmlContent+='    <td width="40"><img id="LastBtn" style="" class="ImgButton" src="icons/icon16/arrow_absright.gif" title="${tr.Last}" onclick="javascript:goLast();"></td>\n';
+            divHtmlContent+='  </tr>\n';
+            divHtmlContent+='</table>\n';
+            divNavBar.innerHTML=divHtmlContent;
+            headerFrame.initNavBtn();
+          }
+      }
+      </if>
+      function initNavBar(headerFrame){
+        var divNavBar = parent.frames.HeaderFrameObjList.document.getElementById('DivNavPg');
+        if (divNavBar != null && divNavBar.style.display != "none") {
+          <if FOLDERDOM.Node.Objects.select>
+            comboLbl(headerFrame, divNavBar);
+          <else>
+            comboStd(headerFrame, divNavBar);
+          </if>
+
+        }
+      }
+    </script>
+</html>
+

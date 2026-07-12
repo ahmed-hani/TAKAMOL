@@ -1,0 +1,306 @@
+<html>
+<head>
+  <!-- Version : $Revision: 1.9.2.2 $ -->
+  <!-- Template : ${Template} -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.ParametersUsed}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<style>
+.divParams{
+    overflow-y:auto;
+    overflow-x:hidden;
+    width: 100%;
+    height: 100%;
+}
+
+</style>
+<script language="JavaScript" type="text/javascript" src="scripts/ajax/prototype.js"></script>
+
+<script type="text/javascript" language="JavaScript" >
+function fSelect(obj) {
+  var vNode = obj;
+  for (var i = 0; i < 5; i++) {
+    vNode = vNode.parentNode;
+    if (vNode == null) return;
+    if (vNode.nodeType != 1) continue;
+    if (vNode.tagName == 'TR') break;
+  }
+  vNode.getElementsByTagName('INPUT')[0].checked = true;
+//  document.all(this.sourceIndex -2).checked='true';
+  window.parent.tlbTable.redo();
+}
+
+function showAndHide(event, obj) {
+  if(obj != null){
+    var img = obj;
+  }else{
+    var img = getTargetElement(event);
+  }
+
+  var dbName = img.id.substr(4);
+  var tbody = $('tb-' + dbName);
+  if (tbody.style.display == 'none') {
+    tbody.style.display = '';
+    img.src = 'images/other/minus.gif';
+  } else {
+    tbody.style.display = 'none';
+    img.src = 'images/other/plus.gif';
+  }
+}
+
+function getOpenParams() {
+  var Params = '';
+  var cookies = document.cookie.split(';');
+  for (var i = 0; i < cookies.length; i++) {
+    var str = cookies[i];
+    if (str.indexOf('Params=') > -1) {
+      var p = str.indexOf('=');
+      Params = str.substr(p + 1);
+      break;
+    }
+  }
+  var dbNames = Params.split(',');
+  if (Params) {
+    for (var i = 0; i < dbNames.length; i++) {
+      var img = $('img-' + dbNames[i]);
+      if (img) img.src = 'images/other/minus.gif';
+      var tb = $('tb-' + dbNames[i]);
+      if (tb) tb.style.display = '';
+    }
+  }
+}
+
+function setOpenParams() {
+  var col = $('tableList').getElementsByTagName('TBODY');
+  var Params = '';
+  for (var i = 0; i < col.length; i++) {
+    var tb = col[i];
+    if (tb.id.substr(0, 3) == 'tb-' && tb.style.display != 'none') {
+      if (Params != '') Params += ',';
+      Params += tb.id.substr(3);
+    }
+  }
+  document.cookie = 'Params=' + Params;
+}
+
+</script>
+<script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+<script type="text/javascript" language="JavaScript">
+function SendByMAIL(){
+  var myUrl  = window.location + "";
+  if (myUrl.indexOf('#') != -1){
+    myUrl = myUrl.substring(0,myUrl.indexOf("#"));
+  }
+  myUrl += "&FromMail=yes&";
+  myUrl = myUrl.replace(/&/g, ';');
+  var urlCnx = window.location.protocol
+             + "//" + window.location.host + "${sd.ContextName}/"
+             + "login?user_name=${se.usercode}&password=${se.password}&redirect="
+  sendMailWithParams("${sd.dPortalDBName}", "CSPARAMS", "0", null, urlCnx + myUrl , "", "${tr.EverSuite} - ${tr.ParametersUsed}")
+}
+
+function GetXML(){
+  var wnd = window.open ("GetAllParams", "_blank", "", null);
+}
+
+</script>
+</head>
+
+<body class="insert" csTableName="" csDBName="" onLoad="getOpenParams();" onUnload="setOpenParams();">
+<form name="work" id="work" method="POST" action="">
+
+<table id="tableList" border="0" width="100%" style="border-collapse: collapse;">
+  <caption>${tr.EverSuite} - ${tr.ParametersUsed}</caption>
+    <tr>
+      <th>&nbsp;</th>
+      <th>${tr.Name}</th>
+      <th width="70%">${tr.Content}</th>
+      </tr>
+
+    <tr>
+      <td><img id="img-ParamContainer" src="images/other/plus.gif" style="cursor:pointer" title="Expand" onmouseup="showAndHide(event);" width="9" height="9"/></td>
+      <td colspan="2" align="left" onmouseup="showAndHide(event, $('img-ParamContainer'));"><b>${tr.Mnu_ServicesParameters_Title}</b></td>
+    </tr>
+
+    <tbody id="tb-ParamContainer" style="<if "${FromMail}" != "yes">display : none;</if>" >
+      <tr>
+        <td>&nbsp;</td>
+        <td width="70%" colspan="2">
+          <div class="divParams">
+          <table >
+            <tr>
+              <th>${tr.Service}</th>
+              <th>${tr.Referer}</th>
+              <th>${tr.Loaded}</th>
+              <th>${tr.Priority}</th>
+              <th>${tr.Name}</th>
+              <th>${tr.Description}</th>
+              <th>${tr.Value}</th>
+            </tr>
+            <assign RowIdx1=0>
+            <list result.result.parameters[3].parameter as record >
+            <if (RowIdx1)%2==0>
+            <tr class="alternation" style="cursor: default;">
+            <else>
+            <tr>
+            </if>
+              <td>${record.name.@service._text}</td>
+              <td><call getReferer(record.name.@referer._text)>${RefererTraduc}</td>
+              <td><if "${record.name.@loaded._text}" == "true">${tr.true}<else>${tr.false}</if></td>
+              <td><if "${record.name.@priority._text}" == "true">${tr.true}<else>${tr.false}</if></td>
+              <td>${record.name}</td>
+              <td>${record.description}</td>
+              <td>${record.value}</td>
+            </tr>
+            <assign RowIdx1 = RowIdx1 + 1>
+            </list>
+          </table>
+          </div>
+        </td>
+      </tr>
+  </tbody>
+  
+    <tr>
+      <td><img id="img-csParams" src="images/other/plus.gif" style="cursor:pointer" title="Expand" onmouseup="showAndHide(event);" width="9" height="9"/></td>
+      <td colspan="2" align="left" onmouseup="showAndHide(event, $('img-csParams'));"><b>${tr.CSPARAMS}</b></td>
+    </tr>
+    <tbody id="tb-csParams" style="<if "${FromMail}" != "yes">display : none;</if>" >
+      <tr>
+        <td>&nbsp;</td>
+        <td width="70%" colspan="2">
+          <div class="divParams">
+          <table>
+            <tr>
+              <th>${tr.Name}</th>
+              <th>${tr.Type}</th>
+              <th>${tr.Description}</th>
+              <th>${tr.Value}</th>
+            </tr>
+            <assign RowIdx1=0>
+            <list result.result.parameters[2].parameter as record >
+            <if (RowIdx1)%2==0>
+            <tr class="alternation" style="cursor: default;">
+            <else>
+            <tr >
+            </if>
+              <td>${record.name}</td>
+              <td>${record.name.@code._text}</td>
+              <td>${record.description}</td>
+              <td>${record.value}</td>
+            </tr>
+            <assign RowIdx1 = RowIdx1 + 1>
+            </list>
+          </table>
+          </div>
+        </td>
+      </tr>
+  </tbody>
+  
+    <tr>
+      <td><img id="img-System" src="images/other/plus.gif" style="cursor:pointer" title="Expand" onmouseup="showAndHide(event);" width="9" height="9" /></td>
+      <td colspan="2" align="left" onmouseup="showAndHide(event, $('img-System'));"><b>${tr.SystemParameters}</b></td>
+    </tr>
+    <tbody id="tb-System" style="<if "${FromMail}" != "yes">display : none;</if>" >
+      <tr>
+        <td>&nbsp;</td>
+        <td width="70%" colspan="2">
+          <div class="divParams">
+          <table width="100%">
+            <tr>
+              <th width="33%">${tr.Name}</th>
+              <th width="33%">${tr.Description}</th>
+              <th width="34%">${tr.Value}</th>
+            </tr>
+            <assign RowIdx1=0>
+            <list result.result.parameters[1].parameter as record >
+            <if (RowIdx1)%2==0>
+            <tr class="alternation" style="cursor: default;">
+            <else>
+            <tr >
+            </if>
+              <td>${record.name}</td>
+              <td>${record.description}</td>
+              <td>${record.value}</td>
+            </tr>
+            <assign RowIdx1 = RowIdx1 + 1>
+            </list>
+          </table>
+          </div>
+        </td>
+      </tr>
+  </tbody>
+  
+    <tr>
+      <td><img id="img-InMemory" src="images/other/plus.gif" style="cursor:pointer" title="Expand" onmouseup="showAndHide(event);" width="9" height="9"/></td>
+      <td colspan="2" align="left" onmouseup="showAndHide(event, $('img-InMemory'));"><b>${tr.MemoryParameters}</b></td>
+    </tr>
+    <tbody id="tb-InMemory" style="<if "${FromMail}" != "yes">display : none;</if>" >
+      <tr>
+        <td>&nbsp;</td>
+        <td width="70%" colspan="2">
+          <div class="divParams">
+          <table>
+            <tr>
+              <th>${tr.Name}</th>
+              <th>${tr.Description}</th>
+              <th>${tr.Value}</th>
+            </tr>
+            <assign RowIdx1=0>
+            <list result.result.parameters[0].parameter as record >
+            <if (RowIdx1)%2==0>
+            <tr class="alternation" style="cursor: default;">
+            <else>
+            <tr >
+            </if>
+              <td>${record.name}</td>
+              <td>${record.description}</td>
+              <td>${record.value}</td>
+            </tr>
+            <assign RowIdx1 = RowIdx1 + 1>
+            </list>
+          </table>
+          </div>
+        </td>
+      </tr>
+  </tbody>  
+  
+</table>
+
+<if "${FromMail}" != "yes">
+<table  width="100%" >
+  <tr>
+    <td colspan="2" align="center">
+        <a class="button" style="margin-left:45%;" border="0" href="javascript:GetXML()"><span><img src="icons/icon16/dbase_export.gif" border="0" class="icon">${tr.XML}</span></a>
+  </tr>
+</table>
+</if>
+
+<function getReferer(argR)>
+<compress>
+  <assign RefererTraduc = "" >
+  <if !argR >
+      <assign RefererTraduc = "${tr.Unknown}" >
+  <else>
+    <if argR = "0" >
+      <assign RefererTraduc = "XML" >
+    </if>
+    <if argR = "1" >
+      <assign RefererTraduc = "DB" >
+    </if>
+    <if argR = "2">
+      <assign RefererTraduc = "Dyn" >
+    </if>
+    <if argR = "3" >
+      <assign RefererTraduc = "Env" >
+    </if>
+  </if></compress>
+</function>
+
+</form>
+<script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></script>
+<script type="text/javascript" language="JavaScript" src="scripts/XMLFunctions.js"></script>
+</body>
+</html>
+
+
+

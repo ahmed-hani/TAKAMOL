@@ -1,0 +1,141 @@
+<script>
+    var bskAddOn = {
+        _getWindowContent : function() {
+            return findFrame("bskcontent");
+        },
+
+        getBasketCode : function() {
+            var wnd = this._getWindowContent();
+            var basketCode = wnd.parent.getBasketCode();
+            return basketCode;
+        },
+
+        refresh : function() {
+            var wnd = this._getWindowContent();
+            wnd.parent.refreshActiveNode();
+        },
+
+        displayActions : function() {
+            $.ajax({
+                type : 'POST',
+                url : "BSKUtilities",
+                data : {
+                    BSKService : "MngBasket",
+                    Command : "GetBasket",
+                    BasketCode : bskAddOn.getBasketCode()
+                },
+                success : function(result) {
+                    var hasDelete = $(result).find("Rights Delete").text();
+                    
+                    if (hasDelete == "true") {
+                        $("div[id$='TB_bsk']").show();
+                        $("#bskDelete").show();
+                    }
+                    var hasTransferTo = $(result).find("Rights Transfer")
+                    .text();
+                    if (hasTransferTo == "true") {
+                        $("div[id$='TB_bsk']").show();
+                        bskAddOn.displayTransferTo();
+                    }
+                },
+                dataType : "xml"
+            });
+        },
+
+        displayDelete : function() {
+            $("div[id$='TB_bsk']").show();
+        },
+
+        displayTransferTo : function() {
+            $.ajax({
+                type : 'POST',
+                url : "BSKUtilities",
+                data : {
+                    BSKService : "MngBasket",
+                    Command : "GetTrsfToBskList",
+                    BasketCode : bskAddOn.getBasketCode()
+                },
+                success : function(result) {
+                   var cpt = 0;
+                    $(result).find("Basket").each(
+                        function(index, value) {
+                            var code = $(this).children("BasketCode").text();
+                            var label = $(this).children("BasketLabel").text();
+                            $("#BasketCodeTgt").append(new Option(label, code, false, false));
+                            cpt++;
+                        }
+                    );
+                    if (cpt > 9) {
+                        cpt = 10;
+                    }
+                    if (cpt < 2) {
+                        cpt = 2;
+                    }
+                    $("#BasketCodeTgt").attr("size",""+cpt);
+                    $("#bskTransferTo").show();
+                },
+                dataType : "xml"
+            });
+        },
+
+        bskTransferTo : function() {
+            var rs = getRecordSet();
+            var keys = getSelectedKeys(rs);
+            if (confirm("${tr.DoYouWantToTransfertObject}")) {
+                var url = "BSKUtilities?BSKService=MngObj&Command=transfer&InfosData=";
+                var records = rs.getSelectedRecords();
+                for (var i = 0; i < records.length; i++) {
+                    if (i > 0) {
+                        url += ",";
+                    }
+                    url += records[i].getURI();
+                }
+
+                url += "&BasketCode=" + bskAddOn.getBasketCode()
+                url += "&BasketCodeTgt=" + $("#BasketCodeTgt").val()
+
+                var responseText = SendXmlHttp(url);
+
+                if (responseText.indexOf("error") < 0) {
+                    bskAddOn.refresh();
+                }
+            }
+        },
+
+        bskDelete : function() {
+            var rs = getRecordSet();
+            var keys = getSelectedKeys(rs)
+            if (confirm("${tr.DoYouWantToRemoveObjectFromBasket}")) {
+                var url = "BSKUtilities?BSKService=MngObj&Command=del&InfosData=";
+                var records = rs.getSelectedRecords();
+                for (var i = 0; i < records.length; i++) {
+                    if (i > 0) {
+                        url += ",";
+                    }
+                    url += records[i].getURI();
+                }
+
+                url += "&BasketCode=" + bskAddOn.getBasketCode()
+
+                var responseText = SendXmlHttp(url);
+
+                if (responseText.indexOf("error") < 0) {
+                    bskAddOn.refresh();
+                }
+            }
+        }
+
+    }
+    $(function() {
+        bskAddOn.displayActions();
+    })
+
+</script>
+
+<li class="active has-sub"><a href='#'><span>${tr.Basket}</span></a>
+    <ul>
+        <li class='last'><a><select id="BasketCodeTgt" style="width: 100px" ></select>&nbsp;<span onclick="javascript:bskAddOn.bskTransferTo();">${tr.Router}</span></a></li>
+        
+        <li class='last'><a href="javascript:bskAddOn.bskDelete();"><span>${tr.bskDeleteObjects}</span></a></li>
+    </ul>
+</li>

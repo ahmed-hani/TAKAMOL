@@ -1,0 +1,602 @@
+<html>
+	<head>
+		<!-- Version : $Revision: 1.14 $ -->
+		<!-- Template : ${Template} -->
+		<title>${tr.EverSuite} - ${tr.NameSpaceParams}</title>
+		<META http-equiv="PRAGMA" content="NO-CACHE">
+		<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+		<script language="JavaScript" src="scripts/TTFunctions.js"></script>
+		<script type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></script>
+		<script language=JavaScript src="scripts/XMLFunctions.js"></script>
+    	<script src="scripts/scriptaculous/prototype.js" type="text/javascript"></script>
+    	<script src="scripts/scriptaculous/scriptaculous.js" type="text/javascript"></script>
+		<script>
+			function deleteParams(paramname){
+			if(paramname!=""){
+			
+				document.forms.frmDelete.configName.value=paramname;
+				document.forms.frmDelete.submit();
+				}
+			}
+			function showHideCmbAuto() {
+				if(document.getElementById("hdsAuto").checked) {
+					document.getElementById("hdsDiv").style.display = "block";
+				} else if(document.getElementById("hdsAsk").checked) {
+					document.getElementById("hdsDiv").style.display = "none";
+				}
+			}
+			
+			function clearRow(id,tbodyId) {
+				var curTBody = document.getElementById(tbodyId);
+				var rowCount = curTBody.getElementsByTagName('TR').length;
+				var row = document.getElementById(id).parentNode.parentNode;
+				if(rowCount == 2){
+					curTBody.removeChild(row);
+					if(tbodyId=="hdsTbody") {
+						addHdsRow('1');
+					} else if(tbodyId=="cfsTbody") {
+						addCfsRow('1');
+					} else if(tbodyId=="esnetTbody") {
+						addEsnetRow('1');
+					}
+				} else {
+					curTBody.removeChild(row);
+				}
+			}
+			
+			function fAssistant(dbname,rootId) {
+				var sUrl = "HDSTreeView?Template=${sd.hdsPrfPath}/templates/TreeRoot.htm&DefaultDBName="+dbname+"&Command=GetListNode&FullNodes=True&FullObjects=True&Refresh=True&NodeLst=True&ExecMode=assistant&Id="+rootId;
+				window.open(sUrl, "_blank", "resizable=yes, toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=500, height=400, left=200, top=200");
+			}
+			
+			function fRapatriateNameIDPath(sIdCtrl, p_sVal, p_sValId, p_sValPath) {
+				document.getElementById(sIdCtrl+"_td").innerHTML = "<b>" + p_sValPath + "</b>";
+				document.getElementById(sIdCtrl+"_id").value = p_sValId;
+				document.getElementById(sIdCtrl+"_path").value = p_sValPath;
+			}
+			
+			function addHdsRow(nodeCtr) {
+				while(document.getElementById("node_"+nodeCtr+"_id")){
+					nodeCtr++;
+				}
+				var curTBody = document.getElementById('hdsTbody');
+				var row = document.createElement("TR");
+				
+				var column1 = document.createElement("TD");
+				column1.setAttribute("id","node_"+nodeCtr+"_td");
+				column1.innerHTML="<b></b>";
+				row.appendChild(column1);
+				
+				var column2 = document.createElement("TD");
+				var imgHtml = "<img src='icons/icon16/delete.gif' class='tlb' style='cursor:pointer' title='${tr.Clear}' align='absmiddle' onclick='clearRow(\"node_"+nodeCtr+"_id\",\"hdsTbody\");' />";
+				imgHtml += "&nbsp;<img onclick='fAssistant(\"${ESNETDOM.NamespaceConfig.service.hds.hdsParams.DBName._text}\", \"node_"+nodeCtr+"\")' style='cursor:pointer' src='icons/icon16/menu_multiNode.gif' align='absBottom' />";
+				imgHtml += "&nbsp;<img onclick='addHdsRow(\""+nodeCtr+"\")' style='cursor:pointer' src='icons/icon16/add.gif' align='absmiddle' />";
+				imgHtml += "<input type='hidden' id='node_"+nodeCtr+"_id' name='node_"+nodeCtr+"_id' value=''/>";
+				imgHtml += "<input type='hidden' id='node_"+nodeCtr+"_path' name='node_"+nodeCtr+"_path' value=''/>";
+				column2.innerHTML=imgHtml;
+				row.appendChild(column2);
+				
+				curTBody.appendChild(row);
+			}
+			
+			function addCfsRow(cfsCmbId) {
+
+				while(document.getElementById("cfs_"+cfsCmbId)){
+					cfsCmbId++;
+				}
+				var curTBody = document.getElementById('cfsTbody');
+				var row = document.createElement("TR");
+				
+				var column1 = document.createElement("TD");
+				var cmbHtml = "<select id='cfs_"+cfsCmbId+"' name='cfs_"+cfsCmbId+"' onchange='refreshCfsCmbs()'>";
+				cmbHtml += "<option value='' selected></option>";
+				cmbHtml += "</select>";
+				column1.innerHTML=cmbHtml;
+				row.appendChild(column1);
+				
+				var column2 = document.createElement("TD");
+				var imgHtml = "<img src='icons/icon16/delete.gif' style='cursor:pointer' class='tlb' title='${tr.Clear}' align='absmiddle' onclick='clearRow(\"cfs_"+cfsCmbId+"\",\"cfsTbody\");refreshCfsCmbs();' />";
+				imgHtml += "&nbsp;<img onclick='addCfsRow("+cfsCmbId+")' style='cursor:pointer' src='icons/icon16/add.gif' align='absmiddle' />";
+				
+				column2.innerHTML=imgHtml;
+				row.appendChild(column2);
+				
+				curTBody.appendChild(row);
+				refreshCfsCmbs();
+			}
+			
+			function refreshCfsCmbs() {
+				var allCfsProfiles = new Array;
+				//fill all profiles in the array allCfsProfiles
+				var arrayCtr = 0;
+				<list ESNETDOM.NamespaceConfig.service.cfs.Profiles.Profile as prf>
+					allCfsProfiles[arrayCtr] = new Array;
+					allCfsProfiles[arrayCtr][0]="${prf.Label._text}";
+					allCfsProfiles[arrayCtr][1]="${prf.URI._text}";
+					arrayCtr++;
+				</list>
+				
+				//get all combo values and remove from allCfsProfiles array
+				var cfsTbody = document.getElementById('cfsTbody');
+				var cfsRows = cfsTbody.getElementsByTagName('TR');
+				for(var i=1; i<cfsRows.length; i++){
+					var cfsUri = cfsRows[i].getElementsByTagName('TD')[0].getElementsByTagName('SELECT')[0].value;
+					if(cfsUri != "") {
+						for(var j=0; j<allCfsProfiles.length; j++) {
+							if(allCfsProfiles[j][1]==cfsUri) {
+								allCfsProfiles.splice(j,1);
+								break;
+							}
+						}
+					}
+				}
+				
+				//refill all combos
+				for(var k=1; k<cfsRows.length; k++){
+					var select = cfsRows[k].getElementsByTagName('TD')[0].getElementsByTagName('SELECT')[0];
+					var selectedLabel = select.options[select.selectedIndex].text;
+					var selectedValue = select.value;
+					select.innerHTML="";
+					select.options[select.options.length] = new Option(selectedLabel, selectedValue);
+					for(var l=0; l<allCfsProfiles.length; l++) {
+						select.options[select.options.length] = new Option(allCfsProfiles[l][0], allCfsProfiles[l][1]);
+					}
+					if(selectedLabel != "") {
+						select.options[select.options.length] = new Option("", "");
+					}
+				}
+			}
+			
+			 function addEsnetRow(esnetCtr) {
+				while(document.getElementById("esnet_action_"+esnetCtr)){
+					esnetCtr++;
+				}
+				var curTBody = document.getElementById('esnetTbody');
+				var row = document.createElement("TR");
+				
+				var column1 = document.createElement("TD");
+				var cmbAction = "<select id='esnet_action_"+esnetCtr+"' name='esnet_action_"+esnetCtr+"' onchange='insertEsnetLabel("+esnetCtr+")'>";
+				cmbAction += "<option value='' selected></option>";
+				<list ESNETDOM.NamespaceConfig.service.esnet.actions.action as action>
+					cmbAction += "<option value='${action._text}'>${action._text}</option>";
+				</list>
+				cmbAction += "</select>";
+				column1.innerHTML=cmbAction;
+				row.appendChild(column1);
+												
+				var column2 = document.createElement("TD");
+				column2.innerHTML="<input type='text' id='esnet_label_"+esnetCtr+"' name='esnet_label_"+esnetCtr+"' value=''/>";
+				row.appendChild(column2);
+				
+				var column3 = document.createElement("TD");
+				var imgHtml = "<img src='icons/icon16/delete.gif' class='tlb' style='cursor:pointer' title='${tr.Clear}' align='absmiddle' onclick='clearRow(\"esnet_action_"+esnetCtr+"\",\"esnetTbody\");' />";
+				imgHtml += "&nbsp;<img onclick='addEsnetRow("+esnetCtr+")' src='icons/icon16/add.gif' style='cursor:pointer' align='absmiddle' />";
+				column3.innerHTML=imgHtml;
+				row.appendChild(column3);
+				
+				curTBody.appendChild(row);
+			}
+			
+			function insertEsnetLabel(esnetCtr) {
+				var action = document.getElementById("esnet_action_"+esnetCtr);
+				var label = document.getElementById("esnet_label_"+esnetCtr);
+				label.value=action.value;
+			}
+			
+			function reloadParams() {
+				window.location.reload();
+			}
+
+			
+			function saveParams() {
+				var params = "<service>";
+				
+				//ihm service
+				params += "<ihm>";
+				if(document.getElementById('hdsAsk').checked) {
+					params += "<versiondoctype>"+document.getElementById('hdsAsk').value+"</versiondoctype>";
+					params += "<versiondocdefault>${ESNETDOM.NamespaceConfig.service.ihm.versiondocdefault._text}</versiondocdefault>";
+				} else {
+					params += "<versiondoctype>"+document.getElementById('hdsAuto').value+"</versiondoctype>";
+					params += "<versiondocdefault>"+document.getElementById('hdsCmbAuto').value+"</versiondocdefault>";
+				}
+				params += "</ihm>";
+				
+				//hds service
+				params += "<hds>";
+				params += "<rootfolders>";
+				var hdsTbody = document.getElementById('hdsTbody');
+				var hdsRows = hdsTbody.getElementsByTagName('TR');
+				for(var i=1; i<hdsRows.length; i++){
+					var hdsId = hdsRows[i].getElementsByTagName('TD')[1].getElementsByTagName('INPUT')[0].value;
+					var hdsPath = hdsRows[i].getElementsByTagName('TD')[1].getElementsByTagName('INPUT')[1].value;
+					if(hdsId != "") {
+						params += "<node id='"+hdsId+"'>"+hdsPath+"</node>";
+					}
+				}
+				params += "</rootfolders>";
+				params += "</hds>";
+				
+				//cfs service
+				params += "<cfs>";
+				params += "<createdemandauto>";
+				var cfsTbody = document.getElementById('cfsTbody');
+				var cfsRows = cfsTbody.getElementsByTagName('TR');
+				for(var j=1; j<cfsRows.length; j++){
+					var cfsUri = cfsRows[j].getElementsByTagName('TD')[0].getElementsByTagName('SELECT')[0].value;
+					if(cfsUri != "") {
+						params += "<profile>"+cfsUri+"</profile>";
+					}
+				}
+				params += "</createdemandauto>";
+				params += "</cfs>";
+				
+				//esnet service
+				params +="<esnet>";
+				params +="<rootfolders>";
+				var esnetTbody = document.getElementById('esnetTbody');
+				var esnetRows = esnetTbody.getElementsByTagName('TR');
+				for(var k=1; k<esnetRows.length; k++){
+					var esnetAction = esnetRows[k].getElementsByTagName('TD')[0].getElementsByTagName('SELECT')[0].value;
+					var esnetLabel = esnetRows[k].getElementsByTagName('TD')[1].getElementsByTagName('INPUT')[0].value;
+					
+					if(fTrim(esnetAction) != "" && fTrim(esnetLabel) != "") {
+						params += "<dropfolder action='"+esnetAction+"'>"+esnetLabel+"</dropfolder>";
+					}
+				}
+				params +="</rootfolders>";
+				params +="</esnet>";
+				
+				//prf service
+				params +="<prf>";
+				if(document.getElementById("usePrf").checked) {
+					params +="<useprf>true</useprf>";
+				} else {
+					params +="<useprf>false</useprf>";
+				}
+				params +="</prf>";
+				params+="<mail>";
+				if(document.getElementById("msgToEml").checked){
+				params +="<msgToEml>true</msgToEml>";
+				} else {
+					params +="<msgToEml>false</msgToEml>";
+				}
+				params+="</mail>";
+				params += "</service>";
+				document.forms.frmParams.xmlParams.value = params;
+				var cname=document.getElementById("txtConfigName").value;
+				if(cname==""){
+					alert("${tr.NameISEmpty}");
+					return;
+				}
+			   var exists;
+			   var url = "ESNETUtilities?action=checkNameExist";
+			   url += "&ConfigName="+cname;
+			
+		   	 	var retemp = SendXmlHttp(url);
+				var xmlDoc = XmlDocument.create();
+				try{
+					xmlDoc.loadXML(retemp);
+					var result=xmlDoc.getElementsByTagName('exists');
+					exists=result[0].firstChild.nodeValue;
+				}catch(e){
+					alert(e.message); 
+				}
+				document.forms.frmParams.ConfigName.value=cname;
+				document.forms.frmParams.merge.value="false";
+				if(exists=='true'){
+					var r=confirm('${tr.ConfExists}')
+					if (r==true)
+					  {
+						document.forms.frmParams.merge.value="true";
+						document.forms.frmParams.submit();
+					  }
+				}
+				else{
+					document.forms.frmParams.submit();
+				}
+				
+			}
+
+	 function SendXmlHttp(sURL,sData, bAsync) //it works with FIREFOX and IE
+		{
+		
+			var rtVal = "";
+			if (bAsync == null) 
+							bAsync = false;
+			var xmlHttp = XmlHttp.create();
+			xmlHttp.open("POST", sURL, bAsync);
+			var LikeNetScape = /Netscape/i;
+			if (LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) 
+			{
+				xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); // Netscape Browser
+				xmlHttp.setRequestHeader('charset','UTF8');
+				xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+				xmlHttp.send(sData);
+			}  
+			else
+			{
+				xmlHttp.setRequestHeader('charset', 'UTF-8');
+				xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+				xmlHttp.send();
+			}                              
+			if (!bAsync) 
+				rtVal = xmlHttp.responseText;
+			return rtVal;
+		}
+   var activeExp = "";
+      function animate(obj){
+        var divList = document.getElementsByTagName("div");
+        for( var i = 0 ; i < divList.length ; i++ ){
+          var divListCat = divList[i].getAttribute("csCat");
+          if(divListCat && divList[i].style.display == ""){
+            divList[i].style.display = "none";
+          }         
+        }
+        
+        var objID = document.getElementById(obj);
+        if(objID.style.display != "" && obj != activeExp){
+          Effect.Appear(obj);
+        }else{
+          Effect.Fade(obj);
+        }
+      activeExp = obj;
+      }
+
+      function showHelp(dID, obj){
+        document.getElementById(dID).style.top = Mouse_Y+7;
+        document.getElementById(dID).style.left = Mouse_X+7;
+        animate(dID);
+      }
+      var Mouse_X;
+      var Mouse_Y;
+      
+      function WhereMouse( e ){
+        var DocRef;
+        if( e){
+          Mouse_X = e.pageX;
+          Mouse_Y = e.pageY;
+        }
+        else{
+          Mouse_X = event.clientX;
+          Mouse_Y = event.clientY;
+          if( document.documentElement && document.documentElement.clientWidth)
+            DocRef = document.documentElement;
+          else
+            DocRef = document.body;
+          Mouse_X += DocRef.scrollLeft;
+          Mouse_Y += DocRef.scrollTop;
+        }
+      }
+      document.onmousemove = WhereMouse;
+		</script>
+	</head>
+	<body onload="showHideCmbAuto();refreshCfsCmbs();">
+	${tr.Name}&nbsp;<input type="text" id="txtConfigName" value="${configName}"/>
+		<table border="0" cellpadding="5" cellspacing="0" height="40px" width="40%" style="margin-left:10px;margin-right:10px;margin-top:30px">
+			<tr>
+				<td>
+					<fieldset>
+						<legend>${tr.legend_ihm}</legend>
+						<table cellpadding="3" cellspacing="2">
+							<tr>
+								<td>
+									<input name="hdsRadio" id="hdsAsk" type="radio" value="ASK" onclick="showHideCmbAuto();" <if ESNETDOM.NamespaceConfig.service.ihm.versiondoctype._text == "ASK">checked</if>/>
+								</td>
+								<td>	
+									<b>${tr.Ask}</b>
+								</td>	
+							</tr>
+							<tr>
+								<td>
+									<input name="hdsRadio" id="hdsAuto" type="radio" value="AUTO" onclick="showHideCmbAuto();" <if ESNETDOM.NamespaceConfig.service.ihm.versiondoctype._text == "AUTO">checked</if>/>
+								</td>
+								<td>	
+									<b>${tr.Auto}</b>
+								</td>	
+								<td>	
+									<div id="hdsDiv" style="display:none">
+										<select id="hdsCmbAuto" name="hdsCmbAuto">
+											<option value="MAJ" <if ESNETDOM.NamespaceConfig.service.ihm.versiondocdefault._text == "MAJ">selected</if>>MAJ</option>
+											<option value="MIN" <if ESNETDOM.NamespaceConfig.service.ihm.versiondocdefault._text == "MIN">selected</if>>MIN</option>
+											<option value="MDF" <if ESNETDOM.NamespaceConfig.service.ihm.versiondocdefault._text == "MDF">selected</if>>MDF</option>
+											<if "${sd.NFZ42013}" != "true">
+												<option value="REPLACE" <if ESNETDOM.NamespaceConfig.service.ihm.versiondocdefault._text == "REPLACE">selected</if>>REPLACE</option>
+										    </if>
+										</select>
+									</div>
+								</td>	
+							</tr>
+						</table>	
+					</fieldset>
+        </td>
+        <td>
+          <div style="position:relative;top:-25px;"><img src="icons/icon16/documentinfo.gif" onClick="showHelp('exp_1',this);" style="cursor:pointer;"></div>
+          <div style="position:absolute;display:none;border:1px solid #222222;background-color:#FFFFFF;padding:6px;" id="exp_1" csCat="expl">${tr.exp_ihm}</div>
+				</td>
+			</tr>
+			<tr>
+				<td>
+					<fieldset>
+						<legend>${tr.legend_hds}</legend>
+						<table cellpadding="3" cellspacing="2">
+							<tbody id='hdsTbody'>
+								<tr>
+									<th>${tr.Folder}</th>
+									<th>${tr.Actions}</th>
+								</tr>
+								<if ESNETDOM.NamespaceConfig.service.hds.rootfolders.node>
+									<assign nodeCtr = 0>
+									<list ESNETDOM.NamespaceConfig.service.hds.rootfolders.node as node>
+										<assign nodeCtr = nodeCtr+1>
+										<tr>
+											<td id="node_${nodeCtr}_td"><b>${node._text}</b></td>
+											<td>
+												<img src="icons/icon16/delete.gif" style="cursor:pointer" class="tlb" title="${tr.Clear}" align="absmiddle" onclick="clearRow('node_${nodeCtr}_id','hdsTbody');" />
+												<img onclick="fAssistant('${ESNETDOM.NamespaceConfig.service.hds.hdsParams.DBName._text}', 'node_${nodeCtr}')" style="cursor:pointer" src="icons/icon16/menu_multiNode.gif" align="absBottom" />
+												<img onclick="addHdsRow('${nodeCtr}')" style="cursor:pointer" src="icons/icon16/add.gif" align="absmiddle" />
+												<input type="hidden" id="node_${nodeCtr}_id" name="node_${nodeCtr}_id" value="${node.@id._text}"/>
+												<input type="hidden" id="node_${nodeCtr}_path" name="node_${nodeCtr}_path" value="${node._text}"/>
+											</td>
+										</tr>
+									</list>
+								<else>
+									<script>addHdsRow('1')</script>
+								</if>	
+							</tbody>	
+						</table>	
+					</fieldset>
+				</td>
+        <td>
+          <div style="position:relative;top:-25px;"><img src="icons/icon16/documentinfo.gif" onClick="showHelp('exp_2',this);" style="cursor:pointer;"></div>
+          <div style="position:absolute;display:none;border:1px solid #222222;background-color:#FFFFFF;padding:6px;" id="exp_2" csCat="expl">${tr.exp_hds}</div>
+				</td>
+			</tr>
+			<tr>
+				<td>
+					<fieldset>
+						<legend>${tr.legend_cfs}</legend>
+						<table cellpadding="3" cellspacing="2">
+							<tbody id='cfsTbody'>
+								<tr>
+									<th>${tr.CFSProfile}</th>
+									<th>${tr.Clear}/${tr.Add}</th>
+								</tr>
+								<if ESNETDOM.NamespaceConfig.service.cfs.createdemandauto.profile>
+									<assign prfCtr = 0>
+									<list ESNETDOM.NamespaceConfig.service.cfs.createdemandauto.profile as prfSelected>
+										<assign prfCtr = prfCtr+1>
+										<tr>
+											<td>
+												<select id="cfs_${prfCtr}" name="cfs_${prfCtr}" onchange="refreshCfsCmbs()">
+													<list ESNETDOM.NamespaceConfig.service.cfs.Profiles.Profile as prf>
+														<if prfSelected._text==prf.URI._text>
+															<option value="${prf.URI._text}">${prf.Label._text}</option>
+														</if>
+													</list>
+												</select>
+											</td>
+											<td>
+												<img src="images/xmledit/clear.gif" style="cursor:pointer" class="tlb" title="${tr.Clear}" align="absmiddle" onclick="clearRow('cfs_${prfCtr}','cfsTbody');refreshCfsCmbs();" />
+												<img onclick="addCfsRow('${prfCtr}')" style="cursor:pointer" src="apps/hds/images/Plus.gif" align="absmiddle" />
+											</td>
+										</tr>
+									</list>
+								<else>
+									<script>addCfsRow('1')</script>
+								</if>	
+							</tbody>
+						</table>	
+					</fieldset>
+				</td>
+        <td>
+          <div style="position:relative;top:-25px;"><img src="icons/icon16/documentinfo.gif" onClick="showHelp('exp_3',this);" style="cursor:pointer;"></div>
+          <div style="position:absolute;display:none;border:1px solid #222222;background-color:#FFFFFF;padding:6px;" id="exp_3" csCat="expl">${tr.exp_cfs}</div>
+				</td>
+			</tr>
+			<tr>
+				<td>
+				<fieldset>
+						<legend>${tr.legend_esnet}</legend>
+						<table cellpadding="3" cellspacing="2">
+							<tbody id='esnetTbody'>
+								<tr>
+									<th>${tr.Action}</th>
+									<th>${tr.Label}</th>
+									<th>${tr.Clear}/${tr.Add}</th>
+								</tr>
+								<if ESNETDOM.NamespaceConfig.service.esnet.rootfolders.dropfolder>	
+									<assign esnetCtr = 0>
+									<list ESNETDOM.NamespaceConfig.service.esnet.rootfolders.dropfolder as fold>
+										<assign esnetCtr = esnetCtr+1>
+										<tr>	
+											<td>
+												<select id="esnet_action_${esnetCtr}" name="esnet_action_${esnetCtr}" onchange="insertEsnetLabel('${esnetCtr}')">
+													<option value=""></option>
+													<list ESNETDOM.NamespaceConfig.service.esnet.actions.action as action>
+														<option value="${action._text}" <if action._text==fold.@action._text>selected</if>>${action._text}</option>
+													</list>
+												</select>
+											</td>
+											<td>
+												<input type="text" id="esnet_label_${esnetCtr}" name="esnet_label_${esnetCtr}" value="${fold._text}"/>
+											</td>
+											<td>
+												<img src="images/xmledit/clear.gif" style="cursor:pointer" class="tlb" title="${tr.Clear}" align="absmiddle" onclick="clearRow('esnet_action_${esnetCtr}','esnetTbody');" />
+												<img onclick="addEsnetRow('${esnetCtr}')" style="cursor:pointer" src="apps/hds/images/Plus.gif" align="absmiddle" />
+											</td>
+										</tr>
+									</list>
+								<else>
+									<script>addEsnetRow('1')</script>
+								</if>
+							</tbody>
+						</table>	
+					</fieldset>
+				</td>
+        <td>
+          <div style="position:relative;top:-25px;"><img src="icons/icon16/documentinfo.gif" onClick="showHelp('exp_4',this);" style="cursor:pointer;"></div>
+          <div style="position:absolute;display:none;border:1px solid #222222;background-color:#FFFFFF;padding:6px;" id="exp_4" csCat="expl">${tr.exp_esnet}</div>
+				</td>
+			</tr>
+			<tr>
+				<td>
+					<fieldset>
+						<legend>${tr.legend_prf}</legend>
+						<table cellpadding="3" cellspacing="2">
+							<tr>
+								<td><b>${tr.UseProfiles} </b></td>
+								<td>
+									<input type="checkbox" id="usePrf" name="usePrf" <if ESNETDOM.NamespaceConfig.service.prf.useprf._text=="true">checked</if>>
+								</td>
+							</tr>
+						</table>	
+					</fieldset>
+				</td>
+				 <td>
+          <div style="position:relative;top:-15px;"><img src="icons/icon16/documentinfo.gif" onClick="showHelp('exp_5',this);" style="cursor:pointer;"></div>
+          <div style="position:absolute;display:none;border:1px solid #222222;background-color:#FFFFFF;padding:6px;" id="exp_5" csCat="expl">${tr.exp_prf}</div>
+				</td>
+				</tr>
+				<td>
+					<fieldset>
+						<legend>${tr.msgManagement}</legend>
+						<table cellpadding="3" cellspacing="2">
+							<tr>
+								<td><b>${tr.msgToEml}</b></td>
+								<td>
+									<input type="checkbox" id="msgToEml" name="msgToEml" <if ESNETDOM.NamespaceConfig.service.mail.msgToEml._text=="true">checked</if>>
+								</td>
+							</tr>
+						</table>	
+					</fieldset>
+				</td>
+        <td>
+          <div style="position:relative;top:-15px;"><img src="icons/icon16/documentinfo.gif" onClick="showHelp('exp_6',this);" style="cursor:pointer;"></div>
+          <div style="position:absolute;display:none;border:1px solid #222222;background-color:#FFFFFF;padding:6px;" id="exp_6" csCat="expl">${tr.exp_msg}</div>
+				</td>
+			</tr>
+			<tr>
+				<td align="right" colspan="2">
+                 <if "${hasRight(ESNETRIGHTS.MANAGE,esnet,user,${se.usercode})}" == "yes" >
+					<input type="button" value="${tr.Save}" class="button" onclick="saveParams()">
+					<input type="button" value="${tr.Reset}" class="button" onclick="reloadParams()">
+					<input type="button" value="${tr.Delete}" class="button" onclick="deleteParams('${configName}')">
+				</if>
+				</td>
+			</tr>
+		</table>
+		<form id="frmParams" name="frmParams" action="ESNETUtilities" method="POST">
+			<input type="hidden" name="action" value="saveConfig"/>
+			<input type="hidden" name="ConfigName" value=""/>
+			<input type="hidden" name="xmlParams" value=""/>
+			<input type="hidden" name="merge" value=""/>
+			<input type="hidden" name="Template" value="apps/esnet/templates/namespace/configs/done.htm"/>			
+		</form>
+		<form id="frmDelete" name="frmDelete" action="ESNETUtilities" method="POST">
+			<input type="hidden" name="action" value="deleteConfig"/>
+			<input type="hidden" name="configName" value=""/>
+			<input type="hidden" name="Template" value="apps/esnet/templates/namespace/configs/done.htm"/>			
+		</form>
+	</body>
+</html>

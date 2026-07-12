@@ -1,0 +1,228 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+  <!-- Version  : $Revision: 1.5 $ -->
+  <!-- Template : ${Template} -->
+  <head>
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+  <title>Untitled</title>
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+  <link rel="stylesheet" type="text/css" href="apps/oss/css/esoss.css">
+  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script>
+function sendRecord(){
+    var bRet = false;
+    var key = null;
+    
+    var grpSrc = document.getElementById("grpSrc").value;
+    var extSrc = document.getElementById("extSrc").value;
+    var uriSrc = document.getElementById("uriSrc").value;
+    var filterexp = document.getElementById("FilterExp").value;
+    var filtertype = document.getElementById("FilterType").value;
+    var uriDest = document.getElementById("uriDest").value;
+    var comment = document.getElementById("comment").value;
+
+    var xmlModify = '<?xml version="1.0"?>\n'
+                   +'<methodCall>\n'
+                   +' <methodName>INSERTDATA</methodName>\n'
+                   +'  <'+'params>\n'
+                   +'    <param>\n'
+                   +'      <value>\n'
+                   +'      <struct>\n'
+                   +'        <member>\n'
+                   +'          <name>Data</name>\n'
+                   +'          <value><string><![CDATA[\n'
+                   +'<CSDOCSHUNT>\n'
+                   +'  <record UniqueKeyValue="">\n'
+                   +'    <DSSRCGROUP>[[[[[['+ grpSrc +']]]]]]</DSSRCGROUP>\n'
+                   +'    <DSSRCURI>[[[[[['+ uriSrc +']]]]]]</DSSRCURI>\n'
+                   +'    <DSSRCEXT>[[[[[['+ extSrc +']]]]]]</DSSRCEXT>\n'
+                   +'    <DSFILTEREXP>[[[[[['+ filterexp +']]]]]]</DSFILTEREXP>\n'
+                   +'    <DSFILTERTYPE>[[[[[['+ filtertype +']]]]]]</DSFILTERTYPE>\n'
+                   +'    <DSDESTURI>[[[[[['+ uriDest +']]]]]]</DSDESTURI>\n'
+                   +'    <DSCOMMENT>[[[[[['+ comment +']]]]]]</DSCOMMENT>\n'    
+                   +'   </record>\n'
+                   +'</CSDOCSHUNT>\n'
+                   +'          ]]></string></value>\n'
+                   +'        </member>\n'
+                   +'        <member>\n'
+                   +'          <name>TableName</name>\n'
+                   +'	        <value><string>CSDOCSHUNT</string></value>\n'
+                   +'        </member>\n'
+                   +'        <member>\n'
+                   +'          <name>DBName</name>\n'
+                   +'          <value><string>dPortal</string></value>\n'
+                   +'        </member>\n'
+                   +'      </struct>\n'
+                   +'	    </value>\n'
+                   +'    </param>\n'
+                   +'  </params>\n'
+                   +'</methodCall>';
+
+    var xmlHttp = XmlHttp.create();
+
+    var servlet="Modify?";
+
+    xmlHttp.open('POST', servlet + 'DBName='+'${sd.dPortalDBName}'+'&Mode=INSERT&TableName=CSDOCSHUNT' , false);
+    xmlHttp.setRequestHeader('charset', 'UTF-8');
+    xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+    xmlHttp.send(xmlModify);
+    var responseText = xmlHttp.responseText;
+    if (responseText.substr(0, 2) == 'OK' || responseText.substr(0, 6) == 'NewKey') {
+      if (responseText.substr(0, 6) == 'NewKey') {
+        key = responseText.substr(7);
+        gotoStep("end");
+      }
+    }
+    else {
+        alert( '${tr.ErrorDuringOperation}' );
+    }
+}
+
+var stepActive = "step1";
+function gotoStep(vStep){
+  document.getElementById(stepActive).style.display = "none";
+  document.getElementById(vStep).style.display = "block";
+  stepActive = vStep;
+}
+function confirmBeforeQuit(){
+    var vURL = "ShowPage?UseFM=yes&Template=apps/oss/templates/docShuntWizard.htm&UseFM=yes";
+    var vTarget = "_self";
+    var is_ok = confirm('${tr.QuitWithoutSave}');
+    if (is_ok == true){
+        window.open(vURL,vTarget);
+    }
+}
+</script>
+<style>
+  font{
+    font-family:Trebuchet MS, Arial, Sans Serif;
+    font-size:13px;
+    line-height:17px;
+  }
+</style>
+</head>
+<body>
+<center>
+<div style="margin-top:30px;">
+
+    <div id="step1" style="display:block;">
+    <table border="0">
+      <tr>
+        <td style="font-size:14px;color:#585858;font-style:italic;" align="center">
+           <img src="apps/oss/images/wizard_title.gif">&nbsp;<b>${tr.OSSWizardIntro}</b>
+           <br/><br/>
+           ${tr.OSSWizardIntroLine2}
+           <br/><br/>
+        </td>
+      </tr>
+      <tr>
+        <td align="center">
+          <table cellpadding="15" cellspacing="5" class="oss_wizTable">
+            <tr>
+              <td rowspan="3" class="titleNum">1</td>
+              <td width="250px"><font>${tr.ossWiz_GRPSRC}</font>&nbsp;:&nbsp;</td>
+              <td><input type="text" id="grpSrc" value="ALL" size="20"></td>
+            </tr>
+            <tr>
+              <td><font>${tr.ossWiz_URISRC}</font>&nbsp;:&nbsp;</td>
+              <td><input type="text" size="20" id="uriSrc"></td>
+            </tr>
+            <tr>
+              <td><font>${tr.ossWiz_EXTSRC}</font>&nbsp;:&nbsp;</td>
+              <td><input type="text" size="20" id="extSrc"></td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td align="center">
+          <br/><br/>
+          <a class="button" border="0" href="#" onClick="gotoStep('step2');"><span>${tr.NextStep} ></span></a>
+        </td>
+      </tr>
+    </table>
+    </div>
+
+    <div id="step2" style="display:none;">
+    <table border="0">
+      <tr>
+        <td style="font-size:14px;color:#585858;font-style:italic;" align="center">
+           <br/><br/>
+           ${tr.OSSWizardIntroStep2}
+           <br/><br/>
+        </td>
+      </tr>
+      <tr>
+        <td align="center">
+          <table cellpadding="15" cellspacing="5" class="oss_wizTable">
+            <tr>
+              <td rowspan="2" class="titleNum">2</td>
+              <td width="250px"><font>${tr.ossWiz_FilterExp}</font>&nbsp;:&nbsp;</td>
+              <td><input type="text" id="FilterExp" value="" size="40"></td>
+            </tr>
+            <tr>
+              <td><font>${tr.ossWiz_FilterType}</font>&nbsp;:&nbsp;</td>
+              <td>
+                <select name="FilterType" id="FilterType">
+                    <option value="0" selected>SQL</option>
+                    <option value="1">Regexp</option>
+                </select>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td align="center">
+          <br/><br/>
+          <a class="button" border="0" href="#" onClick="gotoStep('step1');"><span>< ${tr.PreviousStep}</span></a>
+          <a class="button second-style" border="0" href="#" onClick="confirmBeforeQuit();"><span>${tr.cancel}</span></a>
+          <a class="button" border="0" href="#" onClick="gotoStep('step3');"><span>${tr.NextStep} ></span></a>
+        </td>
+      </tr>
+    </table>
+    </div>
+    
+    <div id="step3" style="display:none;">
+      <table cellpadding="15" cellspacing="5" class="oss_wizTable" style="margin-top:70px;">
+        <tr>
+          <td class="titleNum">3</td>
+          <td width="250px"><font>${tr.ossWiz_URIDEST}</font>&nbsp;:&nbsp;</td>
+          <td><input type="text" size="20" id="uriDest"></td>
+        </tr>
+      </table>
+      <br/><br/><br/>
+      <a class="button" border="0" href="#" onClick="gotoStep('step2');"><span>< ${tr.PreviousStep}</span></a>
+      <a class="button second-style" border="0" href="#" onClick="confirmBeforeQuit();"><span>${tr.cancel}</span></a>
+      <a class="button" border="0" href="#" onClick="gotoStep('step4');"><span>${tr.NextStep} ></span></a>
+    </div>
+    
+    <div id="step4" style="display:none;">
+      <table cellpadding="15" cellspacing="5" class="oss_wizTable" style="margin-top:70px;">
+        <tr>
+          <td class="titleNum">4</td>
+          <td><font>${tr.ossWiz_COMMENT}</font>&nbsp;:&nbsp;</td>
+          <td><textarea id="comment"></textarea></td>
+        </tr>
+      </table>
+      <br/><br/><br/>
+      <a class="button" border="0" href="#" onClick="gotoStep('step3');"><span>< ${tr.PreviousStep}</span></a>
+      <a class="button second-style" border="0" href="#" onClick="confirmBeforeQuit();"><span>${tr.cancel}</span></a>
+      <a class="button" border="0" href="#" onClick="sendRecord();"><span>${tr.Save}</span></a>
+      <br/>
+    </div>
+    
+    <div id="end" style="display:none;">
+      <a href="javascript:window.open('UserMenus?Template=/apps/oss/templates/configMain&ParentMenu=OSSConfig', '_self');">
+        <img src="images/done.gif" border="0">
+        <br/>
+        ${tr.SuccessfuledSaved}
+        <br/>
+        ${tr.ClickHereToCloseWizard}
+      </a>
+    </div>
+  </div>
+</center>
+</body>
+</html>

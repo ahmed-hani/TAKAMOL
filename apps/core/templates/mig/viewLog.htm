@@ -1,0 +1,94 @@
+<html>
+<head>
+  <!-- Version : $Revision: 1.1 $ -->
+  <!-- Template : ${Template} -->
+<META http-equiv="PRAGMA" content="NO-CACHE"/>
+<title>${tr.EverSuite} - ${tr.Log}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/>
+<script type="text/javascript" src="scripts/xmlextras.js"></script> 
+<link rel="stylesheet" type="text/css" href="apps/core/css/mig/mig.css" />
+<script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+ <script  type="text/javascript" language="JavaScript">
+ var logService = '${root.Result.@mainService._text}'; 
+ function getLog(){
+  var log = document.getElementById('divLogHidden').innerHTML;
+  log = log.replace(/&lt;/gi,'<');
+  log = log.replace(/&gt;/gi,'>');
+  var xmlDoc = XmlDocument.create();
+  xmlDoc.loadXML(unescape(log));
+  var services =xmlDoc.getElementsByTagName('Services');
+  for(var c = 0; c < services.length; c++){
+		var counter = c+1;
+	    var serviceVersion =  services[c].getAttribute("toVersion");
+		var serviceRootName = services[c].getAttribute("mainService");
+		document.getElementById('tdTitle').innerHTML = "<font style=font-size:16px><b>${tr.MigrationLog} : ${tr.Service} " + logService + "</b></font>";
+		if(logService!=serviceRootName){
+			document.getElementById('tdTitle').innerHTML = document.getElementById('tdTitle').innerHTML + "</br> ( ${tr.DuringMigrationOfService} : " +serviceRootName+ ")";
+		}
+
+		addRowToLog('&nbsp;&nbsp;&nbsp;&nbsp;')
+		addRowToLog('<b><font style="font-size:14px">'+counter+' ${tr.MigrationToVersion} '+ serviceVersion +'</font></b>');
+		
+		var service = services[c].getElementsByTagName('Service');
+		for(var r=0; r < service.length; r++) {
+			var actionNumber = 0;			
+			var serviceName = service[r].getAttribute("name");
+			var version = service[r].getAttribute("version");
+			var action = service[r].getElementsByTagName('Action');
+			for(var a = 0 ; a < action.length ; a++){
+				var actionType = action[a].getAttribute("type");
+				var logs = action[a].getElementsByTagName('LOG');
+				if(logs.length > 0){
+					actionNumber = actionNumber*1 + 1;
+					if(actionNumber=="1"){	
+						addRowToLog('&nbsp;&nbsp;&nbsp;&nbsp;');					
+						addRowToLog('<b><font style="font-size:12px">'+counter+'.'+(r+1)+ ' ${tr.Service} ' +serviceName+'</font></b>');
+						addRowToLog('&nbsp;&nbsp;&nbsp;&nbsp;')
+					}
+					addRowToLog('<b>&nbsp;&nbsp;&nbsp;&nbsp;${tr.Action} : ' + actionType + '</b>');
+					for(var b = 0 ; b < logs.length ; b++){							   
+						var logInfo = logs[b].childNodes[0].nodeValue;
+						var type = logs[b].getAttribute('LOGLevel');
+						addRowToLog(logInfo,type);
+					}
+				}
+			}
+		}
+	} 
+ }
+ function addRowToLog(sValue, type){
+	var table = document.getElementById('logTable');
+	var rowCount = table.rows.length;
+    var row = table.insertRow(rowCount);
+ 
+    var cell1 = row.insertCell(0);
+	if(type){
+	    var element0 = document.createElement("label");
+        element0.innerHTML = "&nbsp;&nbsp;&nbsp;&nbsp;";
+		cell1.appendChild(element0);
+		var element1 = document.createElement("img");
+		element1.src=  "apps/everlinked/css/images/default/window/icon-"+type+".gif";
+		element1.height="12";
+		element1.width="12";
+		cell1.appendChild(element1);
+	}
+    var element2 = document.createElement("label");
+    element2.innerHTML = sValue;
+    cell1.appendChild(element2);
+}
+ </script>
+</head>
+<body onLoad="getLog()">
+<table align="left" border="0" width="100%" cellpadding="0"  cellspacing="0" id="logTable">	
+   	<tr align="center">
+		<td id="tdTitle">${tr.MigrationLog}</td>
+	</tr>
+	<tr>		
+		<td>
+		<div id="divLogHidden" style="display:none">${root.Result.LOG._text}</div>
+		</td>
+		
+	</tr>
+</table>
+</body>
+</html>

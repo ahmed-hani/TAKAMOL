@@ -1,0 +1,273 @@
+<html>
+<html>
+  <!-- template ${Template} -->
+  <head>
+  <!-- Version : $Revision: 1.11 $ -->
+
+    <title>${tr.EverSuite}</title>
+    
+    <meta http-equiv="pragma" content="no-cache"/>
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=/apps/oss/scripts/common.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+
+    <style>
+      .fontTitle{
+         font-family : Tahoma, Verdana, Sans-Serif;
+         font-size : 15px;
+         color : #000000;
+         font-weight:bold;
+      }
+      .fontState{
+         font-family : Tahoma, Verdana, Sans-Serif;
+         font-size : 12px;
+         color : #333333;
+         font-weight:bold;
+         font-style : italic;
+      }
+      #jaugeContainer{
+          margin-left:10px;
+          width:100px;
+          height:11px;
+          background-color:#333333;
+      }
+      .jaugeInnerContainer{
+          background-image:url('images/jauge.png');
+          background-repeat:no-repeat;
+          overflow:hidden;
+          width:1px;
+          height:11px;
+      }
+      .input_readonly{
+          background-color:transparent;
+          border:1px solid transparent;
+          width:140px;
+      }
+      .input_modify{
+          background-color:#FFFFFF;
+          border:1px solid #333333;
+          width:140px;          
+      }
+
+    </style>
+
+    <script>
+
+function fChangeRepositoryState( name, state )
+{
+    fSendCommand_Form( "ServiceManager?action=StoRepSetState&paramname=" + name + "&State=" + state, document.forms.FormStoRepList );
+}
+
+function fSetURILabel( uri, label )
+{
+    fSendCommand_Form( "ServiceManager?action=StoRepSetLabel&URI=" + uri + "&Label=" + label, document.forms.FormStoRepList );
+}
+
+function fDeleteURILabel( uri )
+{
+    fSendCommand_Form( "ServiceManager?action=StoRepDeleteLabel&URI=" + uri, document.forms.FormStoRepList );
+}
+
+function getStorageSize(cellId,usedSize,maxSize)
+{
+    var divContainer = document.getElementById(cellId);
+    var usedSpaceRatio = (usedSize / maxSize) * 100;
+    usedSpaceRatio = Math.round(usedSpaceRatio);
+    if (usedSpaceRatio > 100) {
+        usedSpaceRatio = 100;
+    }
+    divContainer.style.width = usedSpaceRatio + "px";
+}
+
+function modifRepName(obj)
+{
+    var inputText = obj.nextSibling;
+    var inputStyle = inputText.className;
+    if (inputStyle == "input_readonly") {
+        inputText.className = "input_modify";
+        inputText.readOnly = false;
+        obj.src="icons/icon16/icn_accept.png";
+    }
+    else {
+        inputText.className = "input_readonly";
+        inputText.readOnly = true;
+        obj.src="icons/icon16/edit_opacity.png";
+
+        var uri = inputText.getAttribute("csURI");
+        var label = inputText.value;
+        fSetURILabel( uri, label );
+    }
+}
+
+
+    </script>
+  </head>
+
+  <body>
+    <!--
+    <message>
+        <info text="" />
+        <command>StoRepList</command>
+        <paramname>OSS</paramname>
+        <WithDirs>true</WithDirs>
+        <ResultCode>0</ResultCode>
+        <ResultMsg></ResultMsg>
+        <Repositories>
+            <Repository>
+               <Name>OSS</Name>
+               <RealState>1</RealState>
+               <AdminState>1</AdminState>
+               <IsFileSystem>false</IsFileSystem>
+               <CanRead>true</CanRead>
+               <CanWrite>true</CanWrite>
+               <MaxSize>0</MaxSize>
+               <UsedSize>0</UsedSize>
+               <Directories>
+                  <Directory>
+                     <URI>oss:///dPortal/1/1/</URI>
+                     <Label>dPortal - 1 - Part1</Label>
+                  </Directory>
+                  <Directory>
+                     ...
+                  </Directory>
+                  ...
+               </Directories>
+            </Repository>
+             ...
+        </Repositories>
+    </message>
+    -->
+    <form id="work">
+<if fmroot>
+      <table id="worktable" border="0" width="100%" style="margin-top:60px;">
+          <tr>
+            <td>
+
+              <table border="0" width="100%" cellpadding="5">
+                 <thead>
+                   <tr>
+                     <assign fields = [
+                       {"tr":"${tr.Name}"},
+                       {"tr":"${tr.Status}"},
+                       {"tr":"${tr.IsFileSystem}"},
+                       {"tr":"${tr.CanRead}"},
+                       {"tr":"${tr.CanWrite}"},
+                       {"tr":"${tr.MaxSize}"},
+                       {"tr":"${tr.UsageSize}"},
+                       {"tr":"${tr.UsedStorage}"},
+                       {"tr":"${tr.Directories}"}]>
+                     <foreach field in fields>
+                     <th align="center">
+                       <table width="100%" cellpadding="0" cellspacing="0" >
+                         <tr><th >${field.tr}</th></tr>
+                       </table>
+                     </th>
+                     </foreach>
+                   </tr>
+                 </thead>
+                 
+                <tbody>
+                
+    <assign true_image = "alert_ok.gif">
+    <assign false_image = "alert_ko.gif">
+    <assign row_count = 0>
+                
+    <foreach repository in fmroot.message.Repositories.Repository>
+
+      <assign row_count = row_count + 1>      
+      
+                  <tr <if row_count % 2 == 0>class="alternation"</if>>
+                    <td> ${repository.Name._text}</td>
+                    <td>
+            <if repository.RealState._text=="3">
+                        <img align="center" src="images/loader_mini.gif" />
+            <else>
+                        <select id="ComboStarted" onchange="fChangeRepositoryState( '${repository.Name._text}', this.value )">
+                            <option align="left" value="0" <if repository.RealState._text=="0">selected</if>>${tr.Inactive}</option>
+                            <option align="left" value="1" <if repository.RealState._text=="1">selected</if>>${tr.Active}</option>
+                            <option align="left" value="2" <if repository.RealState._text=="2">selected</if>>${tr.Offline}</option>
+                        </select>
+            </if>
+                    </td>
+                    <td> ${repository.IsFileSystem._text} </td>
+                    <td style="width:50px;text-align:center;">
+                      <if repository.CanRead._text == true>
+                        <img src="icons/icon16/${true_image}">
+                      <else>
+                        <img src="icons/icon16/${false_image}">
+                      </if> 
+                    </td>
+                    <td style="width:50px;text-align:center;">
+                      <if repository.CanWrite._text == true>
+                        <img src="icons/icon16/${true_image}">
+                      <else>
+                        <img src="icons/icon16/${false_image}">
+                      </if> 
+					</td>
+          
+                    <td> <if repository.CanWrite._text == true>${repository.MaxSize._text}</if> </td>
+                    <td> <if repository.CanWrite._text == true>${repository.UsedSize._text}</if> </td>
+                    <td style="width:120px;">
+                       <if repository.CanWrite._text == true>
+                        <div id="jaugeContainer">
+                         <div id="UsedStorageContainer_${repository.Name._text}" class="jaugeInnerContainer"></div>
+                        </div>
+                        <script>
+                        getStorageSize("UsedStorageContainer_${repository.Name._text}","${repository.UsedSize._text}","${repository.MaxSize._text}");
+                        </script>
+                       </if>
+                    </td>
+                    <td>
+                      <if repository.CanWrite._text == true>
+                      <table border="0" width="100%">
+                        <tbody>
+            <foreach directory in repository.Directories.Directory>
+                          <tr>
+                              <td>
+                                <img src="icons/icon16/edit_opacity.png" style="cursor:pointer;position:relative;top:4px;" onclick="modifRepName(this);"><input type="text" class="input_readonly" readonly value="${directory.Label._text}" csURI="${directory.URI._text}" />
+                              </td>
+                              <td> ${directory.URI._text} </td>
+                          </tr>
+            </foreach>
+                        </tbody>
+                      </table>
+                      </if>
+                    </td>
+          
+                  </tr>
+    </foreach>
+                </tbody>
+              </table>
+
+            </td>
+        </tr>
+      </table>
+</if>
+    </form>
+
+    <!-- =============================================================================  -->
+    <!--                List storage repositories                                       -->
+    <!-- =============================================================================  -->
+    <form id="FormStoRepList" name="FormStoRepList" method="POST" action="ServiceManager" target="_self">
+      <input id="action"    name="action"    type="hidden" value="StoRepList" />
+      <input id="paramname" name="paramname" type="hidden" value="${paramname}" />
+      <input id="WithDirs"  name="WithDirs"  type="hidden" value="${WithDirs}" />
+      <input id="Template"  name="Template"  type="hidden" value="/apps/core/templates/providers/ListStorageRepositories" />
+    </form>
+
+    <!-- =============================================================================  -->
+    <!--                Update a storage repositories                                   -->
+    <!-- =============================================================================  
+    <form id="FormSetState" name="FormSetState" method="POST" action="ServiceManager" target="_self">
+      <input id="Action"    name="Action"    type="hidden" value="StoRepSetState" />
+      <input id="paramname" name="paramname" type="hidden" value="" />
+      <input id="State"     name="State"     type="hidden" value="" />
+    </form>
+    -->
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+  </body>
+
+</html>

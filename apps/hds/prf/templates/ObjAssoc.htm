@@ -1,0 +1,179 @@
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+	
+    <title>${tr.ObjAssoc}</title>
+
+    <link rel="stylesheet"  id="csslink" type="text/css" href="apps/hds/css/eshds.css" />
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language="JavaScript" src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != "">
+    <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+    </if>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/mngUri.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/HdsTpl.js"></SCRIPT>
+    <SCRIPT LANGUAGE="JavaScript" type="text/javascript">
+      function searchNodes() {
+         var isObjectUri = false;
+        <if ObjectURI>
+          isObjectUri = true;
+        </if>
+          var nbSelect = 0;
+          var inSelect = "";
+          if (document.forms.searchForm.NODEID.value != "") {
+            inSelect = document.forms.searchForm.NODEID.value;
+            nbSelect = 1;
+          } else {
+            var vUrlGetRecord = "GetRecords?PolicyService=HDS-NODE&PolicyAction=READ&Mode=QUERY&DBName="+incDBName+"&TableName=HDSNODE&Where=NAME LIKE '"+document.forms.searchForm.NODENAME.value+"'";
+            var tmpXMLDoc = OpenXmlHttpSync(vUrlGetRecord);
+            if (tmpXMLDoc != null) {
+              var nodesEls = tmpXMLDoc.getElementsByTagName("CSUKFIELD");
+              //var nodesEls = tmpXMLDoc.getElementsByTagName("UniqueKeyValue");
+              for (var i = 0; i < nodesEls.length; i++) {
+                if (nodesEls[i].firstChild.nodeValue && nodesEls[i].firstChild.nodeValue != null) {
+                  if (inSelect != "")
+                    inSelect += ","
+                  inSelect += nodesEls[i].firstChild.nodeValue;
+                  nbSelect++;
+                }
+              }
+            }
+          }
+            if (inSelect != "") {
+              if(nbSelect == 1) {
+                  if(window.opener.getRecordSet && !isObjectUri){
+                  
+                     // url pr assorcier, cf assocObjNodeCallBack
+                           var selected_recs = window.opener.getRecordSet().getSelectedRecords();
+                     var objectURI="";
+                     var docName="";
+                     var objectIDs="";
+                     for(var i=0;i<selected_recs.length;i++){
+                       if(i==0){
+                          objectURI += selected_recs[0].getURI();
+                          docName +=selected_recs[0].getFirstField().getRealValue().replace(/^\s+|\s+$/g, '');                          
+                          objectIDs += selected_recs[0].getCleanKey();
+                       }
+                       else{
+                         objectURI += "," + selected_recs[i].getURI();
+                         docName += "," + selected_recs[i].getFirstField().getRealValue().replace(/^\s+|\s+$/g, '');
+                         objectIDs += "," + selected_recs[i].getCleanKey();
+                       }
+                      
+                     }
+                      var sUrl2 = "HDSTreeView?DefaultDBName=${DBName}";
+                      //&Command=AddObject&NodeID=" + inSelect + "&ObjectURI="+objectURI+"&PrfURI=${PrfURI}&DocName="+docName+"&FullNodes=False&FullObjects=False&DfltAssoc=${ObjTypId}"
+                      var xmlParam = getXmlRpcHeaderHDS('AddObject',false);
+                          xmlParam += '<DefaultDBName>${DBName}</DefaultDBName>\n';
+                          xmlParam += '<Command>AddObject</Command>\n';
+                          xmlParam += '<NodeID>'+inSelect+'</NodeID>\n';
+                          xmlParam += '<ObjectURI>'+objectURI+'</ObjectURI>\n';
+                          xmlParam += '<PrfURI>${PrfURI}</PrfURI>\n';
+                          xmlParam += '<DocName>'+docName+'</DocName>\n';
+                          xmlParam += '<FullObjects>False</FullObjects>\n';
+                          xmlParam += '<FullNodes>False</FullNodes>\n';
+                          xmlParam += '<DfltAssoc>${ObjTypId}</DfltAssoc>\n';
+                          xmlParam += getXmlRpcFooterHDS();
+                      var xmlDoc2 = OpenXmlHttpRpcSync2(sUrl2,xmlParam);
+                  }
+                  
+                  else{
+                        if(isObjectUri){
+                        // url pr assorcier, cf assocObjNodeCallBack
+                        var sUrl2 = "HDSTreeView?Command=AddObject&DefaultDBName=${DBName}&NodeID=" + inSelect + "&ObjectURI=${ObjectURI}&PrfURI=${PrfURI}&DocName=${ObjectName}&FullNodes=False&FullObjects=False&DfltAssoc=${ObjTypId}";
+                        var xmlDoc2 = OpenXmlHttpSync2(sUrl2);
+                      }
+            }
+                    if (xmlDoc2 != null) {
+                      window.close();
+                    }
+                    else {
+                      alertES("ErrorDuringOperation");
+                    }
+    
+
+
+              } else {
+                var vUrl = "ShowPage?Template=${sd.hdsPrfPath}/templates/FolderFrameTree.htm&Query=SELECT DKEY FROM HDSNODE WHERE DKEY IN ("+inSelect+")&ObjURIAssoc=${ObjectURI}&PrfURI=${PrfURI}&DefaultType=${ObjTypId}&UseFM=yes&AttrDBName=${AttrDBName}&AttrTableName=${AttrTableName}&AttrDKeyName=${AttrDKeyName}&ObjectID=${ObjectID}";
+                window.open(vUrl,"_self");
+                //window.open(vUrl,"FolderRFrm");
+              }
+            }
+        
+      }
+        
+      
+      function fAssistant(p_sId) {
+        var sUrl = "";
+        sUrl += "HDSTreeView?Template=${sd.hdsPrfPath}/templates/FolderFrameTree.htm&DefaultDBName=" + incDBName + "&Command=GetListNode&FullNodes=True&FullObjects=True&Refresh=True&NodeLst=True&ExecMode=PrfAssoc&Manage=yes&Id="+p_sId;
+        window.open(sUrl, "_blank", "resizable=yes, toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes,width=800, height=600");
+      }
+      function fRapatriateNameID(p_sIdCtrl, p_sVal, p_sId) {
+        var el = document.getElementById(p_sIdCtrl+"NAME");
+        if(el) {
+          el.value = p_sVal;
+        }
+        var el = document.getElementById(p_sIdCtrl+"ID");
+        if(el) {
+          el.value = p_sId;
+        }
+      }
+    </SCRIPT>
+
+  </head>
+
+  <body class="insert">
+<table width="100%" border="0" cellpadding="0" cellspacing="0">
+  <tr>
+    <td align="center">
+      <br/><br/>
+      <table border="0" cellpadding="0" cellspacing="0" width="80%">
+        <tr>
+          <td  class="TreeRootHeader">
+            <font color="#333333" font-size="11px;" id="objectlabel">&nbsp;&nbsp;&nbsp;
+             </font>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <table border="0" width="80%" class="defaulttab" style="border-width:1px;border-color:#5996CC;border-style:solid;">
+        <form id="searchForm">
+          <tr>
+            <td class="tdgrey">${tr.FolderToSearch}</td>
+            <td width="50%">
+              <input id="NODEID" name="NODEID" type="hidden" value=""/>
+              <input id="NODENAME" name="NODENAME" value=""/>
+              <img onclick="javascript:fAssistant('NODE');" src="images/assist_thes.gif" align="absBottom" style="cursor:pointer"/>
+            </td>
+          </tr>
+          <tr>
+            <td align ="center" colspan="2">
+              <br/>
+              <input type="button" id="divBtn_valid" onclick="searchNodes()" value="${tr.Submit}" />
+              <br/><br/>
+            </td>
+          </tr>
+        </form>
+      </table>
+      </td>
+    </tr>
+  </table>
+  </body>
+  <script>
+  var rec= window.opener.getRecordSet().getSelectedRecords();
+  if(rec.length==1){
+    document.getElementById("objectlabel").innerHTML="${tr.LinkToObject} "+rec[0].getFirstField().getRealValue();
+  }
+  else{ 
+    document.getElementById("objectlabel").innerHTML="${tr.LinkToObjects}";
+  }
+  </script>
+</html>
+

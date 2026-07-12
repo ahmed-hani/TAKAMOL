@@ -1,0 +1,403 @@
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+	
+    <title>${tr.Migration1}</title>
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/mngUri.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/HdsTpl.js"></SCRIPT>
+
+    <link rel="stylesheet"  id="csslink" type="text/css" href="apps/hds/css/eshds.css" />
+
+    <script>
+      function trimPath(str){
+         var sReturn;
+         sReturn = str;
+         sReturn = sReturn.replace(/\r\n*|\n\r*$/g,";");
+         return sReturn;
+      }
+      function trimComment(str){
+         var sReturn;
+         sReturn = str;
+         sReturn = sReturn.replace(/\r\n*|\n\r*$/g,"</br>");
+         return sReturn;
+      }
+      function doOnLoad() {
+      }
+      function unDisplayCfgsDivs() {
+        var objDiv;
+	    <list HDSDOM.HDSInitCfg.Cfgs.Cfg as cfg>
+          objDiv = document.getElementById("DIV${cfg.Label._text}");
+          if (objDiv != null) {
+            objDiv.style.display = "none";
+          }
+	    </list>
+      }
+      function onSelChangeCfg() {
+        unDisplayCfgsDivs();
+        var sCFGName = document.forms.formHDSinit.HDScfgSelect.value;
+        if (sCFGName != "") {
+          var objDiv = document.getElementById("DIV"+sCFGName);
+          if (objDiv != null) {
+            objDiv.style.display = "";
+          }
+        }
+      }
+      function LoadCfg() {
+        var sCFGName = document.forms.formHDSinit.HDScfgSelect.value;
+        var sHDSDBName = document.forms.formHDSinit.DBSelectImp.value;
+        if (sHDSDBName != "") {
+          if (sCFGName != "") {
+            var objDivW = document.getElementById("DIVWaitLoad");
+            var objDivE = document.getElementById("DIVExecLoad");
+            if (objDivW != null) {
+              objDivW.style.display = "";
+            }
+            if (objDivE != null) {
+              objDivE.style.display = "none";
+            }
+
+            var sURL = "HDSUtilities?HDSDBName="+sHDSDBName+"&HDSService=HDSMngCfgs&Command=ImportCfg&Label="+sCFGName;
+            window.parent.frames.hdsStdsRes.document.open();
+            var doJob = false;
+            doJob = confirm("${tr.ConfirmImportHdsCfg}");
+            if (doJob == true) {
+              OpenXmlHttpSync(sURL);
+              window.parent.frames.hdsStdsRes.document.write("<XMP>\n"+xmlResponseText+"\n</XMP>");
+            }
+            if (objDivW != null) {
+              objDivW.style.display = "none";
+            }
+            if (objDivE != null) {
+              objDivE.style.display = "";
+            }
+
+          } else {
+            alert("${tr.SelectHDSCfg}");
+          }
+        } else {
+          alert("${tr.SelectHDSDB}");
+        }
+      }
+      function ExpCfg() {
+        var sAppName = document.forms.formHDSinit.HDSappSelect.value;
+        var sHDSDBName = document.forms.formHDSinit.DBSelectExp.value;
+        if (sHDSDBName != "") {
+          if (sAppName != "") {
+            var objDivW = document.getElementById("DIVWaitExp");
+            var objDivE = document.getElementById("DIVExecExp");
+            if (objDivW != null) {
+              objDivW.style.display = "";
+            }
+            if (objDivE != null) {
+              objDivE.style.display = "none";
+            }
+
+            var sRefPath,sDataPath;
+            sRefPath = "";
+            sDataPath = "";
+	        var objDataPath = document.getElementById("DATAPATH");
+	        if(objDataPath) {
+	          sDataPath = objDataPath.value;
+	        }
+	        var objRefPath = document.getElementById("REFPATH");
+	        if(objRefPath) {
+	          sRefPath = objRefPath.value;
+	        }
+            var sURL = "HDSUtilities?HDSDBName="+sHDSDBName
+                     + "&HDSService=HDSMngCfgs"
+                     + "&AppName="+sAppName
+                     + "&InitialFolders="+trimPath(sRefPath)
+                     + "&DataFolders="+trimPath(sDataPath);
+            if (document.forms.formHDSinit.chkADDCFG.checked) {
+              var sCfgLbl,sCfgDescr;
+              sCfgLbl = "";
+              sCfgDescr = "";
+              var objLbl = document.getElementById("CFGLABEL");
+              if(objLbl) {
+                sCfgLbl = objLbl.value;
+              }
+              var objDescr = document.getElementById("CFGDESCR");
+              if(objDescr) {
+                sCfgDescr = objDescr.value;
+              }
+              if (sCfgLbl != "") {
+                sURL += "&Command=AddCfg";
+                sURL += "&Label="+sCfgLbl;
+                sURL += "&Description="+trimComment(sCfgDescr);
+              } else {
+                alert("${tr.ChooseHDSCfgLabel}");
+                sURL = "";
+              }
+            } else {
+              sURL += "&Command=ExpCfg";
+            }
+            if (sURL != "") {
+              window.parent.frames.hdsStdsRes.document.open();
+              var doJob = false;
+              doJob = confirm("${tr.ConfirmExportHdsCfg}");
+              if (doJob == true) {
+                OpenXmlHttpSync(sURL);
+                window.parent.frames.hdsStdsRes.document.write("<XMP>\n"+xmlResponseText+"\n</XMP>");
+              }
+            }
+            if (document.forms.formHDSinit.chkADDCFG.checked) {
+              // Reload configurations list
+              window.location.href=window.location;
+            }
+
+            if (objDivW != null) {
+              objDivW.style.display = "none";
+            }
+            if (objDivE != null) {
+              objDivE.style.display = "";
+            }
+          } else {
+            alert("${tr.SelectHDSApp}");
+          }
+        } else {
+          alert("${tr.SelectHDSDB}");
+        }
+      }
+      function SelectRefNodes() {
+        fAssistant("REF");
+      }
+      function SelectDataNodes() {
+        fAssistant("DATA");
+      }
+      function fAssistant(p_sId) {
+        var sUrl = "";
+        sUrl += "HDSTreeView?Template=${sd.hdsPrfPath}/templates/TreeRoot.htm&DefaultDBName=${HDSDBName}&Command=GetListNode&FullNodes=True&FullObjects=True&Refresh=True&NodeLst=True&ExecMode=assistant&Id="+p_sId;
+        window.open(sUrl, "_blank", "resizable=yes, toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=500, height=400, left=200, top=200");
+      }
+      function fRapatriateNameIDPath(p_sIdCtrl, p_sVal, p_sId,p_sPath) {
+        var el = document.getElementById(p_sIdCtrl+"NAME");
+        if(el) {
+          el.value = p_sVal;
+        }
+        el = document.getElementById(p_sIdCtrl+"ID");
+        if(el) {
+          el.value = p_sId;
+        }
+        el = document.getElementById(p_sIdCtrl+"PATH");
+        if(el) {
+          if (el.value != "") {
+            el.value += "\n";
+          }
+          el.value += p_sPath;
+        }
+      }
+      function doClearDataPath() {
+        var el = document.getElementById("DATAPATH");
+        if(el) {
+          el.value = "";
+        }
+      }
+      function doClearRefPath() {
+        var el = document.getElementById("REFPATH");
+        if(el) {
+          el.value = "";
+        }
+      }
+      function oncheckAddCfg() {
+        var trLbl = document.getElementById("TR_CFGLABEL");
+        var trDescr = document.getElementById("TR_CFGDESCR");
+        if (document.forms.formHDSinit.chkADDCFG.checked) {
+          if (trLbl) {
+            trLbl.style.display = "";
+          }
+          if (trDescr) {
+            trDescr.style.display = "";
+          }
+        } else {
+          if (trLbl) {
+            trLbl.style.display = "none";
+          }
+          if (trDescr) {
+            trDescr.style.display = "none";
+          }
+        }
+      }
+    </script>
+  </head>
+
+  <body class="insert">
+    <form id="formHDSinit">
+      <table width="100%" align="center" border="0" cellpadding="0" cellspacing="0">
+        <tr>
+          <td align="center"  class="TreeRootHeader">
+            <font color="#000000" font-size="11px;">&nbsp;&nbsp;&nbsp;${tr.ImpExpHDSService}</font>
+          </td>
+        </tr>
+      </table>
+      </br>
+      <table width="90%" align="center" border="0" cellpadding="0" cellspacing="0">
+        <tr height="20">
+          <th colspan = "3">
+          ${tr.ImportHdsCfg}
+          </th>
+        </tr>
+        <tr height="50">
+          <td align="center" >${tr.HDSConfig}&nbsp;:&nbsp;
+            <select id="HDScfgSelect" name="HDScfgSelect" onChange="javascript:onSelChangeCfg();">
+              <option value="" ></option>
+              <list HDSDOM.HDSInitCfg.Cfgs.Cfg as cfg>
+                <option value="${cfg.Label._text}">${cfg.Label._text}</option>
+              </list>
+            </select>
+          </td>
+          <td align="center" >${tr.HDSDB}&nbsp;:&nbsp;
+            <select id="DBSelectImp" name="DBSelectImp">
+              <option value="" ></option>
+              <list HDSDOM.HDSInitCfg.DBs.DB as dbname>
+                <option value="${dbname._text}" <if "${HDSDBName}" == dbname._text>selected</if>>
+                  ${dbname._text}
+                </option>
+              </list>
+            </select>
+          </td>
+          <td align="center" width="150">
+            <DIV id="DIVExecLoad">
+              <img src="icons/icon16/valid.gif"
+                   class="ImgButton"
+                   title="${tr.ImportHdsCfg}"
+                   name="submit"
+                   onclick="javascript:LoadCfg();" />
+            </DIV">
+          </td>
+        </tr>
+        <tr align="center">
+          <td colspan = "2">
+            <table border="1" width="100%" HEIGHT="140">
+              <tr>
+                <td  align="center">
+                  <list HDSDOM.HDSInitCfg.Cfgs.Cfg as cfg>
+                    <DIV id="DIV${cfg.Label._text}" style="display:none;">
+                      ${cfg.Description._plaintext}
+                    </DIV>
+                  </list>
+                </td>
+              </tr>
+            </table>
+          </td>
+          <td width="150px">
+            <DIV id="DIVWaitLoad" style="display:none;">
+              <img src="./images/loader_big.gif" style="cursor:wait" border="0" />
+            </DIV">
+          </td>
+        </tr>
+      </table>
+      </br></br>
+      <table width="90%" align="center" border="0" cellpadding="0" cellspacing="0">
+        <tr height="20">
+          <th colspan = "3">
+          ${tr.ExportHdsCfg}
+          </th>
+        </tr>
+        <tr height="50">
+          <td align="center" >${tr.HdsAppName}&nbsp;:&nbsp;
+            <select id="HDSappSelect" name="HDSappSelect">
+              <option value="" ></option>
+              <list HDSDOM.HDSInitCfg.Apps.App as app>
+                <option value="${app._text}" <if "${sd.hdsApplication}" == app._text>selected</if>>
+                  ${app._text}
+                </option>
+              </list>
+            </select>
+          </td>
+          <td align="center" >${tr.HDSDB}&nbsp;:&nbsp;
+            <select id="DBSelectExp" name="DBSelectExp">
+              <option value="" ></option>
+              <list HDSDOM.HDSInitCfg.DBs.DB as dbname>
+                <option value="${dbname._text}" <if "${HDSDBName}" == dbname._text>selected</if>>
+                  ${dbname._text}
+                </option>
+              </list>
+            </select>
+          </td>
+          <td align="center" width="150px">
+            <DIV id="DIVExecExp">
+              <img src="icons/icon16/valid.gif"
+                   class="ImgButton"
+                   title="${tr.ExportHdsCfg}"
+                   name="submit"
+                   onclick="javascript:ExpCfg();" />
+            </DIV">
+          </td>
+        </tr>
+        <tr align="center">
+          <td colspan = "2">
+            <table width="100%" border="0">
+              <tr>
+                <td width="40%" align="right">${tr.SelectNodesToExportStruct}&nbsp;&nbsp;</td>
+                <td width="30">
+                  <img src="icons/icon16/treeview.gif"
+                       class="ImgButton"
+                       title="${tr.SelectNodesToExportStruct}"
+                       name="submit"
+                       onclick="javascript:SelectRefNodes();" />
+                </td>
+                <td><TEXTAREA cols="40" rows="4" id="REFPATH"></TEXTAREA></td>
+                <td width="30">
+                  <img src="icons/icon16/delete.gif" class="tlb" title="${tr.Clear}" unselectable="on" align="absmiddle" onclick="doClearRefPath();" />
+                </td>
+              </tr>
+              <tr>
+                <td width="40%" align="right">${tr.SelectNodesToExportData}&nbsp;&nbsp;</td>
+                <td width="30">
+                  <img src="icons/icon16/treeview.gif"
+                       class="ImgButton"
+                       title="${tr.SelectNodesToExportData}"
+                       name="submit"
+                       onclick="javascript:SelectDataNodes();" />
+                </td>
+                <td><TEXTAREA cols="40" rows="4" id="DATAPATH"></TEXTAREA></td>
+                <td width="30">
+                  <img src="icons/icon16/delete.gif" class="tlb" title="${tr.Clear}" unselectable="on" align="absmiddle" onclick="doClearDataPath();" />
+                </td>
+              </tr>
+            </table>
+          </td>
+          <td>
+            <DIV id="DIVWaitExp" style="display:none;">
+              <img src="./images/loader_big.gif" style="cursor:wait" border="0" />
+            </DIV">
+          </td>
+        </tr>
+        <tr align="center">
+          <td colspan = "2">
+            <table width="100%" border="0">
+              <tr>
+                <td width="25%"></td>
+                <td>
+                  <input type="checkbox" id="chkADDCFG" onclick="javascript:oncheckAddCfg();" name="ADDCFG" />&nbsp;${tr.AddHDSCfg}
+                </td>
+              </tr>
+              <tr id="TR_CFGLABEL" style="display:none;">
+                <td width="25%" align="right">
+                  ${tr.CfgLabel}
+                </td>
+                <td  align="left">
+                  <input type="text" size="50" id="CFGLABEL" />
+                </td>
+              </tr>
+              <tr id="TR_CFGDESCR" style="display:none;">
+                <td width="25%" align="right">
+                  ${tr.CfgDescr}
+                </td>
+                <td  align="left">
+                  <TEXTAREA cols="40" rows="4" id="CFGDESCR"></TEXTAREA>
+                </td>
+              </tr>
+            </table>
+          </td>
+          <td width="150px"></td>
+        </tr>
+      </table>
+    </form>
+  </body>
+</html>
+

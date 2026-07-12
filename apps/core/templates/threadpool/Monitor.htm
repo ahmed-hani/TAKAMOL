@@ -1,0 +1,245 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+  <HEAD>
+    <!-- Version: $Revision: 1.4 $ -->
+    <!-- Template: ${Template}
+    
+    Use example:
+    
+        ThreadPool?Action=Monitor&Cmd=MonitorPools&Template=/apps/core/templates/threadpool/Monitor.htm
+    
+    URL parameters:
+    
+        Template    Template used to show the monitored TreadPools associated with their execution groups
+        
+    XML Result example:
+    
+        <ESThreadPoolResult>
+           <ResultCode>0</ResultCode>
+           <ResultMsg />
+           <Pools>
+              <ExeUnit>
+                 <Type>System</Type>
+                 <ExeGroup>
+                    <Name>ExeGroup1</Name>
+                    <Id>50</Id>
+                    <MaxThreads>-1</MaxThreads>
+                    <Priority>6</Priority>
+                 </ExeGroup>
+                 <Pool>
+                    <KeepAliveTime>60</KeepAliveTime>
+                    <CorePoolSize>0</CorePoolSize>
+                    <MaxPoolSize>2147483647</MaxPoolSize>
+                    <CurrentSize>1</CurrentSize>
+                    <ActiveTasks>0</ActiveTasks>
+                    <LargestSize>1</LargestSize>
+                    <WaitingTasks>0</WaitingTasks>
+                    <AllScheduledTasks>3</AllScheduledTasks>
+                    <AllCompletedTasks>3</AllCompletedTasks>
+                 </Pool>
+              </ExeUnit>
+           </Pools>
+           <Action>Monitor</Action>
+           <Cmd>MonitorPools</Cmd>
+        </ESThreadPoolResult>
+    -->
+
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+    <link rel="stylesheet" type="text/css" href="apps/capture/css/capture.css" />
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=../scripts/xmlextras.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=../scripts/AsyncCmd.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+    <TITLE>${tr.ES-Capture}</TITLE>
+
+  <script>
+  function fRefresh(){
+		document.forms.Form_MonitorPools.submit();
+		setTimeout('fRefresh()',3000);
+  }
+  function fStoredRefresh(){
+		document.forms.Form_MonitorPools.submit();
+  }
+  function fEmpty(){
+  }  
+  function fStopRefresh(){
+		fRefresh = fEmpty;
+		document.getElementById("img_stop").style.display = "none";
+		document.getElementById("img_play").style.display = "block";
+  }
+  function fPlayRefresh(){
+	  fStoredRefresh();
+  }
+  function fGetScrollPos() {
+      // récupérer la position actuelle du scroll
+      var actualScrollPosition;
+      if (document.all) {
+          // sous IE ...
+          actualScrollPosition = document.body.scrollTop;
+      }
+      else {
+          // sous firefox et momo
+          actualScrollPosition = window.pageYOffset;
+      }
+      // la sauvegarder dans la frame top
+      var headers = window.parent.frames['ThreadPool_tlb'];
+      if (headers) {
+          headers.fSaveScrollPos( actualScrollPosition );
+      }
+  }
+	
+  function fScrollToSavedPos() {
+     // charger la position du scroll depuis la frame Header ou elle a été stockée
+     var headers = window.parent.frames['ThreadPool_tlb'];
+     var savedPos = headers.fSaveScrollPos();
+		 if(savedPos != 0){
+       window.scrollTo( 0, savedPos );
+		 }
+  }
+  </script> 
+
+  </HEAD>
+				
+  <BODY onUnload="fGetScrollPos();" onLoad="setTimeout('fRefresh()',2000);fScrollToSavedPos()" csAction="">
+	<table width="100%" border="0" cellpadding="0" cellspacing="0" >
+		<tr>
+			<td>
+				<img src="icons/icon32/thdpools_stop.gif" style="cursor:pointer;display:block" id="img_stop" onClick="fStopRefresh();">
+				<img src="icons/icon32/thdpools_play.gif" style="cursor:pointer;display:none" id="img_play" onClick="fStoredRefresh();">
+			</td>
+		</tr>
+		<tr>
+			<td>
+  <if !FMRoot.ESThreadPoolResult>
+				<div align="center" class="fontred">${tr.EmptyResultSet}</div>
+  <else>
+  <assign POOLS = FMRoot.ESThreadPoolResult.Pools>
+				<table border="0" cellpadding="5" width="100%" >
+					<tr>
+						<th width="300px">${tr.ExecutionGroup}</th>
+						<th>${tr.ThreadPool}</th>
+					</tr>
+   <list POOLS._children as unit>
+					<tr>
+						<td>
+							<table border="0" width="100%" cellpadding="0">
+								<tr>
+									<td>${tr.Type}</td>
+									<td>
+  <if unit.Type._plaintext == "System">
+										<img src="icons/icon32/os.gif" title="${unit.Type._plaintext}">
+  <else>
+										<img src="icons/icon32/computer.gif" title="${unit.Type._plaintext}">    																						
+  </if>
+									</td>
+								</tr>
+								<tr><td>${tr.Name}</td><td>${unit.ExeGroup.Name._text}</td></tr>
+								<tr><td>${tr.Id}</td><td>${unit.ExeGroup.Id._text}</td></tr>
+								<tr><td>${tr.MaxThreads}</td><td>${unit.ExeGroup.MaxThreads._text}</td></tr>
+								<tr><td>${tr.Priority}</td><td>${unit.ExeGroup.Priority._text}</td></tr>
+							</table>
+						</td>
+						<td>
+							<table border="0" cellpadding="2" width="100%" class="mainTable">
+								<tr style="background-color:#F0F0F0"><td width="250px"><b>${tr.KeepAliveTime}</b></td><td>${unit.Pool.KeepAliveTime._plaintext}</td></tr>
+								<tr style="background-color:#FFFFFF">
+									<td><b>${tr.CoreSizeMaxSize}</b></td>
+									<td>
+										<table border="0" height="15px" cellpadding="2">
+											<tr>
+												<td>
+                                              <call DisplayRatio( ""+unit.Pool.CorePoolSize._text, ""+unit.Pool.MaxPoolSize._text )>
+												</td>
+												<td>${unit.Pool.CorePoolSize._text}/${unit.Pool.MaxPoolSize._text}</td>
+											</tr>
+										</table>
+									</td>
+								</tr>
+								<tr style="background-color:#F0F0F0">
+									<td><b>${tr.CurrentSizeLargestSize}</b></td>
+									<td>
+										<table border="0">
+											<tr>
+												<td>
+                                              <call DisplayRatio( ""+unit.Pool.CurrentSize._text, ""+unit.Pool.LargestSize._text )>
+												</td>
+												<td>
+													${unit.Pool.CurrentSize._text}/${unit.Pool.LargestSize._text}			
+												</td>
+											</tr>
+										</table>																							
+									</td>
+								</tr>
+								<tr style="background-color:#FFFFFF"><td><b>${tr.ActiveTasks}</b></td><td>${unit.Pool.ActiveTasks._text}</td></tr>
+								<tr style="background-color:#F0F0F0"><td><b>${tr.WaitingTasks}</b></td><td>${unit.Pool.WaitingTasks._text}</td></tr>
+								<tr style="background-color:#FFFFFF"><td><b>${tr.CompletedScheduled}</b></td>
+									<td>
+										<table border="0">
+											<tr>
+												<td>
+                                              <call DisplayRatio( ""+unit.Pool.AllCompletedTasks._text, ""+unit.Pool.AllScheduledTasks._text )>
+												</td>
+												<td>
+  <if unit.Pool.AllCompletedTasks._text != unit.Pool.AllScheduledTasks._text>
+    <assign imgSrc="icons/icon16/loader.gif">		
+  <else>
+    <assign imgSrc="icons/icon16/anim_success.gif">
+  </if>
+													${unit.Pool.AllCompletedTasks._text}/${unit.Pool.AllScheduledTasks._text}&nbsp;
+                                              <!--
+													<img src="${imgSrc}" style="position:relative;top:3px;">
+                                                    -->
+												</td>
+											</tr>
+										</table>	
+									</td>
+								</tr>
+							</table>
+  </list>
+						</td>
+					</tr>
+				</table>
+  </if>
+			</td>
+		</tr>
+	</table>
+
+                        
+
+<function DisplayRatio( currval, maxval )>
+
+    <assign curr = currval?number>
+    <assign max = maxval?number>
+    <assign cssSize = ((curr * 100) / max)>
+
+    <if cssSize &gt; 0 && cssSize &lt; 1>
+        <assign cssSize = 1>
+    <elseif cssSize &gt; 99 && cssSize &lt; 100>
+        <assign cssSize = 99>
+    <else >
+        <assign cssSize = cssSize?int>
+    </if>
+    
+													<table width="200px" height="15px">
+														<tr>
+    <assign cssMax = 100 - cssSize>
+    <if cssSize &gt; 0>
+                                                    <td class="greenCell" width="#{cssSize; m0}%"><img src="images/px.gif"></td>
+    </if>
+    <if cssMax &gt; 0>
+                                                    <td class="greyCell" width="#{cssMax; m0}%"><img src="images/px.gif" ></td>
+    </if>
+														</tr>
+													</table>
+</function>
+
+                        
+    <!-- ================================================ -->
+    <!--                Form to show this template        -->
+    <!-- ================================================ -->
+    <form id="Form_MonitorPools" name="Form_MonitorPools" method="POST" action="ThreadPool" target="_self">
+      <input id="Action"   name="Action"   type="hidden" value="Monitor" />
+      <input id="Cmd"      name="Cmd"      type="hidden" value="MonitorPools" />
+      <input id="FM"       name="FM"       type="hidden" value="yes" />
+      <input id="Template" name="Template" type="hidden" value="/apps/core/templates/threadpool/Monitor" />
+    </form>
+  </BODY>
+</HTML>

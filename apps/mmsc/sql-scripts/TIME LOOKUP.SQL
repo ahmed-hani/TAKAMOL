@@ -1,0 +1,36 @@
+CREATE TABLE "CTS_RC"."LKP_TIMES" 
+   (	"TIME_AR" VARCHAR2(10 BYTE), 
+	"TIME_EN" VARCHAR2(10 BYTE), 
+	"RANK" NUMBER, 
+	"VALUE" VARCHAR2(10 BYTE)
+   )
+   
+   
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('7:00 ص','7:00 AM',1,'7:00AM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('7:30 ص','7:30 AM',2,'7:30AM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('8:00 ص','8:00 AM',3,'8:00AM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('8:30 ص','8:30 AM',4,'8:30AM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('9:00 ص','9:00 AM',5,'9:00AM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('9:30 ص','9:30 AM',6,'9:30AM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('10:00 ص','10:00 AM',7,'10:00AM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('10:30 ص','10:30 AM',8,'10:30AM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('11:00 ص','11:00 AM',9,'11:00AM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('11:30 ص','11:30 AM',10,'11:30AM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('12:00 م','12:00 PM',11,'12:00PM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('12:30 م','12:30 PM',12,'12:30PM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('01:00 م','01:00 PM',13,'01:00PM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('01:30 م','01:30 PM',14,'01:30PM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('02:00 م','02:00 PM',15,'02:00PM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('02:30 م','02:30 PM',16,'02:30PM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('03:00 م','03:00 PM',17,'03:00PM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('03:30 م','03:30 PM',18,'03:30PM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('04:00 م','04:00 PM',19,'04:00PM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('04:30 م','04:30 PM',20,'04:30PM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('05:00 م','05:00 PM',21,'05:00PM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('05:30 م','05:30 PM',22,'05:30PM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('06:00 م','06:00 PM',23,'06:00PM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('06:30 م','06:30 PM',24,'06:30PM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('07:00 م','07:00 PM',25,'07:00PM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('07:30 م','07:30 PM',26,'07:30PM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('08:00 م','08:00 PM',27,'08:00PM');
+Insert into LKP_TIMES (TIME_AR,TIME_EN,RANK,VALUE) values ('08:30 م','08:30 PM',28,'08:30PM');

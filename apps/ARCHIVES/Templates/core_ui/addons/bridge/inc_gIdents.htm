@@ -1,0 +1,267 @@
+	 <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></script>
+	 <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+   <SCRIPT language=JavaScript src="scripts/xmlextras.js"></SCRIPT>
+   <if sd><if sd.AppScript><script type="text/javascript" language="JavaScript" SRC="${sd.AppScript}"></script></if></if>
+   <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+   <SCRIPT language=JavaScript>
+
+ <assign TableName = TBName>
+
+
+var Etat = "${Etat}";
+
+
+function API_trimResult( strRes) {
+  return strRes.replace( '\r', '').replace( '\n', '').replace( ' ', '');
+}
+
+
+function XmlHttpReq(p_sUrl, p_sCmd, p_sRet) {
+  var xmlHttp = XmlHttp.create();
+  xmlHttp.open('POST', p_sUrl, false);
+  xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+  xmlHttp.setRequestHeader('charset', 'UTF-8');
+  xmlHttp.send(p_sCmd);
+  if(p_sRet == 'text')
+    return xmlHttp.responseText;
+  else if(p_sRet == 'xml')
+    return xmlHttp.responseXML;
+  else
+    return null;
+}
+
+
+function integrate( ObjDocument, strDBName, strTableName) {
+
+	  var strCle = getIdentSelectedKeys();
+	  var doIt = false;
+
+	  if (strCle != "") {
+		  var stat = verifState(strCle);
+		  if (stat == "ALL") {
+			  alert("${tr.AllSelectionIsAlreadyIntegrated}")
+		  }
+		  else if (stat == "NONE") {
+			  doIt = true;
+		  }
+		  else {
+			  doIt = confirm("${tr.PartOfSelectionIsAlreadyIntegrated} \r\n\r\n${tr.Continue} ?");
+		  }
+	  }
+
+	  if (doIt) {
+		    var strCmd = "Action=" ;
+		    if (strCle && strCle != ""){
+		            strCmd = "Action=BridgeDocIntegrate";
+		            strCmd += "&Cles=" + strCle;
+
+		        if (strDBName && strDBName != ""){
+		          strCmd += "&DBName=" + strDBName ;
+		        }
+		        if (strTableName && strTableName != ""){
+		          strCmd += "&TableName=" + strTableName ;
+		        }
+		        strCmd += "&Support=E";
+
+		  		var stt = API_trimResult(XmlHttpReq("Archives", strCmd, "text"));
+
+		   		if (stt) {
+		     	  	if (stt != "") {
+		               findFrame('frmIdents_container').refresh();
+		               document.location = document.location;
+		               //showRecord( "VIEW", strDBName, strTableName, strTableName, strCle);
+		      		}
+		   		}
+		    }
+	  }
+}
+
+function extract( ObjDocument, strDBName, strTableName) {
+	  var strCle = getIdentSelectedKeys();
+	  var doIt = false;
+
+	  if (strCle != "") {
+		  var stat = verifState(strCle);
+		  if (stat == "ALL") {
+			  doIt = true;
+		  }
+		  else if (stat == "NONE") {
+			  alert("${tr.AllSelectionIsAlreadyIntegrated}")
+		  }
+		  else {
+			  doIt = confirm("${tr.PartOfSelectionIsAlreadyIntegrated} \r\n\r\n${tr.Continue} ?");
+		  }
+	  }
+
+	  if (doIt) {
+		  var strCmd = "Action=" ;
+		    if (strCle && strCle != ""){
+		            strCmd = "Action=BridgeDocExtract";
+		            strCmd += "&Cles=" + strCle;
+
+		        if (strDBName && strDBName != ""){
+		          strCmd += "&DBName=" + strDBName ;
+		        }
+		        if (strTableName && strTableName != ""){
+		          strCmd += "&TableName=" + strTableName ;
+		        }
+
+		  		var stt = API_trimResult(XmlHttpReq("Archives", strCmd, "text"));
+
+		   		if (stt) {
+		     	  	if (stt != "") {
+		               findFrame('frmIdents_container').refresh();
+		               document.location = document.location;
+		               //showRecord( "VIEW", strDBName, strTableName, strTableName, strCle);
+		      		}
+		   		}
+		    }
+	  }
+
+}
+
+
+function getRelatedDocuments( strCle) {
+	var ret = "";
+	var msg = "";
+	var ddm = query(strCle, "apps/ARCHIVES/Templates/core_ui/addons/bridge/documentCles.xsl");
+    if (ddm) {
+	   if (ddm.indexOf('noneDocumentsAreValidated') > 0) {
+			   alert('${tr.NoneOfIntegratedInArchiveAreValidated}');
+			   ret = "";
+	   }
+	   else if (ddm.indexOf('noneAreIntegrated') > 0) {
+		   alert('${tr.NoneOfYourSelectionIsintegratedInArchive}');
+		   ret = "";
+	   }
+	   else {
+		   if (ddm.indexOf('allAreIntegrated') < 0) {
+			   msg = '${tr.NotAllOfyourSelectionIsintegratedInArchive}\r\n';
+		   }
+		   if (ddm.indexOf('allDocumentsAreValidated') < 0) {
+			   msg = msg + '${tr.NotAllOfIntegratedInArchiveAreValidated}\r\n';
+		   }
+		   if (msg != "") {
+			   msg = msg + '\r\n${tr.ContinueWithRestrictedSelection}'
+			   ret = "";
+			   if (confirm(msg)) {
+				   var p1 = ddm.indexOf(',');
+				   var p2 = ddm.lastIndexOf(',');
+				   if (p1 > 0) {
+					   if (p2 > p1) {
+						   ret = ddm.substring(p1+1,p2);
+					   }
+				   }
+			   }
+		   }
+		   else {
+			   var p1 = ddm.indexOf(',');
+			   var p2 = ddm.lastIndexOf(',');
+			   if (p1 > 0) {
+				   if (p2 > p1) {
+					   ret = ddm.substring(p1+1,p2);
+				   }
+			   }
+		   }
+	   }
+    }
+   return ret;
+}
+
+function verifState( strCle) {
+	var ret = "";
+	var ddm = query(strCle);
+	   if (ddm) {
+		   if (ddm.indexOf('noneAreIntegrated') > 0) {
+			   ret = "NONE";
+		   }
+		   if (ddm.indexOf('allAreIntegrated') > 0) {
+			   ret = "ALL";
+		   }
+	   }
+	   return ret;
+}
+
+function query( strCle, templ) {
+	   var strCmd = "Action=" ;
+	    if (strCle && strCle != ""){
+            strCmd = "Action=BridgeDocGetDocumentsInfos";
+            strCmd += "&DBName=${DBName}&TableName=${TableName}";
+            if (templ) {
+                strCmd += "&Template=" + templ;
+
+            }
+            strCmd += "&Cles=" + strCle;
+	    }
+	    return XmlHttpReq("Archives", strCmd, 'text');
+}
+
+function addToPret() {
+	hideAction();
+	  var strCle = getIdentSelectedKeys();
+	  var doIt = false;
+
+	  var tt = getRelatedDocuments(strCle);
+	  if (tt != "") {
+		var strUrl = "GetRecords?DBName=${DBName}&TableName=PRET&Template=/apps/ARCHIVES/Templates/core_ui/comm/pretAddElem";
+		strUrl += "&elemType=${TableName}&keys=" + tt;
+
+		var wnd = showAction(strUrl);
+		if (wnd) {
+			wnd.focus();
+		}
+	}
+}
+
+function showAddBox() {
+	hideAction();
+	  var strCle = getIdentSelectedKeys();
+	  var doIt = false;
+
+	  if (strCle != "") {
+		var strUrl = "Archives?Action=BridgeDocGetDocumentsInfos&DBName=dPortal&TableName=ESDMS_DEMO&";
+		strUrl += "&Template=apps/ARCHIVES/Templates/core_ui/bridge/add_box.htm&Cles=" + strCle;
+
+		var wnd = showAction(strUrl);
+		if (wnd) {
+			wnd.focus();
+		}
+	}
+}
+
+ </SCRIPT>
+
+<div class="toolbar_container" id="Record.<noparse>${RecordId}</noparse>.TB_ARCHIVES">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+        <if "${hasModuleRight(PASSERELLE.DOCUMENT.INTEGRER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" >
+        		<img src="icons/icon16/icon_import.png"
+        		    onclick="integrate(getRecordDocument(), '${DBName}', '${TableName}')"
+                        class="out" onmouseover="this.className='over';" onmouseout="this.className='out';"
+        				title="${tr.IntegrateInArchive}"
+        				style="cursor:pointer;"/>
+        </if>
+        <if "${hasModuleRight(PASSERELLE.DOCUMENT.EXTRAIRE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" >
+        		<img src="icons/icon16/icon_export.png"
+        		    onclick="extract(getRecordDocument(), '${DBName}', '${TableName}')"
+                        class="out" onmouseover="this.className='over';" onmouseout="this.className='out';"
+        				title="${tr.ExtractFromArchive}"
+        				style="cursor:pointer;"/>
+        </if>
+        <!--if "${hasModuleRight(PASSERELLE.BOITE.CREER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" -->
+        		<img src="icons/icon16/icon_plus.png"
+        		    onclick="showAddBox(getRecordDocument(), '${DBName}', '${TableName}')"
+                        class="out" onmouseover="this.className='over';" onmouseout="this.className='out';"
+        				title="${tr.AddIntoANewBox}"
+        				style="cursor:pointer;"/>
+        <!--/if-->
+		<if "${hasModuleRight(PRET.UTILISATION.DEMANDE.CREER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes" >
+				<img src="icons/icon16/icon_share.png"
+                    class="out" onmouseover="this.className='over';" onmouseout="this.className='out';"
+					onclick="addToPret()" title="${tr.AjouterSelectionDemandePret}"
+					style="cursor: pointer; " />
+		</if>
+      </div>
+      <div class="toolbar_right"></div>
+    </div>
+

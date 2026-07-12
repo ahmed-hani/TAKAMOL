@@ -1,0 +1,295 @@
+<html>
+  <head>
+    <!-- Version : $Revision: 1.25.2.2 $ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.DeclaredDataObjects}</title>
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    <link rel="stylesheet" type="text/css" href="css/default.css">
+    <script type="text/javascript" language="JavaScript" src="scripts/xmlextras.js" ></script>
+
+    <script>
+      function showAndHide(img, serviceName) {
+        var tbody = document.getElementById('tb-' + serviceName);
+        if (tbody.style.display == 'none') {
+          tbody.style.display = '';
+      	  img.src = 'images/other/minus.gif';
+        }
+        else {
+          tbody.style.display = 'none';
+      	  img.src = 'images/other/plus.gif';
+        }
+      }
+
+
+      function update(serviceName, tableId) {
+    	  var button = document.getElementById("validButton");
+    	  button.style.display = "none";
+    	  var waiting = document.getElementById("waiting");
+    	  waiting.style.display = "block";
+        var formSend = document.forms.send;
+        if (serviceName) {
+          formSend.action.value = "updatetable";
+          formSend.servicename.value = serviceName;
+          formSend.id.value = tableId;
+          formSend.redirect.value = "ServiceManager?action=gettables&Template=apps/core/templates/service/tablelist.htm&OnlyDiff=${OnlyDiff}";
+          formSend.submit();
+        }
+        else {
+        	document.getElementById("loader").style.display = "block";
+        	var checkList = document.getElementsByTagName("input");
+        	for(var i=0 ; i<checkList.length ; i++){
+        		if(checkList[i].type == "checkbox" && checkList[i].checked == true && checkList[i].id){
+        			var chkInfos = checkList[i].id;
+        			var idx = chkInfos.lastIndexOf("___");
+        			var checkService = chkInfos.substring(0,idx);
+        			var checkId = chkInfos.substring(idx+3,chkInfos.length);
+        			var vUrl = "ServiceManager?action=updatetable&servicename="+checkService+"&id="+checkId;
+        			OpenXmlHttpSync(vUrl);
+        		}
+        	}
+            var rUrl = "ServiceManager?action=gettables&Template=apps/core/templates/service/tablelist.htm&OnlyDiff=${OnlyDiff}";
+            window.open(rUrl,"_self");
+        }
+      }
+
+      function getOpenSrvs() {
+        var dbs = '';
+          var cookies = document.cookie.split(';');
+          for (var i = 0; i < cookies.length; i++) {
+            var str = cookies[i];
+            if (str.indexOf('srvtbs=') > -1) {
+              var p = str.indexOf('=');
+              dbs = str.substr(p + 1);
+              break;
+            }
+          }
+
+        var dbNames = dbs.split(',');
+        if (dbs) {
+          for (var i = 0; i < dbNames.length; i++) {
+            var img = document.getElementById('img-' + dbNames[i]);
+            if (img) {
+              img.src = 'images/other/minus.gif';
+            }
+            var tb = document.getElementById('tb-' + dbNames[i]);
+            if (tb) {
+              tb.style.display = '';
+            }
+          }
+        } else {
+          var col = document.getElementById('tableList').getElementsByTagName('TBODY');
+          for (var i = 0; i < col.length; i++) {
+            var tb = col[i];
+            tb.style.display = "";
+            if(tb.id != "") {
+              var sServiceName = tb.id.substr(3);
+              var img = document.getElementById('img-' + sServiceName);
+              if (img) {
+                img.src = 'images/other/minus.gif';
+              }
+            }
+          }
+        }
+      }
+
+      function setOpenSrvs() {
+        var col = document.getElementById('tableList').getElementsByTagName('TBODY');
+        var dbs = '';
+        for (var i = 0; i < col.length; i++) {
+          var tb = col[i];
+          if (tb.id.substr(0, 3) == 'tb-' && tb.style.display != 'none') {
+            if (dbs != '') {
+              dbs += ',';
+            }
+            dbs += tb.id.substr(3);
+          }
+        }
+        document.cookie = 'srvtbs=' + dbs;
+      }
+      function reload(bOnlyDiff) {
+        var sURL = "ServiceManager?action=gettables&Template=apps/core/templates/service/tablelist.htm&OnlyDiff="+bOnlyDiff;
+        window.open(sURL,"_self");
+      }
+      
+      function OpenXmlHttpSync(urlToOpen) {
+          var xmlHttp = XmlHttp.create();
+          var async = false;
+          xmlHttp.open("POST", urlToOpen, async);
+          xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+          var dcharset="${se.dcharset}";
+          if (dcharset) {
+            xmlHttp.setRequestHeader('charset', dcharset);
+          }
+          xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+          xmlHttp.send(null);
+          //alert(xmlHttp.responseText);
+          return xmlHttp.responseXML;
+    }
+      
+      function checkAll(obj){
+      	var checkList = document.getElementsByTagName("input");
+      	for(var i=0 ; i<checkList.length ; i++){
+      		if(checkList[i].type == "checkbox" && checkList[i].id){
+      	    	if(obj.checked == true){
+      	    		checkList[i].checked = true;
+      	    	}else{
+      	    		checkList[i].checked = false;
+      	    	}    			
+      		}
+      	}
+      }
+
+
+    </script>
+    <style>
+      th {
+        font-weight:bold;
+      }
+      #loader{
+        display:none;
+        position:absolute;
+        top:0px;
+        left:0px;
+        bottom:0px;
+        right:0px;
+        opacity:0.8;
+        background-color:#FFFFFF;
+        z-index:500;
+      }
+      #pagecontainer{
+        position:absolute;
+        top:0px;
+        left:0px;
+        bottom:0px;
+        right:0px;
+        z-index:499;      
+      }
+      .GridContentCenter img{
+        -webkit-transition: all 0.4s ease;
+        -moz-transition: all 0.4s ease;
+        -o-transition: all 0.4s ease;
+        -ms-transition: all 0.4s ease;
+        transition: all 0.4s ease;
+        opacity:0.7;
+        position:relative;
+        top:2px;
+        margin-right:4px;
+      }
+      .GridContentCenter img:hover{
+        opacity:1;
+      }
+    </style>
+  </head>
+
+
+  <body class="insert" onLoad="getOpenSrvs();" onUnload="setOpenSrvs();">
+  
+  <div id="loader">
+    <img src="images/loadingbar.gif" style="position:absolute;top:40%;left:50%;margin-left:-110px;"/>
+  </div>
+  <div id="pagecontainer">
+  
+    <form name="work" id="work" method="POST" action="">
+      <if OnlyDiff == "true">
+        <assign Action = "reload(false)">
+        <assign Label = "${tr.ShowAllSynchro}">
+        <assign Src = "icons/icon32/icon_showAll.png">
+      <else>
+        <assign Action = "reload(true)">
+        <assign Label = "${tr.OnlyDiff}">
+        <assign Src = "icons/icon32/icon_showDiff.png">
+      </if>
+      <a href="javascript:${Action}">
+        <img src="${Src}" style="cursor:pointer;position:relative;top:10px;margin-right:5px;" title="${Label}"/>${Label}
+      </a>
+      <table id="tableList" border="0" width="100%" cellpadding="1" cellspacing="1">
+        <caption>${tr.DeclaredDataObjects}</caption>
+          <tr>
+            <th width="70">
+              <input type="checkbox" onclick="checkAll(this);" style="float:left;position:relative;top:2px;">
+            </th>
+            <th>${tr.Service}</th>
+            <th>${tr.Table}</th>
+            <th>${tr.DataObject}</th>
+            <th>${tr.Description}</th>
+          </tr>
+          <foreach service in fmroot.services.service>
+           <if "${service.@name._text}" != "mss" && "${service.@name._text}" != "gen" && "${service.@name._text}" != "scp" && "${service.@name._text}" != "box" && "${service.@name._text}" != "mobile"> 
+            <if service.tables.object>
+
+              <tr>
+                <td>
+                  <img id="img-${service.@name._text}" src="images/other/plus.gif" title="${tr.Expand}"
+                    onclick="showAndHide(this, '${service.@name._text}');" />
+                </td>
+                <td colspan="4"><b>${service.@name._text}</b></td>
+              </tr>
+              <tbody id="tb-${service.@name._text}"  style="display:none">
+                <foreach table in service.tables.object>
+                      <assign bShow = "0">
+                      <if !OnlyDiff || OnlyDiff == "false" || OnlyDiff == "">
+                        <assign bShow = "1">
+                      </if>
+                      <assign onclick="update('" + service.@name._text + "', '" + table.id._text +"')">
+                      <if table.@dbsaved._plaintext == "false">
+                        <assign imgsrc="icons/icon32/icon_addDB.png">
+                        <assign imgtitle="${tr.AddThisTableToDB}">
+                        <assign bShow = "1">
+                        <assign color = "#ffeedb">
+
+                      <elseif table.@dbsynchronized._plaintext == "false">
+                        <assign imgsrc="icons/icon32/icon_compare.png">
+                        <assign imgtitle="${tr.SynchronizeDBWithXMLFile}">
+                        <assign bShow = "1">
+                        <assign color = "#ccefe8">
+
+                      <else>
+                        <assign onclick="">
+                        <assign imgsrc ="icons/icon32/icon_acceptDB.png">
+                        <assign imgtitle="${tr.dataSynchronized}">
+                        <assign color = "#ebebeb">
+                      </if>
+                  <if bShow == "1">
+                  <tr style="background-color:${color}">
+                    <td class="GridContentCenter" style="min-width:70px;">
+                      <input type="checkbox" style="float:left;position:relative;top:8px;" id="${service.@name._text}___${table.id._text}">&nbsp;
+                      <if imgsrc>
+                        <img src="${imgsrc}" style="cursor:pointer" onclick="${onclick}" title="${imgtitle}"/>
+                      </if>
+                    </td>
+                    <td class="GridContentLeft">${table.values.DBNAME._text}</td>
+                	  <td class="GridContentLeft">${table.values.DBTABLE._text}</td>
+                	  <td class="GridContentCenter">${table.values.TABLENAME._text}</td>
+                	  <td class="GridContentLeft">${table.values.DESCRIPTION._text}</td>
+                  </tr>
+                  </if>
+                </foreach>
+                </tbody>
+            </if>
+            </if>
+          </foreach>
+      </table>
+      <p align="center" id="validButton" style="display:block;">
+            <input type="button" onclick="update()" value="${tr.UpdateChecked}" />
+      </p>
+      <p align="center" id="waiting" style="display:none;">
+            <img src="images/loadingbar.gif" border="0" >
+      </p>
+
+
+    </form>
+
+</div>
+    <!--Form for copy and paste -->
+    <form id="send" method="post" action="ServiceManager" target="_self">
+      <input name="action" type="hidden" value="" />
+      <input name="servicename" type="hidden" value="" />
+      <input name="id" type="hidden" value="" />
+      <input name="redirect" type="hidden" value="" />
+    </form>
+
+  </body>
+</html>
+
+
+

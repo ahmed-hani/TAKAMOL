@@ -1,0 +1,296 @@
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+	
+    <title>${tr.Migration1}</title>
+
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}"> 
+    <script>
+      function doOnLoad() {
+      }
+      function onSelChangeDB() {
+        var sHDSDBName = document.forms.formHDSinit.DBSelect.value;
+        var vURL = "GetRecords?Template=${sd.hdsPrfPath}/templates/Services/hdsCleanFolders.htm";
+        if (sHDSDBName != "") {
+          vURL += "&HDSDBName=" + sHDSDBName;
+        }
+        window.open(vURL,'_self');
+      }
+
+      function fctClassification() {
+        var sURL = "HDSUtilities?HDSDBName="+document.forms.formHDSinit.DBSelect.value
+                 + "&HDSService=HDSProject"
+                 + "&Command=ExecFromList"
+                 + "&MaxObjects="+document.getElementById("MaxObjects").value;
+        window.open(sURL,"hdsStdsRes");
+      }
+
+      function fctDeleteFolder() {
+        var sPath = document.getElementById("FolderPathPATH").value;
+        if (sPath != "") {
+          var sURL = "HDSUtilities?HDSDBName="+document.forms.formHDSinit.DBSelect.value
+                   + "&HDSService=HDSProject"
+                   + "&Command=Clean"
+                   + "&NodePath="+sPath
+                   + "&PutObjectsInList="+document.getElementById("PutObjectsInList").checked;
+          window.open(sURL,"hdsStdsRes");
+        } else {
+          alert("${tr.YouMustSpecifyAFolderPath}");
+        }
+      }
+      function getQuery(sDBTable) {
+        return "SELECT DKEY FROM "+sDBTable+" WHERE ...";
+      }
+      function onSelChangeProfile() {
+          var objHdsPrf   = document.forms.formHDSinit.HdsProfilesSelect;
+          var objOptionSelected = objHdsPrf.options[objHdsPrf.options.selectedIndex];
+          document.getElementById("hdsRuleDBName").value = objOptionSelected.getAttribute('esDBName');
+          document.getElementById("hdsRuleTBName").value = objOptionSelected.getAttribute('esTBName');
+          if (document.forms.formHDSinit.HdsProfilesSelect.value != "-1") {
+            document.getElementById("RuleSQLQuery").value = getQuery(objOptionSelected.getAttribute('esDBTable'));
+          } else {
+            document.getElementById("RuleSQLQuery").value = "";
+          }
+      }
+      function fctExecuteRules() {
+        var sHdsPrfKey = document.forms.formHDSinit.HdsProfilesSelect.value;
+        if (sHdsPrfKey != "-1") {
+          var objHdsPrf   = document.forms.formHDSinit.HdsProfilesSelect;
+          var objOptionSelected = objHdsPrf.options[objHdsPrf.options.selectedIndex];
+          var sQuery = document.getElementById("RuleSQLQuery").value;
+          if (sQuery != "" && sQuery != getQuery(objOptionSelected.getAttribute('esDBTable'))) {
+            var sDBName = objOptionSelected.getAttribute('esDBName');
+            var sTBName = objOptionSelected.getAttribute('esTBName');
+            var sURL = "HDSUtilities?HDSDBName="+document.forms.formHDSinit.DBSelect.value
+                     + "&HDSService=HDSRules"
+                     + "&Command=putQryObj"
+                     + "&ObjDataType="+sHdsPrfKey
+                     + "&ObjDBName="+sDBName
+                     + "&ObjTableName="+sTBName
+                     + "&Query="+sQuery
+                     + "&DetachObj="+document.getElementById("DetachObj").checked;
+            window.open(sURL,"hdsStdsRes");
+          } else {
+            alert("${tr.YouMustSpecifySQLQuery}");
+          }
+        } else {
+          alert("${tr.YouMustSelectAProfile}");
+        }
+      }
+      function fAssistant(p_sId) {
+        var sUrl = "";
+        sUrl += "HDSTreeView?Template=${sd.hdsPrfPath}/templates/TreeRoot.htm&DefaultDBName=${HDSDBName}&Command=GetListNode&FullNodes=True&FullObjects=True&Refresh=True&NodeLst=True&ExecMode=assistant&Id="+p_sId;
+        window.open(sUrl, "_blank", "resizable=yes, toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=500, height=400, left=200, top=200");
+      }
+      function fRapatriateNameIDPath(p_sIdCtrl, p_sVal, p_sId,p_sPath) {
+        var el = document.getElementById(p_sIdCtrl+"NAME");
+        if(el) {
+          el.value = p_sVal;
+        }
+        el = document.getElementById(p_sIdCtrl+"ID");
+        if(el) {
+          el.value = p_sId;
+        }
+        el = document.getElementById(p_sIdCtrl+"PATH");
+        if(el) {
+          el.value = p_sPath;
+        }
+      }
+    </script>
+  </head>
+
+  <assign vHide="true">
+  <if vHide=="false">
+    <!--
+    <params>
+      <param>
+        <DBName>${sd.dPortalDBName}</DBName>
+        <TableName>CSDATABASES</TableName>
+        <command>SELECT DBNAME FROM CSDATABASES</command>
+        <rs>dbnames</rs>
+      </param>
+        <param>
+          <command>
+            SELECT PRFPROFILES.PRFLABEL, PRFHDS.PLKDKEY, PRFHDS.PLKPRFCODE, PRFPROFILES.PRFDBNAME, PRFPROFILES.PRFDBTABLE, PRFHDS.PLKTBNAME
+            FROM PRFPROFILES,PRFHDS
+            WHERE PRFHDS.PLKPRFCODE = PRFPROFILES.PRFCODE
+              AND PRFHDS.PLKTYPE = 'HDSDATA'
+              AND PRFPROFILES.PRFDBNAME = '${HDSDBName}'
+            ORDER BY PRFPROFILES.PRFLABEL
+          </command>
+          <DBName>${sd.prfDBName}</DBName>
+          <TableName>PRFHDS</TableName>
+          <rs>HDSPROFILES_RS</rs>
+        </param>
+    </params>
+    -->
+  </if>
+
+  <body class="insert">
+    <form id="formHDSinit">
+      <table width="100%" align="center" border="0" cellpadding="0" cellspacing="0">
+        <tr>
+          <td align="center"  class="TreeRootHeader">
+            <font color="#000000" font-size="11px;">&nbsp;&nbsp;&nbsp;${tr.hdsCleanFolders}</font>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" >${tr.HDSDB}&nbsp;&nbsp;
+            <select id="DBSelect" name="DBSelect" onChange="javascript:onSelChangeDB();">
+              <option value="" ></option>
+              <list dbnames as dbname>
+                <option value="${dbname.DBNAME}" <if "${HDSDBName}" == dbname.DBNAME>selected</if>>
+                  ${dbname.DBNAME}
+                </option>
+              </list>
+            </select>
+          </td>
+        </tr>
+      </table>
+      <if HDSDBName>
+        <br/>
+        <p class="pagetitle">${tr.hdsClassificationTitle}</p>
+        <table width="100%" align="center" border="0" cellpadding="0" cellspacing="0">
+          <tr>
+            <th width="20%" align="center"></th>
+            <th width="10%" align="center">${tr.Execute}</th>
+            <th width="70%" align="left">${tr.Parameters}</th>
+          </tr>
+          <tr>
+            <td align="center" width="20%">${tr.hdsDeleteFolder}&nbsp;</td>
+            <td align="center" width="10%">
+              <img src="icons/icon24/valid.gif"
+                   class="ImgButton"
+                   title="${tr.hdsDeleteFolder}"
+                   name="submit"
+                   onclick="javascript:fctDeleteFolder();"/>
+            </td>
+            <td align="left" width="70%">
+              <table  width="100%" align="center" border="0" cellpadding="0" cellspacing="3">
+                <tr>
+                  <td align="right">
+                    <input id="FolderPathPATH" name="FolderPathPATH" value="" type="text" size="30"/>
+                  </td>
+                  <td align="right">
+                    <img onclick="javascript:fAssistant('FolderPath');" src="images/assist_thes.gif" align="absBottom" />
+                  </td>
+                  <td align="left" width="100%">
+                    ${tr.HdsNodePath}
+                  </td>
+                </tr>
+                <tr>
+                  <td colspan="2" align="right">
+                    <input type="checkbox" id="PutObjectsInList" name="PutObjectsInList" checked="checked"/>
+                  </td>
+                  <td align="left" width="100%">
+                    ${tr.hdsPutObjectsInList}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+        <br/>
+        <table width="100%" align="center" border="0" cellpadding="0" cellspacing="0">
+          <tr>
+            <td align="center" width="20%">${tr.hdsClassification}&nbsp;</td>
+            <td align="center" width="10%">
+              <img src="icons/icon24/valid.gif"
+                   class="ImgButton"
+                   title="${tr.hdsClassification}"
+                   name="submit"
+                   onclick="javascript:fctClassification();"/>
+            </td>
+            <td align="left" width="70%">
+              <table  width="100%" align="center" border="0" cellpadding="0" cellspacing="3">
+                <tr>
+                  <td align="right">
+                    <input id="MaxObjects" name="MaxObjects" value="100" type="text" size="5"/>
+                  </td>
+                  <td align="left" width="100%">
+                    ${tr.hdsClassificationMaxObjects}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+        <br/>
+        <p class="pagetitle">${tr.hdsExecuteRulesTitle}</p>
+        <table width="100%" align="center" border="0" cellpadding="0" cellspacing="0">
+          <tr>
+            <th width="20%" align="center"></th>
+            <th width="10%" align="center">${tr.Execute}</th>
+            <th width="70%" align="left">${tr.Parameters}</th>
+          </tr>
+          <tr>
+            <td align="center" width="20%">${tr.hdsExecuteRules}&nbsp;</td>
+            <td align="center" width="10%">
+              <img src="icons/icon24/valid.gif"
+                   class="ImgButton"
+                   title="${tr.hdsExecuteRules}"
+                   name="submit"
+                   onclick="javascript:fctExecuteRules();"/>
+            </td>
+            <td align="left" width="70%">
+              <table  width="100%" align="center" border="0" cellpadding="0" cellspacing="3">
+                <tr>
+                  <td align="right">
+	                  <select id="HdsProfilesSelect" name="HdsProfilesSelect"  onChange="javascript:onSelChangeProfile();">
+	                    <option value="-1"></option>
+	                    <list HDSPROFILES_RS as objPrf >
+	                      <option value="${objPrf.PLKDKEY}" esDBName="${objPrf.PRFDBNAME}" esDBTable="${objPrf.PRFDBTABLE}" esTBName="${objPrf.PLKTBNAME}">${objPrf.PRFLABEL}</option>
+	                    </list>
+	                  </select>
+                  </td>
+                  <td align="left" width="100%">
+                    ${tr.hdsProfiles}
+                  </td>
+                </tr>
+                <tr>
+                  <td align="right">
+                    <input type="text" id="hdsRuleDBName" name="hdsRuleDBName" value=""/>
+                  </td>
+                  <td align="left" width="100%">
+                    ${tr.DBName}
+                  </td>
+                </tr>
+                <tr>
+                  <td align="right">
+                    <input type="text" id="hdsRuleTBName" name="hdsRuleTBName" value=""/>
+                  </td>
+                  <td align="left" width="100%">
+                    ${tr.TBName}
+                  </td>
+                </tr>
+                <tr>
+                  <td align="right">
+                    <input type="checkbox" id="DetachObj" name="DetachObj" checked="checked"/>
+                  </td>
+                  <td align="left" width="100%">
+                    ${tr.hdsRuleDetachObj}
+                  </td>
+                </tr>
+                <tr>
+                  <td align="right">
+                    <textarea id="RuleSQLQuery" name="RuleSQLQuery" rows="3" cols="40"></textarea>
+                  </td>
+                  <td align="left" width="100%">
+                    ${tr.hdsRuleSQLQuery}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+
+
+
+
+      </if>
+    </form>
+  </body>
+</html>
+

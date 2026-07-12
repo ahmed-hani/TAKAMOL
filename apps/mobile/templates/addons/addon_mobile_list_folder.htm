@@ -1,0 +1,150 @@
+<script type="text/javascript" src="scripts/xmlextras.js"></script> 
+<script language = "javascript">	
+	function hideObj(obj) {
+    	if (obj) {
+      		obj.style.display = "none";
+   		 }
+ 	 }
+	function hideModifButtons() {
+	   // Gestion de l'affichage des boutons generiques genUpdate
+        hideObj(document.getElementById('TB1'));
+        hideObj(document.getElementById('TB2'));
+        hideObj(document.getElementById('TB3'));
+        hideObj(document.getElementById('TB4'));
+        hideObj(document.getElementById('TB5'));
+        //hideObj(document.getElementById('TB6'));
+        hideObj(document.getElementById('TB7'));
+    
+        hideObj(document.getElementById('btnAdd'));
+        hideObj(document.getElementById('btnDelete'));
+        hideObj(document.getElementById('btnUpdateMultiple'));
+        hideObj(document.getElementById('btnView'));
+        hideObj(document.getElementById('btnCopy'));
+        hideObj(document.getElementById('btnPaste'));
+        hideObj(document.getElementById('tdUpload'));
+        hideObj(document.getElementById('tdScan'));
+        hideObj(document.getElementById('tdAnnot'));
+	
+  }
+ function showRecordFromIndex(id){
+    
+ }
+  function hideFrames(){	
+	if(parent.parent.parent.document.getElementById("frmSearchAndRecords_tlb")){
+	 var divDesc ="";
+		var frmSearchAndRec = parent.parent.parent.document.getElementById("frmSearchAndRecords_tlb");
+		if(frmSearchAndRec.contentWindow.document.getElementById("desc")){
+			 divDesc = frmSearchAndRec.contentWindow.document.getElementById("desc");
+		}else if(frmSearchAndRec.contentDocument.getElementById("desc")){
+			 divDesc = frmSearchAndRec.contentDocument.getElementById("desc");
+		}
+		if(divDesc!=""){
+		  divDesc.style.display = "none";
+		}
+	}
+ }
+
+ 
+  
+	function addFolder(){
+	     var keys = getKeysSelected();
+	     if(keys!=""){
+		      var url = "EFUtilities?action=setFolder&fldID="+keys+"&mtngID=${decode(ContextParams,mtngID, "")}";
+              var retemp =SendXmlHttp(url);  
+              var xmlDoc = XmlDocument.create();
+            try{
+                //assign folder to meeting
+                xmlDoc.loadXML(retemp);
+                var flds = xmlDoc.getElementsByTagName('Folder');
+                 var idNotAdded="";
+                 var idAdded="";
+                    for(var c = 0; c < flds.length; c++){
+                         var status=flds[c].getAttribute("status");
+                         var fldID=flds[c].getAttribute("id");
+                         //if folder already assigned it will retrun an error status
+                         //add the not added folders ids 
+                         if(status=="error"){
+	                            if(idNotAdded.length>0){
+		                             idNotAdded += ",";
+		                            }
+		                           idNotAdded += fldID;
+		                }
+		                //add the added folders ids
+		                else{
+			                  if(idAdded.length>0){
+	                              idAdded += ",";
+	                           }
+	                           idAdded += fldID;
+		               }
+                    }
+                    //if at least one folder has been added successfully , get all folders of current meeting
+                    if(idAdded!=""){
+                         var url = "EFUtilities?action=getmeetingfolders&mtngID=${decode(ContextParams,mtngID, "")}";
+                         var retemp =SendXmlHttp(url);  
+                         var xmlDoc = XmlDocument.create();
+                         try{
+	                         xmlDoc.loadXML(retemp);
+	                         var flds = xmlDoc.getElementsByTagName('Folder');
+	                         var ids="";
+	                         var where ="<CRITERIA><CRITERIA><INTEROPERATOR>OR</INTEROPERATOR>";
+	                         for(var c = 0; c < flds.length; c++){
+	                             var fldID=flds[c].getAttribute("Id");
+	                             where += "<CRITERION><FIELD>DKEY</FIELD><OPERATOR>EQ</OPERATOR><VALUE>"+fldID+"</VALUE></CRITERION>";
+	                             if(ids.length>0){
+	                                 ids += ",";
+	                             }
+	                              ids += fldID;
+	                           }
+	                         where += "</CRITERIA></CRITERIA>";   
+		                    var folderTbName="";
+		                    var tables = xmlDoc.getElementsByTagName('table');
+		                        for(var c = 0; c < tables.length; c++){
+		                             var tbType=tables[c].getAttribute("type");
+		                             if(tbType=="Folder"){
+		                                   folderTbName=tables[c].getAttribute("name");
+		                             }
+		                        }
+		                    //refresh list of meeting folders
+		                      document.forms.refreshMeetings.TableName.value=folderTbName;
+                              document.forms.refreshMeetings.ContextParams.value="R.LIST.Where="+where+";R.ServicesList=mobile;mtngID=${decode(ContextParams,mtngID, "")}";
+                              document.forms.refreshMeetings.submit(); 
+                           //if there is no folder not added redirect to done.htm and close window
+                            if(idNotAdded==""){
+                                window.open("ShowPage?Template=apps/mobile/templates/done.htm&bClose=true","_parent");
+                            }
+                            //if at least one folder not added alert its id 
+                            else {
+                                 alert("${tr.FolderNotAssigned}"+idNotAdded )
+                            }
+                         }catch(e){
+                            alert("${tr.Error} \""+e+"\"");    
+                         }
+                    }
+                    else {
+                    //if no folder added and error in adding another folder
+	                    if(idNotAdded!=""){
+	                         alert("${tr.FolderNotAssigned}" + idNotAdded);
+	                    }
+	                  }
+            }catch(e){
+                alert("${tr.Error} \""+e+"\"");    
+            }
+	     }else{
+            alert("${tr.YouMustSelectAtLeastOneRecord}");
+        }
+       
+	}
+  hideModifButtons();
+ hideFrames();
+	</script>	
+	<if "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes">
+      <img style="cursor:pointer;" class="out" onMouseOver="this.className='over';" onMouseOut="this.className='out';" src="apps/mobile/images/tlb_merge.gif" title="${tr.AssignFolderToMeeting}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';"onclick="addFolder();"/>
+    </if>
+     <form name="refreshMeetings" method="POST" action="ShowPage" target="main">
+        <input type="hidden" name="Mode" value="list" />
+        <input type="hidden" name="UseFM" value="yes" />
+        <input type="hidden" name="Template" value="Search/frmSearchAndRecords.htm" />
+        <input type="hidden" name="TableName" value="" />
+        <input type="hidden" name="DBName" value="${sd.MOBILE_DBNAME}" />
+        <input type="hidden" name="ContextParams" value=""/>
+    </form>

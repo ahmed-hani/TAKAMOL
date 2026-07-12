@@ -1,0 +1,379 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.7 $ -->
+<!-- Template : ${Template} -->
+
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.COLD} (QueryLines)</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+</head>
+
+<if "${sd.ESSPLParameters}" != "">
+  <assign use_esspl = "true">
+<else>
+  <assign use_esspl = "false">
+</if>
+<body onload="fOnLoadColdTemplate();" class="insert">
+
+<script language="javascript">
+//--- Variables globales
+var array_names = "${ZonesNames}".split("|");
+var array_ids = "${ZonesIds}".split("|");
+var array_levels = "${ZonesLevels}".split("|");
+var array_types = "${ZonesTypes}".split("|");
+var array_lens = "${ZonesLengths}".split("|");
+
+//--- Obtient le nom d'une zone par son Id
+function ZoneName( id )
+{
+    var i, max = array_ids.length;
+    for (i=0; i < max; i++)
+    {
+        if (array_ids[i] == id)
+        {
+            document.write( array_names[i] );
+            return;
+        }
+    }
+}
+
+//--- Cadre une zone selon son type
+function fGetAlignTD( id )
+{
+	var i, max = array_ids.length;
+	var align_attr = '<TD align="right">';
+	for (i=0; i < max; i++)
+    {
+       if (array_ids[i] == id)
+       {
+			if (array_types[i] == "A")
+				align_attr = '<TD align="left">';
+           document.write( align_attr );
+           return;
+       }
+    }
+}
+
+function fDisplayFirst()
+{
+	var first = ${COLD.QueryLines.lines.@first._text};
+	document.write( first + 1 );
+}
+
+function fDisplayLast()
+{
+	var last = ${COLD.QueryLines.lines.@last._text};
+	document.write( last + 1 );
+}
+
+//------ Init
+function fOnLoadColdTemplate()
+{
+<if (COLD.QueryLines.returncode.@value._text == "0")>
+    var frs = document.forms.QueryLines;
+    if (frs.SaveFirst.value.length)
+    {
+        frs.First.value = frs.SaveFirst.value;
+        frs.Last.value = frs.SaveLast.value;
+    }
+</if>
+}
+
+//------ Navigation par les Inputs Text
+function fGoFromInput()
+{
+    if (event.keyCode == 13)
+    {
+        var ifr = document.forms.work;
+        var count = parseInt(ifr.MaxRes.value);
+        var frs = document.forms.QueryLines;
+        frs.SaveFirst.value = frs.First.value;
+        frs.SaveLast.value = frs.Last.value;
+        frs.First.value = ifr.Start.value - 1;
+        frs.Last.value = parseInt(frs.First.value) + count - 1;
+        frs.submit();
+    }
+}
+//------ Navigation sur la liste des pages
+function fGotoFirst()
+{
+    var frs = document.forms.QueryLines;
+    var count = frs.Last.value - frs.First.value + 1;
+    frs.SaveFirst.value = frs.First.value;
+    frs.SaveLast.value = frs.Last.value;
+    frs.First.value = 0;
+    frs.Last.value = parseInt(frs.First.value) + count - 1;
+    frs.submit();
+}
+function fGotoPrevious()
+{
+    var frs = document.forms.QueryLines;
+    var count = frs.Last.value - frs.First.value + 1;
+    frs.SaveFirst.value = frs.First.value;
+    frs.SaveLast.value = frs.Last.value;
+    frs.First.value = parseInt(frs.First.value) - count;
+    if (parseInt(frs.First.value) < 0)
+        frs.First.value = 0;
+    frs.Last.value = parseInt(frs.First.value) + count - 1;
+    frs.submit();
+}
+function fGotoNext()
+{
+    var frs = document.forms.QueryLines;
+    var count = frs.Last.value - frs.First.value + 1;
+    frs.SaveFirst.value = frs.First.value;
+    frs.SaveLast.value = frs.Last.value;
+    frs.First.value = parseInt(frs.First.value) + count;
+    frs.Last.value = parseInt(frs.First.value) + count - 1;
+    frs.submit();
+}
+//------ Nouvelle recherche
+function fGetZoneList()
+{
+    var formzones = document.forms.GetZonesList;
+    formzones.submit();
+}
+//------ Liste des documents
+function fQueryDocuments()
+{
+    var frmdoc = document.forms.QueryDocuments;
+    var frmline = document.forms.QueryLines;
+    //--- Restaure les param&egrave;tres de navigation, pour revenir &agrave; la même position dans les documents
+    frmdoc.First.value = frmline.DocFirst.value;
+    frmdoc.Last.value = frmline.DocLast.value;
+    //--- Effectue la recherche
+    frmdoc.submit();
+}
+//------ Liste des pages
+function fQueryPages()
+{
+    var frmpage = document.forms.QueryPages;
+    var frmline = document.forms.QueryLines;
+    //--- Restaure les param&egrave;tres de navigation, pour revenir &agrave; la même position dans les pages
+    frmpage.First.value = frmline.PageFirst.value;
+    frmpage.Last.value = frmline.PageLast.value;
+    //--- Effectue la recherche
+    frmpage.submit();
+}
+</script>
+
+<Center>
+
+<if !(COLD.QueryLines.returncode.@value._text == "0")>
+    <!---------------------------------------------------------------- D&eacute;but de traitement d'erreur -->
+    <BR><BR><BR>
+	<if use_esspl == "false">
+    <H2>${tr.MaxColdReturnedError_}&nbsp;${COLD.QueryLines.returncode.@value._text}</H2>
+	<else>
+    <H2>${tr.SPLerror}&nbsp;${COLD.QueryLines.returncode.@value._text}</H2>
+	</if>
+    <!---------------------------------------------------------------- Fin de traitement d'erreur -->
+<else>
+
+    <p align=center><FONT class="pagetitle">${BaseName}&nbsp;:&nbsp;${tr.DetailsList}</FONT>
+		</p>
+<BR>
+
+<form id="work" name="work">
+
+<TABLE border=1 style="border-color:#000000;border-collapse: collapse" bgcolor="#E6E6E6" width="75%">
+    <TR>
+    <TD align="left">
+        <FONT><B><U>${tr.YourSearch_}</U></B></FONT><BR>
+        <BR>${SearchText}<BR>
+    </TD>
+    <TD align="right">
+		<!-- =============================================================================  -->
+		<!--                Request paging of result                                        -->
+		<!-- =============================================================================  -->
+        <TABLE border="2" style="border-style: groove">
+            <TR><TD>${tr.StartingAt}&nbsp;&nbsp;</TD><TD><INPUT TYPE=text onkeypress='fGoFromInput();' size=5 maxlength=5 name=Start value=${First?number+1}></TD></TR>
+            <TR><TD>${tr.CardinalNumber}&nbsp;&nbsp;</TD><TD><INPUT TYPE=text onkeypress='fGoFromInput();' size=5 maxlength=5 name=MaxRes value=${Last?number-First?number+1}></TD></TR>
+        </TABLE>
+    </TD>
+    </TR>
+</TABLE>
+
+<BR>
+<hr>
+
+<if COLD.QueryLines.lines.@count._text == "0">
+    <font class="fontred">${tr.EmptyResultSet}</font><BR>
+<else>
+	<!-- =============================================================================  -->
+	<!--                Display info for lines level                                    -->
+	<!-- =============================================================================  -->
+	<BR><FONT><B><U>${tr.LinesList_Page}&nbsp;${PageRef}&nbsp;:&nbsp;
+	<script>fDisplayFirst();</script>&nbsp;-&nbsp;<script>fDisplayLast();</script>
+	</U></B></FONT><BR>
+	<BR>
+
+	<TABLE border="1" cellpadding="1" cellspacing="1" style="border-collapse:collapse" align="center">
+	<CENTER>
+		<TR>
+			<foreach METIER in COLD.QueryLines.lines.line[0].metier>
+				<th align="center"><STRONG>&nbsp;<script>ZoneName(${METIER.@name._text});</script>&nbsp;</STRONG></th>
+			</foreach>
+		</TR>
+		<foreach LINE in COLD.QueryLines.lines.line>
+			<TR>
+				<foreach METIER in COLD.QueryLines.lines.line[LINE_index].metier>
+					<script>fGetAlignTD(${METIER.@name._text});</script><STRONG>&nbsp;${METIER.@value._text}&nbsp;</STRONG></TD>
+				</foreach>
+			</TR>
+		</foreach>
+	</CENTER>
+	</TABLE>
+</if>
+
+<br>
+<!-- =============================================================================  -->
+<!--                Request paging of result                                        -->
+<!-- =============================================================================  -->
+<if COLD.QueryLines.lines.@first._text != "0">
+    <input type=button value="|<" class="CommandButton" name="first" onclick='fGotoFirst();'>
+    <input type=button value="<<" class="CommandButton" name="previous" onclick='fGotoPrevious();'>
+</if>
+<if COLD.QueryLines.lines.@end._text = "false">
+    <input type=button value=">>" class="CommandButton" name="last" onclick='fGotoNext();'>
+</if>
+
+</if>
+
+<br>
+<hr><BR>
+<input type="button" value="${tr.PageList}" name="PageList" class="CommandButton" onclick="fQueryPages();" />
+<input type="button" value="${tr.DocumentList}" name="DocList" class="CommandButton" onclick="fQueryDocuments();" />
+<input type="button" value="${tr.NewSearch}" name="NewSearch" class="CommandButton" onclick="fGetZoneList();" />
+
+</form>
+
+<!-- =============================================================================  -->
+<!--                Formulaire de retour sur GetZonesList                           -->
+<!-- =============================================================================  -->
+<form id="GetZonesList" method="post" action="ColdQuery" target="_self">
+  <input id="Template" name="Template" type="hidden" value="/apps/spl/templates/GetZonesList.htm" />
+  <input id="BaseId" name="BaseId" type="hidden" value="${BaseId}" />
+  <input id="BaseName" name="BaseName" type="hidden" value="${BaseName}" />
+  <input id="Simple" name="Simple" type="hidden" value="${Simple}" />
+  <input id="CriteriaCount" name="CriteriaCount" type="hidden" value="${CriteriaCount}" />
+  <input id="IfOnePageGoFusion" name="IfOnePageGoFusion" type="hidden" value="${IfOnePageGoFusion}" />
+  <input id="UseConstants" name="UseConstants" type="hidden" value="${UseConstants}" />
+  <input id="ResultPagesOnly" name="ResultPagesOnly" type="hidden" value="${ResultPagesOnly}" />
+  <input id="ResultLinesOnly" name="ResultLinesOnly" type="hidden" value="${ResultLinesOnly}" />
+  <input id="Action" name="Action" type="hidden" value="GetZonesList" />
+</form>
+
+<!-- =============================================================================  -->
+<!--                Formulaire d'appel de QueryDocuments                            -->
+<!-- =============================================================================  -->
+<form id="QueryDocuments" method="post" action="ColdQuery" target="_self">
+  <input id="Template" name="Template" type="hidden" value="/apps/spl/templates/QueryDocuments.htm" />
+  <input id="BaseId" name="BaseId" type="hidden" value="${BaseId}" />
+  <input id="BaseName" name="BaseName" type="hidden" value="${BaseName}" />
+  <input id="Simple" name="Simple" type="hidden" value="${Simple}" />
+  <input id="CriteriaCount" name="CriteriaCount" type="hidden" value="${CriteriaCount}" />
+  <input id="IfOnePageGoFusion" name="IfOnePageGoFusion" type="hidden" value="${IfOnePageGoFusion}" />
+  <input id="UseConstants" name="UseConstants" type="hidden" value="${UseConstants}" />
+  <input id="ResultPagesOnly" name="ResultPagesOnly" type="hidden" value="${ResultPagesOnly}" />
+  <input id="ResultLinesOnly" name="ResultLinesOnly" type="hidden" value="${ResultLinesOnly}" />
+  <input id="SearchItems" name="SearchItems" type="hidden" value="${SearchItems}" />
+  <input id="SearchText" name="SearchText" type="hidden" value="${SearchText}" />
+  <input id="OutputFields" name="OutputFields" type="hidden" value="${OutputFields}" />
+  <input id="First" name="First" type="hidden" value="${First}" />
+  <input id="Last" name="Last" type="hidden" value="${Last}" />
+  <input id="Timeout" name="Timeout" type="hidden" value="${Timeout}" />
+  <input id="ZonesNames" name="ZonesNames" type="hidden" value="${ZonesNames}" />
+  <input id="ZonesIds" name="ZonesIds" type="hidden" value="${ZonesIds}" />
+  <input id="ZonesLevels" name="ZonesLevels" type="hidden" value="${ZonesLevels}" />
+  <input id="ZonesTypes" name="ZonesTypes" type="hidden" value="${ZonesTypes}" />
+  <input id="ZonesLengths" name="ZonesLengths" type="hidden" value="${ZonesLengths}" />
+  <input id="Action" name="Action" type="hidden" value="QueryDocuments" />
+</form>
+
+<!-- =============================================================================  -->
+<!--                Formulaire d'appel de QueryPages                                -->
+<!-- =============================================================================  -->
+<form id="QueryPages" method="post" action="ColdQuery" target="_self">
+  <input id="Template" name="Template" type="hidden" value="/apps/spl/templates/QueryPages.htm" />
+  <input id="BaseId" name="BaseId" type="hidden" value="${BaseId}" />
+  <input id="BaseName" name="BaseName" type="hidden" value="${BaseName}" />
+  <input id="Simple" name="Simple" type="hidden" value="${Simple}" />
+  <input id="CriteriaCount" name="CriteriaCount" type="hidden" value="${CriteriaCount}" />
+  <input id="IfOnePageGoFusion" name="IfOnePageGoFusion" type="hidden" value="${IfOnePageGoFusion}" />
+  <input id="UseConstants" name="UseConstants" type="hidden" value="${UseConstants}" />
+  <input id="ResultPagesOnly" name="ResultPagesOnly" type="hidden" value="${ResultPagesOnly}" />
+  <input id="ResultLinesOnly" name="ResultLinesOnly" type="hidden" value="${ResultLinesOnly}" />
+  <input id="SearchItems" name="SearchItems" type="hidden" value="${SearchItems}" />
+  <input id="SearchText" name="SearchText" type="hidden" value="${SearchText}" />
+  <input id="OutputFields" name="OutputFields" type="hidden" value="${OutputFields}" />
+  <input id="First" name="First" type="hidden" value="${First}" />
+  <input id="Last" name="Last" type="hidden" value="${Last}" />
+  <input id="Timeout" name="Timeout" type="hidden" value="${Timeout}" />
+  <input id="DocRef" name="DocRef" type="hidden" value="${DocRef}" />
+  <input id="Filter" name="Filter" type="hidden" value="${Filter}" />
+  <input id="ZonesNames" name="ZonesNames" type="hidden" value="${ZonesNames}" />
+  <input id="ZonesIds" name="ZonesIds" type="hidden" value="${ZonesIds}" />
+  <input id="ZonesLevels" name="ZonesLevels" type="hidden" value="${ZonesLevels}" />
+  <input id="ZonesTypes" name="ZonesTypes" type="hidden" value="${ZonesTypes}" />
+  <input id="ZonesLengths" name="ZonesLengths" type="hidden" value="${ZonesLengths}" />
+  <input id="SpoolRef" name="SpoolRef" type="hidden" value="${SpoolRef}" />
+  <input id="MultiPages" name="MultiPages" type="hidden" value="${MultiPages}" />
+  <input id="Action" name="Action" type="hidden" value="QueryPages" />
+  <!-- Sauvegarde des param&egrave;tres de navigation dans la liste des documents -->
+  <input id="DocFirst" name="DocFirst" type="hidden" value="${DocFirst}" />
+  <input id="DocLast" name="DocLast" type="hidden" value="${DocLast}" />
+</form>
+
+<!-- =============================================================================  -->
+<!--                Formulaire de navigation dans QueryLines                        -->
+<!-- =============================================================================  -->
+<form id="QueryLines" method="post" action="ColdQuery" target="_self">
+  <input id="Template" name="Template" type="hidden" value="/apps/spl/templates/QueryLines.htm" />
+  <input id="BaseId" name="BaseId" type="hidden" value="${BaseId}" />
+  <input id="BaseName" name="BaseName" type="hidden" value="${BaseName}" />
+  <input id="Simple" name="Simple" type="hidden" value="${Simple}" />
+  <input id="CriteriaCount" name="CriteriaCount" type="hidden" value="${CriteriaCount}" />
+  <input id="IfOnePageGoFusion" name="IfOnePageGoFusion" type="hidden" value="${IfOnePageGoFusion}" />
+  <input id="UseConstants" name="UseConstants" type="hidden" value="${UseConstants}" />
+  <input id="ResultPagesOnly" name="ResultPagesOnly" type="hidden" value="${ResultPagesOnly}" />
+  <input id="ResultLinesOnly" name="ResultLinesOnly" type="hidden" value="${ResultLinesOnly}" />
+  <input id="SearchItems" name="SearchItems" type="hidden" value="${SearchItems}" />
+  <input id="SearchText" name="SearchText" type="hidden" value="${SearchText}" />
+  <input id="OutputFields" name="OutputFields" type="hidden" value="${OutputFields}" />
+  <input id="First" name="First" type="hidden" value="${First}" />
+  <input id="Last" name="Last" type="hidden" value="${Last}" />
+  <input id="Timeout" name="Timeout" type="hidden" value="${Timeout}" />
+  <input id="PageRef" name="PageRef" type="hidden" value="${PageRef}" />
+  <input id="ZonesNames" name="ZonesNames" type="hidden" value="${ZonesNames}" />
+  <input id="ZonesIds" name="ZonesIds" type="hidden" value="${ZonesIds}" />
+  <input id="ZonesLevels" name="ZonesLevels" type="hidden" value="${ZonesLevels}" />
+  <input id="ZonesTypes" name="ZonesTypes" type="hidden" value="${ZonesTypes}" />
+  <input id="ZonesLengths" name="ZonesLengths" type="hidden" value="${ZonesLengths}" />
+  <input id="Action" name="Action" type="hidden" value="QueryLines" />
+  <!-- Sauvegarde des param&egrave;tres de navigation dans la liste des documents -->
+  <input id="DocFirst" name="DocFirst" type="hidden" value="${DocFirst}" />
+  <input id="DocLast" name="DocLast" type="hidden" value="${DocLast}" />
+  <!-- Sauvegarde des param&egrave;tres de navigation dans la liste des pages -->
+  <input id="PageFirst" name="PageFirst" type="hidden" value="${PageFirst}" />
+  <input id="PageLast" name="PageLast" type="hidden" value="${PageLast}" />
+  <input id="DocRef" name="DocRef" type="hidden" value="${DocRef}" />
+  <input id="SpoolRef" name="SpoolRef" type="hidden" value="${SpoolRef}" />
+  <input id="Filter" name="Filter" type="hidden" value="${Filter}" />
+  <input id="MultiPages" name="MultiPages" type="hidden" value="${MultiPages}" />
+  <!-- Sauvegarde des param&egrave;tres de navigation pour g&eacute;rer l'historique de navigation avec fUnload() -->
+  <input id="SaveFirst" name="SaveFirst" type="hidden" value="" />
+  <input id="SaveLast" name="SaveLast" type="hidden" value="" />
+</form>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+
+</Center>
+</body>
+
+</html>

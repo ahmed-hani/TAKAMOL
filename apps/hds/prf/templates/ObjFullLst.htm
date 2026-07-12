@@ -1,0 +1,209 @@
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+	
+    <title>${tr.ObjLst}</title>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="apps/hds/css/eshds.css" />
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/mngUri.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/HdsTpl.js"></SCRIPT>
+<if ShowNodes == "true">
+  <assign styleHideShow = "">
+  <assign boolHideShow = "true">
+<else>
+  <assign styleHideShow = "display:none;">
+  <assign boolHideShow = "false">
+</if>
+<assign _MaxDispAttr=3>
+<assign _shiftValue="&nbsp;&nbsp;&nbsp;&nbsp;">
+
+
+  <function treatNode(CURNODE,shift)>
+    <tr id="${CURNODE.@NodeId._text}" name="hideshow" style="${styleHideShow}">
+      <td colspan="${_MaxDispAttr+2}" width="100%" name="hideshow" style="${styleHideShow}">
+        ${shift}
+        <img src="./images/Chip/chip_checked.gif" />
+        <b>${CURNODE.@LabelCode._text}</b>
+      </td>
+    </tr>
+      <list CURNODE.Objects.Object as obj>
+          <assign bChildObj = 0>
+          <assign cptAltern = 0>
+            <assign cptAltern = cptAltern + 1>
+            <assign bChildObj = 1>
+            <tr <if (cptAltern?number)%2==0> bgcolor="#F2F2F2" </if> id="Link${obj.@LinkId._text}">
+              <td width="33%">
+                ${shift}${_shiftValue}
+                <img src="./images/Chip/chip_unchecked.gif" />
+                <a id="href${obj.@LinkId._text}"
+                   csObjURI="${obj.@ObjectURI._text}"
+                   csPrfUri="${obj.Attributes.@PrfUri._text}"
+                   csLabel="${obj.@LabelCode_._text}"
+                   csDBTable="${obj.Attributes.@ObjectDBTable._text}"
+                   csDocsDBName="${obj.Attributes.@DocsDBName._text}"
+                   href="javascript:dispObj('${obj.@LinkId._text}');"
+                   target="_self">${obj.@Label._text}</a>
+              </td>
+              <td width="20">
+                <input type="checkbox"
+                       id="chk${obj.@LinkId._text}"
+                       name="chkObj"
+                       onclick=""
+                       value="${obj.@ObjectURI._text}" />
+              </td>
+              <assign cpt = 1>
+              <foreach attr in obj.Attributes.Attribute>
+                <if cpt &gt; _MaxDispAttr>
+                  <break>
+                </if>
+                <assign cpt = cpt + 1>
+                <td>${attr.@Value._text}</td>
+              </foreach>
+              <if cpt &lt; _MaxDispAttr>
+                <list cpt.._MaxDispAttr as i>
+                  <td></td>
+                </list>
+              </if>
+            </tr>
+      </list>
+      <list CURNODE.Node as nodeBcl>
+        <call treatNode(nodeBcl,shift + _shiftValue)>
+      </list>
+  </function>
+
+    <script language="JavaScript" type="text/javascript">
+
+        var _bShowNodes=${boolHideShow};
+        function hideshowNodes() {
+		  _bShowNodes = !_bShowNodes;
+          var sDisplayValue = "none";
+          if (_bShowNodes) {
+            sDisplayValue = "block";
+          }
+          var tabHideShow,obj;
+		  //tabHideShow = document.getElementsByName('hideshow');
+		  //for (i = 0; i < tabHideShow.length; i++) {
+		  //  if (tabHideShow[i] != undefined) {
+		  //    tabHideShow[i].display = sDisplayValue;
+		  //  }
+		  //}
+		  tabHideShow = document.getElementsByTagName('th');
+		  for (i = 0; i < tabHideShow.length; i++) {
+		    obj = tabHideShow[i];
+		    if (obj && obj.getAttribute("name") == 'hideshow') {
+		      obj.style.display = sDisplayValue;
+		    }
+		  }
+		  tabHideShow = document.getElementsByTagName('td');
+		  for (i = 0; i < tabHideShow.length; i++) {
+		    obj = tabHideShow[i];
+		    if (obj && obj.getAttribute("name") == 'hideshow') {
+		      obj.style.display = sDisplayValue;
+		    }
+		  }
+		  tabHideShow = document.getElementsByTagName('tr');
+		  for (i = 0; i < tabHideShow.length; i++) {
+		    obj = tabHideShow[i];
+		    if (obj && obj.getAttribute("name") == 'hideshow') {
+		      obj.style.display = sDisplayValue;
+		    }
+		  }
+        }
+        function dispObj(objId) {
+          var obj = document.getElementById('href' + objId);
+          showObj(false,incDBName, '', obj.getAttribute('csObjURI'),obj.getAttribute('csPrfUri'),obj.getAttribute('csDBTable'),obj.getAttribute('csDocsDBName'), obj.getAttribute('id'), '${NodeID}', obj.getAttribute('csLabel'), "RecordView", ""/*sRights*/,"0","no");
+        }
+		function checkAll(obj) {
+		  var checked = obj.checked;
+		  var tabChkObj = document.getElementsByName('chkObj');
+		  for (i = 0; i < tabChkObj.length; i++) {
+		    if (tabChkObj[i] != undefined) {
+		      tabChkObj[i].checked = checked;
+		    }
+		  }
+		}
+        function printDocs() {
+          var bSelected = false;
+          var tabChkObj = document.getElementsByName('chkObj');
+          var sendForm = document.getElementById('printDocs');
+          var sXml= "<esdbUris>\n";
+          for (i = 0; i < tabChkObj.length; i++) {
+            if (tabChkObj[i] != undefined) {
+              if (tabChkObj[i].checked) {
+                bSelected = true;
+                sXml += "  <esdbUri>";
+                sXml += tabChkObj[i].value;
+                sXml += "</esdbUri>\n";
+              }
+            }
+          }
+          sXml += "</esdbUris>";
+          if (bSelected) {
+            sendForm.esdbURIs.value = sXml;
+            sendForm.submit();
+          } else {
+            alert("${tr.YouMustSelectAtLeastOneRecord}");
+          }
+        }
+    </script>
+  </head>
+
+  <body>
+    <form id="OBJLST">
+      <table width="100%">
+        <tr>
+          <td>
+            <img src="icons/icon24/printer1.gif"
+                  title="${tr.PrintBatch}"
+                  onclick="javascript:printDocs();"
+                  style="cursor:pointer"/>
+          </td>
+          <td width="24">
+             <img src="icons/icon24/arrow_bottom.gif"
+                  title="${tr.ShowHideFolders}"
+                  onclick="javascript:hideshowNodes();"
+                  style="cursor:pointer"/>
+          </td>
+        </tr>
+      </table>
+      <table id="tblObjLst" border="0" style="border-collapse:collapse;border-color:white;" width="100%">
+        <THEAD>
+          <tr>
+            <th width="33%">${tr.Label}</th>
+            <th width="20">
+              <input type="checkbox"
+                     title="${tr.CheckUncheckAllLines}"
+                     onclick="checkAll(this);" />
+            </th>
+            <th colspan="${_MaxDispAttr}" width="66%">${tr.Attributes}</th>
+          </tr>
+        </THEAD>
+        <TBODY>
+          <call treatNode(FOLDERDOM.Node,"")>
+        </TBODY>
+      </table>
+    </form>
+    <form id="printDocs" action="Doc" method="POST" target="_blank">
+      <input type="hidden" id="Action" name="Action" value="MergeFromESDBURI" />
+      <input type="hidden" id="esdbURIs" name="esdbURIs" value="" />
+    </form>
+    <form id="sendShowObj" method="post" action="ShowPage" target="RecordView">
+      <input id="Template"       name="Template"       type="hidden" value="" />
+      <input id="Code"           name="Code"           type="hidden" value="" />
+      <input id="Mode"           name="Mode"           type="hidden" value="VIEW" />
+      <input id="IsUKFieldAlpha" name="IsUKFieldAlpha" type="hidden" value="" />
+      <input id="DBName"         name="DBName"         type="hidden" value="" />
+      <input id="TableName"      name="TableName"      type="hidden" value="" />
+      <input id="DBTable"        name="DBTable"        type="hidden" value="" />
+      <input id="ContextParams"  name="ContextParams"  type="hidden" value="" />
+      <input id="UseFM"          name="UseFM"          type="hidden" value="yes" />
+      
+      <input id="hdsShowObjDoc"      name="hdsShowObjDoc"      type="hidden" value="${sd.hdsShowObjDoc}" />
+      <input id="hdsDisplayFirstDoc" name="hdsDisplayFirstDoc" type="hidden" value="${sd.hdsDisplayFirstDoc}" />
+    </form>
+
+  </body>
+</html>
+

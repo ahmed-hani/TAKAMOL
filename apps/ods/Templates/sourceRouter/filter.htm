@@ -1,0 +1,313 @@
+<html>
+  <head>
+    <!-- Version  : $Revision: 1.11 $ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>
+    
+    <meta http-equiv="pragma" content="no-cache">  
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ods/scripts/ods.js"></script>
+    <link rel="stylesheet" type="text/css" href="css/../apps/sae/css/essae.css">
+    <link rel="stylesheet" type="text/css" href="css/default.css">
+    <link rel="stylesheet" type="text/css" href="scripts/jquery.tooltipster/tooltipster.css" />
+    <script type="text/javascript" src="scripts/jquery/jquery-1.11.0.min.js"></script>
+    <script src="scripts/jquery.tooltipster/jquery.tooltipster.min.js"></script>
+    <script>
+
+    var tlb = window.parent.frames['srPath'];
+    var valuesSeparator = "¤";
+    var ATTRS_TABLE;
+
+  var CNT_ROWS = 1;
+/* ${SAE}  */   
+      
+      function initAttrs() {
+         ATTRS_TABLE = document.getElementById("Attrs");
+   <assign fltrs = ODS.odsManager.SRInfos.SourceRouter.params.router.filters >
+         var row = 1;//ATTRS_TABLE.rows.length;
+         var nme ="";
+         var edt ="";
+         var chk ="";
+   <list fltrs.attribute as att>
+         nme = document.getElementById("Attrs.S" + row + ".FieldName");
+         nme.value = "${att.@name._text}";
+         edt = document.getElementById("Attrs.S" + row + ".FieldValue");
+         edt.value = "${att._text}";
+         chk = document.getElementById("Attrs.S" + row + ".FieldRegExp");
+         if ("${att.@regular_expression._text}" == "true") {
+            chk.checked = true;
+         }
+         else {
+            chk.checked = false;
+         }
+         row = addAttr();
+   </list>      
+        if (row > 1) {
+            var btn = document.getElementById("Attrs.S" + row + ".ButtonDelLine");
+            removeAttr(btn);
+        }
+         
+        CNT_ROWS = row;
+      }
+
+     
+      function addAttr(btn) {
+        var firstRow = ATTRS_TABLE.rows[1];
+        if (btn) {
+        	firstRow = btn.parentNode.parentNode;
+        }
+        var newRow = firstRow.cloneNode(true);        
+        CNT_ROWS ++;
+        
+        changeAttrIds(newRow, CNT_ROWS);
+        ATTRS_TABLE.tBodies[0].appendChild(newRow);
+
+        var edt = document.getElementById("Attrs.S" + CNT_ROWS + ".FieldValue");
+        edt.value = "";
+        var chk = document.getElementById("Attrs.S" + CNT_ROWS + ".FieldRegExp");
+        chk.checked = false;
+        var btn = document.getElementById("Attrs.S" + CNT_ROWS + ".ButtonAddLine");
+        btn.src = "icons/icon16/icon_plus.png";
+
+        return CNT_ROWS;
+      }
+      
+      function changeAttrIds(obj, toIndex) {
+        if (obj.id) {
+        	var exp=new RegExp("Attrs.S[0-9].","g");
+            if ( exp.test(obj.id) ) {
+                obj.id = obj.id.replace( exp, "Attrs.S" + toIndex + ".");
+            }
+        }
+        var child = obj.firstChild;
+        while (child) {
+          changeAttrIds(child, toIndex);
+          child = child.nextSibling;
+        }
+      }
+      
+      function removeAttr(obj) {
+        if (ATTRS_TABLE.rows.length >1) {
+          var row = obj.parentNode.parentNode;
+          ATTRS_TABLE.tBodies[0].removeChild(row);
+        }
+      }
+      
+
+  function getFilterMapping() {
+	        //var rsAttr = new RSAttrs();
+			var names = "";
+			var values = "";
+			var regxp = "";
+
+			var str = "<filters>\r\n";//<?xml version=\"1.0\"?>\r\n<filters>\r\n";
+			
+	        for (var i=1; i<= CNT_ROWS; i++) {
+		        // check if line exist ( wasn't deleted)
+		        var ename = document.getElementById("Attrs.S" + i + ".FieldName");
+		        if (ename) {
+      				var name = ename.value;
+      				var value = document.getElementById("Attrs.S" + i + ".FieldValue").value;
+      				var regExp = ""+document.getElementById("Attrs.S" + i + ".FieldRegExp").checked;
+      				if (name.length > 0) {
+		                  str += "    <attribute name=\"" + name + "\" ";
+		                  str += "regular_expression=\"" + regExp + "\" >";
+		                  str += value + "</attribute>\r\n";
+    				}
+		        }
+	        } 
+			var clname = document.getElementById("Attrs.classname").value;
+			if (clname == "") {
+				str += "    <classname/>\r\n";
+			}
+			else {
+				str += "    <classname>"+clname+"</classname>\r\n";
+			}
+    str += "</filters>";
+			 
+    return str;
+	}
+
+
+ 
+/*
+      
+      
+      function RSAttrs() {
+        this.Attrs = new Array();
+      }
+      
+      RSAttrs.prototype.getAttrs = function () {
+        return this.Attrs;
+      }
+      
+      RSAttrs.prototype.addAttr = function (oneAttr) {
+        this.Attrs.push(oneAttr);
+      }
+      
+      RSAttrs.prototype.check = function () {
+        var fieldsName = new Array();
+        for (var i=0; i<this.Attrs.length;i++) {
+          var oneAttr = this.Attrs[i];
+          if (fieldsName[oneAttr.getFieldName()]) {
+            throw "${tr.MultiSortForField}" + " : " + oneAttr.getFieldName();
+          }
+          fieldsName[oneAttr.getFieldName()] = oneAttr.getFieldName();
+        }
+      }
+      
+      RSAttrs.prototype.toString = function () {
+        var result="";
+        this.check();
+        for (var i=0; i<this.Attrs.length;i++) {
+          var oneAttr = this.Attrs[i];
+          result+=oneAttr.getFieldName() + " " + oneAttr.getFieldValue() + " " + oneAttr.getFieldRegExp();
+        }
+        return result;
+      }
+      
+      function RSAttr(fieldName, fieldValue, fieldRegExp) {
+        this.fieldName = fieldName;
+        this.fieldValue = fieldValue;
+        this.fieldRegExp = fieldRegExp;
+      }
+      
+      RSAttr.prototype.getFieldValue = function () {
+        return this.fieldValue;
+      }
+      
+      RSAttr.prototype.getFieldName = function () {
+        return this.fieldName;
+      }
+      
+      RSAttr.prototype.getFieldRegExp = function () {
+        return this.fieldRegExp;
+      }
+*/      		
+  function initTab4() {
+          tlb.step4_enable = true;
+          tlb.setStyleClickable('4');
+  }			
+   
+	$(document).ready(function() {
+        $('.tooltip').tooltipster();
+    });
+
+    </script>
+  </head>
+
+
+  
+<body onload="initAttrs();initTab4();">  
+  
+<center>
+      <div id="divBtn_nextUp">
+        <input type="button" value="${tr.Next}" onClick="tlb.setStyleActive('4');tlb.showStep('4');" /> 
+      </div>
+
+<!-- ** Main Title ** -->
+      <table class="mainTitle" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td class="admin_num3"><h3>3</h3></td>
+          <td class="admin_bg">
+            <div class="admin_label">${tr.OptionnalFilters}</div>
+          </td>
+          <td class="admin_tips">
+              <img src="icons/icon32/icon_help.png" class="tooltip" title="${tr.SAE_wizard_tipsStep2}" />
+          </td>
+          <td class="admin_endLine">&nbsp;</td>
+        </tr>
+        <tr>
+          <td colspan="4" class="admin_base">&nbsp;</td>
+        </tr>
+      </table> 
+      
+<!-- ** Main Content ** -->
+
+<assign fltrs = ODS.odsManager.SRInfos.SourceRouter.params.router.filters >
+${tr.ClassName} :     <input type="text" style="width:300px"  id="Attrs.classname"  value="${fltrs.classname._text}" />
+
+
+      <table id="Attrs" border="0" cellpadding="8" width="60%">
+        <tr>
+          <th width="50px">${tr.deleteLine}</th>
+          <th>${tr.fieldToUseFilterOn}</th>
+          <th>${tr.expressionToTest}</th>
+          <th width="50px">${tr.expressionIsRegular}</th>
+          <th width="50px">${tr.insertALine}</th>
+        </tr> 
+        <tr>
+          <td align="center">
+            <img id="Attrs.S1.ButtonDelLine" src="icons/icon16/icon_bin.png" class="cursorPointer" onclick="removeAttr(this)" title="${tr.deleteLine}"/>
+          </td>
+          <td>
+					
+<select size="1"  id="Attrs.S1.FieldName" name="Attrs.S1.FieldName"  >
+   <option label=""></option>
+<assign  SLs = ODS.odsManager.SRInfos.SourceLoaderClasses>
+<if SLs.SourceLoader>
+<list SLs.SourceLoader as SL>
+ <optgroup label="SourceLoader : ${SL.Class._text}">
+ 
+ 
+  <assign DRGroup = "">
+<list SL.attributes.attribute as att>
+   <if att.@group._text != DRGroup>
+      <if DRGroup != "">
+      </optgroup>
+      </if>
+      <optgroup label="...Group : ${att.@group._text}">
+      <assign DRGroup = att.@group._text>
+   </if>
+
+   <option value="${att._text}">${att._text}</option>
+   
+
+</list>
+<if DRGroup != "">
+ </optgroup>
+</if>
+ 
+ 
+ </optgroup>
+</list>
+</if>
+
+
+<assign  UAs = ODS.odsManager.SRInfos.DataAttributes>
+<assign grpname ="****">
+<if UAs.attributes.attribute>
+<list UAs.attributes.attribute as att>
+   <if att.@group._text != grpname>
+   <assign grpname = att.@group._text>
+   <optgroup label="${att.@group._text} Data Attributes">
+   </if>
+
+
+   <option value="${att._text}">${att._text}</option>
+</list>
+ </optgroup>
+</if>
+
+</select>
+
+          </td>
+          <td>
+		     <input type="text" size="20" id="Attrs.S1.FieldValue"  value="" />
+          </td>
+          <td>
+		     <input type="checkbox" id="Attrs.S1.FieldRegExp"  value="" title="checked : 'yes' / unchecked : 'no'"/>
+          </td>
+          <td>
+            <img id="Attrs.S1.ButtonAddLine" src="icons/icon16/icon_plus.png" onclick="addAttr(this)" class="cursorPointer" title="${tr.AddOneRow}" />
+          </td>
+        </tr>
+      </table>
+
+      <div id="divBtn_nextDown">
+        <input type="button" value="${tr.Next}" onClick="tlb.setStyleActive('4');tlb.showStep('4');" /> 
+      </div>
+</center>
+  </body>
+</html>
+
+

@@ -1,0 +1,271 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.6 $ -->
+<!-- Template : ${Template} -->
+
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.COLD} (QueryValues)</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+</head>
+
+<if "${sd.ESSPLParameters}" != "">
+  <assign use_esspl = "true">
+<else>
+  <assign use_esspl = "false">
+</if>
+<body onload="fOnLoadColdTemplate();" class="insert">
+
+<script language="javascript">
+//--- Variables globales
+var array_names = "${ZonesNames}".split("|");
+var array_ids = "${ZonesIds}".split("|");
+var array_levels = "${ZonesLevels}".split("|");
+
+//------ Init
+function fOnLoadColdTemplate()
+{
+<if (COLD.QueryValues.returncode.@value._text == "0")>
+    var fri = document.forms.work;
+    var frs = document.forms.QueryValues;
+    if (frs.SaveFirst.value.length != 0)
+    {
+       frs.First.value = frs.SaveFirst.value;
+       frs.Last.value = frs.SaveLast.value;
+		var count = frs.Last.value - frs.First.value + 1;
+		fri.Start.value = frs.First.value;
+		fri.MaxRes.value = count;
+    }
+	fDisableAll( false );
+	if (document.forms.work.List)
+		document.forms.work.List.focus();
+</if>
+}
+//------ Remplir le controle avec la valeur selectionnée
+function fListKey()
+{
+    if (event.keyCode == 13)
+    {
+		fOK();
+	}
+}
+function fOK()
+{
+	var frw = document.forms.work;
+    var frs = opener.document.forms.work;
+	var editctrl = frs.elements["${EditName}"];
+	var opt, text;
+
+	if (editctrl != null)
+		if (frw.List.selectedIndex >= 0)
+			if ((opt = frw.List.options[frw.List.selectedIndex]) != null)
+				if ((text = opt.value.toString()).length > 0)
+					editctrl.value = text;
+
+	close();
+}
+//------ Navigation par l'input de recherche de texte
+function fGoFromSearchString()
+{
+    if (event.keyCode == 13)
+    {
+		fGoFromSearchButton();
+	}
+}
+function fGoFromSearchButton()
+{
+	var ifr = document.forms.work;
+	var frs = document.forms.QueryValues;
+
+	frs.SaveSearch.value = ifr.SearchString.value;
+	fGotoFirst();
+}
+//------ Navigation par les Inputs Text numériques
+function fGoFromInput()
+{
+    if (event.keyCode == 13)
+    {
+        var ifr = document.forms.work;
+        var count = parseInt(ifr.MaxRes.value,10);
+        var frs = document.forms.QueryValues;
+
+        frs.SaveFirst.value = frs.First.value;
+        frs.SaveLast.value = frs.Last.value;
+        frs.First.value = ifr.Start.value;
+        frs.Last.value = parseInt(frs.First.value,10) + count - 1;
+
+		fDisableAll( true );
+        frs.submit();
+    }
+}
+//------ Navigation sur la liste des pages
+function fGotoFirst()
+{
+    var ifr = document.forms.work;
+    var frs = document.forms.QueryValues;
+    var count = frs.Last.value - frs.First.value + 1;
+
+	frs.FromValue.value = ifr.SearchString.value;
+
+	frs.SaveFirst.value = frs.First.value;
+    frs.SaveLast.value = frs.Last.value;
+    frs.First.value = 0;
+    frs.Last.value = parseInt(frs.First.value,10) + count - 1;
+
+	fDisableAll( true );
+    frs.submit();
+}
+function fGotoPrevious()
+{
+    var frs = document.forms.QueryValues;
+    var count = frs.Last.value - frs.First.value + 1;
+
+    frs.SaveFirst.value = frs.First.value;
+    frs.SaveLast.value = frs.Last.value;
+    frs.First.value = parseInt(frs.First.value,10) - count;
+    if (parseInt(frs.First.value,10) < 0)
+        frs.First.value = 0;
+    frs.Last.value = parseInt(frs.First.value,10) + count - 1;
+
+	fDisableAll( true );
+    frs.submit();
+}
+function fGotoNext()
+{
+    var frs = document.forms.QueryValues;
+    var count = frs.Last.value - frs.First.value + 1;
+
+    frs.SaveFirst.value = frs.First.value;
+    frs.SaveLast.value = frs.Last.value;
+    frs.First.value = parseInt(frs.First.value,10) + count;
+    frs.Last.value = parseInt(frs.First.value,10) + count - 1;
+
+	fDisableAll( true );
+    frs.submit();
+}
+function fDisableAll( state )
+{
+    var ifr = document.forms.work;
+	fDisableOne( ifr.first, state );
+	fDisableOne( ifr.previous, state );
+	fDisableOne( ifr.next, state );
+	fDisableOne( ifr.OK, state );
+	fDisableOne( ifr.SearchButton, state );
+}
+function fDisableOne( obj, state )
+{
+	if (obj != undefined && obj != null)
+		obj.disabled = state;
+}
+</script>
+<Center>
+
+<if !(COLD.QueryValues.returncode.@value._text == "0")>
+    <!---------------------------------------------------------------- D&eacute;but de traitement d'erreur -->
+    <BR><BR><BR>
+	<if use_esspl == "false">
+    <H2>${tr.MaxColdReturnedError_}&nbsp;${COLD.QueryValues.returncode.@value._text}</H2>
+	<else>
+    <H2>${tr.SPLerror}&nbsp;${COLD.QueryValues.returncode.@value._text}</H2>
+	</if>
+    <!---------------------------------------------------------------- Fin de traitement d'erreur -->
+<else>
+
+    <p align="center"><FONT class="pagetitle">${tr.Values}&nbsp;-&nbsp;${ZoneName}</FONT></p>
+
+<!-- =============================================================================  -->
+<!--                Formulaire d'affichage du r&eacute;sultat                              -->
+<!-- =============================================================================  -->
+<form id="work" name="work">
+
+<TABLE border=1 style="border-color:#000000;border-collapse: collapse" bgcolor="#E6E6E6" width="90%">
+	<TR>
+      <TD align="center">
+	  <input type="button" class="CommandButton" name="SearchButton" value="${tr.Find}" onclick='fGoFromSearchButton();' disabled>
+	  <input TYPE="text" name="SearchString" name="" value="${SaveSearch}" size="14" onkeypress='fGoFromSearchString();'>
+	  </TD>
+	</TR>
+</TABLE>
+
+<hr>
+
+<if COLD.QueryValues.values.@count._text == "0">
+    <font class="fontred">${tr.EmptyResultSet}</font><BR>
+<else>
+
+<!-- =============================================================================  -->
+<!--                Pr&eacute;sentation du r&eacute;sultat                                        -->
+<!-- =============================================================================  -->
+<TABLE border="1" cellpadding="1" cellspacing="1" style="border-collapse:collapse" align="center">
+<CENTER>
+  <select align=<if ZoneType == "N">"right"<else>"left"</if> name="List" size="12" ondblclick='fOK();' onkeypress='fListKey();'>
+    <foreach LINE in COLD.QueryValues.values.value>
+		<foreach METIER in COLD.QueryValues.values.value[LINE_index].metier>
+		  <option value="${METIER.@value._text}">&nbsp;${METIER.@value._text}&nbsp;</option>
+		</foreach>
+    </foreach>
+	<if COLD.QueryValues.values.@end._text = "true">
+		  <option value="">&nbsp;----------- ${tr.End} -----------&nbsp;</option>
+	</if>
+  </select>
+</CENTER>
+</TABLE>
+
+</if>
+
+<if COLD.QueryValues.values.@first._text != "0">
+    <input type="button" value="|<" class="CommandButton" name="first" onclick='fGotoFirst();' disabled>
+    <input type="button" value="<<" class="CommandButton" name="previous" onclick='fGotoPrevious();' disabled>
+</if>
+<if COLD.QueryValues.values.@end._text = "false">
+    <input type="button" value=">>" class="CommandButton" name="next" onclick='fGotoNext();' disabled>
+</if>
+
+<hr>
+
+<TABLE border=1 style="border-color:#000000;border-collapse: collapse" bgcolor="#E6E6E6" width="90%">
+	<TR>
+	  <TD align="left">&nbsp;${tr.Begin}&nbsp;<INPUT TYPE="text" onkeypress='fGoFromInput();' size=5 maxlength=5 name="Start" value=${First}>&nbsp;</TD>
+	  <TD align="right">&nbsp;${tr.CardinalNumber}&nbsp;<INPUT TYPE="text" onkeypress='fGoFromInput();' size=5 maxlength=5 name="MaxRes" value=${Last?number-First?number+1}>&nbsp;</TD>
+	</TR>
+</TABLE>
+
+<TABLE border=0 width="90%">
+	<TR>
+      <TD align="left"><input type="button" value="OK" class="CommandButton" name="OK" onclick='fOK();' disabled></TD>
+	</TR>
+</TABLE>
+
+</if>
+
+</form>
+
+<!-- =============================================================================  -->
+<!--                Formulaire de navigation dans QueryValues                        -->
+<!-- =============================================================================  -->
+<form id="QueryValues" method="post" action="ColdQuery" target="_self">
+  <input id="Template" name="Template" type="hidden" value="/apps/spl/templates/QueryValues.htm" />
+  <input id="BaseId" name="BaseId" type="hidden" value="${BaseId}" />
+  <input id="ZoneId" name="ZoneId" type="hidden" value="${ZoneId}" />
+  <input id="ZoneName" name="ZoneName" type="hidden" value="${ZoneName}" />
+  <input id="ZoneType" name="ZoneType" type="hidden" value="${ZoneType}" />
+  <input id="FromValue" name="FromValue" type="hidden" value="${FromValue}" />
+  <input id="EditName" name="EditName" type="hidden" value="${EditName}" />
+  <input id="First" name="First" type="hidden" value="${First}" />
+  <input id="Last" name="Last" type="hidden" value="${Last}" />
+  <input id="Timeout" name="Timeout" type="hidden" value="${Timeout}" />
+  <input id="Action" name="Action" type="hidden" value="QueryValues" />
+  <!-- Sauvegarde des param&egrave;tres de navigation pour g&eacute;rer l'historique de navigation avec fUnload() -->
+  <input id="SaveFirst" name="SaveFirst" type="hidden" value="" />
+  <input id="SaveLast" name="SaveLast" type="hidden" value="" />
+  <input id="SaveSearch" name="SaveSearch" type="hidden" value="${SaveSearch}" />
+</form>
+
+
+</Center>
+</body>
+
+
+</html>

@@ -1,0 +1,129 @@
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+    <title>${tr.Migration1}</title>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/default.css" />
+
+    <script>
+      function doOnLoad() {
+      }
+      function onSelChangeDB() {
+        var sHDSDBName = document.forms.formMigr0.DBSelect.value;
+        var vURL = "GetRecords?Template=${sd.hdsPrfPath}/templates/Migrations/Migration0.htm";
+        if (sHDSDBName != "") {
+          vURL += "&HDSDBName=" + sHDSDBName;
+        }
+        window.open(vURL,'_self');
+      }
+      function InitHDSSQLTables() {
+        <if HDSDBName>
+        var sText = "${tr.CreateHDSSQLTables}";
+        var bErase = false;
+            if (document.forms.formMigr0.EraseChk.checked == true) {
+                sText = "${tr.DropCreateHDSSQLTables}";
+                bErase = true;
+            }
+            var sUrl = "HDSUtilities?HDSDBName=${HDSDBName}"
+                    + "&HDSService=HDSMigration"
+                    + "&Command=CreateTables" + "&Erase=" + bErase
+                    + "&Version=0";
+            var doAction = false;
+            doAction = confirm(sText);
+            if (doAction == true) {
+                window.open(sUrl, "_blank");
+            }
+            <else>
+            alert("${tr.SelectHDSDB}");
+            </if>
+        }
+        function InitHDSSQLIndexes() {
+            <if HDSDBName>
+            var sTableName = document.forms.formMigr0.HDSTables.value;
+            if (sTableName != "") {
+                var sText = "${tr.CreateHDSSQLIndex}";
+                var sUrl = "HDSUtilities?HDSDBName=${HDSDBName}"
+                        + "&HDSService=HDSMigration"
+                        + "&Command=CreateIndex" + "&TableName="
+                        + sTableName + "&Erase=true" + "&Version=0";
+                var doAction = false;
+                doAction = confirm(sText);
+                if (doAction == true) {
+                    window.open(sUrl, "doAction");
+                }
+            } else {
+                alert("${tr.SelectHDSTable}");
+            }
+            <else>
+            alert("${tr.SelectHDSDB}");
+            </if>
+        }
+    </script>
+  </head>
+
+  <assign vHide="true">
+  <if vHide=="false">
+    <!--
+    <params>
+      <param>
+        <DBName>${sd.dPortalDBName}</DBName>
+        <TableName>CSDATABASES</TableName>
+        <command>SELECT DBNAME FROM CSDATABASES</command>
+        <rs>dbnames</rs>
+      </param>
+    </params>
+    -->
+  </if>
+
+  <body class="insert">
+    <form id="formMigr0">
+      <table width="80%" align="center" border="0" cellpadding="5" cellspacing="2" >
+        <tr>
+          <td colspan="3">
+            <h3>&nbsp;&nbsp;&nbsp;${tr.InitHDSService}</h3>
+          </td>
+        </tr>
+        <tr>
+          <td  colspan="3" align="center" >${tr.HDSDB}&nbsp;&nbsp;
+            <select id="DBSelect" name="DBSelect" onChange="javascript:onSelChangeDB();">
+              <option value="" ></option>
+              <foreach dbname in dbnames>
+                <option value="${dbname.DBNAME}" <if "${HDSDBName}" == dbname.DBNAME>selected</if>>
+                  ${dbname.DBNAME}
+                </option>
+              </foreach>
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <td align="right" width="40%">${tr.InitHDSSQLTables}&nbsp;</td>
+          <td align="center">
+            <input type="button" value="${tr.InitHDSSQLTables}" onclick="javascript:InitHDSSQLTables();" />
+          </td>
+          <td align="left">
+            <input type="checkbox" name="EraseChk" />&nbsp;${tr.DropExistHDSTables}
+          </td>
+        </tr>
+        <tr>
+          <td align="right" width="40%">${tr.InitHDSSQLIndexes}&nbsp;</td>
+          <td align="center">
+            <input type="button" value="${tr.InitHDSSQLIndexes}" onclick="javascript:InitHDSSQLIndexes();" />
+          </td>
+          <td align="left">
+            <select id="HDSTables" name="HDSTables" onChange="">
+              <option value="" ></option>
+              <option value="HDSNODE" >HDSNODE</option>
+              <option value="HDSNODELST" >HDSNODELST</option>
+              <option value="HDSDATALST" >HDSDATALST</option>
+              <option value="HDSNODERIGHT" >HDSNODERIGHT</option>
+              <option value="HDSOBJECTRIGHT" >HDSOBJECTRIGHT</option>
+              <option value="HDSRULESOBJ" >HDSRULESOBJ</option>
+            </select>
+          </td>
+        </tr>
+      </table>
+    </form>
+  </body>
+</html>
+

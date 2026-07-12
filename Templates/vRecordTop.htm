@@ -1,0 +1,131 @@
+<HTML >
+  <!-- template vRecordTop.htm -->
+  <head>
+<!-- Version : $Revision: 1.18 $ -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    <title>${tr.EverSuite} - ${tr.Versions}</title>
+    <link rel="stylesheet" type="text/css" href="css/default.css">
+    <SCRIPT>
+function fVersion(p_iVersion,user, creDate) {
+  sCom="";
+  sCom+="GetRecords?Template=vRecord";
+  sCom+="&DBName=${DBName}";
+  sCom+="&TableName=${TableName}";
+  sCom+="&Code=${Code}";
+  sCom+="&Version="+p_iVersion;
+  sCom+="&Mode=${Mode}";
+  sCom+="&Usercode="+user;
+  sCom+="&Credate="+creDate;
+  window.open(sCom, "right");
+}
+function fVoirDiff(p_iVersion) {
+  sCom="";
+  sCom+="GetRecords?Template=Templates/gRecord";
+  sCom+="&DBName=${DBName}";
+  sCom+="&TableName=${TableName}";
+  sCom+="&Code=${Code}";
+  sCom+="&dtlb=display:none";
+  sCom+="&Version="+p_iVersion;
+  window.open(sCom, "left");
+}
+function fVersion1(maj,min,mdf,user, creDate) {
+  sCom="";
+  sCom+="GetRecords?Template=vRecord";
+  sCom+="&DBName=${DBName}";
+  sCom+="&TableName=${TableName}";
+  sCom+="&Code=${Code}";
+  sCom+="&Version="+maj;
+  sCom+="&Version_Min="+min;
+  sCom+="&Version_Mdf="+mdf;
+  sCom+="&Mode=${Mode}";
+  sCom+="&DisplayMode=${DisplayMode}";
+  sCom+="&Usercode="+user;
+  sCom+="&Credate="+creDate;
+  window.open(sCom, "right");
+}
+function fVoirDiff1(maj,min,mdf) {
+  sCom="";
+  sCom+="GetRecords?Template=Templates/gRecord";
+  sCom+="&DBName=${DBName}";
+  sCom+="&dtlb=display:none";
+  sCom+="&TableName=${TableName}";
+  sCom+="&Code=${Code}";
+  sCom+="&Version="+maj;
+  sCom+="&Version_Min="+min;
+  sCom+="&Version_Mdf="+mdf;
+  window.open(sCom, "left");
+}
+function fVersion2(elOption) {
+ 
+  var p_iVersion = elOption.options[elOption.selectedIndex];
+  var user = p_iVersion.getAttribute("usercode");
+  var creDate = p_iVersion.getAttribute("creDate");
+ 
+  var vArray=p_iVersion.value.split('.');
+  
+  if(vArray[1] && vArray[2]){
+	fVoirDiff1(vArray[0],vArray[1],vArray[2]);
+    fVersion1(vArray[0],vArray[1],vArray[2], user, creDate);
+  }else{
+	fVoirDiff(vArray[0]);
+    fVersion(vArray[0], user, creDate);
+  }
+  
+}
+    </SCRIPT>
+<!--
+<params>
+  <param>
+    <command>
+      select VERSION , VERSION_MIN , VERSION_MDF, USERCODE, CREDATE  from CSVERSIONS
+      where  DBKEY in (select DKEY from CSDATABASES where DBNAME='${DBName}')
+        and  TABLEKEY in (select DBT.DKEY
+                          from CSTABLES DBT,CSTABLES TBL
+                          where DBT.DBNAME='${DBName}'
+                            and TBL.DBNAME='${DBName}'
+                            and TBL.TABLENAME='${TableName}'
+                            and TBL.DBTABLE = DBT.DBTABLE
+                            and DBT.DBTABLE = DBT.TABLENAME
+                         )
+        and  RECORDKEY = '${Code}' and CONTENT IS NOT NULL
+        order by VERSION,VERSION_MIN,VERSION_MDF
+    </command>
+    <rs>CSVERSIONS</rs>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <TableName>CSVERSIONS</TableName>
+  </param>
+</params>
+-->
+  </head>
+  <BODY class="record" csTableName="${TableName}" csDBName="${DBName}" >
+    <form name="work" id="work" >
+      <table width="100%" border="0" cellpadding="1">
+        <thead></thead>
+        <tbody>
+          <tr>
+            <td width="20%">
+              <table border="0" cellpadding="1">
+                <tr>
+                  <td class="plus">${tr.Added}</td>
+                  <td class="changed">${tr.Modified}</td>
+                  <td class="minus">${tr.Deleted}</td>
+                </tr>
+              </table>
+            </td>
+            <td width="80%" align="right">
+              ${tr.Version}&nbsp;
+			  		<select id="cmb_versions" onChange="javascript: fVersion2(this);">
+			  <assign i=0>
+              <foreach vers in CSVERSIONS>
+				<option id="opt_${vers.VERSION}.${vers.VERSION_MIN}.${vers.VERSION_MDF}" usercode="${vers.USERCODE}" creDate="${vers.CREDATE}" value="${vers.VERSION}.${vers.VERSION_MIN}.${vers.VERSION_MDF}" <if i==0>selected</if>>${vers.VERSION}.${vers.VERSION_MIN}.${vers.VERSION_MDF}</option>
+                <assign i=i+1>
+              </foreach>
+			  </select>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </form>
+  </BODY>
+</HTML>
+

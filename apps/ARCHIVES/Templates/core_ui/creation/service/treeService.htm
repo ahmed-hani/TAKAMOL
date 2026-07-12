@@ -1,0 +1,322 @@
+<html <if "${se.language}"=="AR">  dir="rtl" <else> dir="ltr" </if>>
+  <HEAD>
+<!-- Version : $Revision$ -->
+<!-- Template : ${Template} -->
+    <META HTTP-EQUIV="PRAGMA" CONTENT="NO-CACHE"/>
+
+    <TITLE>${tr.EverSuite} - ${tr.ES-Archive}</TITLE>
+    <LINK REL="stylesheet" TYPE="text/css" HREF="css/${se.stylesheet}"/>
+  <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=/apps/ARCHIVES/scripts/es_archive_tree.js&ObjType=hidden"></script>
+  <script type="text/javascript" language="JavaScript" src="scripts/xmlextras.js" ></script>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+
+<style>
+.selected, .selected-inactive {
+    color: #FFAB4C !important;
+    font-weight: bold !important;
+}
+</style>
+
+  <script type="text/javascript" language="JavaScript">
+  var last = "${Current}";
+  var lastNode = null;
+    function checkAddSecurityToken() {
+         if (!window.__ESSecurity){
+             window.__ESSecurity = {};
+         }
+         if (!window.__ESSecurity.addSecurityToken) {
+            window.__ESSecurity.addSecurityToken = donothing;
+          }
+     }
+
+  function fnodeSelect(node) {
+   node = root.getSelected();
+   if (node.dkey != last) {
+      lastNode = node;
+      last = node.dkey;
+
+      checkAddSecurityToken();
+      var ref = window.__ESSecurity.addSecurityToken("GetRecords?Template=Records/frmRecord.htm&Mode=&DBName=${sd.ArchiveDatabase}&TableName=SERVICE&Code="+last+"&ContextParams=A.Archive_Obj=SERVICE;R.ServicesList=ARCHIVES;");
+      if (parent.frames['Service'].location.href != ref) {
+          parent.frames['Service'].location.href = ref;
+      }
+    }
+
+    var chk = document.getElementById('input' + last);
+    if (chk) {
+      chk.checked = true;
+    }
+  }
+
+  function fSelectOpt(Obj){
+    fnodeSelect(Obj);
+  }
+
+
+   function pluginCallBackRecord(record) {
+	   var vUrl = "Export?Template=/apps/ARCHIVES/Templates/core_ui/creation/service/treeService.htm&TableName=CSUSER&multi=no&Current="+record.getKey() ;
+       window.open( vUrl, '_self');
+   }
+
+
+      // DISPLAY ONELEVEL //
+ function displayOneLevel(elmtToDisplay,vNodeCur) {
+    if (elmtToDisplay != null) {
+
+        vNodeCur.EraseTextHTML();
+        for(var i=0; i < elmtToDisplay.childNodes.length; i++) {
+            if (elmtToDisplay.childNodes[i].nodeName == "record") {
+                var cur = elmtToDisplay.childNodes[i];
+                var label = "";
+                var ser_ser_key = "";
+                var sub_cnt = "";
+                var dkey = "";
+                var obsolete = "";
+
+                for(var j=0; j < cur.childNodes.length; j++) {
+                    var cur2 = cur.childNodes[j];
+                    if (cur2.nodeName == "SER_KEY") {
+                        if ( cur2.firstChild) {
+                            dkey = cur2.firstChild.nodeValue;
+                        }
+                        continue;
+                    }
+                    if (cur2.nodeName == "SER_HAS_SUB") {
+                        if ( cur2.firstChild) {
+                            sub_cnt = cur2.firstChild.nodeValue;
+                        }
+                        continue;
+                    }
+                    if (cur2.nodeName == "SER_OBSOLETE") {
+                        if ( cur2.firstChild) {
+                            obsolete = cur2.firstChild.nodeValue;
+                        }
+                        continue;
+                    }
+                    if (cur2.nodeName == "SER_LIBELLE") {
+                        if ( cur2.firstChild) {
+                            label = cur2.firstChild.nodeValue;
+                        }
+                        continue;
+                    }
+                    if (cur2.nodeName == "SER_SER_KEY") {
+                        if ( cur2.firstChild) {
+                            ser_ser_key = cur2.firstChild.nodeValue;
+                        }
+                        continue;
+                    }
+                }
+                var icon1 = webFXTreeConfig.fileIcon;
+                var icon2 = webFXTreeConfig.fileIcon;
+                var bPlus = false;
+                if ( sub_cnt > 0 ) {
+                    icon1 = webFXTreeConfig.folderIcon;
+                    icon2 = webFXTreeConfig.openFolderIcon;
+                    bPlus = true;
+                }
+                var newnode = new WebFXTreeItem(label, "javascript:fnodeSelect()", null, icon1, icon2, bPlus);
+                newnode.dkey=dkey;
+                newnode.action="javascript:fnodeSelect();";
+                newnode.has_subServ = ( sub_cnt > 0 );
+                newnode.obsolete=obsolete;
+                vNodeCur.has_subServLoaded = true;
+
+                vNodeCur.add(newnode);
+
+            }
+        }
+        vNodeCur.insertHTMLBeforeEnd();
+    }
+    return;
+ }
+
+
+      // LOAD CHILDS NODES AND OBJECTS //
+function getNodeChilds(vNodeCur) {
+
+	var vUrl = "GetRecords?DBName=${sd.ArchiveDatabase}&TableName=SERVICE&command=select SER_KEY, SER_SER_KEY, SER_LIBELLE, SER_HAS_SUB, SER_OBSOLETE  from SERVICE s1 where SER_SER_KEY = "+ vNodeCur.dkey + "  order by SER_LIBELLE";
+        var tmpXMLDoc = OpenXmlHttpSync(vUrl);
+        if (tmpXMLDoc.documentElement != null) {
+          displayOneLevel(tmpXMLDoc.documentElement,vNodeCur);
+        }
+}
+
+
+
+
+  ///////////////////////
+ //     XMLHTTP       //
+///////////////////////
+  function OpenXmlHttpSync(urlToOpen) {
+        var xmlHttp = XmlHttp.create();
+        var async = false;
+        xmlHttp.open("POST", urlToOpen, async);
+        xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xmlHttp.setRequestHeader('charset', 'ISO-8859-1');
+        xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+        xmlHttp.send(null);
+        var fctXMLDoc = XmlDocument.create();
+        fctXMLDoc.async=false;
+        fctXMLDoc.loadXML(xmlHttp.responseText);
+
+        return fctXMLDoc;
+      }
+
+
+      // TOGGLE //
+	function beforeToggleOpen(vNodeCur) {
+    if (vNodeCur.has_subServ && !vNodeCur.has_subServLoaded) {
+     	getNodeChilds(vNodeCur);
+    }
+	}
+
+	function beforeToggleClose(vNodeCur) {
+	}
+
+	function afterToggleOpen(vNodeCur) {
+	}
+
+	function afterToggleClose(vNodeCur) {
+	}
+
+	// BEFORE TOOGLE //
+	function doBeforeToggle(vNodeCur) {
+          if (!vNodeCur.open) {
+            beforeToggleOpen(vNodeCur);
+          }
+          else {
+            beforeToggleClose(vNodeCur);
+          }
+        if (lastNode != null) {
+            lastNode.select();
+            lastNode.focus();
+        }
+  }
+
+  // AFTER TOGGLE //
+  function doAfterToggle(vNodeCur) {
+      if (vNodeCur.open) {
+        afterToggleOpen(vNodeCur);
+      }
+      else {
+        afterToggleClose(vNodeCur);
+      }
+  }
+
+
+
+function fXmlHttp(p_sUrl, p_sCmd, p_sRet) {
+  var xmlHttp = XmlHttp.create();
+  xmlHttp.open('POST', p_sUrl, false);
+  xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+  xmlHttp.setRequestHeader('charset', 'UTF-8');
+  xmlHttp.send(p_sCmd);
+  if(p_sRet == 'text')
+    return xmlHttp.responseText;
+  else if(p_sRet == 'xml')
+    return xmlHttp.responseXML;
+  else
+    return null;
+}
+
+
+function DeleteService() {
+    var strCmd = "Action=DescServicesDelete&DBName=${sd.ArchiveDatabase}";
+    strCmd += "&TableName=SERVICE&ServicesCles=" + last ;
+    strCmd += "&DetruireSousServices=yes" ;
+
+    if (last != "") {
+    		if (confirm("${tr.DeleteAllServices}")) {
+        	var strCle = fXmlHttp("Archives", strCmd, "text");
+            if ( strCle == "1") {
+                var vUrl = "Export?Template=/apps/ARCHIVES/Templates/core_ui/creation/service/treeService.htm&TableName=CSUSER&multi=no" ;
+   		        window.open( vUrl, 'Services', null, true);
+            }
+            else {
+                alert("${tr.CannotDelete}");
+            }
+    		}
+    }
+}
+
+
+</script>
+  <style>
+    A:link {color:#4E4E4E;font: verdana;font-weight:normal;text-decoration: none;}
+    A:visited {color:#4E4E4E;font:verdana;font-weight:normal;text-decoration: none;}
+    A:hover {color:#818181;font:verdana;font-weight:normal;text-decoration:underline overline;}
+    A:active {color: #748FB5;font:verdana;font-weight:normal;text-decoration:underline overline;}
+	</style>
+</HEAD>
+<BODY>
+
+<!--
+<params>
+  <param>
+	  <DBName>${sd.ArchiveDatabase}</DBName>
+	  <TableName>SERVICE</TableName>
+		<Action>export</Action>
+    <ContentType>text/html</ContentType>
+    <dcharset>UTF-8</dcharset>
+		<DbgTemplateName>no</DbgTemplateName>
+		<multi>${multi}</multi>
+		<KeysSelected>${KeysSelected}</KeysSelected>
+    <Archive>no</Archive>
+    <Command><![CDATA[<?xml version="1.0" encoding="UTF-8"?>
+    <export><output><FORMAT>XML-ONE-FILE-FLAT</FORMAT><XSLT>/apps/ARCHIVES/Templates/core_ui/Service/treeService/sortService.xsl</XSLT><XML_NO_LABEL>YES</XML_NO_LABEL></output>
+
+${inc#ShowPage?UseFM=yes;Template=/apps/ARCHIVES/Templates/core_ui/Service/treeService/inc_treeServiceParamObsolete.htm;Max=${Max};#}
+
+    </export>]]>
+    </Command>
+  </param>
+</params>
+-->
+<!--
+${ multiclient.export}
+-->
+
+
+
+
+<table border="0px" width="100%">
+    <tr>
+        <td style="text-align:center"  ><b>${tr.Department}</b></td>
+        <td style="text-align:right" width="100px"></td>
+    </tr>
+</table>
+
+
+<table  border="0" width="100%">
+    <tr>
+        <td colspan="0" rowspan="0" width="100%" class="fontAdjust">
+            <script type="text/javascript" language="JavaScript">
+            <if multiclient>
+                <if multiclient.export>
+                    var root = new WebFXTree("${tr.Root}");
+                    root.setBehavior('classic');
+                    <foreach serv in multiclient.export.SERVICE>
+                        ${inc#ShowPage?UseFM=yes;Template=/apps/ARCHIVES/Templates/core_ui/Service/treeService/inc_treeService.htm;Max=${Max};#}
+                    </foreach>
+                </if>
+            </if>
+            webFXTreeHandler.onSelect = fnodeSelect;
+            document.write(root);
+            root.expandAll();
+            <if Current>
+                d${Current}.focus();
+                fnodeSelect(d${Current});
+            <else>
+                d0.focus();
+                fnodeSelect(d0);
+            </if>
+            
+            
+            
+            </script>
+        </td>
+    </tr>
+</table>
+</BODY>
+</html>
+

@@ -1,0 +1,433 @@
+<html <if "${se.language}"=="AR">  dir="rtl" <else> dir="ltr" </if>>
+  <HEAD>
+    <!-- Version : $Revision: 1.32.2.1 $ -->
+    <!-- Version : $Revision: 1.32.2.1 $ -->
+    <TITLE>${tr.ESArchiveRM} - ${tr.MainPage}</TITLE>
+    <meta http-equiv="pragma" content="no-cache">
+    <LINK REL="stylesheet" TYPE="text/css" HREF="css/${se.stylesheet}">
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT LANGUAGE="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></SCRIPT>
+    <script>
+
+
+    var searchWord = "";
+    var searchQuery = "";
+    <if SubTableName == "BOITE">
+       var colSearch = ["BT_CODE","BT_LIBELLE"];
+       <elseif SubTableName == "DOSSIER">
+       var colSearch = ["DC_CODE","DC_LIBELLE"];
+       <elseif SubTableName == "DOCUMENT">
+       var colSearch = ["DC_CODE","DC_LIBELLE"];
+    <else>
+       var colSearch = [];
+    </if>
+
+    function filterKeyPressed(key) {
+  	  if(key && key =='13'){
+  	      searchWord = "";
+  	      searchQuery = "";
+  		  filterSearch();
+	  }
+
+    }
+
+    function filterSearch() {
+    	var elem = document.getElementById("filtertext");
+    	if (elem) {
+    		var txt = elem.value;
+    		searchWord = txt;
+    		buildQuery();
+    		changed();
+    	}
+    }
+
+    function buildQuery() {
+    	searchQuery = "";
+    	if ((colSearch.length > 0) && (searchWord != "")) {
+            searchQuery = "<criteria oper=\"OR\" >";
+        	for(var i = 0; i < colSearch.length; i++) {
+        		//searchQuery += " or ("+colSearch[i]+" like '"+escape("%"+searchWord+"%")+"')";
+        		searchQuery += "<criterion field=\""+colSearch[i]+"\" oper=\"LIKE\" >"+escape("%"+searchWord+"%")+"</criterion>";
+        	}
+        	//searchQuery = " and ("+searchQuery.substr(4)+")";
+            searchQuery += "</criteria>";
+    	}
+    }
+
+    function changed( ) {
+
+      var state = document.getElementById ('stateflt').value;
+	  var creator = document.getElementById ('creatflt').value;
+
+
+	  var vurl = "GetRecords?DBName=${sd.ArchiveDatabase}&TableName=${SubTableName}";
+	  <if SubTableName == "BOITE">
+	     <assign subwhereCond = "VE_KEY is null">
+	     <assign subwhereCond = "<criterion field=\"VE_KEY\" oper=\"ISNULL\" />">
+	     <assign subOrderCond = "BT_CREDATE desc">
+	  </if>
+	  <if SubTableName == "DOSSIER">
+		 <assign subwhereCond = "BT_KEY is null and VE_KEY is null">
+         <assign subwhereCond = "<criteria oper=\"AND\" ><criterion field=\"BT_KEY\" oper=\"ISNULL\" /><criterion field=\"VE_KEY\" oper=\"ISNULL\" /></criteria>">
+		 <assign subOrderCond = "DC_CREDATE desc">
+	  </if>
+	  <if SubTableName == "DOCUMENT">
+	     <assign subwhereCond = "DOC_DC_KEY is null">
+         <assign subwhereCond = "<criterion field=\"DOC_DC_KEY\" oper=\"ISNULL\" />">
+	     <assign subOrderCond = "DC_CREDATE desc">
+	  </if>
+
+	  var whereCond = '${subwhereCond}';
+	  var OrderCond = '${subOrderCond}';
+
+	  if (state == "NO_VAL") {
+	  <if SubTableName == "BOITE">
+		whereCond = "(BT_STATUS = 0 and VE_KEY is null)";
+        whereCond = "<criteria oper=\"AND\" ><criterion field=\"BT_STATUS\" oper=\"EQ\" >0</criterion><criterion field=\"VE_KEY\" oper=\"ISNULL\" /></criteria>";
+	  </if>
+	  <if SubTableName == "DOSSIER">
+		whereCond = "(DC_STATUS = 0 and BT_KEY is null and VE_KEY is null)";
+        whereCond = "<criteria oper=\"AND\" ><criterion field=\"DC_STATUS\" oper=\"EQ\" >0</criterion><criterion field=\"BT_KEY\" oper=\"ISNULL\" /><criterion field=\"VE_KEY\" oper=\"ISNULL\" /></criteria>";
+	  </if>
+	  <if SubTableName == "DOCUMENT">
+		whereCond = "(DC_STATUS = 0 and DOC_DC_KEY is null)";
+        whereCond = "<criteria oper=\"AND\" ><criterion field=\"DC_STATUS\" oper=\"EQ\" >0</criterion><criterion field=\"DOC_DC_KEY\" oper=\"ISNULL\" /></criteria>";
+	  </if>
+	  }
+	  else if (state == "PREVAL") {
+      <if SubTableName == "BOITE">
+        whereCond = "(BT_STATUS = 5)";
+        whereCond = "<criteria oper=\"AND\" ><criterion field=\"BT_STATUS\" oper=\"EQ\" >5</criterion></criteria>";
+      </if>
+      <if SubTableName == "DOSSIER">
+        whereCond = "(DC_STATUS = 5)";
+        whereCond = "<criteria oper=\"AND\" ><criterion field=\"DC_STATUS\" oper=\"EQ\" >5</criterion></criteria>";
+      </if>
+      <if SubTableName == "DOCUMENT">
+        whereCond = "(DC_STATUS = 5)";
+        whereCond = "<criteria oper=\"AND\" ><criterion field=\"DC_STATUS\" oper=\"EQ\" >5</criterion></criteria>";
+      </if>
+	  }
+
+      //for security check :
+      var sec1 = "${SubTableName}" + '${SubTableName}';
+
+	  window.open("SetAttribute?Template=apps/ARCHIVES/Templates/core_ui/blank&Name=SUB_"+"${SubTableName}"+"_ASSOC_STATE_PREF&Value="+ state, "hframe");
+
+	  if (creator == "SERVICE") {
+		//whereCond = whereCond + " and (SER_KEY = ${se.ARCH_ENV_USER_ALT_SERVICE;-1})";
+        whereCond = "<criteria oper=\"AND\" >" + whereCond + "<criterion field=\"SER_KEY\" oper=\"EQ\" >${se.ARCH_ENV_USER_ALT_SERVICE;-1}</criterion></criteria>";
+	  }
+	  if (creator == "USER") {
+	  <if SubTableName == "BOITE">
+		//whereCond = "(" +whereCond + " and (BT_CREUSER = '${se.ARCH_ENV_USER_ALT_USERCODE}' or BT_MODUSER = '${se.ARCH_ENV_USER_ALT_USERCODE}'))";
+        whereCond = "<criteria oper=\"AND\" >" + whereCond + 
+                         "<criteria oper=\"OR\" ><criterion field=\"BT_CREUSER\" oper=\"EQ\" >${se.ARCH_ENV_USER_ALT_USERCODE}</criterion>" +
+                                                "<criterion field=\"BT_MODUSER\" oper=\"EQ\" >${se.ARCH_ENV_USER_ALT_USERCODE}</criterion>"+
+	                      "</criteria>"+
+	                 "</criteria>";
+	  </if>
+	  <if SubTableName == "DOSSIER" || SubTableName == "DOCUMENT" >
+		//whereCond = "(" +whereCond + " and (DC_CREUSER = '${se.ARCH_ENV_USER_ALT_USERCODE}' or DC_MODUSER = '${se.ARCH_ENV_USER_ALT_USERCODE}'))";
+        whereCond = "<criteria oper=\"AND\" >" + whereCond + 
+				        "<criteria oper=\"OR\" ><criterion field=\"DC_CREUSER\" oper=\"EQ\" >${se.ARCH_ENV_USER_ALT_USERCODE}</criterion>" +
+				                               "<criterion field=\"DC_MODUSER\" oper=\"EQ\" >${se.ARCH_ENV_USER_ALT_USERCODE}</criterion>"+
+				         "</criteria>"+
+				    "</criteria>";
+	  </if>
+	  }
+
+	  //whereCond = "(" + whereCond +searchQuery + ")";
+      whereCond = "<criteria oper=\"AND\" >" + whereCond +searchQuery +  "</criteria>";
+
+	  vurl += "&Where=" + whereCond + "&ContextParams=R.LIST.OrderBy=" + OrderCond;
+	  vurl += ";R.LIST.MaxRows=50;R.ONCLICK_TARGET=assoctlb;R.ONCLICK_SRC=unattached&Template=apps/ARCHIVES/Templates/core_ui/Records/gIdents";
+	  window.open( vurl, 'unattached');
+
+      //for security check :
+      var sec1 = "${SubTableName}" + '${SubTableName}';
+
+	  window.open("SetAttribute?Template=apps/ARCHIVES/Templates/core_ui/blank&Name=SUB_"+"${SubTableName}"+"_ASSOC_FILTER_PREF&Value="+ creator, "hframe");
+
+
+	  }
+
+
+
+    function clickedOnRecord( srcFrame, key) {
+
+	  if (srcFrame == "listElem") {
+
+	     clickedOnTableElem(key);
+	  }
+	}
+
+	function hidebuttons( showMessage) {
+		  document.getElementById("btDUp").style.display = "none";
+		  document.getElementById("btDDown").style.display = "none";
+		  if (showMessage) {
+			  document.getElementById("infoValidated").style.display = "inline";
+		  }
+	}
+
+
+    function clickedOnTableElem( key) {
+
+	     var frm = document.forms.attach;
+	  <if TableName == "VERSEMENT">
+		 frm.VersementCle.value = key;
+	  </if>
+	  <if TableName == "BOITE">
+		 frm.BoiteCle.value = key;
+	  </if>
+	  <if TableName == "DOSSIER">
+		 frm.DocCle.value = key;
+	  </if>
+
+
+	  document.getElementById("infoValidated").style.display = "none";
+		if (key == "") {
+		  var vurl = "ShowPage?Template=apps/ARCHIVES/Templates/core_ui/blank";
+		  window.open( vurl, 'detail');
+		  window.open( vurl, 'attached');
+		  document.getElementById("btDUp").style.display = "none";
+		  document.getElementById("btDDown").style.display = "none";
+	  }
+	  else {
+		  document.getElementById("btDUp").style.display = "inline";
+		  document.getElementById("btDDown").style.display = "inline";
+
+
+     	  var vurl = "GetRecords?DBName=${sd.ArchiveDatabase}&TableName="+"${TableName}";
+		  vurl += "&Template=apps/ARCHIVES/Templates/core_ui/association/elem_info";
+		  vurl += "&Key=" + key;
+		  window.open( vurl, 'detail');
+
+		  vurl = "GetRecords?DBName=${sd.ArchiveDatabase}&TableName="+"${SubTableName}";
+		  vurl += "&ContextParams=R.ONCLICK_TARGET=assoctlb;R.ONCLICK_SRC=attached;R.LIST.MaxRows=50;";
+		  if ("${SubTableName}" == "BOITE" ) {
+	    	  vurl += "R.LIST.OrderBy=BT_CREDATE desc;"
+	    	  vurl += '&Where=<criteria oper="AND" ><criterion field="VE_KEY" oper="EQ" >'+key+'</criterion></criteria>';
+
+		  }
+		  if ("${SubTableName}" == "DOSSIER" ) {
+			  if ("${TableName}" == "BOITE" ) {
+		    	  vurl += "R.LIST.OrderBy=DC_CREDATE desc;"
+	              vurl += '&Where=<criteria oper="AND" ><criterion field="BT_KEY" oper="EQ" >'+key+'</criterion></criteria>';
+			  }
+			  if ("${TableName}" == "VERSEMENT" ) {
+		    	  vurl += "R.LIST.OrderBy=DC_CREDATE desc;"
+	              vurl += '&Where=<criteria oper="AND" ><criterion field="VE_KEY" oper="EQ" >'+key+'</criterion></criteria>';
+			  }
+		  }
+		  if ("${SubTableName}" == "DOCUMENT" ) {
+	    	  vurl += "R.LIST.OrderBy=DC_CREDATE desc;"
+              vurl += '&Where=<criteria oper="AND" ><criterion field="DOC_DC_KEY" oper="EQ" >'+key+'</criterion></criteria>';
+		  }
+		  vurl += "&Template=apps/ARCHIVES/Templates/core_ui/Records/gIdents";
+
+		  window.open( vurl, 'attached');
+	  }
+
+	}
+
+    function associe() {
+	    var frameElems = findFrame("unattached");
+		var doc = frameElems.document;
+		var tt = getSelectedKeys(doc);
+		if (tt != "") {
+		     var frm = document.forms.attach;
+		  <if TableName == "VERSEMENT">
+		    <if SubTableName == "BOITE">
+			 frm.BoitesCles.value = tt;
+			<else>
+			 frm.DocsCles.value = tt;
+		    </if>
+		  </if>
+		  <if TableName == "BOITE">
+			 frm.DocsCles.value = tt;
+		  </if>
+		  <if TableName == "DOSSIER">
+			 frm.DocsClesEnfants.value = tt;
+		  </if>
+    		 frm.submit();
+		}
+		else {
+			alert("${tr.EmptySelection}");
+		}
+
+
+	}
+
+    function dissocie() {
+	    var frameElems = findFrame("attached");
+		var doc = frameElems.document;
+		var tt = getSelectedKeys(doc);
+		if (tt != "") {
+		     var frm = document.forms.detach;
+		  <if TableName == "VERSEMENT">
+		    <if SubTableName == "BOITE">
+			 frm.BoitesCles.value = tt;
+			<else>
+			 frm.DocsCles.value = tt;
+		    </if>
+		  </if>
+		  <if TableName == "BOITE">
+			 frm.DocsCles.value = tt;
+		  </if>
+		  <if TableName == "DOSSIER">
+			 frm.DocsCles.value = tt;
+		  </if>
+    		 frm.submit();
+		}
+		else {
+			alert("${tr.EmptySelection}");
+		}
+
+	}
+
+
+
+
+    </script>
+  </HEAD>
+
+	  <if SubTableName == "BOITE">
+  <assign f1 = "${se.SUB_BOITE_ASSOC_STATE_PREF}">
+  <assign f2 = "${se.SUB_BOITE_ASSOC_FILTER_PREF}">
+  <assign lab = "${tr.FreeBoxes}">
+	  </if>
+	  <if SubTableName == "DOSSIER">
+  <assign f1 = "${se.SUB_DOSSIER_ASSOC_STATE_PREF}">
+  <assign f2 = "${se.SUB_DOSSIER_ASSOC_FILTER_PREF}">
+  <assign lab = "${tr.FreeFolder}">
+	  </if>
+	  <if SubTableName == "DOCUMENT">
+  <assign f1 = "${se.SUB_DOCUMENT_ASSOC_STATE_PREF}">
+  <assign f2 = "${se.SUB_DOCUMENT_ASSOC_FILTER_PREF}">
+  <assign lab = "${tr.FreeDocument}">
+	  </if>
+	  <if f1 == "">
+		<assign f1 = "NO_VAL">
+	  </if>
+	  <if f2 == "">
+		<assign f2 = "SERVICE">
+	  </if>
+  <body  onload="changed()">
+    <table border="0px" width="100%" cellpadding="0" cellspacing="0">
+        <tr style="background-color: #F3F3F3; height: 20px;">
+            <td>
+                <h3 style="height: 15px; float: left; margin-left: 20px; margin-top: 5px;">${lab}</h3>
+                <if withFilter !="no">
+                <div id="dynsearchmenu" style="float: right; margin-right: 10px; position: relative;">
+                    <input id="filtertext"
+                        onkeypress="filterKeyPressed(event.keyCode)"
+                        style="height: 22px; font-size: 12px; width: 180px; float: right; padding: 1px;"
+                        "value="${SearchWord}" onfocus="this.value='';"
+                        type="text">
+                    <img
+                        src="icons/icon16/icon_search.png"
+                        style="position: absolute; left: 190px; top: 7px; float: right; z-index: 50;"
+                        onclick="filterSearch()" title="${tr.Search}">
+                </div>
+                </if>
+            </td>
+        </tr>
+    </table>
+    <table width="100%">
+        <tr>
+            <td align="center" width="60px">
+                <img
+                    id="btDUp" src="icons/icon16/icon_arrowTop.png"
+                    onClick="associe();" title="${tr.Associate}"
+                    style="display: none; cursor: pointer;">
+                <img
+                    id="btDDown" src="icons/icon16/icon_arrowBottom.png"
+                    onClick="dissocie()" title="${tr.Dissociate}"
+                    style="display: none; cursor: pointer;">
+                <div id="infoValidated" style="display: none">
+                    &nbsp;&nbsp;
+                    <img src="icons/icon16/icon_secu.png"
+                        title="${tr.cannotChangeContentOfValidatedItem}"
+                        style="cursor: pointer;" /> &nbsp;&nbsp;
+                </div>
+            </td>
+            <td style="white-space:nowrap;" align="right">
+                <if SubTableName=="BOITE">${tr.Boxes} : </if>
+                <if SubTableName=="DOSSIER">${tr.Folders} : </if>
+                <if SubTableName=="DOCUMENT">${tr.Documents} : </if>
+                <select id="stateflt" name="stateflt" onchange="changed()" style="vertical-align: middle">
+                    <option value="_"<if f1=="_" >selected="selected"</if>>${tr.All}</option>
+                    <!-- Prevalidation is only on Versement -->
+                    <!-- 
+                    <option value="PREVAL"<if f1=="PREVAL" >selected="selected"</if>>${tr.PreValidatedOnly}</option>
+                    -->
+                    <option value="NO_VAL"<if f1=="NO_VAL" >selected="selected"</if>>${tr.UnvalidatedOnly}</option>
+                </select>
+            </td>
+            <td style="white-space:nowrap;" align="right">
+                ${tr.Department} : 
+                <select id="creatflt" name="creatflt" onchange="changed()" style="vertical-align: middle">
+                    <option value="_"<if f2=="_" >selected="selected"</if>>${tr.All}</option>
+                    <option value="SERVICE"<if f2=="SERVICE" >selected="selected"</if>>${tr.Department}</option>
+                    <option value="USER"<if f2=="USER" >selected="selected"</if>>${tr.User}</option>
+                </select>
+            </td>
+        </tr>
+    </table>
+    <form action="Archives" name="attach" id="attach" method="POST" target="hframe" >
+        <input name="DBName" id="DBName" value="${sd.ArchiveDatabase}" type="Hidden" />
+        <input name="redirect" id="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=attached;frmName2=unattached;UseFM=yes" type="Hidden" />
+        <if TableName == "VERSEMENT">
+            <input name="TableName" id="TableName" value="VERSEMENT" type="Hidden" />
+            <input name="VersementCle" id="VersementCle" value="" type="Hidden" />
+            <if SubTableName == "BOITE">
+                <input name="Action" id="Action" value="DescVersementAttacheBoites" type="Hidden" />
+                <input name="BoitesCles" id="BoitesCles" value="" type="Hidden" />
+            <else>
+                <input name="Action" id="Action" value="DescVersementAttacheDocuments" type="Hidden" />
+                <input name="DocsCles" id="DocsCles" value="" type="Hidden" />
+            </if>
+        </if>
+        <if TableName == "BOITE">
+            <input name="Action" id="Action" value="DescBoiteAttacheDocuments" type="Hidden" />
+            <input name="TableName" id="TableName" value="BOITE" type="Hidden" />
+            <input name="BoiteCle" id="BoiteCle" value="" type="Hidden" />
+            <input name="DocsCles" id="DocsCles" value="" type="Hidden" />
+        </if>
+        <if TableName == "DOSSIER">
+            <input name="Action" id="Action" value="DescDocAttacheEnfants" type="Hidden" />
+            <input name="TableName" id="TableName" value="DOCUMENT" type="Hidden" />
+            <input name="Champs" id="Champs" value="" type="Hidden" />
+            <input name="DocCle" id="DocCle" value="" type="Hidden" />
+            <input name="DocsClesEnfants" id="DocsClesEnfants" value="" type="Hidden" />
+        </if>
+    </form>
+
+    <form action="Archives" name="detach" id="detach" method="POST" target="hframe" >
+        <input name="DBName" id="DBName" value="${sd.ArchiveDatabase}" type="Hidden" />
+        <input name="redirect" id="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=attached;frmName2=unattached;UseFM=yes" type="Hidden" />
+        <if TableName == "VERSEMENT">
+            <input name="TableName" id="TableName" value="VERSEMENT" type="Hidden" />
+            <if SubTableName == "BOITE">
+                <input name="Action" id="Action" value="DescVersementsDetacheBoites" type="Hidden" />
+                <input name="BoitesCles" id="BoitesCles" value="" type="Hidden" />
+            <else>
+                <input name="Action" id="Action" value="DescVersementsDetacheDocuments" type="Hidden" />
+                <input name="DocsCles" id="DocsCles" value="" type="Hidden" />
+            </if>
+        </if>
+        <if TableName == "BOITE">
+            <input name="Action" id="Action" value="DescBoitesDetacheDocuments" type="Hidden" />
+            <input name="TableName" id="TableName" value="BOITE" type="Hidden" />
+            <input name="DocsCles" id="DocsCles" value="" type="Hidden" />
+        </if>
+        <if TableName == "DOSSIER">
+            <input name="Action" id="Action" value="DescDocsDetacheFromParent" type="Hidden" />
+            <input name="TableName" id="TableName" value="DOCUMENT" type="Hidden" />
+            <input name="DocsCles" id="DocsCles" value="" type="Hidden" />
+        </if>
+    </form>
+
+  </body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+<head>
+<!-- Version : $Revision: 1.22 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.ResourceList}</title>
+<link rel="stylesheet" type="text/css" href="css/default.css">
+<link rel="stylesheet" id="IDCSS" type="text/css" href="css/${se.stylesheet}">
+
+<script language="JavaScript" type="text/javascript">
+
+var selection = new Object();
+
+function fAffect(nom, valeur)
+{
+	selection[nom] = valeur;
+}
+
+function fOpen(name)
+{
+	var encodedname = escape(name);
+	if (!selection[name]) {
+	  alert("${tr.YouMustSelectVersionNumber}");
+	} else {
+	  var url = "http://${root.resources["@user"]._text}@${root.resources["@server"]._text}${root.resources["@path"]._text}/versions/ver/" + selection[name] + "/" + encodedname;
+	  open(url, '_blank');
+	}
+}
+
+function fConvert(name)
+{
+	var encodedname = escape(name);
+	if (!selection[name]) {
+	  alert("${tr.YouMustSelectVersionNumber}");
+	} else {
+	  var url="convertversion?Coll=${root.resources["@path"]._text}&Res=" + encodedname + "&Nb=" + selection[name] + "&redirect=listresources?Template=listRes;Coll=${root.resources["@path"]._text}";
+	  open(url,'_self');
+	}
+}
+
+function fDelete(name)
+{
+	var encodedname = escape(name);
+	if (!selection[name]) {
+	  alert("${tr.YouMustSelectVersionNumber}");
+	} else {
+	  var url="deleteresource?Coll=${root.resources["@path"]._text}&Res=" + encodedname + "&Nb=" + selection[name] + "&Type=1&redirect=listresources?Template=listRes;Coll=${root.resources["@path"]._text}";
+	  open(url,'_self');
+	}
+}
+
+function fAddFile() {
+	var f = ADDFILE["fileToSend"].value;
+	f = escape(f);
+	var url="putfile?Coll=${root.resources["@path"]._text}&File=" + f + "&redirect=listresources?Template=listRes;Coll=${root.resources["@path"]._text}";
+	open(url,'_self');
+}
+
+function fOpenTwo(url1, url2) {
+	open(url1, '_self');
+	open(url2, '_blank');
+}
+</script>
+
+
+</head>
+
+<body>
+
+<table id="t1" border="1" style="border-collapse: collapse">
+  <caption align="left" style="font-size: 120%"><b>${tr.Drafts}</b></caption>
+  <thead>
+	<tr>
+	<th width="150">${tr.Name}</th>
+	<th width="80">${tr.Modify}</th>
+	<th align="center">${tr.Save}</th>		
+	<th width="80">${tr.CreateMinorVersion}</th>
+	<th width="80">${tr.CreateMajorVersion}</th>
+	<th width="80">${tr.Delete}</th>
+	</tr>
+  </thead>
+  <tbody>
+  	<foreach resource in root.resources.drafts.draft>
+	<tr>
+	    <td align="center"><a href="http://${root.resources["@user"]._text}@${root.resources["@server"]._text}${root.resources["@path"]._text}/drafts/${resource["@name"]._text}" target="_blank">${resource["@name"]._text}</a></td>
+
+	    <if resource["@locked"]._text == "0"> 
+	       <td align="center"><a href="javascript:fOpenTwo('getresource?Coll=${root.resources["@path"]._text}&Res=${resource["@name"]._text}&Type=0&Write=1&Time=120&redirect=listresources?Template=listRes;Coll=${root.resources["@path"]._text}', 'http://${root.resources["@user"]._text}@${root.resources["@server"]._text}${root.resources["@path"]._text}/drafts/${resource["@name"]._text}')"><img class="dim" border="0" src="icons/icon22/unlock.gif"></a></td>
+	    <else>
+	       <td align="center"><a href="javascript:fOpenTwo('getresource?Coll=${root.resources["@path"]._text}&Res=${resource["@name"]._text}&Type=0&Write=1&Time=120&redirect=listresources?Template=listRes;Coll=${root.resources["@path"]._text}', 'http://${root.resources["@user"]._text}@${root.resources["@server"]._text}${root.resources["@path"]._text}/drafts/${resource["@name"]._text}')"><img class="dim" border="0" src="icons/icon22/lock.gif"></a></td>
+	    </if>
+	    
+	    <form name="SAVEFILE" method="POST" enctype="multipart/form-data" action="saveresource"><td align="center">		
+		<input type="file" name="fileToSave" size="20"><input type="image" name="Ecraser" src="icons/icon22/edit.gif" class="dim">
+		<input type="hidden" name="Coll" value="${root.resources["@path"]._text}">
+		<input type="hidden" name="Res" value="${resource["@name"]._text}">
+		<input type="hidden" name="Type" value="0">
+		<input type="hidden" name="Major" value="0">
+		<input type="hidden" name="redirect" value="listresources?Template=listRes&Coll=${root.resources["@path"]._text}">
+	    </td></form>
+
+<!--	    <td>
+		<form name="f2" method="POST" enctype="multipart/form-data" action="saveresource">
+		<input type="image"  name="VersionMin" src="icons/icon22/book.gif" class="dim">
+		<input type="hidden" name="Coll" value="${root.resources["@path"]._text}">
+		<input type="hidden" name="Res" value="${resource["@name"]._text}">
+		<input type="hidden" name="Type" value="1">
+		<input type="hidden" name="Major" value="0">
+		<input type="hidden" name="redirect" value="listresources?Template=listRes&Coll=${root.resources["@path"]._text}">
+		</form>
+	    </td>
+	    <td align="center">
+		<form name="f3" method="POST" enctype="multipart/form-data" action="saveresource">
+		<input type="image"  name="VersionMaj" src="icons/icon22/bookCreate.gif" class="dim">
+		<input type="hidden" name="Coll" value="${root.resources["@path"]._text}">
+		<input type="hidden" name="Res" value="${resource["@name"]._text}">
+		<input type="hidden" name="Type" value="1">
+		<input type="hidden" name="Major" value="1">
+		<input type="hidden" name="redirect" value="listresources?Template=listRes&Coll=${root.resources["@path"]._text}">
+		</form>
+	    </td>
+-->
+	    <td align="center"><a href="saveresource?Coll=${root.resources["@path"]._text}&Res=${resource["@name"]._text}&Type=1&Major=0&redirect=listresources?Template=listRes;Coll=${root.resources["@path"]._text}" target="_self"><img class="dim" border="0" src="icons/icon22/book.gif"></a></td>
+	    <td align="center"><a href="saveresource?Coll=${root.resources["@path"]._text}&Res=${resource["@name"]._text}&Type=1&Major=1&redirect=listresources?Template=listRes;Coll=${root.resources["@path"]._text}" target="_self"><img class="dim" border="0" src="icons/icon22/bookCreate.gif"></a></td>
+	    <td align="center"><a href="deleteresource?Coll=${root.resources["@path"]._text}&Res=${resource["@name"]._text}&Type=0&redirect=listresources?Template=listRes;Coll=${root.resources["@path"]._text}" target="_self"><img class="dim" border="0" src="icons/icon22/docDelete.gif"></a></td>
+	</tr>
+  	</foreach>
+  </tbody>
+</table>
+
+<br>
+<form name="ADDFILE" method="POST" enctype="multipart/form-data" action="putfile">
+	<input type="file" name="fileToSend" size="25"> <input type="submit" value="${tr.Add}">
+	<input type="hidden" name="Coll" value="${root.resources["@path"]._text}">
+	<input type="hidden" name="redirect" value="listresources?Template=listRes&Coll=${root.resources["@path"]._text}">
+</form>
+
+<br>
+<br>
+
+<table id="t2" border="1" style="border-collapse: collapse">
+  <caption align="left" style="font-size: 120%"><b>${tr.Versions}</b></caption>
+  <thead>
+	<tr>
+	<th width="150">${tr.Name}</th>
+	<th>${tr.Numbers}</th>
+	<th width="80">${tr.Read}</th>
+	<th width="80">${tr.ConvertDraft}</th>
+	<th width="80">${tr.Delete}</th>
+	</tr>
+  </thead>
+  <tbody>
+	<form name="MYFORM">
+  	<foreach resource in root.resources.versions.version>
+	<tr height="10">
+		<td>${resource["@name"]._text}</td>	
+		<td><foreach nb in resource.number>${nb._text}<input type="radio" name="${resource["@name"]._text}_NB" onclick="javascript:fAffect('${resource["@name"]._text}', '${nb._text}');"></foreach></td>
+		<td align="center"><a href="javascript:fOpen('${resource["@name"]._text}');"><img class="dim" border="0" src="icons/icon22/docLeft.gif"></a></td>
+		<td align="center"><a href="javascript:fConvert('${resource["@name"]._text}');"><img class="dim" border="0" src="icons/icon22/edit.gif"></a></td>
+		<td align="center"><a href="javascript:fDelete('${resource["@name"]._text}');"><img class="dim" border="0" src="icons/icon22/docDelete.gif"></a></td>
+	</tr>
+  	</foreach>
+	</form>
+  </tbody>
+</table>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT></body></html>

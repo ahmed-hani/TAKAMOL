@@ -1,0 +1,359 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html >
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/tools.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/tasks/listTasks.js"></script>
+ <style>
+ html, body {
+        font:normal 12px verdana;
+        margin:0;
+        padding:0;
+        border:0 none;       
+        height:100%;
+      scrollbar-face-color: #73A1E0;
+	scrollbar-shadow-color: #D3E1F1;
+	scrollbar-highlight-color: #D3E1F1;
+	scrollbar-3dlight-color: #D3E1F1;
+	scrollbar-darkshadow-color: #D3E1F1;
+	scrollbar-track-color: #D3E1F1;
+	scrollbar-arrow-color: #D3E1F1;}
+    }
+.task_Done{
+ background-color:#E6E6E6
+}
+.task_Late{
+ background-color:#FF6666
+}
+.task_Running{
+ background-color:#66CC00
+}
+.icon_add {
+    background-image:url(apps/everlinked/images/add.gif) !important;
+	}
+.icon_users {
+    background-image:url(apps/everlinked/images/user_edit.png) !important;
+	}
+.icon_admin {
+    background-image:url(apps/everlinked/images/cog_edit.png) !important;
+	}
+	${inc#ShowPage?Template=apps/everlinked/css/icons.htm#}
+</style>
+<script>
+if ((typeof Range !== 'undefined') && !Range.prototype.createContextualFragment) {
+    Range.prototype.createContextualFragment = function(html) {
+        var frag = document.createDocumentFragment(); 
+        var div = document.createElement('div');
+        frag.appendChild(div);
+        div.outerHTML = html;
+        return frag;
+    };
+}
+var SPACE_ID='${fmroot.el.Tasks.@spaceId._text}';
+function init(){
+parent.reloadSummary('task');
+  	var tb = new Ext.Toolbar("toolbar"); 
+    
+ <if fmroot.el.@type._text=="createdTasks" && (fmroot.el.Tasks.@right._text=="1" || fmroot.el.Tasks.@right._text=="2") >
+    tb.addButton({text: "${tr.NewTask}", icon: "apps/everlinked/images/add.gif", cls: "x-btn-text-icon",handler:addTask});
+ </if>
+ tb.addButton({text: "${tr.Reset}", icon: "apps/everlinked/images/table_refresh.png", cls: "x-btn-text-icon",handler:function(){document.forms.work.submit()}});
+ <if fmroot.el.@type._text=="todo">
+ 	  tb.addSeparator() ;
+	  tb.addButton({
+		        text: '${tr.Filter}',
+		        icon: "icons/icon16/download.gif",
+		        cls: "x-btn-text-icon",
+		        enableToggle: true,
+		        toggleHandler: showCIP,
+		        pressed: ${fmroot.el.@cip._text}
+	  		  });	
+ </if>
+}
+function addTask(){
+	openDocumentEditor('${sd.EverLinked_DBNAME}','CSTASKS',-1,null,doSaveTask,600,400,'${tr.AddTask}')
+	
+	//openNewWindow('${tr.AddTask}',"ELUtilities?Service=gen&action=showInsertForm&object=TasksImpl&Template=apps/everlinked/templates/frm_insert.htm",false,'icon_add',750);
+}
+
+function doSaveTask(rec,xml){
+			
+		
+		document.forms.send.fields.value=xml;
+		document.forms.send.submit()
+	}
+	
+function deleteTask(id,name){
+ if(confirm("${tr.AreYouSureYouWantToDelete} \""+name+"\" ?")){
+	var keys="ELopen(event,'Tasks',"+id
+		var url="ELUtilities?Service=gen&action=Search&type=Wiki&keys="+keys+"&searchType=SQL"
+		var retemp = SendXmlHttp(url);
+		var xmlDoc = XmlDocument.create();
+		xmlDoc.loadXML(retemp);
+		var wikiCount=xmlDoc.getElementsByTagName("SearchResult")[0].getAttribute("count_wiki")
+		if(wikiCount != "0"){
+			var wikiTitles="";
+			for(var j=0;j<xmlDoc.getElementsByTagName("WikiPagesImpl").length;j++){
+				if(wikiTitles == ""){
+					wikiTitles = ESdecode(xmlDoc.getElementsByTagName("WikiPagesImpl")[j].getElementsByTagName("title")[0].getAttribute("jsValue"));
+				}else{
+					wikiTitles += ","+ESdecode(xmlDoc.getElementsByTagName("WikiPagesImpl")[j].getElementsByTagName("title")[0].getAttribute("jsValue"));
+				}
+			}
+			alert("${tr.YouCannotDeleteTheSelectedTaskItIsReferencedByTheWikiPage(s)} "+wikiTitles)
+		}else{
+			document.forms.work.TaskId.value=id;
+			document.forms.work.action.value='delete';
+			document.forms.work.submit();
+		}
+	}
+}
+function CloseTask(id,name){
+ if(confirm("${tr.AreYouSureYouWantToCloseTask} \""+name+"\" ?")){
+		document.forms.work.TaskId.value=id;
+		document.forms.work.action.value='close';
+		document.forms.work.submit();
+	}
+}
+function openTask(id){
+ 
+		document.forms.work.TaskId.value=id;
+		document.forms.work.action.value='open';
+		document.forms.work.submit();
+
+}
+function editUsers(taskid){
+openNewWindow('${tr.Responsibles}',"ELUtilities?Service=Tasks&action=getUsers&TaskId="+taskid+"&Template=apps/everlinked/templates/tasks/taskUsers.htm",false,'icon_users');
+
+}
+function updateTask(taskid){
+openDocumentEditor('${sd.EverLinked_DBNAME}','CSTASKS',taskid,null,doSaveTask,600,400,'${tr.ModifyTask}')
+//openNewWindow('${tr.ModifyTask}',"ShowPage?id="+taskid+"&object=TasksImpl&Service=Tasks&Template=apps/everlinked/templates/frm_update.htm",false,'icon_admin',750);
+
+}
+function filter(user){
+if(user!=document.forms.work.filter.value){
+	document.forms.work.filter.value=user;
+	document.forms.work.submit();
+}
+
+}
+Ext.onReady(function(){
+ cipWin = new Ext.Window({
+	            title: "CIP",
+	            closable:false,
+	            collapsible : true,
+	            resizable:false,
+	            maximizable  :false,	           
+	            width:200,
+	            height:300,
+	            border:false,
+	            plain:true, 
+	            contentEl :'cip'          
+				//html: "<iframe src='http://www.google.com'overflow-x:hidden;overflow-y:hidden' width='100%' height='100%'  frameborder=0 />"
+	          
+	        }); 
+cipWin.show();
+<if fmroot.el.@type._text!="todo" || fmroot.el.@cip._text=="false">
+cipWin.hide();
+</if>
+<list fmroot.el.Tasks.open.TasksImpl as task>
+    var pbar_${task.id._text} = new Ext.ProgressBar({
+      
+        id:'pbar_${task.id._text}',
+        
+        renderTo:'p_${task.id._text}'
+    });
+    i=${task.percentage._text};
+    pbar_${task.id._text}.updateProgress(i/100);
+</list>
+    });
+ function reload(){
+   
+   
+    document.location.href="ELUtilities?Service=Tasks&action=${fmroot.el.@type._text}&SpaceId="+SPACE_ID+"&Template=apps/everlinked/templates/tasks/listTasks.htm&cip="+document.forms.work.cip.value
+    }
+</script>
+</head>
+<body onload="init()" scroll="true">
+<div><div id="toolbar"></div></div>
+<img id="openImg" src="apps/everlinked/images/minus.gif" onClick="showHideDiv(this,'opendTask')" style="cursor:pointer"><b onClick="showHideDiv('openImg','opendTask')" style="cursor:pointer">${tr.OpenTasks}</b>(${fmroot.el.Tasks.open.@count._text})
+<hr>
+<div id="opendTask"> 
+<table  id='tab' width="100%" cellpadding="0" cellspacing="0" border=0>
+
+
+<list fmroot.el.Tasks.open.TasksImpl as task>
+		<tr class="task_Done"  height='20px' onmouseover="showButtons('div_btn_${task.id._text}')" onmouseout="hideButtons('div_btn_${task.id._text}')">
+			<td width="60"><img id="img_${task.id._text}" src="apps/everlinked/images/plus.gif" onClick="showHideDiv(this,'tr_${task.id._text}')" style="cursor:pointer"> 
+						   <img src="apps/everlinked/images/list-items.gif"/> 
+						   <img src="apps/everlinked/images/${task.@Status._text}.gif">
+			
+			</td>
+			
+			<td width="200" align="left" align="right" onClick="showHideDiv('img_${task.id._text}','tr_${task.id._text}')" style="cursor:pointer"> 
+				<b>${task.taskName._text}</b> (${task.@StatusLab._text})
+			</td>
+			
+			<td width="200"><div title="${tr.Status}: ${task.percentage._text}% ${tr.Completed}" id="p_${task.id._text}" style="width:200;"></div> </td>
+			<td width="80" align="left">
+			
+				<div id="div_btn_${task.id._text}" style="display:none">
+					<if fmroot.el.Tasks.@right._text=="1" || fmroot.el.Tasks.@right._text=="2"||task.authorCode._text=="${se.usercode}">
+					<img src="apps/everlinked/images/user_edit.png" style="cursor:pointer" title="${tr.Users}"
+						onClick="editUsers('${task.id._text}')"
+					/>
+					
+					<img src="apps/everlinked/images/cog_edit.png" style="cursor:pointer" title="${tr.Modify}"
+						onClick="updateTask('${task.id._text}')"
+					/>
+					
+					<img src="apps/everlinked/images/close.gif" style="cursor:pointer" title="${tr.Close}"
+						onClick="CloseTask('${task.id._text}',ESdecode('${task.taskName.@jsValue._text}'))"
+					/>
+					
+					<img src="apps/everlinked/images/delete.gif" style="cursor:pointer" title="${tr.Delete}"
+						onClick="deleteTask('${task.id._text}',ESdecode('${task.taskName.@jsValue._text}'))"
+					/>
+					</if>
+				</div>
+			</td>
+			<td width="*">&nbsp;</td>
+		</tr>
+		<tr style="display:none" id="tr_${task.id._text}" onmouseover="showButtons('div_btn_${task.id._text}')" onmouseout="hideButtons('div_btn_${task.id._text}')">
+			<td>	
+			</td>
+			<td colspan="4" >
+				<if task.taskDesc._text!=""><li>${tr.Description}:<i> ${task.taskDesc._text}</i><br></if>
+											<li>${tr.CreatedBy}:<i> ${task.authorCode._text}, ${task.creDate._text}<if task.modDate._text!="">  ${tr.AndModified} ${task.modDate._text} </if></i><br>
+											<li>${tr.StartDate}:<i> ${task.startDate._text}</i><br>
+				<if task.dueDate._text!="">
+											<li>${tr.DueDate}:<i> ${task.dueDate._text}</i><br>
+				<else>
+											<li>${tr.Duration}:<i> ${task.duration._text} ${tr.Day}(s)</i><br>
+				</if>
+				<if task.users.@count._text!="0">
+											<li>${tr.Responsibles}: <list task.users.user as user><b>${user._text}</b>, </list><br>
+				<else>
+											<img src="apps/everlinked/images/i_warn.gif">${tr.ThisTaskHasNoResponsible!}[<a href="javascript:editUsers('${task.id._text}')">${tr.ClickHereToAssignThisTask}</a>]
+				</if>
+											<li>${tr.Status}: ${task.percentage._text}% ${tr.Completed}<if task.percentage._text=="100"> <if fmroot.el.Tasks.@right._text=="1" || fmroot.el.Tasks.@right._text=="2"><a href="javascript:CloseTask('${task.id._text}','${task.taskName._text}')">${tr.CloseThisTask}</a></if></if>
+				
+			</td>
+		</tr>
+		<tr height="5"><td colspan="5"></td></tr>
+</list>
+</table>
+</div>
+<img id="closedimg"src="apps/everlinked/images/plus.gif" onClick="showHideDiv(this,'closedTasks')" style="cursor:pointer"><b onClick="showHideDiv('closedimg','closedTasks')"  style="cursor:pointer">${tr.ClosedTasks}</b>(${fmroot.el.Tasks.closed.@count._text})
+<hr>
+<div id="closedTasks" style="display:none">
+
+<table id='tab2' width="100%" cellpadding="0" cellspacing="0">
+
+<list fmroot.el.Tasks.closed.TasksImpl as task>
+		<tr class="task_Done"  height='22px' onmouseover="showButtons('div_btn_${task.id._text}')" onmouseout="hideButtons('div_btn_${task.id._text}')">
+			<td width="60"><img id="img_${task.id._text}" src="apps/everlinked/images/plus.gif" onClick="showHideDiv(this,'tr_${task.id._text}')" style="cursor:pointer"> 
+						   <img src="apps/everlinked/images/list-items.gif"/> 
+						   <img src="apps/everlinked/images/${task.@Status._text}.gif">
+			
+			</td>
+			
+			<td width="200" align="left" align="right" onClick="showHideDiv('img_${task.id._text}','tr_${task.id._text}')" style="cursor:pointer"> 
+				<b>${task.taskName._text}</b> (${task.@StatusLab._text})
+			</td>
+			
+			<td width="200"><div title="${tr.Status}: ${task.percentage._text}% ${tr.Completed}" id="p_${task.id._text}" style="width:200;"></div> </td>
+			<td width="80" align="left">
+			
+				<div id="div_btn_${task.id._text}" style="display:none">
+					<if fmroot.el.Tasks.@right._text=="1" || fmroot.el.Tasks.@right._text=="2"||task.authorCode._text=="${se.usercode}">
+					<img src="apps/everlinked/images/open.gif" style="cursor:pointer" title="${tr.Open}"
+						onClick="openTask('${task.id._text}')"
+					/>
+					<img src="apps/everlinked/images/delete.gif" style="cursor:pointer" title="${tr.Delete}"
+						onClick="deleteTask('${task.id._text}',ESdecode('${task.taskName.@jsValue._text}'))"
+					/>
+					</if>
+					
+				</div>
+			</td>
+			<td width="*">&nbsp;</td>
+		</tr>
+		<tr style="display:none" id="tr_${task.id._text}" onmouseover="showButtons('div_btn_${task.id._text}')" onmouseout="hideButtons('div_btn_${task.id._text}')">
+			<td>	
+			</td>
+			<td colspan="4" >
+				<if task.taskDesc._text!=""><li>${tr.Description}:<i> ${task.taskDesc._text}</i><br></if>
+											<li>${tr.CreatedBy}:<i> ${task.authorCode._text}, ${task.creDate._text}<if task.modDate._text!="">  ${tr.AndModified} ${task.modDate._text} </if></i><br>
+											<li>${tr.StartDate}:<i> ${task.startDate._text}</i><br>
+				<if task.dueDate._text!="">
+											<li>${tr.DueDate}:<i> ${task.dueDate._text}</i><br>
+				<else>
+											<li>${tr.Duration}:<i> ${task.duration._text} ${tr.Day}(s)</i><br>
+				</if>
+				<if task.users.@count._text!="0">
+											<li>${tr.Responsibles}: <list task.users.user as user><b>${user._text}</b>, </list><br>
+				
+				</if>
+											<li>${tr.Status}: ${task.percentage._text}% ${tr.Completed}
+				
+			</td>
+		</tr>
+		<tr height="5"><td colspan="5"></td></tr>
+</list>
+</table>
+</div>
+<div id="cip" >
+<table width="100%">
+		<tr>
+			<td><input id='rd_' type="radio" value='#all#' name="selectedUser" <if fmroot.el.@filter._text=="#all#">checked</if> onClick="filter(this.value)"></td>
+			<td onClick="javascript:$('rd_').checked=true;filter($('rd_').value)" style="cursor:pointer">
+		
+			${tr.AllUsers}
+			</td>
+		</tr>
+		<tr><td colspan="2"><hr></td></tr>
+<list  fmroot.el.users.allUsers.user as user>		
+	<if user.@pu._text=="yes">
+		<tr>
+			<td><input id='rd_${user.@id._text}' type="radio" value='${user._text}' name="selectedUser" onClick="filter(this.value)"
+										<if fmroot.el.@filter._text==user._text>checked</if>>
+			</td>
+			<td onClick="javascript:$('rd_${user.@id._text}').checked=true;filter($('rd_${user.@id._text}').value)" style="cursor:pointer">
+				<img src="apps/everlinked/images/user.png"/>&nbsp;<if user._text=="${se.usercode}"><b>${user._text}</b><else>${user._text}</if> </td>
+		</tr>
+	</if>
+</list>
+</table>
+</div>
+<form name="work" action="ELUtilities" method="post">
+   
+	<input type="hidden" name="Service" value="Tasks"/>
+	<input type="hidden" name="action" value="${fmroot.el.@type._text}"/>
+	<input type="hidden" name="type" value="${fmroot.el.@type._text}"/>
+	<input type="hidden" name="cip" value="${fmroot.el.@cip._text}"/>	
+	<input type="hidden" name="SpaceId" value="${fmroot.el.Tasks.@spaceId._text}"/>
+	<input type="hidden" name="TaskId" value=""/>
+	<input type="hidden" name="filter" value="${fmroot.el.@filter._text}"/>
+	<input type="hidden" name="Template" value="apps/everlinked/templates/tasks/listTasks.htm"/>
+</form>
+<form name="send" action="ELUtilities" method="post">
+	<input type="hidden" name="Service" value="gen"/>
+	<input type="hidden" name="action" value="save"/>
+	<input type="hidden" name="SpaceId" value="${fmroot.el.Tasks.@spaceId._text}"/>
+	<input type="hidden" name="fields" value=""/>
+	<input type="hidden" name="object" value="TasksImpl"/>
+	<input type="hidden" name="redirect" value="ELUtilities?Service=Tasks&action=createdTasks&SpaceId=${fmroot.el.Tasks.@spaceId._text}&Template=apps/everlinked/templates/tasks/listTasks.htm"/>
+	
+</form>
+</body>
+</html>

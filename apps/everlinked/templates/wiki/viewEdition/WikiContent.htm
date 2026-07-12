@@ -1,0 +1,231 @@
+<assign right=fmroot.el.@userRight._text>
+<html>
+	<head>
+		<!-- version : $Revision: 1.13 $  -->
+        <!-- Template : ${Template} -->
+        <base href="${fmroot.el.@baseURL._text}" />
+        <META http-equiv="PRAGMA" content="NO-CACHE" />
+		<title>${tr.Eversuite} - ${tr.Wiki}</title>
+		<link id="page-skin-1" rel="stylesheet" type="text/css" href="${fmroot.el.@css._text}" />
+		<script type="text/javascript" src="scripts/xmlextras.js"></script> 
+		<script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+		<script type="text/javascript" src="apps/everlinked/scripts/wiki/viewEdition/popup.js"></script>
+		<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/wiki/viewEdition/viewEdition.js&UseFM=yes"></script>
+		<script>
+			_SPACEID="${fmroot.el.@spaceID._text}";
+			_SPACENAME="${fmroot.el.@SpaceName._text}";
+			_SPACEDESCRIPTION="${fmroot.el.@SpaceDescription._text}";
+			_ISMAINPAGE="false";
+			_RIGHT='${right}';
+			_CATEGORIES="";
+			
+			function reloadPage(){
+				window.location.reload()
+			}
+			
+			function openMoreInfoPage(){
+				var isConnected = checkSession();
+				if(isConnected){
+					var d = new Date();
+					var month = d.getMonth();
+					var year = d.getFullYear();
+					openWindow("ELUtilities?&Service=Wiki&action=listVotes&year="+year+"&month="+month+"&Template=apps/everlinked/templates/wiki/viewEdition/moreInfo.htm&UseFM=yes&CSS=${fmroot.el.@css._text}&spaceID="+_SPACEID,'reply',780,500);
+				}
+			}
+		</script>
+	</head>
+	<body onload="onLoad()">
+	
+	<div>
+		<div id="header">
+			${inc#/ShowPage?Template=apps/everlinked/templates/wiki/viewEdition/include/header.htm#}
+		</div>
+		<!-- SIDEBAR -->
+		<div id="wiki-sideBar">
+			${inc#/ShowPage?Template=apps/everlinked/templates/wiki/viewEdition/include/sideBar.htm&UseFM=yes#}
+		</div>
+		<!-- NAVIGATION -->
+		<div id="history_info" style="display:none">${historyXml}</div>
+		<div id="navigation-bar" style="display:none"></div>
+		<div id="main">
+		<div id="wiki-content">
+			<div  id="wiki-Articles">
+				<if fmroot.el.LatestWikis.@error._text>
+					<div class="error-div"><img src='apps/everlinked/images/wiki/i_warn.gif'/>${fmroot.el.LatestWikis.@error._text}</div>
+				<elseif fmroot.el.Hits.@error._text>
+					<div class="error-div"><img src='apps/everlinked/images/wiki/i_warn.gif'/>${fmroot.el.Hits.@error._text}</div>
+				<elseif	!fmroot.el.Wikis.Wiki>
+					<div class="error-div"><font>${tr.ThereAreNoAvailableArticlesInThisWiki}</font></div>
+				<else>
+					<!-- WIKI TREE CONTENT -->
+					<if	!fmroot.el.Wikis.Wiki>
+						<div class="error-div"><font>${tr.ThereAreNoAvailableArticlesInThisWiki}</font></div>
+					<else>
+						<list fmroot.el.Wikis.Wiki as wiki>
+							<!-- Wiki Tree Latest Version -->
+							<!-- tabs-->
+							<div id="tabs">
+								<li id="selected"><span>${tr.Read}</span></li>
+								<if right=="1"||right=="2" >
+									<if wiki.lockdate._text == "" && wiki.lockuser._text == "">
+										<li><a href="javascript:openMode('${fmroot.el.@spaceID._text}','${wiki.code._plaintext}','modify','${wiki.lockdate._text}','${wiki.lockuser._text}')">${tr.Modify}</a></li>
+									<elseif wiki.lockdate._text != "" && wiki.lockuser._text == "${se.usercode}">
+										<li title="${tr.ThisArticleIsLockedByYou}">
+											<a href="javascript:openMode('${fmroot.el.@spaceID._text}','${wiki.code._plaintext}','modify','${wiki.lockdate._text}','${wiki.lockuser._text}')">${tr.Modify}<img src="icons/icon16/lock_open.gif" style="border:none"/></a>
+										</li>
+									<elseif wiki.lockdate._text != "" && "${se.usercode}"=="admin">
+										<li title="${tr.ThisArticleIsLockedBy} ${wiki.fullname._text}">
+											<a href="javascript:openModeByAdmin('${fmroot.el.@spaceID._text}','${wiki.code._plaintext}','modify','${wiki.lockdate._text}','${wiki.lockuser._text}', '${wiki.fullname._text}')">${tr.Modify}<img src="icons/icon16/lock_open.gif" style="border:none"/></a>
+										</li>
+									<else>
+										<li title="${tr.ThisArticleIsLockedBy} ${wiki.@lockUserFullName._text}">
+												<a style="background-color:#F6F6F6">${tr.Modify} <img src="icons/icon16/lock_open.gif"/></a>
+										</li>						
+									</if>
+								</if>
+								<li><a href="javascript:openMode('${fmroot.el.@spaceID._text}','${wiki.code._plaintext}','history','${wiki.lockdate._text}','${wiki.lockuser._text}')">${tr.History}</a></li>
+								<li><a href="javascript:openMode('${fmroot.el.@spaceID._text}','${wiki.code._plaintext}','discussion','${wiki.lockdate._text}','${wiki.lockuser._text}')">${tr.Discussion}</a></li>
+								<li><a href="javascript:openMode('${fmroot.el.@spaceID._text}','${wiki.code._plaintext}','votes','${wiki.lockdate._text}','${wiki.lockuser._text}')">${tr.VotingResult}</a></li>
+							</div>
+							<div id="table_wikititle_${wiki.id._text}">
+								<div  class="wiki-tree">
+									<div style="float:left;">
+										${wiki.title._plaintext}&nbsp;
+										<if wiki.@isFavorite._text == "false">
+											<img onclick="addRemoveFavorites(${wiki.id._text})" title="${tr.AddToFavorites}" style="cursor:pointer" id="star_${wiki.id._text}" src="apps/everlinked/images/wiki/WhiteStar.png" />
+										<else>
+											<img onclick="addRemoveFavorites(${wiki.id._text})" title="${tr.RemoveFromFavorites}" style="cursor:pointer" id="star_${wiki.id._text}" src="apps/everlinked/images/wiki/YellowStar.png" />
+										</if>
+										<span class="votes-nb">(${tr.voted} <span id="nbOfVotes_${wiki.id._text}" csVotes="${wiki.numberOfVotes._text}">${wiki.numberOfVotes._text}</span> ${tr.times})</span>
+									</div>	
+									<div class="div-vote" id="div-vote">
+									<input	type="button" 
+											title="${tr.YouStillHave} ${wiki.@remaingVotePts._text} ${tr.VotingPointsForThisMonth}"								
+											value="${tr.Vote}(${wiki.@remaingVotePts._text})" 
+											class="btn_vote"
+											csPoints='${wiki.@remaingVotePts._text}'								
+											onclick="voteForThisArticle('${wiki.id._text}','wiki-content')" 
+											id="btn_vote"
+											<if wiki.@remaingVotePts._text == "0">disabled</if> >
+									</div>	
+								</div>	
+							</div>
+							<div class="padding-content" id="article-content">						
+								${wiki.WikiPages.WikiPage[0].HTMLContent._plaintext}
+								<div>
+									<span class="filed-under">
+										<div class="categories_filed_under">
+											&nbsp;${tr.CreatedBy} ${wiki.fullname._text}, ${tr.OnThe} ${wiki.creDate._text}.	
+											</br>
+											<!-- check if the article is modified -->
+											<if wiki.WikiPages.WikiPage[0].versionNo._text != "0">
+												&nbsp;${tr.LastModifiedBy} ${wiki.WikiPages.WikiPage[0].userCode._text}, ${tr.OnThe} ${wiki.modDate._text}.	
+												</br>
+											</if>
+											&nbsp;${tr.DirectLink} : ${fmroot.el.@baseURL._text}cws/wiki/${fmroot.el.@SpaceName._text}/${wiki.code._plaintext}.
+											</br>
+											&nbsp;${tr.Categories} : ${i}
+											<assign count = 0>
+											<list wiki.TAGS.TAGGED.TAG as wikiCat>
+												<assign count = count + 1 > <if count &gt; 1> | </if>
+												<span title="${catName}">${wikiCat.LABEL._text + " "}</span>
+											</list>
+										</div>
+									</span>
+								</div>
+							</div>
+							<div>
+								<img style="cursor:pointer" id="reference_img_${wiki.code._text}" src="apps/everlinked/images/toggle_plus.gif" onclick="loadReferences('${wiki.code._text}')" >
+								${tr.ReferencedBy}
+							</div>
+							<hr>
+							<div id="referenced_div_${wiki.code._text}" style="display:none">
+								<center><img src="apps/everlinked/css/images/default/shared/large-loading.gif"/></center>
+							</div></br>
+						</list>
+					</if>
+				</div>
+				<div id="separator">&nbsp;</div>
+				<!-- LATEST WIKI CONTENT -->
+				<div  id="wiki-Latest">
+					<div  id="table_header2" class="lastest-articles">
+						${tr.LatestArticles}
+					</div>
+					<div class="padding-content">
+						<list fmroot.el.LatestWikis.Wiki as wikis>
+							<li>
+								<a href="cws/wiki/${fmroot.el.@SpaceName._text}/${wikis.code._plaintext}" class="more-link">
+									${wikis.title._plaintext}
+								</a> <br>
+								<span class="filed-under">
+								&nbsp;&nbsp;&nbsp;&nbsp;${tr.Author} : ${wikis.fullname._text}, 
+								<if wikis.TAGS.TAGGED.TAG>
+									${tr.FiledUnder} : 
+									<assign count = 0>
+									<list wikis.TAGS.TAGGED.TAG as wikiCat>
+										<assign count = count + 1 > <if count &gt; 1> , </if>
+										<span title="${catName}">${wikiCat.LABEL._text}</span>
+									</list>.							
+								</if>
+								</span>
+							</li> 
+						</list>
+					</div>
+					<!-- MOST VISITED CONTENT -->
+					<div id="table_header3" class="popular-articles">
+						${tr.MostPopularArticles}
+					</div>
+					<div class="padding-content">
+						<list fmroot.el.Hits.Wiki as hit>	
+							<li>
+								<a href="cws/wiki/${fmroot.el.@SpaceName._text}/${hit.code._plaintext}" class="more-link">
+									<span title="${hitTitle}">${hit.title._plaintext}</span>
+								</a>
+								<font size="1px">(${tr.Visited} ${hit.hits._text} ${tr.times})</font>
+								<br>
+								<span class="filed-under">
+									&nbsp;&nbsp;&nbsp;&nbsp;${tr.Author} : ${hit.fullname._text}, 
+									<if hit.TAGS.TAGGED.TAG>
+										${tr.FiledUnder} : 
+										<assign count = 0>
+										<list hit.TAGS.TAGGED.TAG as wikiCat>
+											<assign count = count + 1 > <if count &gt; 1> , </if>
+											<span title="${catName}">${wikiCat.LABEL._plaintext}</span>
+										</list>.							
+									</if>
+								</span>
+							</li> 
+						</list>
+					</div>
+					<!-- most voted articles-->
+					<div id="table_header3" class="popular-articles">
+						<div style="float:left">${tr.MostVotedArticles}</div>
+						<div class="div-vote" id="div-vote">
+							<a class="more-link" title="${tr.MoreInfo}" href="javascript:openMoreInfoPage()">${tr.More}</a>&nbsp;
+						</div>	
+					</div>
+					<div class="padding-content">
+						<list fmroot.el.WikiVotes.Vote as vote>		
+							<li>
+								<a href="cws/wiki/${vote.@spaceName._text}/${vote.title.@code._text}" class="more-link">
+									${vote.title._plaintext}
+								</a>
+								<font size="1px">&nbsp;&nbsp;(${tr.Voted} ${vote.@numberOfVotes._text} <if vote.@numberOfVotes._text =="1">${tr.times}<else>${tr.Times}</if>)</font>
+								<br>
+							</li> 
+						</list>
+					</div>
+					</if>
+				</div>
+			</div>			
+			</div>			
+		</div>
+		
+		<form name="navigation" action="" method="post">
+			<input type="hidden" name="historyXml" value=""/>
+			<input type="hidden" name="mode" value=""/>
+			<input type="hidden" name="lockDate" value=""/>
+			<input type="hidden" name="lockUser" value=""/>
+		</form>
+	</body>
+</html>

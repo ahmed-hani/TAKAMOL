@@ -1,0 +1,401 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+<!-- Version : $Revision: 1.12 $ -->
+<!-- ${Template} -->
+	<title></title>
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    <link rel="stylesheet" type="text/css" href="css/../apps/sae/css/essae.css">
+    <link rel="stylesheet" type="text/css" href="css/default.css">
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ods/scripts/ods.js"></script>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ods/scripts/HashTable.js"></script>
+    <link rel="stylesheet" type="text/css" href="scripts/jquery.tooltipster/tooltipster.css" />
+    <script type="text/javascript" src="scripts/jquery/jquery-1.11.0.min.js"></script>
+    <script src="scripts/jquery.tooltipster/jquery.tooltipster.min.js"></script>
+
+   <script>
+
+  var tlb = window.parent.frames['srPath'];
+  var htTABLE_FIELDS = new Hashtable();
+
+ function init() {
+
+
+<assign params = ODS.odsManager.SRInfos.SourceRouter.params.router.mapping.params>
+<if params>
+    <list params.fields.field as fld>
+htTABLE_FIELDS.put('${fld.@name._text}', '${fld._text}');
+    </list>
+</if>
+
+   initScreen();
+
+   initTab3();
+ }
+
+
+ function initTab3() {
+
+    tlb.step3_enable = true;
+    tlb.setStyleClickable('3');
+
+ }
+
+
+
+ function initScreen() {
+    var elt;
+    var val;
+    var rows = document.getElementById("fields").tBodies[0].rows;
+	for (var i=0; i<rows.length; i++) {
+   		setValue(rows[i]);
+	}
+ }
+
+
+ function setValue(row) {
+     var fieldname = row.getAttribute("csFieldName");
+     var val = htTABLE_FIELDS.get(fieldname);
+     if (val != null) {
+         var chk = document.getElementById("Tgl "+ fieldname);
+         if (val.substr(0,1) == '[' && val.substr(val.length-1) == ']') {
+             var elt = document.getElementById("Cst " + fieldname);
+             setConstant(elt, val);
+             chk.checked = true;
+         }
+         else {
+             var elt = document.getElementById("Attr " + fieldname );
+             setSelectValue( elt, val)
+         }
+         toggleConstant(chk)
+     }
+  }
+
+
+  function setConstant( elt, value) {
+      elt.value = value.substr(1, value.length-2);
+
+  }
+
+  function setSelectValue( elt, value) {
+      for (i=0;i<elt.options.length;i++) {
+          if ( elt.options[i].text == value) {
+             elt.selectedIndex = i;
+             i = elt.length;
+          }
+      }
+  }
+
+ /* function getDBName() {
+  <if ODS.odsManager.SRInfos.SourceRouter.params.router.mapping.params.dbname>
+	  return "${ODS.odsManager.SRInfos.SourceRouter.params.router.mapping.params.dbname._text}";
+  <else>
+    return "${PDBName}";
+  </if>
+
+	}*/
+	function getDBName() {
+	<if PDBName>
+		return "${PDBName}";
+	<elseif ODS.odsManager.SRInfos.SourceRouter.params.router.mapping.params.dbname>
+		return "${ODS.odsManager.SRInfos.SourceRouter.params.router.mapping.params.dbname._text}";
+	</if>
+
+	}
+
+  /*function getTableName() {
+  <if ODS.odsManager.SRInfos.SourceRouter.params.router.mapping.params.tablename>
+	  return "${ODS.odsManager.SRInfos.SourceRouter.params.router.mapping.params.tablename._text}";
+  <else>
+    return "${PTableName}";
+  </if>
+	}*/
+
+	 function getTableName() {
+	 <if PTableName>
+		return "${PTableName}";
+	<elseif ODS.odsManager.SRInfos.SourceRouter.params.router.mapping.params.tablename>
+		return "${ODS.odsManager.SRInfos.SourceRouter.params.router.mapping.params.tablename._text}";
+	</if>
+
+	}
+
+
+
+	 function getViewName() {
+		var elt = document.getElementById("viewName");
+		if (elt == null) {
+			return getTableName();
+		}
+		return elt.value;
+	}
+
+  /*function getProfileName() {
+  <if ODS.odsManager.SRInfos.SourceRouter.params.router.mapping.params.profile>
+	  return "${ODS.odsManager.SRInfos.SourceRouter.params.router.mapping.params.profile._text}";
+  <else>
+    return "${ProfileName}";
+  </if>
+	}*/
+
+	function getProfileName() {
+  <if ProfileName>
+    return "${ProfileName}";
+  <elseif ODS.odsManager.SRInfos.SourceRouter.params.router.mapping.params.profile>
+	return "${ODS.odsManager.SRInfos.SourceRouter.params.router.mapping.params.profile._text}";
+  </if>
+	}
+
+
+  function getMapping() {
+
+    var str = "<?xml version=\"1.0\"?>\r\n<mapping>\r\n    <pa";
+    str += "rams>\r\n";
+    str += "    <dbname>" + getDBName();
+    str += "</dbname>\r\n    <tablename>" + getViewName();
+    str += "</tablename>\r\n";
+    str += "    <profile>" + getProfileName();
+    str += "</profile>\r\n";
+    str += "    <fields>\r\n";
+
+
+    str += addFields();
+
+
+    str += "    </fields>\r\n";
+    str += "    </params>\r\n";
+    str += "    <classname></classname>\r\n";
+    str += "</mapping>";
+
+    return str;
+  }
+
+
+  function addFields() {
+       var fieldsXML ="";
+		var rows = document.getElementById("fields").tBodies[0].rows;
+		for (var i=0; i<rows.length; i++) {
+		    var val = getValue(rows[i]);
+	   		if (val) {
+	   		 fieldsXML += "        <field name=\"" + rows[i].getAttribute("csFieldName")  + "\">" + val +"</field>\r\n";
+	        }
+		}
+		return fieldsXML;
+
+  }
+
+  function getValue(row) {
+    var value;
+    var fieldname = row.getAttribute("csFieldName");
+	var isConstant = document.getElementById("Tgl "+ fieldname).checked;
+	if (isConstant) {
+		value = "["  + document.getElementById("Cst " + fieldname).value + "]";
+	}
+	else {
+	    value = document.getElementById("Attr " + fieldname).value;
+	}
+	return value;
+  }
+
+  function toggleConstant(obj) {
+    var isConstant = obj.checked;
+    var row = obj.parentNode.parentNode;
+    var fieldname = row.getAttribute("csFieldName");
+    document.getElementById("Cst "+ fieldname).style.display=isConstant?"":"none";
+    document.getElementById("Attr " + fieldname).style.display=isConstant?"none":"";
+  }
+
+
+  function animate2(state, btn, btnId){
+    if(state == "over"){
+      document.getElementById("btnForm_center_"+btnId).className = "btnForm_center_on";
+      document.getElementById("btnForm_left_"+btnId).className = "btnForm_"+btn+"_on";
+      document.getElementById("btnForm_right_"+btnId).className = "btnForm_right_on";
+    }else{
+      document.getElementById("btnForm_center_"+btnId).className = "btnForm_center_off";
+      document.getElementById("btnForm_left_"+btnId).className = "btnForm_"+btn+"_off";
+      document.getElementById("btnForm_right_"+btnId).className = "btnForm_right_off";
+    }
+  }
+
+  function wizard(){
+
+    var sel;
+    if(confirm("${tr.ThisActionFillEmptyCellsWithAttributeHavingTheSameNameThanField}")){
+<if ODS.odsManager.SRInfos.DataObject>
+            <list ODS.odsManager.SRInfos.DataObject.FIELDS.table.field as fld>
+            sel = document.getElementById("Attr ${fld.name._text}");
+            if (sel) {
+                if (sel.value == "") {
+                    sel.value = "${fld.name._text}";
+                }
+            }
+           </list>
+</if>
+    }
+  }
+
+	$(document).ready(function() {
+        $('.tooltip').tooltipster();
+    });
+
+   </script>
+</head>
+<body class="fontAdjust" onload="init()">
+
+<if ODS.odsManager.SRInfos.DataObject>
+<assign DATAOBJECT = ODS.odsManager.SRInfos.DataObject>
+
+<center>
+    <div id="button_up">
+        <input type="button" value="${tr.Next}" onClick="javascript:tlb.setStyleActive('3');tlb.showStep('3');"
+  </div>
+</center>
+<!-- 
+${tr.HelperGetRelatedViewsAndProfiles}
+-->
+<!-- ** Title ** -->
+<table class="mainTitle" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td class="admin_num2"><h3>2</h3></td>
+    <td class="admin_bg">
+      <div class="admin_label">${tr.TagAssociationTo} ${ODS.odsManager.SRInfos.DataObject.DESCRIPTION._text}</div>
+    </td>
+    <td class="admin_tips">
+        <img src="icons/icon32/icon_help.png" class="tooltip" title="${tr.SAE_wizard_tipsStep2}" />
+    </td>
+    <td class="admin_endLine">&nbsp;</td>
+  </tr>
+  <tr>
+    <td colspan="4" class="admin_base">&nbsp;</td>
+  </tr>
+</table>
+
+<!-- ** Main Content ** -->
+      <input type="button" id="divBtn_wizard" onclick="wizard()" value="${tr.Wizard}" />
+
+  <table width="100%" border="0">
+
+
+    <tr>
+      <td width="50%" style="vertical-align:top" align="center">
+          <table id="fields" border="0" cellpadding="5" >
+          <thead>
+            <tr>
+    <th>${tr.constant}</th>
+    <th>${tr.Attribute}</th>
+    <th></th>
+    <th>${tr.FieldName}</th>
+    </tr>
+    </thead>
+
+
+<tbody>
+            <list DATAOBJECT.FIELDS.table.field as fld>
+            <if fld.sqlPK._text != "checked">
+              <tr id="TR ${fld.name._text}" csFieldName="${fld.name._text}" >
+                  <td><input id="Tgl ${fld.name._text}" type="checkbox" onclick="toggleConstant(this)"/></td>
+                  <td width="50%" style="vertical-align:top">
+
+
+
+<input id="Cst ${fld.name._text}" class="constant" type="text" size="50" style="display:none"/>
+
+<select id="Attr ${fld.name._text}">
+   <option value=""></option>
+
+<assign  SLs = ODS.odsManager.SRInfos.SourceLoaderClasses>
+<if SLs.SourceLoader>
+<list SLs.SourceLoader as SL>
+<if SL.attributes.attribute>
+ <optgroup label="SourceLoader : ${SL.Class._text}">
+ <assign DRGroup = "">
+<list SL.attributes.attribute as att>
+   <if att.@group._text != DRGroup>
+      <if DRGroup != "">
+      </optgroup>
+      </if>
+      <optgroup label="...Group : ${att.@group._text}">
+      <assign DRGroup = att.@group._text>
+   </if>
+
+   <option value="${att._text}">${att._text}</option>
+
+
+</list>
+<if DRGroup != "">
+ </optgroup>
+</if>
+ </optgroup>
+</if>
+</list>
+</if>
+<assign  UAs = ODS.odsManager.SRInfos.DataAttributes>
+<assign grpname ="****">
+<if UAs.attributes.attribute>
+<list UAs.attributes.attribute as att>
+   <if att.@group._text != grpname>
+   <assign grpname = att.@group._text>
+   <optgroup label="${att.@group._text} Data Attributes">
+   </if>
+
+
+   <option value="${att._text}">${att._text}</option>
+</list>
+ </optgroup>
+</if>
+</select>
+
+                  </td>
+                  <td width="20px" style="vertical-align:top" ><img src="apps/sae/images/icon/arrow_right_wh.gif"></td>
+                  <td style="vertical-align:top" title="${fld.name._text}">${fld.desc._text}</td>
+              </tr>
+            </if>
+            </list>
+            </tr>
+            </tbody>
+          </table>
+
+      </td>
+    </tr>
+  </table>
+
+<assign  views = ODS.odsManager.SRInfos.views>
+<if views.view>
+<center>
+
+  <table width="50%" border="0">
+    <tr>
+      <td width="50%" style="vertical-align:top" align="center">
+
+		<fieldset style="margin: 20px; padding: 20px">
+		<legend>${tr.Database_View}</legend>
+			<select id="viewName" size="1">
+			<list views.view as view>
+			   <option value="${view.@name._text}"
+			   <if ODS.odsManager.SRInfos.SourceRouter.params.router.mapping.params.tablename._text == view.@name._text>
+			   selected="selected"
+			   </if>
+			      >${view.@name._text}</option>
+			 </optgroup>
+
+			</list>
+			</select>
+
+		</fieldset>
+      </td>
+    </tr>
+  </table>
+</if>
+
+</if>
+
+    <div id="button_down">
+        <input type="button" value="${tr.Next}" onClick="javascript:tlb.setStyleActive('3');tlb.showStep('3');">
+    </div>
+</center>
+
+</body>
+</html>
+
+

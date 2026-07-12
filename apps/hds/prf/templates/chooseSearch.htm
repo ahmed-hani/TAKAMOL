@@ -1,0 +1,128 @@
+<html>
+  <head>
+    <!-- version : $Revision: 1.28.2.1 $  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />	
+    <title>Accueil HDS</title>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+  <script language="javascript">
+    var activeSearchMode = '';
+    function getURL(vSearchType,bForce){
+      if (vSearchType != "") {
+        if (getProfileParams() == "") {
+           var redirectAlert = "ShowPage?UseFM=yes&Template=${sd.hdsPrfPath}/templates/alertConf.htm&ServiceName=${ServiceName}";
+           window.open(redirectAlert, 'frmDispSearch');
+        } else {
+          var sURL, hdsSearchMode;
+          <if "${ServiceName}" =="HDS">
+            if (document.getElementById('sqlSearch').checked == true){
+              hdsSearchMode = "";
+            } else {
+              hdsSearchMode = "&QueryMode=FT";
+            }
+          <else>
+            hdsSearchMode = "&QueryMode=FT";
+          </if>
+          enable(true);
+          if (vSearchType == 'simple') {
+            sURL = "GetForm?Template=Search/simple.htm&BasketType=&QueryKey=&ServiceName=${ServiceName}"+hdsSearchMode+getProfileParams()+";R.SERVICENAME=${ServiceName}";
+          } else if (vSearchType == 'qbe') {
+            sURL = "GetForm?Template=Search/qbe.htm&BasketType=&QueryKey=&ServiceName=${ServiceName}"+hdsSearchMode+getProfileParams()+";R.SERVICENAME=${ServiceName}";
+          } else if (vSearchType == 'expert') {
+            sURL = "GetForm?Template=Search/expert.htm&ServiceName=${ServiceName}"+hdsSearchMode+getProfileParams()+";R.SERVICENAME=${ServiceName}";
+          } else if (vSearchType == 'searchMulti') {
+            enable(false);
+            sURL = "ShowPage?UseFM=yes&Template=Search/frmSearchAndRecords&Mode=searchMulti&ServiceName=${ServiceName}&ContextParams=R.UsePRF=yes;R.SERVICENAME=${ServiceName}";
+          } else if (vSearchType == 'hdsnode') {
+            enable(false);
+            sURL = "ShowPage?Template=${sd.hdsPath}/templates/std/folders_frmSearchAndRecords.htm&ServiceName=${ServiceName}&Mode=search&DBName=${sd.hdsDBName}&TableName=HDSNODE&UseFM=yes&ContextParams=R.ProfileContext=${ServiceName};R.SERVICENAME=${ServiceName}";
+          }
+          window.parent.resizeFrms_Search();
+          if (vSearchType != activeSearchMode || bForce) {
+            if (vSearchType != 'hdsnode') {
+              activeSearchMode = vSearchType;
+            } else {
+              activeSearchMode = '';
+            }
+            window.open(sURL,'frmDispSearch');
+          }
+          //window.open('ShowPage?Template=${sd.hdsPrfPath}/templates/EmptyBlank.htm','frmSearchAndRecords_Records');
+        }
+      }
+    }
+    function doOnLoad() {
+      var sSearchMode = 'simple';
+      <if "${ServiceName}" =="HDS">
+        var sDfltSearch;
+        sDfltSearch = "${sd.hdsDfltSearch}";
+        if (sDfltSearch == "SIMPLE_SQL") {
+          sSearchMode = 'simple';
+          document.getElementById('sqlSearch').checked = true;
+        } else if (sDfltSearch == "QBE_SQL") {
+          sSearchMode = 'qbe';
+          document.getElementById('sqlSearch').checked = true;
+        } else if (sDfltSearch == "EXPERT_SQL") {
+          sSearchMode = 'expert';
+          document.getElementById('sqlSearch').checked = true;
+        } else if (sDfltSearch == "SIMPLE_FT") {
+          sSearchMode = 'simple';
+        } else if (sDfltSearch == "QBE_FT") {
+          sSearchMode = 'qbe';
+        } else if (sDfltSearch == "EXPERT_SQL") {
+          sSearchMode = 'expert';
+        }
+      </if>
+      getURL(sSearchMode,false);
+    }
+    function enable(bEnable) {
+      var sDisplayValue = "none";
+      if (bEnable) {
+        sDisplayValue = "block";
+      }
+      var objSel = document.getElementById('divSelPrfSrvCodeLst');
+      var objChks = document.getElementById('divRadioSearch');
+      if (objSel) {
+        objSel.style.display = sDisplayValue;
+      }
+      if (objChks) {
+        objChks.style.display = sDisplayValue;
+      }
+    }
+  </script>
+
+  </head>
+
+  <body  onLoad="doOnLoad();">
+  <div class="toolbar_main">
+  <div class="toolbar_left"></div>
+  <div class="toolbar_center">
+          <div id="divSelPrfSrvCodeLst">
+            ${inc#PRFMngProfiles?PRFDBName=${sd.prfDBName}&PRFService=MngProfilesService&Command=getProfilesServiceList&Template=${sd.prfPath}/templates/incServiceProfiles.htm&ServiceName=${ServiceName}&FilterDBName=${FilterDBName}&UseFM=yes#}
+          </div>
+        <if "${ServiceName}" =="HDS">
+        <div>
+		        <form onClick="getURL(activeSearchMode,true);">
+		          <div id="divRadioSearch">
+		            <input type="radio" checked="checked" value="FT" name="checkbox" id="ftSearch" style="border-width:0px">${tr.Mnu_FTSearch_Caption}<br />
+		            <input type="radio" value="SQL" name="checkbox" id="sqlSearch" style="border-width:0px">${tr.Mnu_Hds_EltSearchSQL}
+		          </div>
+		        </form>
+        </div>
+       </if>
+  </div>
+  <div class="toolbar_right"></div>
+       
+  <div class="toolbar_left"></div>
+  <div class="toolbar_center">
+       <div style="float:left;margin-top:6px;" onClick="javascript:getURL('simple',false);"><a href="#">${tr.Search}</a>&nbsp;|&nbsp;</div>
+       <div style="float:left;margin-top:6px;" onClick="javascript:getURL('qbe',false);"><a href="#">${tr.AdvancedSearch}</a>&nbsp;|&nbsp;</div>
+       <div style="float:left;margin-top:6px;" onClick="javascript:getURL('expert',false);"><a href="#">${tr.ExpertSearch}</a>&nbsp;</div>
+       <if "${ServiceName}" =="HDS">
+           <div style="float:left;margin-top:6px;" onClick="javascript:getURL('searchMulti',false);">|&nbsp;<a href="#">${tr.multiTableSearch}</a></div>
+           <div style="float:left;margin-top:6px;" onClick="javascript:getURL('hdsnode',false);">&nbsp;|&nbsp;<a href="#">${tr.Mnu_Hds_NodeSearch_Caption}</a></div>
+       </if>
+  </div>
+  <div class="toolbar_right"></div>
+  </div> 
+  </body>
+</html>

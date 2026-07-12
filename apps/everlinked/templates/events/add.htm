@@ -1,0 +1,190 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/defaultforcal.css" />
+<link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script> 
+<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script>  
+<script type="text/javascript" src="apps/everlinked/scripts/tools.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/events/add.js"></script>
+ ${inc#ShowPage?Template=apps/everlinked/css/icons.htm#}
+ <assign right= fmroot.el.@right._text>
+<if right=="1"||right=="2">
+<assign disabletext="">
+<else>
+<assign disabletext="disabled">
+</if>
+
+<script>
+//translations
+tr_FieldCanNotBeEmpty="${tr.FieldCanNotBeEmpty}";
+tr_Event_Name="${tr.Event_Name}";
+tr_InvalidDate="${tr.InvalidDate}";
+tr_InvalidTime="${tr.InvalidTime}";
+tr_RelatedEvent="${tr.RelatedEvent}";
+tr_TheDateShouldBeGreaterThenSysDate="${tr.TheDateShouldBeGreaterThenSysDate}";
+tr_Error="${tr.Error}";
+tr_save="${tr.Save}";
+tr_reset="${tr.Reset}";
+tr_PleaseWaitWhileSaving="${tr.PleaseWaitWhileSaving}";
+tr_YouAreNotAllowedToChangeThisEvent="${tr.YouAreNotAllowedToChangeThisEvent}";
+var stime=${se.time};
+var SPACE_ID='${fmroot.el.Tasks.@spaceId._text}';
+var right=${right};
+ 	var eventName,timeField,Datefield,daysField,NOTIFICATION_DELAYField,cmb_events;
+	
+Ext.onReady(function(){
+
+    Ext.QuickTips.init();
+<if right=="1"||right=="2">
+    // turn on validation errors beside the field globally
+    Ext.form.Field.prototype.msgTarget = 'side';
+  
+     eventName=new Ext.form.Field({allowBlank:false,applyTo:'id_EVENT_NAME'});
+    
+	 timeField=new Ext.form.TimeField({ allowBlank:false,blankText:"${tr.ThisFieldIsRequired}",invalidText :"${tr.InvalidTime}",applyTo:'id_EVENT_TIME',minValue:'${fmroot.el.WORKINGHOURS.@FROM._text}',maxValue:'${fmroot.el.WORKINGHOURS.@TILL._text}'});
+	 Datefield=new Ext.form.DateField({ allowBlank:false,blankText:"${tr.ThisFieldIsRequired}",invalidText :"${tr.InvalidDate}<br> ${tr.DateShouldBeFormattedLike} dd/mm/yyy",applyTo:'id_EVENT_DATE',format:'d/m/Y'});
+	 daysField= new Ext.form.NumberField({applyTo:'id_DAYS_AFTER',allowNegative: false});
+	 NOTIFICATION_DELAYField= new Ext.form.NumberField({applyTo:'id_NOTIFICATION_DELAY'});
+	 cmb_events = new Ext.form.ComboBox({ typeAhead: true,allowBlank:false,blankText:"${tr.ThisFieldIsRequired}", width:300,listWidth:300, triggerAction: 'all', transform:'combo_event',     forceSelection:true});
+</if>
+
+   
+	//var cmb_timeType = new Ext.form.ComboBox({ typeAhead: true,  triggerAction: 'all', transform:'combo_timeType',  width:135,   forceSelection:true});
+	
+});
+function checkSize(obj,size){
+if(obj.value.length>=size){
+obj.value=obj.value.substr(0,size)
+return false;
+}
+return true
+}
+</script>
+</head>
+<body onload="init()">
+<div><div id="toolbar"></div></div>
+
+
+
+<table  cellpadding="4" cellspacing="4">
+	<tr>
+		<td align="right" valign="top" width="20%"><b>${tr.Name}:</b></td>
+		<td width="80%"><input ${disabletext} id="id_EVENT_NAME" type="text" maxlength="70" size="70" name="EVENT_NAME" class="tbmchecked" value="${fmroot.el.EventsImpl.eventName._plaintext}"></td>
+	</tr>
+	<tr>
+		<td align="right" valign="top" width="20%"><b>${tr.Description}:</b></td>
+		<td><div><textarea  ${disabletext} id="id_DESCRIPTION" type="text" onkeypress="return checkSize(this,250)"  cols="44" rows="4" name="DESCRIPTION">${fmroot.el.EventsImpl.description._text}</textarea></div></td>
+	</tr>
+	<tr>
+		<td align="right" valign="top" width="20%"><b>${tr.Date}:</b></td>
+		<td>
+			<input  ${disabletext} type="radio" id="id_rd1" name="event_date" <if fmroot.el.EventsImpl.relativeEvent._text=="">checked</if>
+					onClick="showHideObj('div_date_absolute',true);showHideObj('div_date_relative',false)">${tr.TheDateIsAbsolute} 
+			<input  <if fmroot.el.Events.@count._text=="0"||(fmroot.el.Events.@count._text=="1"&&fmroot.el.EventsImpl.id._text!="")>disabled<else> ${disabletext}</if> type="radio" name="event_date" <if fmroot.el.EventsImpl.relativeEvent._text!="">checked</if>
+					onClick="showHideObj('div_date_absolute',false);showHideObj('div_date_relative',true)">${tr.TheDateIsRelative}
+			<br> <br> 
+			<div id="div_date_absolute" <if fmroot.el.EventsImpl.relativeEvent._text!="">style="display:none"</if>>
+			<table>
+				<tr>
+					<td><b>${tr.Date}:</b></td>
+					<td><input type="text"   ${disabletext} id='id_EVENT_DATE' name="EVENT_DATE"  class="tbmchecked" value="${fmroot.el.EventsImpl.fulldate._text}"></td>
+					
+				</tr>
+				<tr>
+					<td><b>${tr.Time}:</b></td>
+					<td><input type="text"  ${disabletext} id="id_EVENT_TIME" name="EVENT_TIME" class="tbmchecked" value="${fmroot.el.EventsImpl.time._text}" ></td>
+				</tr>
+			</table>
+			</div>
+			<div id="div_date_relative" <if fmroot.el.EventsImpl.relativeEvent._text=="">style="display:none"</if>>
+			<table>
+				<tr>
+					<td><b>${tr.Event}:</b></td>
+					<td>
+							<select  ${disabletext} id="combo_event"  >
+							<list fmroot.el.Events.late.EventsImpl as event>
+							<if fmroot.el.EventsImpl.id._text!=event.id._text>
+								<option value='${event.id._text}' <if fmroot.el.EventsImpl.relativeEvent._text==event.id._text>selected</if> >${event.eventName._text} -->${event.fulldate._text} ${event.time._text}</option>
+							</if>
+							</list>
+							<list fmroot.el.Events.upcomming.EventsImpl as event>
+							<if fmroot.el.EventsImpl.id._text!=event.id._text>
+								<option value='${event.id._text}'<if fmroot.el.EventsImpl.relativeEvent._text==event.id._text>selected</if> >${event.eventName._text} -->${event.fulldate._text} ${event.time._text}</option>
+							</if>
+							</list>
+							</select>
+					</td>
+				</tr>
+				<tr>
+					<td><b>${tr.Days}:</b></td>
+					<td><input   ${disabletext} type="text" maxlength="4" size="4"id="id_DAYS_AFTER" name="DAYS_AFTER" value="${fmroot.el.EventsImpl.daysAfter._text}"></td>
+				</tr>
+			</table>
+				
+				
+			</div>
+		</td>
+	</tr>
+	<tr>
+		<td align="right" valign="top" width="20%"><b>${tr.NotificationDelay}:</b></td>
+		<td>
+			<input   ${disabletext} type="text" maxlength="10" size="10" id='id_NOTIFICATION_DELAY' name="NOTIFICATION_DELAY" value="${fmroot.el.EventsImpl.notifDelay._text}">
+			<select  ${disabletext} id="combo_timeType">
+				<option value="m">${tr.Minutes}</option>
+				<option value="h">${tr.Hours}</option>
+				<option value="d">${tr.Days}</option>
+			</select>
+		</td>
+	</tr>
+	<tr>
+		<td align="right" valign="top" width="20%"><b>${tr.TiedTasks}:</b><br>
+			<img src="apps/everlinked/images/add.gif" style="cursor:pointer"  ${disabletext} title="${tr.Add}"onclick="openNewWindow('${tr.AddTask}','ELUtilities?Service=gen&action=showInsertForm&object=TasksImpl&Template=apps/everlinked/templates/frm_insert.htm',false,'icon_add',300,300);">
+		</td>
+		<td>
+			<div id='tasklist_div' style=" border: 1px solid #c3daf9;  width: 375px; height: 150px;  overflow: auto;">
+			<table >
+			
+			<list fmroot.el.Tasks.open.TasksImpl as task>
+				<tr title="${task.taskDesc._text}">
+					<td >
+						<input ${disabletext} type="checkbox" value='${task.id._text}' <if task.@sel._text=="true">checked</if>>
+						<img src="apps/everlinked/images/list-items.gif"/> 
+					</td>
+					<td  align="left">${task.taskName._text} (${tr.CreatedBy} ${task.authorCode._text})</td>
+				</tr>			
+			
+			
+			</list>
+			</table>
+			</div>
+		</td>
+	</tr>
+	
+</table>
+   <div id="dr"></div>
+ <form name="work" action="ELUtilities" method="post">
+   <input type="hidden" name="EventID" value="${fmroot.el.EventsImpl.id._text}"/>
+	<input type="hidden" name="Service" value="Events"/>
+	<input type="hidden" name="action" value="save"/>	
+	<input type="hidden" name="EVENTNAME" value=""/>
+	<input type="hidden" name="EVENTDESC" value=""/>
+	<input type="hidden" name="EVENTDATE" value=""/>
+	<input type="hidden" name="EVENTTIME" value=""/>
+	<input type="hidden" name="RELATEDEVENTID" value=""/>
+	<input type="hidden" name="DAYSAFTER" value=""/> 
+	<input type="hidden" name="NOTIFYDELAY" value=""/>  
+	<input type="hidden" name="DELAYTYPE" value=""/> 
+	<input type="hidden" name="XMLTASKS" value=""/>
+	<input type="hidden" name="doReload" value="${doReload}"/>
+	<input type="hidden" name="spaceId" value="${fmroot.el.Tasks.@spaceId._text}"/>
+	<input type="hidden" name="Template" value="apps/everlinked/templates/done.htm"/>
+</form>
+
+</body>
+</html>

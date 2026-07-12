@@ -1,0 +1,201 @@
+<html <if "${se.language}"=="AR">  dir="rtl" <else> dir="ltr" </if>>
+  <head>
+     <!-- Version  : $Revision$ -->
+     <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>
+
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+    <script>
+
+/*
+<if curAction != "Douch" && curAction != "Pda">
+   <assign curAction = "Douch">
+</if>
+
+<if curEtat != "confirm" && curEtat != "refuse">
+   <assign curEtat = "confirm">
+</if>
+*/
+
+<if curAction != "Douch" && curAction != "Pda">
+var curAction = 'Douch';
+<else>
+var curAction = '${curAction}';
+</if>
+<if curEtat != "confirm" && curEtat != "refuse">
+var curEtat = 'confirm';
+<else>
+var curEtat = '${curEtat}';
+</if>
+
+
+var codeOK = "";
+
+
+
+function validate() {
+  var ret = false;
+  var frm = document.forms.inp;
+  var val = frm.code.value;
+  var frm2 = document.forms.traite;
+
+  frm.code.setAttribute('readonly','readonly');
+  frm2.Code.value = codeOK;
+  if (val != "") {
+     frm.code.value = "";
+     <if curEtat == "confirm">
+     frm2.Action.value = "ElimChronoConfirmeElems";
+     <else>
+     frm2.Action.value = "ElimChronoAnnuleElems";
+     </if>
+     frm2.ElemsCodes.value = val;
+     frm2.submit();
+  }
+  else {
+   //  alert('Code incorrect\r\n\r\n'+val);
+ alert('${tr.BadCode}\r\n\r\n'+val);
+}
+  frm.code.setAttribute('readonly','false');
+  return false;
+}
+
+/* Actions provenant de la toolbar */
+  function checkAddSecurityToken() {
+    if (!window.__ESSecurity){
+        window.__ESSecurity = {};
+    }
+    if (!window.__ESSecurity.addSecurityToken) {
+        window.__ESSecurity.addSecurityToken = donothing;
+    }
+  }
+  function donothing(url) {
+     return url;
+  }
+function recharge( action) {
+  var strUrl = "GetRecords?Template=/apps/ARCHIVES/Templates/core_ui/elim/ChronosElemsSuivi";
+		strUrl += "&curAction="+action;
+		strUrl += "&curEtat="+action;
+		checkAddSecurityToken();
+      document.location =  window.__ESSecurity.addSecurityToken(strUrl);
+}
+
+    </script>
+  </head>
+<!--
+<params>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>STLOCATION</TableName>
+    <Mode>query</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <rs>sites</rs>
+    <command>select LOC_KEY, LOC_CODE from STLOCATION where LOC_PARENT is null</command>
+    <Count>no</Count>
+  </param>
+</params>
+-->
+
+
+ <body csTableName="${TableName}" csDBName="${DBName}" csDBTable="${DBTable}" csUKType="${records_UKType}"
+        csTemplate="${Template}" csFirstRec="${records_FirstRecNbr}"
+        csLastRec="${records_LastRecNbr}">
+<div id="csCommand" style="display: none">${command}</div>
+      <div id="editdiv" class="editdiv" style="display: none">
+        ${tr.Replace}&nbsp;<input id="oldstring" type="text"/>&nbsp;
+        ${tr.By}&nbsp;<input id="newstring" type="text"/>&nbsp;
+        ${tr.Column}&nbsp;<input id="colnbr" type="text" size="5"/>&nbsp;&nbsp;&nbsp;
+        <input type="button" class="Commandbutton" value="${tr.Execute}" onclick="fReplace()"/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+        <input type="button" class="Commandbutton" value="${tr.Save}" onclick="fSave()" />
+      </div>
+
+		<br />
+
+<table width="100%">
+<tr>
+  <td colspan="2">
+    <if curAction == "Douch">
+
+    <else>
+        <input type="button"
+               onclick="recharge( 'Douch')"
+               value="Pointer les éléments avec un lecteur de code-barre"
+               style="cursor:pointer;"/>
+    </if>
+  </td>
+</tr>
+<tr>
+        <td valign="middle" align="center">
+          <table width="100%">
+            <tr>
+              <td align="center" width="50%">
+
+                 <if curEtat != "confirm">
+                          <a class="button" border="0" href="javascript:recharge('confirm')"><span>${tr.ConfirmElim}</span></a>
+                 </if>
+                 <if curEtat != "refuse">
+                          <a class="button" border="0" href="javascript:recharge('refuse')"><span>${tr.RejectElim}</span></a>
+                 </if>
+              </td>
+            </tr>
+
+          </table>
+        </td>
+      </tr>
+    </table>
+
+   		</td>
+</tr>
+</table>
+<center class="fontAdjust">
+<if curAction == "Douch">
+
+<br />
+<br />
+
+
+  <img width="250px" src="apps/ARCHIVES/images/core_ui/impression/codeBarreOk.gif"/><br />
+<br />
+
+<if curEtat == "confirm">
+${tr.PleaseEnterElemCodeToBeElimBelow}<br />
+<else>
+${tr.PleaseEnterRejectElemCodeForElimBelow}<br />
+</if>
+${tr.ByServiceOwner}
+<br />
+
+	<form action="" id="inp" name="inp" onsubmit="return validate()">
+     <input type="text" id="code" name="code" size="18" maxlength="50" style="FONT-FAMILY: Arial, Verdana, Helvetica, sans-serif;FONT-SIZE: 16px;" />
+
+  </form>
+    <form id="traite" name="traite" method="POST" action="Archives" target="dresult">
+      <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+	    <input type="hidden" id="Action" name="Action" size="50" value="" />
+	    <input type="hidden" id="BoitesCles" name="BoitesCles" value="" />
+	    <input type="hidden" id="DocumentsCles" name="DocumentsCles" value="" />
+	    <input type="hidden" id="Code" name="Code" value="yes" />
+	    <input type="hidden" id="ElemsCodes" name="ElemsCodes" value="" />
+	    <input type="hidden" id="Template" name="Template" value="apps/ARCHIVES/Templates/core_ui/elim/ChronosElemsSuiviResult" />
+    </form>
+
+
+  <iframe  scrolling="auto" frameborder="0" border="0" width="50%" height="150" id="dresult" name="dresult"></iframe>
+<else>
+</if>
+
+</center>
+
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+
+
+
+  </body>
+</html>
+
+

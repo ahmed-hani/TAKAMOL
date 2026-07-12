@@ -1,0 +1,123 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision: 1.4 $  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    
+    <title>Main Wizard Setup</title>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="apps/mms/css/esmms.css">
+    <script language="JavaScript" src="scripts/HDSTree.js"></script>
+    <script type="text/javascript" language="JavaScript" src="scripts/xmlextras.js" ></script>
+
+    <function list(Folders)>
+    <list Folders as folder>
+      var newnode = new WebFXTreeItem("${folder.Name._text}", "#", tree, webFXTreeConfig.folderIcon, webFXTreeConfig.openFolderIcon, ${folder.@holdsFolder._text});
+      newnode.click="selectFolder();"
+      newnode.fullname = "${folder.Fullname._text}";
+
+    </list>
+    </function>
+
+    <script>
+      function shortLabel(label) {
+        return label;
+      }
+
+      function doBeforeToggle(node) {
+        if (!node.open && !node.loaded) {
+          addChildren(node);
+          node.loaded = true;
+        }
+      }
+
+      function selectFolder() {
+          var node = tree.getSelected();
+          var opener = this.dialogArguments;
+          if (!opener) {
+            opener = window.opener;
+          }
+          
+          opener.setFolderName(node.fullname);
+          window.close();
+      }
+
+
+
+
+      function addChildren(node) {
+        node.EraseTextHTML();
+
+        var vUrl = "MMSAPI?Action=getFolderList&Protocol=${Protocol}&Server=${Server}&Port=${Port}&User=${User}&Password=${Password}&FolderName="+ node.fullname;
+        var doc = OpenXmlHttpSync(vUrl);
+
+        if (doc.documentElement) {
+          var elts = doc.getElementsByTagName('Folder');
+          if (elts.length >0) {
+            var folders = elts[0].getElementsByTagName('Folder');
+            for (var i=0; i<folders.length; i++) {
+              var folderName;
+              var folderFullName;
+              var holdsFolder = folders[i].getAttribute("holdsFolder");
+              var bplus = (holdsFolder == "true");
+
+              var fullnames = folders[i].getElementsByTagName('Fullname');
+              var names = folders[i].getElementsByTagName('Name');
+              if (names && fullnames) {
+                folderName = names[0].firstChild.nodeValue;
+                folderFullName = fullnames[0].firstChild.nodeValue;
+                //alert(folderName + " | " + folderFullName + " | " + holdsFolder);
+                var newnode = new WebFXTreeItem(folderName, "#", null, webFXTreeConfig.folderIcon, webFXTreeConfig.openFolderIcon, bplus);
+                newnode.action="#"
+                newnode.click="selectFolder()"
+                newnode.fullname = folderFullName;
+                node.add(newnode);
+              }
+            }
+
+          }
+
+        }
+        node.insertHTMLBeforeEnd();
+      }
+
+      ///////////////////////
+      //     XMLHTTP       //
+      ///////////////////////
+      function OpenXmlHttpSync(urlToOpen) {
+            var xmlHttp = XmlHttp.create();
+            var async = false;
+            xmlHttp.open("POST", urlToOpen, async);
+            xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+            var dcharset="${se.dcharset}";
+            if (dcharset) {
+              xmlHttp.setRequestHeader('charset', dcharset);
+            }
+            xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+            xmlHttp.send(null);
+            //alert(xmlHttp.responseText);
+            return xmlHttp.responseXML;
+      }
+
+
+
+
+      
+
+    </script>
+
+  </head>
+  
+  <body>
+    <script>
+      var tree = new WebFXTree("${Server}");
+      <call list(MMS.MMS.Folder.Folder)>
+      document.write(tree);
+    </script>
+  </body>
+
+
+<html>
+
+
+

@@ -1,0 +1,160 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+<head>
+<title>Untitled</title>
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script language="JavaScript" src="scripts/Records/recordSetUtils.js"></script>
+<script>
+function fSendconstructList(){
+   var shtml = document.getElementById("constructlist").innerHTML;
+   var zID;
+   <if List == "App">
+     zID = "div_appselection_byselect";
+   <elseif List == "Role">
+     zID = "div_roleselection_byselect";
+   <elseif List == "User">
+     zID = "div_userselection_byselect";
+   </if>
+   window.parent.document.getElementById(zID).innerHTML = shtml; 
+}
+
+  function loadObjects(){
+   <if List == "App">
+     GetApps();
+   <elseif List == "Role">
+   	 GetRoles();
+   <elseif List == "User">
+     GetUsers();
+   </if>
+  
+  }
+
+    function GetApps() {
+    
+        var url = "CoreMng?Category=Application&Action=list";
+        var retemp = SendXmlHttp( url );
+        var xmlDoc = XmlDocument.create();
+        try {
+            xmlDoc.loadXML( retemp );
+            var apps = xmlDoc.getElementsByTagName( 'Application' );
+            var appsDDL = window.parent.document.getElementById( "selectApp" );
+            for (var i = 0; i < apps.length; i++) {
+            
+                var newOption = document.createElement( 'option' );
+                newOption.setAttribute( 'cskey', apps[i].getElementsByTagName( "DKEY" )[0].lastChild.nodeValue );
+                newOption.value = apps[i].getElementsByTagName( "APPNAME" )[0].lastChild.nodeValue;
+                newOption.text = apps[i].getElementsByTagName( "APPTITLE" )[0].lastChild.nodeValue;
+
+                appsDDL.appendChild( newOption );
+                if ("${AppName}" == newOption.value) {
+                    appsDDL.selectedIndex = i + 1;
+                }
+            }
+        }
+        catch (e) {
+            alert( "${tr.Error} \"" + e + "\"" );
+        }
+    
+    }
+    
+    function GetRoles() {
+    
+        var url = "CoreMng?Category=Role&Action=list";
+        var retemp = SendXmlHttp( url );
+        var xmlDoc = XmlDocument.create();
+        try {
+            xmlDoc.loadXML( retemp );
+            var role = xmlDoc.getElementsByTagName( 'Role' );
+            var roleDDL = window.parent.document.getElementById( "selectRole" );
+            for (var i = 0; i < role.length; i++) {
+            
+                var newOption = document.createElement( 'option' );
+                newOption.setAttribute( 'cskey', role[i].getElementsByTagName( "DKEY" )[0].lastChild.nodeValue );
+                newOption.value = role[i].getElementsByTagName( "NAME" )[0].lastChild.nodeValue;
+                newOption.text = role[i].getElementsByTagName( "NAME" )[0].lastChild.nodeValue;
+            
+                roleDDL.appendChild( newOption );
+                if ("${RoleName}" == newOption.value) {
+                    roleDDL.selectedIndex = i + 1;
+                }
+            }
+        }
+        catch (e) {
+            alert( "${tr.Error} \"" + e + "\"" );
+        }
+    }
+    
+    function GetUsers() {
+    
+        var url = "CoreMng?Category=User&Action=list";
+        var retemp = SendXmlHttp( url );
+        var xmlDoc = XmlDocument.create();
+        try {
+            xmlDoc.loadXML( retemp );
+            var user = xmlDoc.getElementsByTagName( 'User' );
+            var userDDL = window.parent.document.getElementById( "selectUser" );
+            for (var i = 0; i < user.length; i++) {
+                var newOption = document.createElement( 'option' );
+                newOption.setAttribute( 'cskey', user[i].getElementsByTagName( "DKEY" )[0].lastChild.nodeValue );
+                
+                var firstname = getLastChildValue( user[i], "FIRSTNAME" );
+                var lastname = getLastChildValue( user[i], "LASTNAME" );
+                var usercode = getLastChildValue( user[i], "USERCODE" );
+
+                newOption.value = usercode;
+                if (firstname.length == 0 && lastname.length == 0) {
+                    newOption.text = usercode;
+                }
+                else {
+                    newOption.text = usercode + " - " + lastname + " " + firstname;
+                }
+                
+                userDDL.appendChild( newOption );
+                if ("${UserCode}" == newOption.value) {
+                    userDDL.selectedIndex = i + 1;
+                }
+            }
+        }
+        catch (e) {
+            alert( "${tr.Error} \"" + e + "\"" );
+        }
+    }
+    
+    function getLastChildValue( node, name ) {
+        var result = "";
+    
+        var elt = node.getElementsByTagName( name )[0];
+        if (elt) {
+            var child = elt.lastChild;
+            if (child) {
+                result = child.nodeValue;
+            }
+        }
+        
+        return result;
+    }
+    
+</script>
+</head>
+<body onload="fSendconstructList(); loadObjects();">
+
+<div id="constructlist">
+<if List == "App">
+              <select onChange="setCurValue('app',this.value);" id="selectApp" class="admcns_select">
+                <option value="none">${tr.ChooseAnApp}</option>
+              </select>
+</if>
+<if List == "Role">
+              <select onChange="setCurValue('role',this.value);" id="selectRole"  class="admcns_select">
+                <option value="none">${tr.ChooseARole}</option>
+              </select>
+</if>
+<if List == "User">
+              <select onChange="setCurValue('user',this.value);" id="selectUser" class="admcns_select">
+                <option value="none">${tr.ChooseAUser}</option>
+              </select>
+</if>
+</div>
+</body>
+</html>

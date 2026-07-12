@@ -1,0 +1,189 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+	
+    <title>${tr.SearchDispTpl}</title>
+    <link rel="stylesheet" type="text/css" href=".${sd.ldapPath}/css/esldap.css">
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+    <script>
+      <!--
+      var _sLastSelected = "";
+      function doOnLoad() {
+      }
+      function onClickChkBoxTH() {
+        var objP = document.getElementById('chkBoxTH');
+		var tabChk = document.getElementsByTagName('input');
+		var obj;
+		for (var i = 0; i < tabChk.length; i++) {
+		  obj = tabChk[i];
+		  if (obj && obj.getAttribute("name") == 'chkBox') {
+		    obj.checked = objP.checked;
+		  }
+        }
+      }
+      function getSelected() {
+        var sReturn = "";
+        var tabChk = document.getElementsByTagName('input');
+        var obj;
+        for (var i = 0; i < tabChk.length; i++) {
+          obj = tabChk[i];
+          if (obj && obj.getAttribute("name") == 'chkBox') {
+            if (obj.checked) {
+              if (sReturn =="") {
+                sReturn += obj.getAttribute("csAttName");
+              } else {
+                sReturn += "/" + obj.getAttribute("csDN");
+              }
+            }
+          }
+        }
+        return sReturn;
+      }
+      function onClickChkBox(objChkBox) {
+        _sLastSelected = objChkBox.getAttribute("csDN");
+      }
+      function onClickLine(objTr) {
+        viewDN(objTr.getAttribute("csDN"));
+      }
+      function viewLastSelectedDN() {
+        viewDN(_sLastSelected);
+      }
+      function viewDN(sDN) {
+        if (sDN != "") {
+          /*
+          var sURL = "LDAPUtilities?Template_=${sd.ldapPath}/templates/view/SearchAttributes.htm"
+                   + "&CmdMode=API"
+                   + "&Command=getDN"
+                   + "&CfgCode=${CfgCode}"
+                   + "&Filter=${Filter}"
+                   + "&DN=" + sDN;
+          window.open(sURL,"LDAPGetDN", "resizable=yes, toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=600, height=400, left=200, top=200");
+          */
+            window.open("ShowPage?Template=${sd.ldapPath}/templates/blank.htm","LDAPGetDN", "resizable=yes, toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=500, height=400, left=200, top=200");
+            document.forms.sendLDAPQuery.DN.value = sDN;
+            document.forms.sendLDAPQuery.submit();
+
+        } else {
+          alert("${tr.EmptyDN}");
+        }
+      }
+      function doAction(obj) {
+        var sAction = obj.getAttribute("csAction");
+        if (sAction.indexOf("url:") == 0) {
+          var sURL = sAction.substring(4);
+          window.open(sURL,"_blank");
+        } else if (sAction.indexOf("javascript:") == 0) {
+          window.setTimeout(sAction.substring(11), 0);
+        } else {
+          window.open(sAction,"_blank");
+        }
+      }
+      function setStyle(obj, action){
+        var thisClass = obj.getAttribute('CsClass');
+        if (action == 'over'){
+          obj.className = "selection";        
+        }else{
+          obj.className = thisClass;
+        }
+      }
+      -->
+    </script>
+  </head>
+<!--
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<LdapAPI>
+  <searchResponse>
+    <searchResultEntry dn="">
+      <attr name="">
+        <value></value>
+        <value></value>
+        ...
+      </attr>
+      <attr name="">
+        <value></value>
+        <value></value>
+        ...
+      </attr>
+      ...
+    </searchResultEntry>
+  </searchResponse>
+  <Info>
+   <Command>search</Command>
+   <Return>true</Return>
+  </Info>
+</LdapAPI>
+-->
+
+  <body onload="javascript:doOnLoad();">
+    <table width="100%" cellspacing="0" cellpadding="0" border="0" >
+      <tr style="vertical-align:top;">
+        <!--
+        {inc#UserMenus?Template=${sd.ldapPath}/templates/view/userLdapSearchMenu.htm;ParentMenu=ldap${CfgCode};AppName=ES-LDS#}
+        -->
+      </tr>
+    </table>
+    <table width="100%" height="100%">
+      <tr valign="middle">
+        <td align="center">
+          <if LDAPDOM.LdapAPI.Info.Return>
+              <table cellpadding="3" cellspacing="3" style="border:1px solid #CACACA">
+                <assign cptTd = 0>
+                <assign cptTr = 0>
+                <list LDAPDOM.LdapAPI.searchResponse.searchResultEntry as objEntry>
+                  <assign cptTr = cptTr+1>
+                  <if cptTr==1>
+                    <tr>
+                    <!--
+                      <th width="10"><input type="checkbox" id="chkBoxTH" name="chkBoxTH"  onclick="javascript:onClickChkBoxTH();"/></th>
+                    -->
+                      <th>${tr.LdapDN}</th>
+                      <list objEntry.attr as objAttr>
+                       <assign cptTd = cptTd+1>
+                        <th>${objAttr.@name._text}</th>
+                      </list>
+                    </tr>
+                  </if>
+                  <tr csDN="${objEntry.@dn._text}" onclick="javascript:onClickLine(this);" onMouseOver="setStyle(this, 'over');" onMouseOut="setStyle(this, 'out');" style="cursor:pointer;" <if cptTr%2==0> class="alternation" CsClass="alternation"<else>CsClass=""</if>>
+                  <!--
+                    <td width="10"><input type="checkbox" id="${objEntry.@dn._text}" name="chkBox" csDN="${objEntry.@dn._text}" onclick="javascript:onClickChkBox(this);"/></td>
+                  -->
+                    <td>${objEntry.@dn._text}</td>
+                    <list objEntry.attr as objAttr>
+                      <td>
+                        <list objAttr.value as objValue>
+                          ${objValue._text}
+                          <br/>
+                        </list>
+                      </td>
+                    </list>
+                  </tr>
+                </list>
+                <if LDAPDOM.LdapAPI.ERROR._text != "">
+                  <tr>
+                    <td width="10"></td>
+                    <td>
+                      <h1>${tr.Error} : </h>
+	                  <h3>${LDAPDOM.LdapAPI.ERROR._text}</h3>
+                    </td>
+                    <td colspan="${cptTd}"></td>
+                  </tr>
+                </if>
+              </table>
+          </if>
+        </td>
+      </tr>
+    </table>
+    <form id="sendLDAPQuery" method="post" action="LDAPUtilities" target="LDAPGetDN">
+      <input id="Template"       name="Template"       type="hidden" value="${sd.ldapPath}/templates/view/viewDN.htm"/>
+      <input id="CmdMode"        name="CmdMode"        type="hidden" value="API"/>
+      <input id="Command"        name="Command"        type="hidden" value="getDN"/>
+      <input id="CfgCode"        name="CfgCode"        type="hidden" value="${CfgCode}"/>
+      <input id="DN"             name="DN"             type="hidden" value=""/>
+      <input id="Filter"         name="Filter"         type="hidden" value="${Filter}"/>
+    </form>
+  </body>
+</html>
+

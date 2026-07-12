@@ -1,0 +1,408 @@
+<HTML>
+<HEAD>
+<!-- Version : $Revision: 1.2 $ -->
+<!-- Template : ${Template} -->
+<META HTTP-EQUIV="PRAGMA" CONTENT="NO-CACHE" />
+<META HTTP-EQUIV="X-UA-Compatible" CONTENT="IE=edge" />
+<TITLE>${tr.EverSuite} - ${tr.FullTextSearch}</TITLE>
+<if "${sd.AppCSS}" !="">
+<link rel="stylesheet" type="text/css" href="${sd.AppCSS}" />
+</if>
+<script type="text/javascript" src="scripts/jquery/jquery-1.5.1.js"></script>
+
+<LINK REL="stylesheet" TYPE="text/css" HREF="css/${se.stylesheet}">
+<script LANGUAGE="JavaScript" TYPE="text/javascript">
+function fSubmit(sType) {
+    var strTextBoxVal = "${Query_Simple}";
+    if(strTextBoxVal=="" && strTextBoxVal.length==0){
+      alert("${tr.PleaseEnterASearchCriteria}");
+      document.getElementById("work").onsubmit = function () {
+        return false;
+      }
+    } else {
+      var vQuery = "";
+      var queryText = "";
+      var vForm = document.forms.work;
+      queryText = "${Query_Simple}";
+      vQuery = "${Query}";
+      if(vForm.Query){
+        vForm.Query.value = vQuery;
+      }
+      if(vForm.Query_Simple){
+        vForm.Query_Simple.value = queryText;
+      }
+      if(document.getElementById('sortBy').value == "Pertinence"){
+        vForm.isPertinence.value = true;
+        vForm.isDocumentation.value = false;
+      }
+      
+       if(document.getElementById('sortBy').value == "Documentation"){
+        vForm.isDocumentation.value = true;
+        vForm.isPertinence.value = false;
+        vForm.SortField.value = "fileName";
+        vForm.SortType.value = "asc";
+      }
+      
+      if(vForm.MaxRows){
+        vForm.MaxRows.value = document.getElementById("input_MaxRows").value;
+      }
+      if(vForm.MaxRows){
+        vForm.Page.value = 1;
+      }
+      vForm.submit();
+    }
+}
+
+
+
+
+<assign MaxPage=0>
+<foreach page in pages> 
+  <assign MaxPage=MaxPage?number+1> 
+</foreach> 
+
+function fSend(vPage) {
+  if (vPage > ${MaxPage} || vPage == 0){
+    alert("${tr.ThisPageNumberDoesntExists}")
+  }else{
+	    var vForm = document.forms.work;
+	    if(document.getElementById('sortBy').value == "Pertinence"){
+	       vForm.isPertinence.value = true;
+	    }
+	    else if(document.getElementById('sortBy').value == "Documentation"){
+           vForm.isDocumentation.value = true;
+           vForm.SortField.value = "fileName";
+           vForm.SortType.value = "asc";
+        }
+	    if(vForm.MaxRows){
+	       vForm.MaxRows.value = document.getElementById("input_MaxRows").value;
+	    }
+	    vForm.Page.value = vPage;
+	    vForm.submit();
+  }
+}
+
+function onload(){
+    if ("${isPertinence}" == "true"){
+        document.getElementById("sortBy").value = "Pertinence";
+    }else if ("${isDocumentation}" == "true"){
+        document.getElementById("sortBy").value = "Documentation";
+    }
+    document.getElementById("input_MaxRows").value = "${MaxRows}";
+    if ("${HitCount}" == ""){
+    	document.getElementById("pageNum").value = "";
+    	document.getElementById("pageNum").disabled = "disabled";
+    }
+    var vQuery = "${Query_Simple}";
+    var row = document.getElementById("input_MaxRows").value;
+    for (var i = 0; i < row; i++){
+    	var resultText = document.getElementById("resultText_"+i);
+        var innerHTML = resultText.innerHTML;
+        var index = innerHTML.toLowerCase().indexOf(vQuery.toLowerCase());
+        var text = innerHTML;
+        var txt = "";
+        do { 
+        	var iIndex = index;
+	        innerHTML = text.substring(0,index-1) + "<span class='highlight'>" + text.substring(index,index+vQuery.length) + "</span>";
+	        text = text.substring(iIndex + vQuery.length +1);
+	        txt = txt + innerHTML;
+	        index = text.toLowerCase().indexOf(vQuery.toLowerCase());
+	    }while( index >= 0);
+        resultText.innerHTML = txt + text;
+    }
+}
+
+
+function verifyNumeric(event) {
+  var ret = false;
+  if (event == undefined) {
+    event = window.event;
+  }
+  if (event.keyCode == 13) {
+    refresh();
+  }
+  else if (event.keyCode == 8) {
+    ret = true;
+  }
+  else {
+    var obj = document.getElementById('input_MaxRows');
+    var filter = '0123456789';
+    if (obj.value == "")
+      filter = '123456789';
+    var charCode = -1;
+    if (document.all) {
+      charCode = event.keyCode;
+    }
+    else {
+      charCode = event.charCode;
+    }
+    if (filter.indexOf(String.fromCharCode(charCode))>-1) {
+        ret =true;
+    }
+  }
+  return ret;
+}
+ function GoToSearch(){
+	 document.forms.search.submit();
+ }
+ 
+</script>
+<assign ext="">
+<function getExt(str,len,i)>
+  <if len &gt; 0>
+    <if str[(len-i)]==".">
+      <assign ext = str[(len-i)..len] />
+    <elseif i &lt; str?length-1>
+      <call getExt(str,zlen,(i+1))>
+    </if>
+  </if>
+</function>
+
+
+<style>
+  td{
+    font-size:11px;
+  }
+  #modalwindow{
+    border:0px;
+    border:1px solid #C9C9C9;
+    border-right:0px;
+    background-color: #EEEEEE;
+    position:fixed !important;
+    position: absolute;
+    top: 0%;
+    left: 60%;
+    width: 40%;
+    height: 99%;
+    z-index: 500;
+    overflow: auto;
+    display: none;
+    margin-left:-1px;
+    margin-top:1%;
+    margin-bottom:1%;
+  }
+  
+  #horizontal
+{
+ width: 200px;
+ border-top: 1px solid #C3C3C3;
+ 
+ top: 50px;
+ left: 250px;
+}
+.highlight
+{
+color:#1E90FF;
+}
+
+</style>
+</HEAD>
+
+<if Query && Query!="">
+
+<BODY onload = "onload();">
+
+<div id="modalwindow"></div>
+
+<FORM NAME="work" ID="work" METHOD="get" ACTION="FTSearch" TARGET="_self">
+<INPUT TYPE="hidden" ID="Template" NAME="Template" VALUE="OpenSearch/listDocumentation.htm" />
+<INPUT TYPE="hidden" ID="Query"  NAME="Query" VALUE="${Query}" /> 
+<INPUT TYPE="hidden" ID="Query_Simple" NAME="Query_Simple" VALUE="${Query_Simple}" />
+<INPUT TYPE="hidden" ID="isDocumentation" NAME="isDocumentation" VALUE="" />
+<INPUT TYPE="hidden" ID="isPertinence" NAME="isPertinence" VALUE="" />
+<INPUT TYPE="hidden" ID="Page" NAME="Page" VALUE="${Page}" /> 
+<INPUT TYPE="hidden" ID="MaxRows" NAME="MaxRows" VALUE="" /> 
+<INPUT TYPE="hidden" ID="SortField" NAME="SortField" VALUE="" /> 
+<INPUT TYPE="hidden" ID="SortType" NAME="SortType" VALUE="" /> 
+</FORM>
+
+<FORM NAME="search" ID="search" METHOD="get" ACTION="FTSearch">
+    <INPUT TYPE="hidden" ID="Template" NAME="Template" VALUE="OpenSearch/searchDocumentation.htm" />
+    <INPUT TYPE="hidden" ID="Action" NAME="Action" VALUE="docSearch" />
+</FORM>
+
+</BODY>
+<table  border="0" cellpadding="0" cellspacing="0" width="100%">
+      <tr>
+	      <td align="center">
+		      <br/><br/><br/>
+			  <table cellpadding="3" cellspacing="6" width="70%" style = "border-bottom :1px solid #C3C3C3">
+				<tr>
+					<td style = "float:left"><font style = "font-size:20px">${tr.ResultsList}</font></td>
+					<td style = "float:right"><img src="icons/icon16/back.gif" title = "${tr.BackToSearch}" style="cursor:pointer;" onclick="GoToSearch()"/></td>
+				</tr>
+			  </table>
+			  <br/>
+		  </td>
+	  </tr>
+      <tr>
+        <td align="center">
+          <table cellpadding="3" cellspacing="6" width="65%"  style="border: 1px solid #C3C3C3;">
+            <tr>
+              <th colspan="3">
+	              <b>
+	               ${tr.ResultsListFor}: "${Query_Simple}"
+	              </b>
+	              <b style = "float:right">
+	              <if HitCount>
+	               ${HitCount} ${tr.Result(s)}
+	              <else>${tr.NoResults}
+	              </if>
+	              </b>
+              </th>
+            </tr>
+
+            <tr >
+              <td align = "left" class="tdgrey">
+                 ${tr.ResultsPerPage}: 
+                <select id ="input_MaxRows" onchange = "fSubmit()" >
+				  <option value="5">5</option>
+				  <option value="10">10</option>
+				  <option value="50">50</option>
+				  <option value="100">100</option>
+				</select> 
+              </td>
+              <td>
+              
+                <if !Page><assign Page=1 /></if>
+				<P ALIGN="center">
+				<font><assign  NextFunc=Page?number+1> <assign PrevFunc=Page?number-1>
+				    <if Page?number !=1> <A HREF="javascript: fSend(1)"><img src="apps/sis/images/page-first.gif"/></A><A HREF="javascript: fSend('${PrevFunc}')"><img src="apps/sis/images/page-prev.gif"/></A>
+				     <else><img src="apps/sis/images/page-first-disabled.gif"/><img src="apps/sis/images/page-prev-disabled.gif"/></if>
+				    &nbsp;&nbsp;
+				    <assign dispPage = 0>
+				    <if MaxPage !=0>
+				        <assign dispPage = Page>
+				    </if>
+				    <b>${dispPage}/${MaxPage}</b>
+				    &nbsp;&nbsp;
+			        <if  Page?number !=MaxPage?number && MaxPage != 0> &nbsp;<A HREF="javascript: fSend('${NextFunc}')"><img src="apps/sis/images/page-next.gif"/></A><A HREF="javascript: fSend('${MaxPage}')"> <img src="apps/sis/images/page-last.gif"/></A>
+                    <else><img src="apps/sis/images/page-next-disabled.gif"/><img src="apps/sis/images/page-last-disabled.gif"/></if> 
+				    
+				</font>
+				</P>
+              
+              </td>
+              <td align = "right">
+                ${tr.GoToPage}: <input type = "text" id = "pageNum" name = "pageNum" value = "${Page}"style="width :30px" onkeypress="return verifyNumeric(event)" onKeyDown = "javascript: if (event.keyCode == 13){ fSend(this.value);}">
+              </td>
+            </tr>
+            <tr>
+              <td align = "left" class="tdgrey">
+                    ${tr.SortBy}:
+                    <select id="sortBy" onchange = "fSubmit()">
+                        <option value="Documentation" id = "Documentation">${tr.Documentation}</option>
+	                    <option value="Pertinence"id = "Pertinence">${tr.Pertinence}</option>
+                    </select> 
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+    <br>
+<assign fileName = "">
+<assign row = 0>
+  <foreach answer in answers>
+      <assign FileName = fileName>
+      <assign fileName = answer.FileName>
+      <if "${isDocumentation}" == "true">
+	      <if fileName != FileName>
+	       <br>
+	       <b style = "padding-left:3.5em;color:blue"><A TITLE="${answer.FileName}" csKey="${answer.UKValue}" csURL="${answer.hitsrc}" ONCLICK="document.forms.doclink_${row}.submit()" style = "font-size:14px;color:blue">${answer.FileName}</A> :</b>
+	      </if>
+      </if>
+      <if (row % 2) == 0>
+        <assign bgcolor="#E6E6E6">
+      <else>
+        <assign bgcolor="#FFFFFF">
+      </if>
+      <table align = "center" BORDER="0" style='background-color: ${bgcolor}' width = "100%" onmouseout = "this.style.backgroundColor='${bgcolor}'">
+          <TR>
+            <TD>
+                <TABLE BORDER="0" WIDTH="100%">
+                <TR>
+                <TD width="40px" class="${ClassTR}" csOldClass="${ClassTR}">&nbsp;
+                <if "${isPertinence}" == "true">
+	                <if answer.hitscore>
+				      <assign intScore = answer.hitscore +"0000">
+				      <assign intScore = "0." + intScore[2..3]>
+				      <assign intScore = intScore?number>
+				      <if intScore &gt; 0.75>
+				        <assign color = "00AE2D">
+				      <elseif intScore &lt; 0.40>
+				        <assign color = "BF0000">
+				      <else>
+				        <assign color = "E1BF00">
+				      </if>
+				      <if answer.hitscore == "1.0">
+				        <assign width = "100">
+				        <assign color = "00AE2D">
+				      <else>
+				        <assign strScore = answer.hitscore +"0000">
+				        <assign width = strScore[2..3]>
+				      </if>
+				      <table width="100%" cellpadding="0" cellspacing="0" border="0" title="${tr.pertinence} : ${answer.hitscore}" style="cursor:help">
+			              <tr height="17px">
+			                <td csScore="${intScore}" csRecordScore="${answer.hitscore}" style="background-color:#${color}" width="${width}%">&nbsp;</td>
+			                <if width != "100">
+			                <td style="background-color:#CBCBCB" >&nbsp;</td>
+			                </if>
+			              </tr>
+			           </table>
+	                 </if>
+                 </if>
+                 </TD>
+          
+                  <TD><div id = "resultText_${row}" value = "${answer.allText}">${answer.allText}</div></TD>
+                  </TR>
+                  
+                  <TR>
+                    <TD></TD>
+                    <TD COLSPAN="3"><br><em><if "${isPertinence}" == "true"><A TITLE="${answer.FileName}" csKey="${answer.UKValue}" csURL="${answer.hitsrc}" style = "color:blue" ONCLICK="document.forms.doclink_${row}.submit()">${answer.FileName}</A> - </if>${tr.Page}: ${answer.page}</em> </TD>
+                  </TR>
+                </TABLE>
+            </TD>
+             <if answer.error == "">
+			  <assign zlen = answer.FileName?length-1>
+			  <call getExt(answer.FileName,zlen,1)>
+			  <TD ALIGN="center" WIDTH="30">
+			  <assign acttion = "AisManager">
+			  <if answer.hitsrc?length &gt; 7>
+			      <if answer.hitsrc[0..7] = "GetPart?">
+			          <assign nop ="true">
+			          <assign acttion = answer.hitsrc >
+			        <if Query_Simple != "" && ext == ".pdf">
+			          <assign acttion = answer.hitsrc + "&fi=filt.pdf#search=%22" + Query_Simple + "%22">
+			        </if>         
+			          
+			      </if>
+			  </if>
+			
+			  
+			    <!-- POST method allow to handle file with more than one consecutive space -->
+			    <form name="doclink_${row}" method="POST" action="${acttion}" target="_blank"> 
+			    <if nop != "true" >
+			      <input type="hidden" name="Action" value="ViewDoc" />
+			      <input type="hidden" name="Location" value="${answer.hitsrc}" />
+			      <input type="hidden" name="Words" value="${Query_Simple}" />
+			    </if>
+			     
+			    </form>  
+			  </TD>
+
+             </if>
+            <TD>
+              <if answer.error != "">
+                ${tr.UnableToAccessFile}&nbsp;:&nbsp;<i>${answer.FileName}</i>
+              </if>
+            </TD>
+          <TR><TD>&nbsp;</TD></TR>
+      </table>
+      <assign row = row + 1>
+</foreach>
+</TABLE>
+</if>  
+<if  "${sd.AppScript}" !=""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+</BODY>
+</HTML>

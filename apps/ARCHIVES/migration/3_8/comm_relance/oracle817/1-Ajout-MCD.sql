@@ -1,0 +1,12 @@
+ALTER TABLE PRET_ELEM add (
+        PEL_RETOURPREVU      VARCHAR2(8),
+        PEL_USERCODE         VARCHAR2(50),
+        PEL_USERSERVICE      NUMBER
+)
+/
+
+ALTER TABLE PRET_ETAPE add (
+        PTA_RELANCE      NUMBER
+)
+/
+

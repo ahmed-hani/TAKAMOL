@@ -1,0 +1,236 @@
+<html>
+  <head>
+    <!-- Version : $Revision: 1.4 $ -->
+    <!-- Template : ${Template}      -->
+    <title>${tr.EverSuite} - ${tr.Result}</title>
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    
+    <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></script>
+	<script type="text/javascript" src="scripts/assistants/Assistants.js"></script>
+	<script type="text/javascript" src="scripts/jquery-ui/js/jquery-1.6.2.min.js"></script>
+	<script type="text/javascript">
+	
+		var id_tableAttrs_tr = 0;
+	
+		//
+		// ADD col.
+		//
+		function addNewTableAttrsCol()
+		{
+			addTableAttrsCol("false","","","");
+		}
+		
+		//
+		// ADD col.
+		//
+		function addTableAttrsCol(internal,property,compute,name)
+		{
+			
+			var id = id_tableAttrs_tr;
+			id_tableAttrs_tr++;
+			
+			var html = ""+
+					   "<td align='right'>"+
+    				   "<img alt='${tr.Remove}' src='icons/icon16/delete1.gif' style='cursor:pointer;' onclick='remTableAttrsCol("+id+");' />"+
+    				   "</td>"+
+    				   "<td><input type='checkbox' id='INTERNAL_"+id+"' value='' ";
+    				   if(internal == "true") html += " checked ";
+    		html += "/></td>"+
+    				"<td>"+
+    				"<input type='text' id='NAME_"+id+"' value='"+name+"' />"+
+    				"</td>"+
+    				"<td>"+
+    				"<input type='text' id='PROPERTY_"+id+"' value='"+property+"' />"+
+    				"</td>"+
+    				"<td>"+
+    				"<input type='text' id='COMPUTE_"+id+"' value='"+compute+"' />"+
+    				"</td>"+
+					"";
+					
+			var tr = document.createElement("tr");
+			tr.innerHTML = html;
+			tr.id = "TR_"+id+"";
+    		document.getElementById('tableAttrs').appendChild(tr);
+			
+		}
+	
+		//
+		// REM col.
+		//
+		function remTableAttrsCol(id)
+		{
+			 var elt = document.getElementById("TR_"+id);
+			 if(elt != null){
+				 elt.parentNode.removeChild(elt);
+			 }
+		}
+		
+		//
+		// readXML
+		//
+		function readXML(doc){
+			if (doc) {
+
+				try
+				{
+					var attrs = (doc.getElementsByTagName("attribute"));
+					
+					for(i=0;i<attrs.length;i++)
+					{
+						var elt = attrs[i];
+						
+						var name = "";
+						var property = "";
+						var compute = "";
+						
+						if(elt.firstChild != null) name = elt.firstChild.nodeValue;
+						if(elt.getAttribute("property") != null) property = elt.getAttribute("property");
+						if(elt.getAttribute("compute") != null) compute = elt.getAttribute("compute");
+						
+						var id = addTableAttrsCol(elt.getAttribute("internal"),
+								property,
+								compute,
+								name);
+						
+					}
+					
+				}
+				catch(e){
+					alert(e);
+				}
+				
+			}
+	    }
+		
+		//
+		// writeXML
+		//
+		function writeXML(){
+			
+			// init
+			var eol = "\n";
+			var tab = "\t";
+			var xml = "";
+			
+			// write xml
+			xml += '<application>'+eol;
+			
+			for(i=0;i<id_tableAttrs_tr;i++)
+			{
+				if(document.getElementById('TR_'+i) != null)
+				{
+					xml += tab;
+					xml += '<attribute';
+					xml += ' internal="'+document.getElementById('INTERNAL_'+i).checked+'"';
+					if(document.getElementById('PROPERTY_'+i).value != "") xml += ' property="'+document.getElementById('PROPERTY_'+i).value+'"';
+					if(document.getElementById('COMPUTE_'+i).value != "") xml += ' compute="'+document.getElementById('COMPUTE_'+i).value+'"';
+					xml += '>';
+					xml += document.getElementById('NAME_'+i).value;
+					xml += '</attribute>'+eol;
+				}
+			}
+			xml += '</application>';
+			
+			return xml;
+			
+	    }
+	
+		//
+		// onLoad
+		//
+		function onLoadField(){
+			var field = Assistants.getCurrentField(window);
+			var doc = field.getControl().getXMLObj(field.getRealValue());
+			readXML(doc);
+	    }
+		
+		//
+		// onValidate
+		//
+		function onValidateField(){
+			var xml = writeXML();	
+			checkXmlMapping(xml);
+	    }
+		
+		function setXmlInParentWindow(xml) {
+			var field = Assistants.getCurrentField(window);
+			// value
+			field.getControl().setValue(field,xml);
+			// close
+			Assistants.closeAssistant(window.parent);
+		}
+		
+		//
+		// checkXmlMapping
+		//
+		function checkXmlMapping(xml) {
+			var	params = {
+				Action: "RpsCheckMapping",
+				xml: "yes",
+				Mapping: xml
+			};
+				
+			$.ajax({
+				type: "POST",
+				url: "Archives",
+				data: params,
+				dataType: "html",
+				success: function(xmlResponse) {
+					var xmlresp = $.parseXML( xmlResponse );
+					if ($(xmlresp).find("ok").text() == 'true') {
+						setXmlInParentWindow(xml);
+					}
+					else {
+						var msg = $(xmlresp).find("error").text();
+						alert(msg);
+					}
+				}
+			});
+		}
+	</script>
+
+
+  </head>
+
+<!--
+<params>
+  <param>
+    <Type>${Type}</Type>
+  </param>
+</params>
+-->
+
+<body onload="onLoadField();" >
+	<form id="work" method="POST">
+		<h1>${tr.TypologyApplicationParameters}</h1>
+
+        <table class="fontAdjust" id="tblwork" border="0" width="100%">
+        	
+        	<thead>
+       			<th></th>
+        		<th>${tr.Internal}</th>
+        		<th>${tr.Name}</th>
+        		<th>${tr.Property}</th>
+        		<th>${tr.Compute}</th>
+        	</thead>
+        
+			<tbody id="tableAttrs">
+			</tbody>
+			
+        </table>
+       <br/>
+       
+       <INPUT style="float: right;" TYPE=button NAME="valid"  VALUE="${tr.Save}" onClick="onValidateField();">
+       <INPUT style="float: right;" TYPE=button NAME="add"  VALUE="${tr.Add}" onClick="addNewTableAttrsCol();">
+       
+    </form>
+	
+  <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+  <SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+  
+  </body>
+</html>
+
+

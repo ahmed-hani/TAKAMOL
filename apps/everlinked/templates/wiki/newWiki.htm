@@ -1,0 +1,149 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="apps/everlinked/scripts/tools.js"></script>
+<script type="text/javascript" src="scripts/FCKeditor/fckeditor.js"></script>
+ <style>
+ html, body {
+        font:normal 12px verdana;
+        margin:0;
+        padding:0;
+        border:0 none;
+        overflow:hidden;
+        height:100%;
+    }
+
+.icon_add {
+    background-image:url(apps/everlinked/images/add.gif) !important;
+	}
+.alternation {
+	background-color:#F2F2F2;
+}
+
+</style>
+<script>
+var SPACE_ID="${SpaceId}";
+var linkWin;
+var oFCKeditor;
+function ESdecode(text){
+	return decodeURIComponent(text);
+}
+
+function init(){
+ var tb = new Ext.Toolbar("toolbar");	
+    tb.addButton({text: "${tr.Save}", icon: "apps/everlinked/images/save.gif", cls: "x-btn-text-icon",handler:saveWiki});
+	tb.addButton({text: "${tr.Reset}", icon: "apps/everlinked/images/table_refresh.png", cls: "x-btn-text-icon",handler:function(){document.location=location}});
+		
+	oFCKeditor = new FCKeditor('wiki_content','625px','400px','CWSWikiDefault') ;
+	oFCKeditor.BasePath = "scripts/FCKeditor/" ;
+	oFCKeditor.ReplaceTextarea() ;
+
+}
+
+function saveWiki(){
+	var title = document.getElementById('input_title').value;
+	var oEditor = FCKeditorAPI.GetInstance('wiki_content','','100%') ;
+	var plainContent = oEditor.GetHTML( true );
+	if(title.replace(/^\s+|\s+$/g, '') == "" || plainContent.replace(/\<br>/g, '').replace(/\&nbsp;/g, '').replace(/^\s+|\s+$/g, '') == ""){
+		alert("${tr.AllFieldsAreMandatory}")
+		return;
+	}
+	var catIds = "";
+	var Categories = document.getElementById('cat_body').getElementsByTagName('INPUT');
+	for (var i = 0 ; i < Categories.length ; i++){
+		var catInput = Categories[i];
+		if(catInput.checked == true){
+			catIds +=catInput.id +"/";
+		}
+	}
+	if(catIds.length == 0){
+		alert("${tr.PleaseChooseACategory}")
+		return;
+	}
+	var frm = document.forms.work;
+	frm.action.value = "addNew";
+	frm.CATEGORIES_ID.value = catIds;
+	frm.WIKI_TITLE.value = title;
+	frm.PLAIN_CONTENT.value = plainContent;
+	frm.TAGED_CONTENT.value = plainContent;
+	frm.submit();
+}
+
+function openWiki(wikiId) {
+	openNewWindow("${tr.ViewWikiPage}","ShowPage?SpaceId=${SpaceId}&viewLatest=true&WikiId="+WikiId+"&edit=false&Template=apps/everlinked/templates/wiki/viewWiki.htm&UseFM=yes");
+}
+
+</script>
+</head>
+<body onload="init()">
+<div><div id="toolbar"></div></div>
+<table id="tab" width="98%" border="0">
+	<tr>
+		<td width="500px">
+			<table>
+				<tr>
+					<td class="alternation" align="left">${tr.Title}</td>
+					<td><input id="input_title" type="text" class="input" /></td>
+				</tr>
+				<tr>
+					<td valign="top" class="alternation" align="left">${tr.Content}</td>
+					<td width="70%">
+						<textarea name="wiki_content" id="wiki_content" style="width:100%;height:100%;background-color:white;" border="0"></textarea>
+					</td>
+				</tr>
+			</table>
+		</td>
+		<td valign="top">
+			<table width=100%>
+				<tbody id = "cat_body">
+					<tr class="alphbar">
+						<td class="alternation" height=25px>
+						<img src="apps/everlinked/images/folder_wrench.png"><b>${tr.Categories}</b>&nbsp;
+						</td>
+					</tr>
+					<list fmroot.el.TAGS.TAGGED.TAG as tag>
+						<if tag.@HASRIGHT._text=="true">
+							<tr>
+								<td>
+									<input id="${tag.DKEY._text}"  type="checkbox" name="categories" value="${tag.DKEY._text}">
+									<assign catName = tag.LABEL._text + " ">
+									<if catName?length &gt; 10 ><span title="${catName}">${catName[0..10]}...</span><else>${catName}</if></input>
+									<if tag.DKEY._text == fmroot.el.@wikiRootCat._text>
+										<img src="apps/everlinked/images/YellowStar.png" title="${tr.WikiRootCategory}" />
+									</if>
+								</td>
+							</tr>
+						</if>
+					</list>
+				</tbody>
+			</table>
+		</td>	
+	</tr>
+	
+</table>
+
+<form name="work" action="ELUtilities" method="post">
+   
+	<input type="hidden" name="Service" value="Wiki"/>
+	<input type="hidden" name="action" value=""/>	
+	<input type="hidden" name="SpaceId" value="${SpaceId}"/>
+	<input type="hidden" name="WIKI_TITLE" value=""/>
+	<input type="hidden" name="CATEGORIES_ID" value=""/>
+	<input type="hidden" name="CATEGORY_ID" value=""/>
+	<input type="hidden" name="PLAIN_CONTENT" value=""/>
+	<input type="hidden" name="TAGED_CONTENT" value=""/>
+	<input type="hidden" name="doReload" value="${doReload}"/>
+	<input type="hidden" name="Template" value="apps/everlinked/templates/done.htm"/>
+</form>
+
+</body>
+</html>

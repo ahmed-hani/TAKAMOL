@@ -1,0 +1,236 @@
+<html>
+
+<head>
+    <!-- Version : $Revision: 1.3.4.1 $ -->
+    <!-- Template: ${Template} -->
+    <title>${tr.EverSuite} - ${tr.StatesTreatments}</title>
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+    <style>
+    DIV#status {
+        position: absolute;
+        top: 0px;
+        left: 0px;
+        width: 300px;
+        bottom: 0px;
+        overflow: auto;
+    }
+
+    DIV#results {
+        position: absolute;
+        top: 0px;
+        right: 0px;
+        left: 300px;
+        bottom: 0px;
+        overflow: auto;
+    }
+    </style>
+  
+    <script type="text/javascript" src="scripts/jquery/jquery-1.5.1.js"></script>
+    <script type="text/javascript" src="apps/esci/ui/js/raphael.js"></script>
+    <script type="text/javascript" src="apps/esci/ui/js/g.raphael.js"></script>
+    <script type="text/javascript" src="apps/esci/ui/js/g.pie.js"></script>
+    
+    <script>
+    
+    
+    var DATA, PARAMS;
+    
+    
+    $(function() {
+        $.ajax({
+            type: 'POST',
+            url: "CaseManager?Action=GetStatesTreatments",
+            data: null,
+            dataType: "xml",
+            success: function (xml) {
+                var counts = [];
+                var labels = [];
+                var values = [];
+                $(xml).find("STATUS").each(function() {  
+                    counts.push(parseInt($(this).attr("count")));
+                    labels.push($(this).text());
+                    values.push($(this).attr("value"));
+                });  
+                drawPie(values,labels, counts);
+                addCountDemands();
+                displayTreatments(values[0]);
+            }
+            
+          });
+    });
+
+    function drawPie(values, labels, counts) {
+        var container = $("#pie").get(0);
+        var r = Raphael(container, 280, 160);
+        r.g.txtattr.font = "9px 'Fontin Sans', Fontin-Sans, sans-serif";    
+        
+        var pie = r.g.piechart(180, 80, 60, counts, {legend: labels, legendpos: "west"});
+        pie.hover(function () {
+
+            this.sector.stop();
+            this.sector.scale(1.1, 1.1, this.cx, this.cy);
+            if (this.label) {
+                this.label[0].stop();
+                this.label[0].scale(1.5);
+                this.label[1].attr({"font-weight": 800});
+            }
+        } ,function () {
+            this.sector.animate({scale: [1, 1, this.cx, this.cy]}, 500, "bounce");
+            if (this.label) {
+                this.label[0].animate({scale: 1}, 500, "bounce");
+                this.label[1].attr({"font-weight": 400});
+            }
+        });
+        
+        pie.click(function (event) {
+            var item = values[this.value.order];
+            displayTreatments(item);
+        });
+    }
+
+    function displayTreatments(status) {
+        DATA  = getDataTreatments(status)
+        displayResult();
+    }
+
+
+    function displayDemands() {
+        DATA  =  getDataDemands();
+        displayResult();
+    }
+
+    function addCountDemands() {
+        var data  =  {"Action" : "GetUnboundDemands" , "params" : "<INPUT onlyCount=\"true\"/>"};
+        $.ajax({
+            type: 'POST',
+            url: "CaseManager",
+            data: data,
+            success: function (xml) {
+                var count = 0;
+                $(xml).find("DEMANDS").each(function() {  
+                    count = $(this).attr("count");
+                })
+                $("#udc").html(count);
+                
+                
+            }
+        });
+    }
+
+    function displayResult() {
+        DATA.params = getPamsXML();
+        $.ajax({
+            type: 'POST',
+            url: "CaseManager",
+            data: DATA,
+            success: function (data) {
+                $("#results").html(data);
+            }
+        });
+    }
+    
+
+    function fSetPage(pageIndex) {
+        PARAMS.page= pageIndex;
+        displayResult();
+    }
+
+    
+
+    function getPamsXML() {
+        var p = "<INPUT><PAGINATION><PAGE>" + PARAMS.page +  "</PAGE><IPP></IPP></PAGINATION>";
+        if(PARAMS.sort) {
+            
+            p += "<SORTS><SORT><FIELD_NAME>" + PARAMS.sort.att + "</FIELD_NAME><IS_ASCENDING>" + PARAMS.sort.asc + "</IS_ASCENDING></SORT></SORTS>";
+        }
+        p += "</INPUT>";
+        return p;
+    } 
+    
+    function getDataTreatments(status) {
+        PARAMS = {"page" : 0};
+        data =  {"Action" : "GetTreatments" , "Status" : status, "Template" : "apps/cfs/templates/stats/treatments.htm", "params" : getPamsXML()};
+        return data;
+    }
+    
+    function getDataDemands() {
+        PARAMS = {"page" : 0};
+        var data  =  {"Action" : "GetUnboundDemands" , "Template" : "apps/cfs/templates/stats/demands.htm", "params" : getPamsXML()};
+        return data;
+    }
+
+    function history(e,dbname, code){
+        e.stopPropagation();
+        var url="GetRecords?UseFM=yes&Template=Records/frmIdents.htm";
+        url += "&DBName=" + dbname;
+        url += "&TableName=CASE_HISTORIC";
+        url += "&Where=DEMAND_KEY='" + code+"'";
+        url += "&OrderBy=DKEY desc";
+        url += "&ContextParams=R.LIST.Browse=no";
+        var features = 'toolbar=no,menubar=no,status=no,resizable=yes,scrollbars=yes';
+        window.open(url,'_blank',features);
+      }
+
+      function viewProcess(e, treatmentId){
+        e.stopPropagation();
+        var data  =  {"Action" : "GetTreatment" , "TreatmentKey" : treatmentId};
+        $.ajax({
+            type: 'POST',
+            url: "CaseManager",
+            data: data,
+            success: function (xml) {
+                var processInstanceId = null;
+                $(xml).find("PROCESS_INSTANCE").each(function() {  
+                    processInstanceId = $(this).text();
+                })
+                if (processInstanceId != null) {
+                    var url = "ShowPage?UseFM=yes&Template=apps/jbpm/templates/graph.htm&ProcessInstanceId=" + processInstanceId;
+                    var features = 'toolbar=no,menubar=no,status=no,resizable=yes,scrollbars=yes';
+                    window.open(url,'_blank',features);
+                }
+            }
+        });
+      }
+
+      function annot(e, demand_key){
+          e.stopPropagation();
+          var url="CaseManager?Action=SearchAnnots&Template=Records/annotations.htm&DemandKey=" + demand_key;
+          var features = 'toolbar=no,menubar=no,status=no,resizable=yes,scrollbars=yes';
+          window.open(url,'_blank',features);
+          
+      }
+
+      function displayDemand(demand_key){
+          var url="ShowPage?UseFM=yes&ContextParams=;R.DOC.Template=apps/cfs/templates/task/docs/frmDocs.htm&Template=apps/cfs/templates/task/frmRecords.htm&DemandKey=" + demand_key;
+          var features = 'toolbar=no,menubar=no,status=no,resizable=yes,scrollbars=yes';
+          window.open(url,'_blank',features);
+      }
+
+      function sortOneColumn(fielname, sortType) {
+          PARAMS.sort = {"att" : fielname, "asc" : sortType=="asc"};
+          displayResult();
+      }
+        
+  </script>
+        
+</head>
+<body onload="UIManager();">    
+ 
+<div id="status">
+    &nbsp;<b>${tr.Treatments}</b>
+    <div id="pie"></div> 
+    
+    <br/>
+    &nbsp;<b>${tr.Demands}</b>
+    <div id="demands"> 
+    <br/>
+    &nbsp;<a href="#" onclick="displayDemands()">${tr.UnboundedDemands}</a>&nbsp;&nbsp;<b><span id="udc"></span></b>
+    </div>
+</div>
+
+<div id="results"></div>
+  
+</body>
+</html>

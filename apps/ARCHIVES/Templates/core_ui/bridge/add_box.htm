@@ -1,0 +1,180 @@
+<HTML>
+  <HEAD>
+<!-- Version : $Revision: 1.6.2.2 $ -->
+<!-- Template : ${Template} -->
+  <META HTTP-EQUIV="PRAGMA" CONTENT="NO-CACHE"/>
+
+  <TITLE>${tr.EverSuite} - ${tr.ES-Archive}</TITLE>
+  <link rel="stylesheet" type="text/css" href="apps/ARCHIVES/css/archives_core_ui.css" />
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+  <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+  <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+  <script type="text/javascript" language="JavaScript">
+
+var CurKey = "${curKey}";
+
+
+<assign boxCount = 0>
+<assign goodDocsCount = 0>
+<assign docKeyList = "">
+<list archives.records.record as rec>
+  <if rec.doc>
+     <if rec.doc.@bCode><assign boxCount = boxCount + 1>
+     <else>
+        <assign docKeyList = docKeyList + rec.doc.@key._text + "," >
+        <assign goodDocsCount = goodDocsCount + 1>
+     </if>
+  </if>
+</list>
+
+var docKeyList = "${docKeyList}";
+
+function API_trimResult( strRes) {
+  return strRes.replace( '\r', '').replace( '\n', '').replace( ' ', '');
+}
+
+
+function XmlHttpReq(p_sUrl, p_sCmd, p_sRet) {
+  var xmlHttp = XmlHttp.create();
+  xmlHttp.open('POST', p_sUrl, false);
+  xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+  xmlHttp.setRequestHeader('charset', 'UTF-8');
+  xmlHttp.send(p_sCmd);
+  if(p_sRet == 'text')
+    return xmlHttp.responseText;
+  else if(p_sRet == 'xml')
+    return xmlHttp.responseXML;
+  else
+    return null;
+}
+
+function ajouterNouvelleBoite() {
+    var frm = document.forms.creer;
+    var label = frm.label.value;
+    var type = frm.type.value;
+
+
+    var strCmd = "Action=" ;
+    if (docKeyList && docKeyList != ""){
+            strCmd = "Action=DescBoiteCreeOuModifie";
+            strCmd += "&DocumentCles=" + docKeyList;
+            strCmd += "&DBName=${sd.ArchivesDatabase}" ;
+            strCmd += "&TableName=BOITE";
+            strCmd += "&Champs=BT_LIBELLE:"+ escape(label)+"¤BT_CONTTYPE:"+type;
+            strCmd += "&SeparateurDeChamp=¤";
+  		var stt = API_trimResult(XmlHttpReq("Archives", strCmd, "text"));
+
+   		if (stt) {
+     	  	if (stt != "") {
+               var red = "ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/magasin/etiquette/Element&elemType=BOITE&UseFM=yes&BoiteCle="+stt;
+               checkAddSecurityToken();
+               document.location = window.__ESSecurity.addSecurityToken(red);
+      		}
+   		}
+    }
+    return
+}
+function checkAddSecurityToken() {
+    if (!window.__ESSecurity){
+        window.__ESSecurity = {};
+    }
+    if (!window.__ESSecurity.addSecurityToken) {
+        window.__ESSecurity.addSecurityToken = donothing;
+    }
+  }
+  function donothing(url) {
+     return url;
+  }
+
+
+
+
+
+
+</script>
+  </HEAD>
+<BODY>
+
+<!--xmp>
+${archives.records}
+</xmp-->
+
+
+
+<table  class="fontAdjust" width="100%">
+  <tr>
+    <td class="fontAdjust" align="right" width="60px" valign="top">
+      <a href="#" onclick="hideAction();" title="Fermer">
+        <img src="icons/icon16/icon_cancel.png" border="0">
+      </a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" >
+
+            <if boxCount !=0 || archives.records.@allAreIntegrated._text !="true"
+					|| archives.records.@noneAreIntegrated._text=="true">
+				<fieldset class="field_liberer" style="text-align:left">
+					<legend class="legend">${tr.Warnings}</legend>
+					<ul >
+						<if archives.records.@noneAreIntegrated._text =="true">
+						<li>${tr.NoneOfSelectionIsIntegratedInArchives}</li>
+						<else>
+						    <if archives.records.@allAreIntegrated._text !="true">
+						       <li>${tr.OnlyPartOfSelectionIsIntegratedInArchives}</li>
+						    </if> <!--if boxCount !=0 >
+						       <li>${boxCount} ${tr.DocumentAreAlreadyInABox}</li>
+						       </if-->
+						</if>
+					</ul>
+				</fieldset>
+			</if>
+
+</td>
+</tr>
+<tr>
+<td  align="center">
+<if goodDocsCount !=0>
+				<fieldset class="field_liberer">
+          <legend class="legend">${tr.AddIntoANewBox}</legend>
+         <form id="creer" method="POST" action="Archives" >
+             <table>
+                 <tr>
+                  <td align="center" valign="top" colspan="2" >
+					${goodDocsCount} ${tr.DocumentToAddInANewBox}<br/><br/>
+                  </td>
+                </tr>
+                 <tr>
+                  <td style="text-align:right;vertical-align:top;width:100px" >
+					${tr.Label} :
+                  </td>
+                  <td style="text-align:left;vertical-align:top;width:100px"  >
+                          <input type="text" id="label" size="30" name="label" size="20" value=""/>
+                  </td>
+                </tr>
+                 <tr>
+                  <td style="text-align:right;vertical-align:top;width:100px"  >
+					${tr.Type} :
+                  </td>
+                  <td style="text-align:left;vertical-align:top;width:100px"  ><br/>
+                          ${inc#GetRecords?name=type&Template=/apps/ARCHIVES/Templates/core_ui/bridge/comboType.htm#}
+                  </td>
+                </tr>
+                 <tr>
+                  <td align="center" valign="top" colspan="2" >
+                    <a class="button" border="0" style="margin-top:25px" href="javascript:ajouterNouvelleBoite();"><span>${tr.AddIntoANewBox}</span></a>
+                  </td>
+                </tr>
+              </table>
+          </form>
+      </fieldset>
+</if>
+    </td>
+  </tr>
+</table>
+
+<div id="mess"></div>
+
+</BODY>
+</HTML>
+

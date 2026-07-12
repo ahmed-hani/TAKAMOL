@@ -1,0 +1,600 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+  <HEAD>
+    <!-- Version : $Revision: 1.3 $ -->
+    <!-- Template : ${Template}
+    
+    Use example:
+    
+        Capture?Action=Run&Cmd=ListNotTerminatedJobs&PastDay=7&UseFM=yes&Template=/apps/capture/templates/ListNotTerminatedJobs.htm
+    
+    URL parameters:
+    
+        InError       Filter: empty = all, 3 = runtime errors, 4 = canceled jobs, 5 = stopped webapp end gracefully, 6 = stopped webapp ended brutally
+        PastDay       Filter: 0 = today, 1 = yesterday, 2 = two days ago, etc..., 7 = week 
+        SortColumn    Filter: possible values = SortSubmitDate, SortStartDate, SortEndDate, or SortJobName
+        SortAscending Specify the direction of sort: true = ascending, false = descending
+        
+    XML Result example:
+    
+        <CaptureResult>
+           <Action>Run</Action>
+           <Cmd>ListNotTerminatedJobs</Cmd>
+           <PastDay>7</PastDay>
+           <ResultCode>0</ResultCode>
+           <ResultMsg />
+           <Queue>
+              <Name>AllJobs</Name>
+              <Jobs>
+                 <RunJob>
+                    <DKey>12</DKey>
+                    <JobName>Exel to Pivot</JobName>
+                    <Description>Read excel file and convert to pivot format</Description>
+                    <SubmitDate>2009-09-14 17:39:00</SubmitDate>
+                    <StartDate>2009-09-14 17:39:00</StartDate>
+                    <EndDate>2009-09-14 17:39:01</EndDate>
+                    <Status></Status>
+                    <RootJob></RootJob>
+                    <RunWebApp></RunWebApp>
+                    <Failure />
+                    <RunInfo>
+                       <Step>
+                          <Name>Convert</Name>
+                          <DateStarted>2009-09-14 17:39:00</DateStarted>
+                          <DateEnded>2009-09-14 17:39:01</DateEnded>
+                          <ErrorMessage />
+                          <Input>Excel</Input>
+                          <DTU>Copy</DTU>
+                          <Output>Pivot</Output>
+                          <OutputResult>
+                             <URI>d:\data\pivot_out_excel</URI>
+                             <URIError />
+                          </OutputResult>
+                          <State>2</State>
+                       </Step>
+                       <Step>
+                        ...
+                       </Step>
+                    </RunInfo>
+                 </RunJob>
+                 <RunJob>
+                    ...
+                 </RunJob>
+              </Jobs>
+           </Queue>
+        </CaptureResult>
+    -->
+
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+    <link rel="stylesheet" type="text/css" href="apps/capture/css/capture.css" />
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=../scripts/xmlextras.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=/apps/capture/scripts/common.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+    <TITLE>${tr.ES-Capture}</TITLE>
+
+  <assign JOBHEIGHT = 35>
+  <assign JOBGREY = 30>
+  
+  <style>
+      tr {
+       height : ${JOBHEIGHT}px;
+      }
+      .bgJob {
+        background-color:#D3D3D3;
+      }
+      .bgJob_left {
+        background-image:url('apps/capture/images/jobpanel/bgJob_left.gif');
+        background-repeat:no-repeat;
+        width:4px;
+        height:${JOBHEIGHT}px;
+      }
+      .bgJob_right {
+        background-image:url('apps/capture/images/jobpanel/bgJob_right.gif');
+        background-repeat:no-repeat;
+        width:4px;
+        height:${JOBHEIGHT}px;
+      }
+      .bgStepY_center {
+        background-image:url('apps/capture/images/jobpanel/stepLong_yellow_center.gif');
+        background-repeat:repeat-x;
+        cursor:pointer;
+        width:5px;
+      }
+      .bgStepG_center {
+        background-image:url('apps/capture/images/jobpanel/stepLong_green_center.gif');
+        background-repeat:repeat-x;
+        cursor:pointer;
+        width:5px;
+      }
+      .bgStepR_center {
+        background-image:url('apps/capture/images/jobpanel/stepLong_red_center.gif');
+        background-repeat:repeat-x;
+        cursor:pointer;
+        width:5px;
+      }
+      .bgStepGrey_center {
+        background-image:url('apps/capture/images/jobpanel/stepLong_grey_center.gif');
+        background-repeat:repeat-x;
+        cursor:pointer;
+        width:5px;
+      }
+      .ToolTip {
+        position:fixed;
+        left: 50%;  
+        top: 25%; 
+        width:500;
+        margin-top: 0px; 
+        margin-left: -250px; /* half of width */ 
+        border: 1px solid Black;
+        padding:8px;
+        font-family: Verdana, Arial;
+        font-size: 10px;
+      }
+      .JobActionsDiv {
+        position:fixed;
+        left: 50%;  
+        top: 25%; 
+        width:500;
+        margin-top: 0px; 
+        margin-left: -250px; /* half of width */ 
+        border:1px solid black;
+        padding:8px;
+        font-family: Verdana, Arial;
+        font-size: 10px;
+      }
+      .CloseJobActionsDiv {
+        position:fixed;
+        cursor:pointer;
+        background-repeat:no-repeat;
+        left: 50%;  
+        top: 25%; 
+        width:14px;
+        height:14px;
+        margin-top: 5px; /* half of height */ 
+        margin-left: 250px !important; /* half of width */
+        margin-left: 230px; /* half of width */      
+        background-image:url('apps/capture/images/jobcrea/close.gif');
+      }
+  </style>
+
+  <script>
+    //--- Globales variables
+
+    var IE_TOOLTIP_TOP = 150;
+    
+
+    //-------- Actions on a job or step
+  
+    /**
+     * Relaunch a job from a step
+     */
+    function fRestart( jobid, stepindex )
+    {
+        if (confirm( "${tr.Cpt_ConfirmRestartJob} " + jobid + " step " + stepindex + " ?" ))
+            {
+            fCloseJobActionsDiv();
+            fSendCommand_Form( "Capture?Action=Run&Cmd=Resume&JobId=" + jobid + "&StepIndex=" + stepindex, null, null );
+            fRefresh();
+            }
+    }
+
+    function fStopJob( jobid )
+    {
+        if (confirm( "${tr.Cpt_ConfirmStopJob} " + jobid + " ?" ))
+            {
+            fCloseJobActionsDiv();
+            fSendCommand_Form( "Capture?Action=Run&Cmd=Stop&JobId=" + jobid, null, null );
+            fRefresh();
+            }
+    }
+
+    function fSeePivot( path )
+    {
+        fCloseJobActionsDiv();
+        var url = "PivotUtilities?Command=loadpivot&Template=apps/capture/templates/pivot/mainPivot.htm&PivotPath=" + escape( path );
+        window.open( url, '_blank' );
+    }
+
+    
+    //-------- Interface for job information details
+    
+    function fOnLoad()
+    {
+        if (navigator.appName == "Microsoft Internet Explorer")
+            {
+            var tooltip = document.getElementById('ToolTip');
+            var action  = document.getElementById('JobActionsDiv');
+            var close   = document.getElementById('CloseJobActionsDiv');
+
+            tooltip.style.position = "absolute";
+            tooltip.style.top = IE_TOOLTIP_TOP;
+            
+            action.style.position = "absolute";
+            action.style.top = IE_TOOLTIP_TOP;
+            
+            close.style.position = "absolute";
+            close.style.top = IE_TOOLTIP_TOP;
+            
+            }
+        
+<if Ended == "false">
+        // If the ended filter is set to "in progress" do not use error and date filters
+	    document.getElementById( "ComboInError" ).disabled = true;
+	    document.getElementById( "ComboPastDay" ).disabled = true;
+<else>
+        // Else enable them
+	    document.getElementById( "ComboInError" ).disabled = false;
+	    document.getElementById( "ComboPastDay" ).disabled = false;
+</if>
+
+    }
+        
+    function fOnScroll( event )
+    {
+        if (navigator.appName == "Microsoft Internet Explorer")
+            {
+	        var scrolly;
+	
+	        if (typeof (window.pageYOffset) == 'number') 
+	            scrolly = window.pageYOffset;                // Netscape compliant
+	        else if (document.body && (document.body.scrollLeft || document.body.scrollTop)) 
+	            scrolly = document.body.scrollTop;           // DOM compliant
+	        else if (document.documentElement && (document.documentElement.scrollLeft || document.documentElement.scrollTop))
+	            scrolly = document.documentElement.scrollTop;// IE6 standards compliant mode
+
+	        if (scrolly)
+	            {
+	            var tooltip = document.getElementById('ToolTip');
+                var action  = document.getElementById('JobActionsDiv');
+                var close   = document.getElementById('CloseJobActionsDiv');
+
+                tooltip.style.top = IE_TOOLTIP_TOP + scrolly;
+                action.style.top = IE_TOOLTIP_TOP + scrolly ;
+                close.style.top = IE_TOOLTIP_TOP + scrolly;
+	            }
+            }
+    }
+
+    function fRefresh()
+    {
+        document.getElementById( "Form_ListNotTerminatedJobs" ).submit();
+    }
+    
+    /**
+     * Display job information details
+     */
+    function fShow( stepid, color )
+    {
+        var div = document.getElementById( "ToolTip" );
+        div.style.backgroundColor = color;
+        
+        div.innerHTML = document.getElementById( "description_" + stepid ).innerHTML;
+        div.style.display = "block";        
+    }
+    /**
+     * Hide job information details
+     */
+    function fHide()
+    {
+        var cursor = document.getElementById( "ToolTip" );
+        cursor.style.display = "none";
+    }
+    
+    /**
+     * Display job action window
+     */
+    function fShowJobActions( stepid, color )
+    {
+    	var elt, div = document.getElementById('JobActionsDiv');
+        div.style.backgroundColor = color;
+
+        var txt_description = document.getElementById( "description_" + stepid ).innerHTML;
+        div.innerHTML = txt_description;
+
+        var bt_label1  = document.getElementById( "bt_label1_" + stepid ).innerHTML;
+        var bt_info1   = document.getElementById( "bt_info1_" + stepid ).innerHTML;
+        var bt_action1 = document.getElementById( "bt_func1_" + stepid ).innerHTML;
+        var but1 = null;
+
+        var bt_label2  = document.getElementById( "bt_label2_" + stepid ).innerHTML;
+        var bt_info2   = document.getElementById( "bt_info2_" + stepid ).innerHTML;
+        var bt_action2 = document.getElementById( "bt_func2_" + stepid ).innerHTML;
+        var but2 = null;
+
+        elt = document.getElementById( "bt_label1_" + stepid );
+        if (elt && elt.innerHTML && elt.innerHTML != "")
+            {
+            but1 = "<table width='100%' cellpadding='0' cellspacing='0'><tr><td align='center'><input id='bt_action1_button' type='button' value='" + bt_label1 + "'></td><td style='font-size:11px;font-style:italic'>&nbsp;&nbsp;" + bt_info1 + "</td></tr></table>";
+            div.innerHTML =  but1 + "&nbsp;&nbsp;" + div.innerHTML;
+            }
+
+        elt = document.getElementById( "bt_label2_" + stepid );
+	    if (elt && elt.innerHTML && elt.innerHTML != "")
+		    {
+            but2 = "<table width='100%' cellpadding='0' cellspacing='0'><tr><td align='center'><input id='bt_action2_button' type='button' value='" + bt_label2 + "'></td><td style='font-size:11px;font-style:italic'>&nbsp;&nbsp;" + bt_info2 + "</td></tr></table>";
+            div.innerHTML =  but2 + "&nbsp;&nbsp;" + div.innerHTML;
+	        }
+
+        if (but1)
+            document.getElementById( "bt_action1_button" ).onclick = function() { eval(bt_action1) };
+        if (but2)
+            document.getElementById( "bt_action2_button" ).onclick = function() { eval( bt_action2.replace( /\\/g, '\\\\' ) ) };
+
+	    document.getElementById('JobActionsDiv').style.display = "block";
+	    document.getElementById('CloseJobActionsDiv').style.display = "block";
+	}
+    /**
+     * Hide job action window
+     */
+    function fCloseJobActionsDiv()
+    {
+        document.getElementById('JobActionsDiv').style.display = "none";
+        document.getElementById('CloseJobActionsDiv').style.display = "none";    
+    }
+
+    //-------- Interface to list jobs
+
+    function fChangeInError( inerror )
+    {
+        var form = document.getElementById( "Form_ListNotTerminatedJobs" );
+        form.InError.value = inerror;
+        form.Save_InError.value = inerror;
+        form.submit();
+    }
+    
+    function fChangePastDay( pastday )
+    {
+        var form = document.getElementById( "Form_ListNotTerminatedJobs" );
+        form.PastDay.value = pastday;
+        form.Save_PastDay.value = pastday;
+        form.submit();
+    }
+
+    function fChangeColumn( column )
+    {
+        var form = document.getElementById( "Form_ListNotTerminatedJobs" );
+        form.SortColumn.value = column;
+        form.submit();
+    }
+
+    function fChangeAscending( ascending )
+    {
+        var form = document.getElementById( "Form_ListNotTerminatedJobs" );
+        form.SortAscending.value = column;
+        form.submit();
+    }
+
+  </script> 
+
+  </HEAD>
+				
+  <BODY onload="fOnLoad();" onscroll="fOnScroll();">
+      <center>
+        <table cellpadding="10">
+          <tr>
+            <td><img src="icons/icon24/help2.gif"></td>
+            <td style="font-size:11px;font-style:italic;color:#000000">
+              ${tr.Cpt_JobListHelp} 
+            </td>
+          </tr>
+        </table>
+      </center>
+				<table width="100%" border="0" cellpadding="0" cellspacing="0">
+                    <tr>
+                      <td>
+                        <table width="100%" border="0">
+		                    <tr>
+		                        <td width="">${tr.ErrorType}</td>
+		                        <td width="">${tr.Since1}</td>
+		                    </tr>
+							<tr>
+		                        <td>
+		                            <select id="ComboInError" onchange="fChangeInError( this.value )">
+		                                <option align="left" value=""      <if InError=="">selected</if>>${tr.All}</option>
+                                        <option align="left" value="3"     <if InError=="3">selected</if>>${tr.RuntimeError}</option>
+                                        <option align="left" value="4"     <if InError=="4">selected</if>>${tr.Canceled}</option>
+                                        <option align="left" value="5"     <if InError=="5">selected</if>>${tr.EndWebAppOK}</option>
+                                        <option align="left" value="6"     <if InError=="6">selected</if>>${tr.EndWebAppKO}</option>
+		                            </select>
+                                </td>
+		                        <td>
+								    <select id="ComboPastDay" onchange="fChangePastDay( this.value )">
+										<option align="left" value="0" <if PastDay=="0">selected</if>>${tr.Today}</option>
+										<option align="left" value="1" <if PastDay=="1">selected</if>>${tr.Yesterday}</option>
+										<option align="left" value="2" <if PastDay=="2">selected</if>>${tr.2DaysAgo}</option>
+										<option align="left" value="3" <if PastDay=="3">selected</if>>${tr.3DaysAgo}</option>
+										<option align="left" value="4" <if PastDay=="4">selected</if>>${tr.4DaysAgo}</option>
+										<option align="left" value="5" <if PastDay=="5">selected</if>>${tr.5DaysAgo}</option>
+										<option align="left" value="6" <if PastDay=="6">selected</if>>${tr.6DaysAgo}</option>
+										<option align="left" value="7" <if PastDay=="7">selected</if>>${tr.Week}</option>
+                                        <option align="left" value="-1" <if PastDay=="-1">selected</if>>${tr.All}</option>
+								    </select>
+								</td>
+                                <td size="90%" align="right">
+                                     <div style="float:right">
+                                        <a class="button" border="0" href="javascript:fRefresh()"><span><img src="icons/icon16/refresh.gif" border="0" class="icon">${tr.Refresh}</span></a>
+                                     </div>
+                                </td>
+		                    </tr>
+                        </table>
+                      </td>
+					</tr>
+					<tr>
+						<td>
+  <if !FMRoot.CaptureResult>
+                            <div align="center" class="fontred">${tr.EmptyResultSet}</div>
+  <else>
+
+      <assign JOBS = FMRoot.CaptureResult.Queue.Jobs>
+      
+                            <table id="maintable" width="100%" border="0" class="mainTable" cellpadding="0" cellspacing="0" style="border-collapse:collapse" height="100%">
+						      <thead>
+						          <tr>
+						            <th width="20">${tr.ID}</th>
+						            <th width="20">&nbsp;</th>
+                                    <th width="">${tr.Cpt_RootJob}</th>
+                                    <th width="">${tr.Cpt_RunWebApp}</th>
+						            <th width="">${tr.Cpt_JobName}</th>
+						            <th width="">${tr.Cpt_JobDescription}</th>
+                                    <th width="">${tr.Cpt_SubmitDate}</th>
+                                    <th width="">${tr.Cpt_StartDate}</th>
+                                    <th width="">${tr.Cpt_EndDate}</th>
+                                    <th width="">${tr.Cpt_JobError}</th>
+						          </tr>
+						      </thead>
+						      
+      <list JOBS._children as runjob>
+        <assign JOBHEAD = "Job " + runjob.DKey._text + " - <b>" + runjob.JobName._text + "</b>">
+        <if runjob.Description._text != "${tr.DTSJobNoDescription}">
+          <assign JOBHEAD = JOBHEAD + " - " + runjob.Description._text>
+        </if> 
+                              <tr>
+
+                              <td align="center">${runjob.DKey._text}</td>
+
+        <if !runjob.RunInfo>
+          <assign STEPTITLE = JOBHEAD + "<br><br>" + runjob.Failure._text + "<br>">
+                                <td>
+                                    <table border="0" cellpadding="0" cellspacing="0" height="${JOBGREY}px">
+                                      <tr>
+                                        <td width="5px">
+                                          <img src="apps/capture/images/jobpanel/stepLong_bg.gif">
+                                        </td>
+          <assign STEPCLASS = "bgStepGrey_center">
+          <assign COLOR = "#EEEEEE">
+                                        <div style="display:none;" id="description_${runjob_index}_0">${STEPTITLE}<br></div>
+                                        <div style="display:none;" id="bt_label1_${runjob_index}_0">${tr.Cpt_ActionRestartJob}</div>
+                                        <div style="display:none;" id="bt_info1_${runjob_index}_0">${tr.Cpt_InfoRestartJob} ${step_index}</div>
+                                        <div style="display:none;" id="bt_func1_${runjob_index}_0">fRestart( '${runjob.DKey._text}', '0' );</div>
+                                        <div style="display:none;" id="bt_label2_${runjob_index}_0"></div>
+                                        <div style="display:none;" id="bt_info2_${runjob_index}_0"></div>
+                                        <div style="display:none;" id="bt_func2_${runjob_index}_0"></div>
+                                        <td width="10px"
+                                              onmouseover="fShow( '${runjob_index}_0', '${COLOR}' );"
+                                              onmouseout="fHide();"
+                                              onClick="fShowJobActions( '${runjob_index}_0', '${COLOR}' );">
+                                          <img src="apps/capture/images/jobpanel/stepLong_grey_center.gif" style="cursor:pointer;">
+                                        </td>
+                                        <td width="5px">
+                                          <img src="apps/capture/images/jobpanel/stepLong_bg.gif">
+                                        </td>
+                                      </tr>
+                                    </table>
+                                </td>
+        <else>
+                                <td>
+		                            <table border="0" cellpadding="0" cellspacing="0" height="${JOBGREY}px" style="margin-top:3px">
+		                              <tr>
+                                        <td width="5px">
+                                          <img src="apps/capture/images/jobpanel/stepLong_bg.gif">
+                                        </td>
+	        
+            <list runjob.RunInfo._children as step>
+
+              <assign STEPHEAD = JOBHEAD + "<br/>" + "<i>Step " + step_index + " - <b>" + step.Name._text + "</b></i><br/><br/>">
+              <assign STEPHEAD = STEPHEAD + "<center>" + step.Input._text + " <b>=&gt;</b> " + step.DTU._text + " <b>=&gt;</b> " + step.Output._text + "</center><br/><br/>">
+	          <if step.State._text == "0">
+              <assign IMGSRC = "apps/capture/images/jobpanel/stepLong_grey_center.gif">
+	            <assign STEPCLASS = "bgStepGrey_center">
+                <assign COLOR = "#EEEEEE">
+	            <assign STEPTITLE = STEPHEAD + " ${tr.Cpt_WaitingForExecution} " + "<br/>">
+	          <elseif step.State._text == "1">
+              <assign IMGSRC = "apps/capture/images/jobpanel/stepLong_yellow_center.gif">
+	            <assign STEPCLASS = "bgStepY_center">
+                <assign COLOR = "#FFFFCC">
+	            <assign STEPTITLE = STEPHEAD + " ${tr.Started} " + step.DateStarted._text + " <br/> ${tr.Cpt_Executing} " + "<br/>">
+	          <elseif step.State._text == "2">
+              <assign IMGSRC = "apps/capture/images/jobpanel/stepLong_green_center.gif">
+	            <assign STEPCLASS = "bgStepG_center">
+                <assign COLOR = "#CCFFCC">
+	            <assign STEPTITLE = STEPHEAD + " ${tr.Started} " + step.DateStarted._text + " <br/> ${tr.Terminated} " + step.DateEnded._text + "<br/>">
+	          <elseif step.State._text == "3">
+              <assign IMGSRC = "apps/capture/images/jobpanel/stepLong_red_center.gif">
+	            <assign STEPCLASS = "bgStepR_center">
+                <assign COLOR = "#FFDDDD">
+	            <assign STEPTITLE = STEPHEAD + " ${tr.Started} " + step.DateStarted._text + " <br/> ${tr.Terminated} " + step.DateEnded._text + "<br/><br/> " + step.ErrorMessage._text + "<br/>">
+	          </if >
+
+                                        <div style="display:none;" id="description_${runjob_index}_${step_index}">${STEPTITLE}<br></div>
+              <if runjob.EndDate._text == "">
+                                        <div style="display:none;" id="bt_label1_${runjob_index}_${step_index}">${tr.Cpt_ActionStopJob}</div>
+                                        <div style="display:none;" id="bt_info1_${runjob_index}_${step_index}">${tr.Cpt_InfoStopJob}</div>
+                                        <div style="display:none;" id="bt_func1_${runjob_index}_${step_index}">fStopJob( '${runjob.DKey._text}' );</div>
+              <else>
+                                        <div style="display:none;" id="bt_label1_${runjob_index}_${step_index}">${tr.Cpt_ActionRestartJob}</div>
+                                        <div style="display:none;" id="bt_info1_${runjob_index}_${step_index}">${tr.Cpt_InfoRestartJob} ${step_index}</div>
+                                        <div style="display:none;" id="bt_func1_${runjob_index}_${step_index}">fRestart( '${runjob.DKey._text}', '${step_index}' );</div>
+              </if >
+              <if step.State._text == "2" && step.Output._text == "Pivot" && step.OutputResult && step.OutputResult.URI._text != "" && step.OutputResult.URIError._text == "">
+                                        <div style="display:none;" id="bt_label2_${runjob_index}_${step_index}">${tr.Cpt_ActionSeeOutPivot}</div>
+                                        <div style="display:none;" id="bt_info2_${runjob_index}_${step_index}">${tr.Cpt_InfoSeeOutPivot}</div>
+                                        <if "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes">
+                                            <div style="display:none;" id="bt_func2_${runjob_index}_${step_index}">fSeePivot( '${step.OutputResult.URI._text}' );</div>
+                                        </if>
+              <elseif step.State._text == "2" && step.Output._text == "Pivot" && step.PIVOT_URI && step.PIVOT_URI._text != "">
+                                        <div style="display:none;" id="bt_label2_${runjob_index}_${step_index}">${tr.Cpt_ActionSeeOutPivot}</div>
+                                        <div style="display:none;" id="bt_info2_${runjob_index}_${step_index}">${tr.Cpt_InfoSeeOutPivot}</div>
+                                        <if "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes">
+                                            <div style="display:none;" id="bt_func2_${runjob_index}_${step_index}">fSeePivot( '${step.PIVOT_URI._text}' );</div>
+                                        </if>
+              <else>
+                                        <div style="display:none;" id="bt_label2_${runjob_index}_${step_index}"></div>
+                                        <div style="display:none;" id="bt_info2_${runjob_index}_${step_index}"></div>
+                                        <div style="display:none;" id="bt_func2_${runjob_index}_${step_index}"></div>
+              </if >
+              
+		                                <td onmouseover="fShow( '${runjob_index}_${step_index}', '${COLOR}' );"
+                                              onmouseout="fHide();"
+                                              onClick="fShowJobActions( '${runjob_index}_${step_index}', '${COLOR}' );">
+                                      <img src="${IMGSRC}" style="cursor:pointer;">
+                                    </td>
+		                                      
+		                                <td width="5px">
+                                      <img src="apps/capture/images/jobpanel/stepLong_bg.gif">
+                                    </td>
+
+            </list>
+		                              </tr>
+		                              
+		                            </table>
+		                  
+                                </td>
+        </if>
+                                <td align="center"><if runjob.RootJob._text != "-1">${runjob.RootJob._text}</if></td>
+                                <td>${runjob.RunWebApp._text}</td>
+                                <td>${runjob.JobName._text}</td>
+                                <td>${runjob.Description._text}</td>
+                                <td>${runjob.SubmitDate._text}</td>
+                                <td>${runjob.StartDate._text}</td>
+                                <td>${runjob.EndDate._text}</td>
+                                <td>${runjob.Failure._text}</td>
+                              </tr>
+
+      </list>
+		                    </table>
+                        </td>
+					</tr>
+				</table>
+				
+  </if>
+                <div id="ToolTip" class="ToolTip" style="display:none;"></div>
+                <div id="CloseJobActionsDiv" class="CloseJobActionsDiv" onClick="fCloseJobActionsDiv();" style="z-index:100; display:none;"></div>
+                <div id="JobActionsDiv" class="JobActionsDiv" style="display:none;"></div>
+				
+
+    <!-- ============================================================= -->
+    <!--                Form to List jobs depending on parameters      -->
+    <!-- ============================================================= -->
+    <form id="Form_ListNotTerminatedJobs" name="Form_ListNotTerminatedJobs" method="POST" action="Capture" target="_self">
+      <input id="Action"        name="Action"           type="hidden" value="Run" />
+      <input id="Cmd"           name="Cmd"              type="hidden" value="ListNotTerminatedJobs" />
+      <input id="InError"       name="InError"          type="hidden" value="${InError}" />
+      <input id="PastDay"       name="PastDay"          type="hidden" value="${PastDay}" />
+      <input id="Save_InError"  name="Save_InError"     type="hidden" value="${Save_InError}" />
+      <input id="Save_PastDay"  name="Save_PastDay"     type="hidden" value="${Save_PastDay}" />
+      <input id="SortColumn"    name="SortColumn"       type="hidden" value="${SortColumn}" />
+      <input id="SortAscending" name="SortAscending"    type="hidden" value="${SortAscending}" />
+      <input id="FM"            name="FM"               type="hidden" value="yes" />
+      <input id="Template" name="Template" type="hidden" value="/apps/capture/templates/ListNotTerminatedJobs" />
+    </form>
+  </BODY>
+</HTML>

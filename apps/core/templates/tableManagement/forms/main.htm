@@ -1,0 +1,311 @@
+<HTML>
+  <HEAD>
+    <!-- Version : $Revision: 1.6.2.2 $ -->
+    
+    <TITLE>${tr.EverSuite} - ${tr.TableViewEditorMainPage}</TITLE>
+    <LINK REL="SHORTCUT ICON" HREF="favicon.ico">
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <script>
+      var tablevalue;
+      var dbasevalue;
+      
+      var viewMode = "show";
+      var div_opened = "addField";
+      var openedField = false;      
+          
+      function getFieldInfo(zField){
+      var frameCols = document.getElementById('vtMainFrm').cols;
+      if(frameCols == "30,*"){
+        ShowHideMenu('open');
+      }
+      //Get one field Properties
+          if(div_opened != "GenFieldProperties"){
+            window.frames['tools'].document.getElementById(div_opened+"_div").style.display = "none";
+            window.frames['tools'].document.getElementById("GenFieldProperties_div").style.display = "block";
+          }
+          if(openedField != false){
+            var oldFieldDivId = "fieldProperties_div_"+openedField;
+            window.frames['tools'].document.getElementById(oldFieldDivId).style.display = "none";
+          }
+          var fieldDivId = "fieldProperties_div_"+zField;
+          window.frames['tools'].document.getElementById(fieldDivId).style.display = "block";
+          openedField = zField;
+          div_opened = "GenFieldProperties";
+      }
+      
+      function openDiv(zDiv){
+        if(zDiv == "GenFieldProperties" && openedField == false){
+            alert("${tr.PleaseChooseAFieldToEdit}");
+        }else if(zDiv == "DBTableProperties"){
+            var tablename = window.frames['tools'].document.getElementById('tbname').value;
+            if(tablename == tablevalue){
+              var lastDiv = div_opened+"_div";
+              var lastIcon = div_opened+"_icon";
+              window.frames['tools'].document.getElementById(lastDiv).style.display = "none";
+              var newDiv = zDiv+"_div";
+              var newIcon = zDiv+"_icon";     
+              window.frames['tools'].document.getElementById(newDiv).style.display = "block";
+              div_opened = zDiv;            
+            }else{
+              alert("${tr.CantEditDBTablePropertyOnATableView}");
+            }
+        }else{
+        //open a tools menu section
+          var lastDiv = div_opened+"_div";
+          var lastIcon = div_opened+"_icon";
+          window.frames['tools'].document.getElementById(lastDiv).style.display = "none";
+          var newDiv = zDiv+"_div";
+          var newIcon = zDiv+"_icon";     
+          window.frames['tools'].document.getElementById(newDiv).style.display = "block";
+          div_opened = zDiv;
+        }
+      }
+      
+      function setTable(obj){
+        tablevalue = obj;
+        openedField = false;
+        div_opened = "addField";
+        var toolURL = "ESAUtilities?Template=apps/core/templates/tableManagement/forms/tools.htm&ESAService=Records&DBName="+dbasevalue+"&Command=getTableDesc&TableNameURI=esdb:///"+dbasevalue+"/"+tablevalue+"/&Mode=&ByGroup=false&HtmlElement=true&InParamCode='HTML'&TableName="+tablevalue;
+        window.open(toolURL,'tools');
+        var editorURL = "ESAUtilities?Template=apps/core/templates/tableManagement/forms/editor.htm&DataBase="+dbasevalue+"&ESAService=Records&Command=getTableDesc&TableNameURI=esdb:///"+dbasevalue+"/"+tablevalue+"/&Mode=&ByGroup=false&HtmlElement=true&InParamCode='HTML'&TableName="+tablevalue+"&ViewMode="+viewMode;       
+        window.open(editorURL,'editor');
+        var tabsURL = "ShowPage?Template=apps/core/templates/tableManagement/forms/tabs.htm&UseFM=yes&DataBase="+dbasevalue+"&TableName="+obj+"&ViewMode="+viewMode;
+        window.open(tabsURL,'tabs');
+      }
+            
+      var rowCount = 0;
+      function addGroup(){
+        var editorFrame = window.frames['editor'];
+        var table = editorFrame.document.getElementById("RecordSet.RS1");
+        var headerRow = editorFrame.document.getElementById('header');
+        var headerRow2 = headerRow.cloneNode(true);
+        headerRow.parentNode.insertBefore(headerRow2,table.rows[1]);
+        headerRow2.style.display = "table";
+        headerRow2.style.width = "100%";
+        var newRowId = "header_"+rowCount;
+        headerRow2.setAttribute('id',newRowId);
+        var rowChildren = headerRow2.childNodes[1].childNodes[1].childNodes;
+        for( var i=0 ; i<rowChildren.length ; i++){
+          if(rowChildren[i].nodeName == "SPAN"){
+            var newSpanID = rowChildren[i].id+"_"+rowCount;    
+            rowChildren[i].setAttribute('id',newSpanID);
+          }
+        }
+        rowCount = rowCount+1;
+      } 
+      
+      function addAllFields(){
+        var editorFrame = window.frames['editor'];
+        var table = editorFrame.document.getElementById("RecordSet.RS1");
+        for(i=0 ; i<table.rows.length ; i++){
+          var rowId = table.rows[i].getAttribute('id');
+          if(rowId.indexOf('header') == -1){
+            table.rows[i].style.display = "block";
+          }
+        }
+      }      
+      
+      function saveConf(){
+        var toolfrm = window.frames['tools'].document;
+        var editorfrm = window.frames['editor'].document;
+        var table = editorfrm.getElementById('RecordSet.RS1');
+        var xml;
+        var count = 1;
+        
+        //Table Parameters
+        var docsdbname = editorfrm.forms.work.DocsDBName.value;
+        var desctosynchronize = editorfrm.forms.work.DescToSynchronize.value;
+        var tableexists = editorfrm.forms.work.TableExists.value;
+        var accessdatasource = editorfrm.forms.work.AccessDatasource.value;
+        xml = '${sd.Def_XmlHeader}\n';
+        xml = xml + '<table DocsDBName="'+docsdbname+'" TableExists="'+tableexists+'" DescToSynchronize="'+desctosynchronize+'">\n';
+        for(i=0 ; i<table.rows.length ; i++){
+          if(table.rows[i].id.indexOf('header_') == -1){
+            var fieldName = table.rows[i].getAttribute("csField");
+            var fieldGroupName;
+
+            if(fieldName != "" && fieldName != null){
+
+            for(j=table.rows[i].rowIndex ; j>0 ; j--){
+
+              if(table.rows[j].id.indexOf("header_") != -1 && (table.rows[j].style.display != "none") || (table.rows[j].style.display == undefined) || (table.rows[j].style.display == null)){
+
+                fieldGroupName = table.rows[j].getAttribute('csGroupValue');
+                break;
+
+              }
+              if(fieldGroupName == undefined || fieldGroupName == null){
+                fieldGroupName = "";
+              }
+            }
+                var fieldOrder = count;
+                var fieldSqlType = table.rows[i].getAttribute("csSqlType");
+                var fieldSqlSize = table.rows[i].getAttribute("csSqlSize");
+                var fieldSqlPK = table.rows[i].getAttribute("csSqlPK");
+                var fieldSqlNul = table.rows[i].getAttribute("csSqlNul");
+                var fieldAttr = table.rows[i].getAttribute("csSqlAttr");
+                var fieldDesc = table.rows[i].getAttribute("csDesc");
+                var fieldType = table.rows[i].getAttribute("csESType");
+                var fieldFormType = toolfrm.getElementById("selectFieldParamSeq_"+fieldName).value;
+                var fieldSize = toolfrm.getElementById("inputFieldSize_"+fieldName).value;
+                var fieldMandatory = toolfrm.getElementById("inputFieldMandatory_"+fieldName).checked;
+
+                //Transform true/false values in checked/unchecked for compatibility beetween servlets ESAUtilities and UpdateTableDesc
+                var fieldPermInsert = table.rows[i].getAttribute("csInsertPerm");
+                    if(fieldPermInsert == "true"){
+                      fieldPermInsert = "checked";
+                    }else if(fieldPermInsert == "false"){
+                      fieldPermInsert = "unchecked";
+                    }
+                var fieldPermUpdate = table.rows[i].getAttribute("csUpdatePerm");
+                    if(fieldPermUpdate == "true"){
+                      fieldPermUpdate = "checked";
+                    }else if(fieldPermUpdate == "false"){
+                      fieldPermUpdate = "unchecked";
+                    }
+                var fieldPermSearch = table.rows[i].getAttribute("csSearchPerm");
+                    if(fieldPermSearch == "true"){
+                      fieldPermSearch = "checked";
+                    }else if(fieldPermSearch == "false"){
+                      fieldPermSearch = "unchecked";
+                    }
+                var fieldPermView = table.rows[i].getAttribute("csShowPerm");
+                    if(fieldPermView == "true"){
+                      fieldPermView = "checked";
+                    }else if(fieldPermView == "false"){
+                      fieldPermView = "unchecked";
+                    }             
+                var fieldFTType = table.rows[i].getAttribute("csFTType");
+                var fieldControl = toolfrm.getElementById("inputFieldControl_"+fieldName).value;
+                
+                xml = xml + "<field>\n";
+                xml = xml + "<order>"+fieldOrder+"</order>\n";
+                xml = xml + "<name>"+fieldName+"</name>\n";
+                xml = xml + "<sqlType>"+fieldSqlType+"</sqlType>\n";
+                xml = xml + "<sqlSize>"+fieldSqlSize+"</sqlSize>\n";
+                xml = xml + "<sqlPK>"+fieldSqlPK+"</sqlPK>\n";
+                xml = xml + "<sqlNullable>"+fieldSqlNul+"</sqlNullable>\n";
+                xml = xml + "<sqlAttributes>"+fieldAttr+"</sqlAttributes>\n";
+                xml = xml + "<desc>"+fieldDesc+"</desc>\n";
+                xml = xml + "<group>"+fieldGroupName+"</group>\n";   
+                xml = xml + "<type>"+fieldType+"</type>\n";
+                xml = xml + "<min>1</min>\n";
+                xml = xml + "<formType>"+fieldFormType+"</formType>\n";
+                xml = xml + "<size>"+fieldSize+"</size>\n";
+                xml = xml + "<multi></multi>\n";
+                xml = xml + "<separ></separ>\n";
+                xml = xml + "<mandatory>"+fieldMandatory+"</mandatory>\n";
+                xml = xml + "<insert>"+fieldPermInsert+"</insert>\n";
+                xml = xml + "<update>"+fieldPermUpdate+"</update>\n";
+                xml = xml + "<search>"+fieldPermSearch+"</search>\n";
+                xml = xml + "<show>"+fieldPermView+"</show>\n";
+                xml = xml + "<fttype>"+fieldFTType+"</fttype>\n";
+                xml = xml + "<control>"+fieldControl+"</control>\n";
+                xml = xml + "</field>\n";
+                count = count + 1;
+            }
+          }
+        }
+        xml += "</table>";
+        var zForm = editorfrm.forms.updateTableFields;
+        zForm.TableName.value = toolfrm.getElementById('tbname').value;
+        tablevalue = toolfrm.getElementById('tbname').value;
+        zForm.Description.value = toolfrm.getElementById('tableDescrValue').value;
+        if(toolfrm.getElementById('tbname').value == editorfrm.getElementById('DBTable').value){
+          zForm.SupInfo.value = getIndexer();
+        }
+        zForm.Content.value = xml;
+        zForm.Redirect.value = "GetRecords?Template=apps/core/templates/tableManagement/forms/main.htm&UseFM=yes&ViewMode="+viewMode+"&DBTable="+zForm.TableName.value+"&DataBase="+zForm.DataBase.value;
+        zForm.submit();
+      }
+      
+      function displayField(field){
+        field = field.toUpperCase();
+        var zID = "row_"+tablevalue+"_"+field;
+        var zFrm = window.frames['editor'];
+        zFrm.document.getElementById(zID).style.display = "block";
+        if(viewMode == "show"){
+          zFrm.document.getElementById(zID).setAttribute("csShowPerm","true");
+        }
+        if(viewMode == "search"){
+          zFrm.document.getElementById(zID).setAttribute("csSearchPerm","true");
+        }
+        if(viewMode == "insert"){
+          zFrm.document.getElementById(zID).setAttribute("csInsertPerm","true");
+        }
+        if(viewMode == "update"){
+          zFrm.document.getElementById(zID).setAttribute("csUpdatePerm","true");
+        }
+        openedField = field;
+      }
+      
+      function showHideIndexer(zState){
+        if(zState == "close"){
+          window.frames['tools'].document.getElementById('div_indexerTips').style.display = "none";
+          window.frames['tools'].document.getElementById('div_indexerMain').style.display = "none";        
+        }else{     
+          var tablename = window.frames['tools'].document.getElementById('tbname').value;
+          if(tablename == tablevalue){
+          //Indexer is allowed
+              window.frames['tools'].document.getElementById('div_indexerTips').style.display = "none";
+              window.frames['tools'].document.getElementById('div_indexerMain').style.display = "block";
+          }else{
+          //Working on a view, indexer is forbidden
+              window.frames['tools'].document.getElementById('div_indexerTips').style.display = "block";
+              window.frames['tools'].document.getElementById('div_indexerMain').style.display = "none";
+          }
+        }
+      }
+            
+      function ShowHideMenu(zState){
+        if(zState == "close"){
+          window.frames['tools'].document.getElementById('MainToolsDiv').style.display = "none";
+          window.frames['tools'].document.getElementById('HiddenTools').style.display = "block";
+          document.getElementById('vtMainFrm').setAttribute("cols","30,*");        
+        }
+        if(zState == "open"){
+          window.frames['tools'].document.getElementById('MainToolsDiv').style.display = "block";
+          window.frames['tools'].document.getElementById('HiddenTools').style.display = "none";
+          document.getElementById('vtMainFrm').setAttribute("cols","220,*");  
+        }
+      }
+      
+      function getIndexer() {
+        var xml = '';
+        var inderxerName = window.frames['tools'].document.getElementById("supInfo.indexer.name").value;
+        var indexerIncdoc = window.frames['tools'].document.getElementById("supInfo.indexer.incdoc").value;
+        var indexerAnnot  = window.frames['tools'].document.getElementById("supInfo.indexer.indexannots").value;
+        if (inderxerName) {
+          xml = '${sd.Def_XmlHeader}\n<metadata>\n';
+          xml += '<indexer>\n';
+          xml += '<name>'  + inderxerName + '</name>\n';
+          xml += '<incdoc>'  + indexerIncdoc + '</incdoc>\n';
+          xml += '<indexannots>'  + indexerAnnot + '</indexannots>\n';
+          xml += '</indexer>\n';
+          xml += '</metadata>';
+        }
+        return xml;
+      }
+      
+    </script>
+  </HEAD>
+
+  <FRAMESET id="hzMainFrm" name="hzMainFrm" FRAMESPACING="0" FRAMEBORDER="0" ROWS="60,*">
+    <FRAME id="tablechoose" NAME="tablechoose" scrolling="no" FRAMESPACING="0" MARGINWIDTH="0" MARGINHEIGH"0" FRAMEBORDER="0" SRC="CoreMng?Template=apps/core/templates/tableManagement/forms/tablechoose.htm&Category=DbNames&Action=list&UseFM=yes&DataBase=${DataBase}&DBTable=${DBTable}&AppName=${AppName}&AppKey=${AppKey}&RoleName=${RoleName}&RoleKey=${RoleKey}&UserCode=${UserCode}&MaxSize=${MaxSize}" />
+
+    <FRAMESET id="vtMainFrm" name="vtMainFrm" FRAMESPACING="0" FRAMEBORDER="0" COLS="220,*">
+      <FRAME id="tools" NAME="tools" FRAMESPACING="0" MARGINWIDTH="0" MARGINHEIGH"0" FRAMEBORDER="0" SRC="GetRecords?Template=apps/core/templates/tableManagement/forms/tools.htm&UseFM=yes&TableName=${TableName}" />
+      
+      <FRAMESET id="mainEditorFrm" name="mainEditorFrm" FRAMESPACING="0" FRAMEBORDER="0" ROWS="30,*">
+        <FRAME id="tabs" NAME="tabs" FRAMESPACING="0" MARGINWIDTH="0" MARGINHEIGH"0" FRAMEBORDER="0" SRC="GetRecords?Template=apps/core/templates/tableManagement/forms/tabs.htm&UseFM=yes&TableName=${TableName}&ViewMode=${ViewMode}" />       
+        <FRAME id="editor" NAME="editor" FRAMESPACING="0" MARGINWIDTH="0" MARGINHEIGH"0" FRAMEBORDER="0" SRC="" />
+      </FRAMESET>
+    </FRAMESET>
+
+    <NOFRAMES>
+      <BODY>
+        <P>${tr.PageUsesFramesBrowserDoesNotSupport} ${tr.PleaseContactAdministrator}</P>
+      </BODY>
+    </NOFRAMES>
+  </FRAMESET>
+</HTML>

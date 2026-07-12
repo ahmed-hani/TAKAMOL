@@ -1,0 +1,292 @@
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.4 $ -->
+
+<link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<link rel="icon" href="favicon.ico" />
+<link rel="shortcut icon" href="favicon.ico" />
+<script type="text/javascript" src="scripts/xmlextras.js"></script> 
+<script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script>
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="apps/everlinked/scripts/tools.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/document/documentsList.js"></script>
+
+
+<style>
+.icon_add {	background-image:url(apps/everlinked/images/add.gif)!important;}
+.icon_reset {background-image:url(apps/everlinked/images/table_refresh.png)!important;}
+.icon_catAll {background-image:url(apps/everlinked/images/folder_go.png)!important;}
+.icon_treeFolder {	background-image:url(apps/everlinked/images/folder_wrench.png)!important;}
+.icon_firstPage{background-image:url(apps/core/scripts/lib/ext-3.4.0/resources/images/default/grid/page-first.gif)!important;}
+.icon_prevPage {background-image:url(apps/core/scripts/lib/ext-3.4.0/resources/images/default/grid/page-prev.gif)!important;}
+.icon_nextPage {background-image:url(apps/core/scripts/lib/ext-3.4.0/resources/images/default/grid/page-next.gif)!important;}
+.icon_lastPage {background-image:url(apps/core/scripts/lib/ext-3.4.0/resources/images/default/grid/page-last.gif)!important;}
+</style>
+
+<script>
+if ((typeof Range !== 'undefined') && !Range.prototype.createContextualFragment) {
+    Range.prototype.createContextualFragment = function(html) {
+        var frag = document.createDocumentFragment(); 
+        var div = document.createElement('div');
+        frag.appendChild(div);
+        div.outerHTML = html;
+        return frag;
+    };
+}
+var viewport,dataview,tbr,store,root,catsNode,adddocwin,searchField,lastPage=1;
+var btnFirstPage,btnPrevPage,txtCurPage,txtLimit,filterBy,maxPagesSpan,btnNextPage,btnLastPage;//for the paging toolbar
+Ext.BLANK_IMAGE_URL = "apps/core/scripts/lib/ext-3.4.0/resources/images/default/s.gif";
+Ext.namespace('Ext.documentsView');
+function reload(){
+	if(adddocwin){
+		adddocwin.close();
+		adddocwin=null;
+	}
+	searchField.reset();
+	txtLimit.reset();
+	document.forms.send.Keys.value="";
+	openViewMode("#all#",null,null,0,50);
+}
+store = new Ext.data.SimpleStore({
+        fields:  ['text', 'key'],
+        data : [
+			['GridView','grid'],
+			['DataView','data'],
+			['SlideShow','slide']
+		]
+    });
+
+
+	
+Ext.onReady(function(){
+	Ext.QuickTips.init(); 
+	var combo = new Ext.form.ComboBox({
+        store: store,
+		width: 102,
+		allowBlank :false,
+		editable :false,
+		forceSelection :true,
+        displayField:'text',
+        typeAhead: false,
+		value:'GridView',
+        mode: 'local',
+        triggerAction: 'all',
+        selectOnFocus:true
+    });
+combo.on("select",GoToView);
+searchField=new Ext.form.TextField({
+								fieldLabel: 'Surname',
+								emptyText :"${tr.Search}..."
+								});
+searchField.on("specialkey",doSearch);
+function doSearch(field,event){
+	if(event.getKey()==Ext.EventObject.ENTER ){
+		var keys = field.getValue();
+		if(keys==""){
+			var frm=document.forms.send;
+			frm.Keys.value="";
+		}
+		openViewMode(null,keys,null,-1,-1)
+	}
+}
+
+function GoToView(combo,rec,index){
+	openViewMode(null,null,rec.get("key"),0,50);
+}
+
+
+//build paging tools
+ btnFirstPage=new Ext.Toolbar.Button({id:'btn_firstPage' , handler:goToPage,tooltip: {text:'${tr.FirstPage}', autoHide:true},iconCls: 'icon_firstPage'});
+ btnPrevPage=new Ext.Toolbar.Button({id:'btn_prevPage', handler:goToPage,tooltip: {text:'${tr.PreviousPage}', autoHide:true},iconCls: 'icon_prevPage'});
+ txtCurPage=new Ext.form.NumberField({id:'txt_curPage', allowDecimals:false, allowNegative:false, width:20,value:1, readOnly:true });
+ txtLimit=new Ext.form.NumberField({id:'txt_MaxPerPage', handler:goToPage, allowDecimals:false, allowNegative:false, width:20, maxValue :200, minValue :1,value:50});
+ maxPagesSpan = document.createElement("span");
+ btnNextPage=new Ext.Toolbar.Button({id:'btn_nextPage' ,handler:goToPage,tooltip: {text:'${tr.NextPage}', autoHide:true},iconCls: 'icon_nextPage'});
+ btnLastPage=new Ext.Toolbar.Button({id:'btn_lastPage' ,handler:goToPage,tooltip: {text:'${tr.LastPage}', autoHide:true},iconCls: 'icon_lastPage'});
+ txtLimit.on("specialkey",goToPageOnEnter);
+ filterBy = document.createElement("span");
+ 
+function goToPage(btn,event){
+	//this function will call openViewMode to update the paging info of the frame
+	var targetpage=txtCurPage.getValue()-1;
+		switch(btn.id){
+			case btnFirstPage.id:targetpage=0;	break;
+			case btnPrevPage.id:targetpage--;	break;
+			case btnNextPage.id:targetpage++;	break;  
+			case btnLastPage.id:targetpage=lastPage;		break  ;
+		}
+		openViewMode(null,null,null,targetpage,txtLimit.getValue())
+}
+
+function goToPageOnEnter(btn,event){
+	//this function will call openViewMode to update the paging info of the frame only on 'Enter' button
+	var targetpage=txtCurPage.getValue()-1;
+	if(event.getKey()==Ext.EventObject.ENTER ){
+		targetpage=0;
+		openViewMode(null,null,null,targetpage,txtLimit.getValue())
+	}
+}
+
+//end build paging tools
+
+	//building the toolbar
+	tbr=new Ext.Toolbar({ 
+                    id:'tbr',
+                    region:'north',
+                   
+                    items:[
+					<if  "${right}"=="1"||"${right}"=="2">
+						new Ext.Toolbar.Button({
+									text: '${tr.Add}',
+									id:'btn_indexation',
+									handler:addDocument,
+									tooltip: {text:'${tr.AddDocument}', autoHide:true},
+									iconCls: 'icon_add'
+								}),
+					</if>
+					new Ext.Toolbar.Button({
+					            text: '${tr.Reset}',
+								id:'btn_indexation',
+					            handler:reload,
+					            tooltip: {text:'${tr.PreIndexation}', autoHide:true},
+					            iconCls: 'icon_reset'
+					           
+					        }),
+					' ','-',
+					searchField,' ',' ','-',' ',' ',filterBy,
+					{xtype: 'tbfill' },
+					btnFirstPage,
+					btnPrevPage,"${tr.Page} ",
+					txtCurPage,' ',
+					maxPagesSpan,
+					btnNextPage,
+					btnLastPage,
+					'-',' ',
+					"${tr.Limit}:",
+					txtLimit,' ',
+					'-',' ',
+					"${tr.View}: ",	
+					combo
+							]
+						});
+
+	//end building the toolbar	
+	
+	//building the dataview
+	dataview = new Ext.Panel({
+        id:'images-view',
+		region:'center',       
+		html:"<iframe id='frmViewMode' name='frmViewMode' src='' scrolling=auto  width='100%' height='100%'  frameborder=0 />"
+    });
+
+	//end dataview
+	
+	
+	viewport = new Ext.Viewport({
+            layout:'border',
+            items:[tbr,dataview]
+			});
+	//catTree.root.expand(true,true)
+	openViewMode(null,null,"grid");
+})		
+
+function addDocument(){
+ adddocwin=openNewWindow("${tr.AddDocument}","ELUtilities?Service=Category&action=list&Template=apps/everlinked/templates/document/insertDocument.htm&SpaceId=${SpaceId}",false,'icon_add',500,400);
+}
+
+/**
+ *
+ */
+function openViewMode(cat,skeys,mode,page,limit,catName){
+//this function will submit the form and enable the loading div
+var frm=document.forms.send;
+	var tpl=null;
+	var saction=null;
+	if(mode){
+		if(mode=="grid"){
+			tpl="apps/everlinked/templates/document/gridView.htm";
+			saction="getDocuments";
+			frm.action="ELUtilities";
+		}else if(mode=="data"){
+			tpl="apps/everlinked/templates/document/dataView.htm";
+			saction="getDocumentJSON";
+			frm.action="ShowPage";
+		}else if(mode=="slide"){
+			tpl="apps/everlinked/templates/document/dataSlide.htm";
+			saction="getDocuments";
+			frm.action="ELUtilities";
+		}
+	}
+	if(cat){
+		if(cat!='#all#'){
+			filterBy.innerHTML=" <b style=color:15428B>${tr.FilteredByCategory}: "+catName+" </b>";
+			frm.Category.value=cat;
+		}else{
+			filterBy.innerHTML=" ";
+			frm.Category.value="";
+		}
+	}
+	if(tpl){
+		frm.Template.value=tpl;
+	}
+	
+	if(skeys){
+
+		frm.Keys.value=skeys;
+	}
+	if(saction){
+		frm.sAction.value=saction;
+	}
+	if(page>=0){
+	
+		frm.Page.value=page;
+	}
+	if(limit>=0){
+		frm.Limit.value=limit;
+	}
+	frm.submit();
+}
+function onDetailsFrameLoad(curpage,totalPages){ 
+//this function is called on each template load(of the detail frame)
+//in this function:
+//	1-the loading div will be hidden
+//	2-the paging toolbar will be updated by the new paging info
+btnFirstPage.enable()
+btnPrevPage.enable()
+btnNextPage.enable()
+btnLastPage.enable()
+	if(curpage==0){
+		btnFirstPage.disable();
+		btnPrevPage.disable();
+		
+	}
+	if(curpage == totalPages-1){
+		btnNextPage.disable();
+		btnLastPage.disable();
+	}
+txtCurPage.setValue(parseFloat(curpage)+1);
+lastPage=totalPages-1;
+maxPagesSpan.innerHTML=" ${tr.of} "+totalPages;
+}
+function getSelectedCategory(){
+	return document.forms.send.Category.value;
+}
+</script>
+</head>
+<body>
+
+     <form id="send" method="POST" action="ELUtilities" target="frmViewMode">
+      <input type="hidden" name="Service" value="Documents" />	
+      <input type="hidden" name="sAction" value="${sAction}" />
+      <input type="hidden" name="Template" value="${Template}" />
+      <input type="hidden" name="SpaceId" value="${SpaceId}" />
+      <input type="hidden" name="Category" value="${Category}" /> 
+	  <input type="hidden" name="Keys" value="${Keys}" />
+	  <input type="hidden" name="Page" value="0" />
+	  <input type="hidden" name="Limit" value="50" />
+    </form>
+  </body>   
+</html>

@@ -1,0 +1,246 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.23 $ -->
+<title>${tr.EverSuite}-${tr.ImageDistiller}</title>
+<META http-equiv="PRAGMA" content="NO-CACHE">
+
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<script>
+	
+function sendXMLParams() {
+	var workForm = document.forms.work;
+	var confXML = '<ImageDistillerConf>\n';
+	
+	// First, parameters for input - output
+	confXML = confXML + '  <InDir value="' + workForm.inDir.value + '" />\n';
+	confXML = confXML + '  <OutDir value="' + workForm.outDir.value + '" />\n';
+	confXML = confXML + '  <DeleteFile value="' + workForm.delFile.value + '" />\n';
+	confXML = confXML + '  <MaxFileSize value="' + workForm.maxFile.value + '" />\n';
+	
+	// Now ImagProcessing
+	confXML = confXML + '  <ImageProcessing>\n';
+	confXML = confXML + '    <Type value="' + workForm.outType.value + '" />\n';
+	confXML = confXML + '    <defs>\n';
+	for (var j = 0; j < workForm.defsInputSize.length; j++) {
+		confXML = confXML + '      <defImg master="' + workForm.defsInputMaster[j].value + '">\n';
+		confXML = confXML + '        <size value="' + workForm.defsInputSize[j].value + '" />\n';
+		confXML = confXML + '        <dpi value="' + workForm.defsInputDPI[j].value + '" />\n';
+		confXML = confXML + '        <typeTransform value="' + workForm.defsTransformation[j].value + '" />\n';
+		confXML = confXML + '      </defImg>\n';
+	}
+	confXML = confXML + '    </defs>\n';
+	confXML = confXML + '  </ImageProcessing>\n';
+	
+	// Now DBInsertion
+	confXML = confXML + '  <DBInsertion>\n';
+	confXML = confXML + '    <DBName value="' + workForm.dbDataName.value + '" />\n';
+	confXML = confXML + '    <TableName value="' + workForm.tableName.value + '" />\n';
+	confXML = confXML + '    <fields>\n';
+	for (var j = 0; j < workForm.fieldsInputName.length; j++) {
+		confXML = confXML + '      <field name="' + workForm.fieldsInputName[j].value + '"';
+		confXML = confXML + ' value="' + workForm.fieldsInputValue[j].value + '" />\n';
+	}
+	confXML = confXML + '    </fields>\n';
+	confXML = confXML + '  </DBInsertion>\n';
+	
+	// Finally OSS insertion
+	confXML = confXML + '  <OSSInsertion>\n';
+	confXML = confXML + '    <DocShuntGroup value="' + workForm.dsGroup.value + '" />\n';
+	confXML = confXML + '    <InsertOriginal value="' + workForm.storeOriginal.value + '" />\n';
+	confXML = confXML + '  </OSSInsertion>\n';
+	
+	confXML = confXML + '</ImageDistillerConf>';
+	
+	document.forms.work.XML.value = confXML;
+	document.forms.work.submit();
+}
+	
+</script>
+</head>
+<!--
+<?xml version="1.0"?>
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <Mode>query</Mode>
+    <Where>${Where}</Where>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <xml>yes</xml>
+  </param>
+</params>
+
+  
+-->
+
+	<body class="insert" csQueryMode="FullText" csTableName="PHOTOGRAPHIE" csDBName="dPortal_crra" csCounterName="admin"
+		onkeyup="fOnKeyUpAssistant(event);" csTemplate="ImageDistiller/Config.htm"
+		csCallMode="insert" csDBTable="PHOTOGRAPHIE" csKeyCode="F2" csTermCount="10" csWork="work">
+	
+	<form id="work" method="POST" action="Exec">
+		<div>
+		
+			<table border="0" width="100%" cellpadding="6">
+        <tr>
+          <td colspan="2">
+    				<h1>${tr.ImageDistiller}</h1>
+          </td>
+        </tr>
+				<if CSPARAMS>
+				<assign conf=CSPARAMS.CSPARAMS.record[0].CONTENT.ImageDistillerConf />
+				</if>
+				<tr>
+					<td width="30%">${tr.InputRepository}</td>
+					<td width="70%"><input size="40" name="inDir" maxlength="40" value="<if conf>${conf.InDir.@value._text}</if>" /></td>
+				</tr>
+				
+				<tr>
+					<td width="30%">${tr.OutputRepository}</td>
+					<td width="70%"><input size="40" name="outDir" maxlength="40" value="<if conf>${conf.OutDir.@value._text}</if>" /></td>
+				</tr>
+				
+				<tr>
+					<td width="30%">${tr.DeleteFilesAfterProcessed}</td>
+					<td width="70%"><input size="10" name="delFile" maxlength="10" value="<if conf>${conf.DeleteFile.@value._text}</if>" /></td>
+				</tr>
+				
+				<tr>
+					<td width="30%">${tr.MaximumFileSize}</td>
+					<td width="70%"><input size="10" name="maxFile" maxlength="10" value="<if conf>${conf.MaxFileSize.@value._text}</if>" /></td>
+				</tr>
+				
+				<tr>
+					<td colspan="2"><hr></td>
+				</tr>
+				
+				<if conf>
+				<assign imageProc=conf.ImageProcessing />
+				</if>
+				<tr>
+					<td width="30%">${tr.OutputImageType}</td>
+					<td width="70%"><input size="10" name="outType" maxlength="10" value="<if imageProc>${imageProc.Type.@value._text}</if>" /></td>
+				</tr>
+				
+				<if imageProc>
+				<assign defsList=imageProc.defs />
+				</if>
+				<tr>
+					<td width="30%">${tr.Definitions}</td>
+					<td width="70%"></td>
+				</tr>
+				<tr><td colspan="2"><blockquote>
+					<table>
+				<if defsList>
+						<foreach defImgRc in defsList.defImg>
+							<tr>
+								<td>${tr.SizeCm}</td>
+								<td><input size="6" name="defsInputSize" maxlength="6" 
+									value="${defImgRc.size.@value._text}" /></td>
+								<td>${tr.DefinitionDPI}</td>
+								<td><input size="6" name="defsInputDPI" maxlength="6"
+									value="${defImgRc.dpi.@value._text}" /></td>
+								<td>${tr.Transformation}</td>
+								<td><input size="6" name="defsTransformation" maxlength="6"
+									value="${defImgRc.transform.@value._text}" /></td>
+                                <td>${tr.InputMaster}</td>
+								<td><input size="4" name="defsInputMaster" maxlength="10" 
+									value="${defImgRc.@master._text}" /></td>
+							</tr>
+						</foreach>
+				</if>
+					</table>
+				</blockquote></td></tr>
+				
+				<tr>
+					<td colspan="2"><hr></td>
+				</tr>
+				
+				
+				<if conf>
+				<assign dbInsert=conf.DBInsertion />
+				</if>
+				<tr>
+					<td width="30%">${tr.InsertionIntoDataBase}</td>
+					<td width="70%"><input size="3" name="insertDB" maxlength="3" value="<if dbInsert>yes</if>" /></td>
+				</tr>
+				
+				<tr>
+					<td width="30%">${tr.DataBaseName}</td>
+					<td width="70%"><input size="40" name="dbDataName" maxlength="40" 
+						value="<if dbInsert>${dbInsert.DBName.@value._text}</if>" /></td>
+				</tr>
+				
+				<tr>
+					<td width="30%">${tr.TableName}</td>
+					<td width="70%"><input size="40" name="tableName" maxlength="40" 
+						value="<if dbInsert>${dbInsert.TableName.@value._text}</if>" /></td>
+				</tr>
+				
+				
+				<tr>
+					<td colspan="2">${tr.FillFields}</td>
+				</tr>
+				<tr><td colspan="2"><blockquote>
+					<table>
+				<if dbInsert>
+						<foreach fieldRc in dbInsert.fields.field>
+							<tr>
+								<td>${tr.Field}</td>
+								<td><input size="20" name="fieldsInputName" maxlength="20" 
+									value="${fieldRc.@name._text}" /></td>
+								<td>${tr.Value}</td>
+								<td><input size="20" name="fieldsInputValue" maxlength="20" 
+									value="${fieldRc.@value._text}" /></td>
+							</tr>
+						</foreach>
+				</if>
+					</table>
+				</blockquote></td></tr>
+				
+				<tr>
+					<td colspan="2"><hr></td>
+				</tr>
+				
+				<if conf>
+				<assign ossInsert=conf.OSSInsertion />
+				</if>
+				<tr>
+					<td width="30%">${tr.InsertionIntoOSS}</td>
+					<td width="70%"><input size="3" name="insertOSS" maxlength="3" 
+						value="<if ossInsert>yes</if>" /></td>
+				</tr>
+				
+				<tr>
+					<td width="30%">${tr.StorageGroup} ${tr.cfTableCsDocShunt}</td>
+					<td width="70%"><input size="10" name="dsGroup" maxlength="15" 
+						value="<if ossInsert>${ossInsert.DocShuntGroup.@value._text}</if>" /></td>
+				</tr>
+				
+				<tr>
+					<td width="30%">${tr.InsertionOfTheOriginal}</td>
+					<td width="70%"><input size="3" name="storeOriginal" maxlength="3" 
+						value="<if ossInsert>${ossInsert.InsertOriginal.@value._text}</if>" /></td>
+				</tr>
+			</table>
+			
+			<input type="hidden" name="Action" value="ImageDistiller" />
+			<input type="hidden" name="conf"   value="htmlForm" />
+			<input type="hidden" name="XML"    value="" />
+		</div>
+		
+  <div style="margin-left:40%;">
+          <a class="button" border="0" href="javascript:sendXMLParams();"><span><img src="icons/icon16/icn_accept.png" border="0" class="icon">${tr.validate}</span></a>
+          <a class="button second-style" border="0" href="javascript:document.forms.work.reset();"><span><img src="icons/icon16/icn_remove.png" border="0" class="icon">${tr.Cancel}</span></a>
+  </div>
+    
+	</form>
+	
+	<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+	<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+</body>
+
+</html>
+
+

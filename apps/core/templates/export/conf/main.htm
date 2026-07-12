@@ -1,0 +1,415 @@
+<html>
+<head>
+  <!-- Version : $Revision: 1.12 $ -->
+  <!-- Template : ${Template} -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.ExportConf}</title>
+<link rel="stylesheet" type="text/css" href="css/default.css">
+
+<style>
+.bulletArrow{
+  position:relative;
+	top:3px;
+}
+table.mainList tr:nth-child(odd) {
+  background-color:#FFFFFF;
+  color:#333333;
+}
+table.mainList tr:nth-child(even) {
+  background-color:#F0F0F0;
+  color:#000000;
+}	
+div#reverse{
+  position:relative;
+	float:left;
+  width:40%;
+	height:56%;
+	overflow:auto;
+	margin-left:1%;
+	margin-top:1%;
+	border : 1px solid #A3A3A3;
+}
+div#table{
+  position:relative;
+	float:left;
+  width:15%;
+	height:56%;
+	margin-left:1%;
+	margin-top:1%;	
+	border : 1px solid #99999a;
+	text-align:center;
+}
+div#direct{
+  position:relative;
+	float:left;
+  width:40%;
+	height:56%;
+	overflow:auto;
+	margin-left:1%;
+	margin-right:1%;
+	margin-top:1%;
+	border : 1px solid #99999a;
+}
+div#params{
+  position:relative;
+	float:left;
+  width:97%;
+	height:37%;
+	overflow:auto;
+	border : 1px solid #99999a;
+	margin-left:1%;
+	margin-right:1%;
+	margin-top:1%;
+}
+.selected {
+ cursor:pointer;
+ background-color: #99999a;
+ color:#ffffff;
+}
+
+.checked {
+ cursor:pointer;
+}
+
+.unselected{
+ cursor:pointer;
+ color:#000000;
+}
+</style>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" 
+     SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<script type="text/javascript" language="JavaScript" >
+
+
+var curparam = null;
+var debug = "${debug}";
+function init() {
+    var url = "Export?Command=helperGetLinkFields&DBName=dPortal&TableName=${TableName}&Template=apps/core/templates/export/conf/direct.htm";
+    setContent("direct", url);
+    var url = "Export?Command=helperGetReverseLinkFields&DBName=dPortal&TableName=${TableName}&Template=apps/core/templates/export/conf/reverse.htm";
+    setContent("reverse", url);
+
+    var root = document.getElementById("${TableName}");
+    checkclicked(root);
+}
+
+function setContent( divid, urrl) {
+	var xmlhttp = XmlHttp.create();
+	try {
+	    xmlhttp.open( "POST", urrl, true );
+	    xmlhttp.onreadystatechange = function ()
+	            {
+					  if (xmlhttp.readyState == 4) {
+					  
+						  //var doc = xmlhttp.responseXML;
+						  var doc = xmlhttp.responseText;
+						  var ladiv = document.getElementById(divid);
+						  ladiv.innerHTML = doc;
+			            }
+	            }
+	            
+	    xmlhttp.send( null );
+	    }
+	catch (e)
+	    {
+	    alert( e );
+	    }
+}
+
+function setClasses() {
+	var chks = document.getElementsByTagName("p");
+	for (var index = 0; index < chks.length; index ++) {
+		var chkbox = chks[index];
+		var id = chkbox.id;
+		var exptype = chkbox.getAttribute("expType");
+		if (exptype) {
+		  var prtelem = chkbox.parentNode.nodeName;
+		  if(prtelem == 'TD'){
+			  zNode = chkbox.parentNode;
+			}else{
+  			zNode = chkbox;
+			}
+			if (isChecked(chkbox)) {
+				zNode.className = "checked";
+			}
+			else {
+				zNode.className = "unselected";
+			}
+			if (chkbox == curparam) {
+				zNode.className = "selected";
+			}
+		}
+	}
+}
+
+function checkclicked(chkbox) {
+	var id = chkbox.id;
+	curparam = chkbox;
+	if (isChecked(chkbox)) {
+		uncheck(chkbox);
+	}
+	else {
+		check(chkbox);
+	}
+	setClasses();
+	updateparam(chkbox);
+
+	debugParam ();
+}
+
+function paramclicked(elt) {
+	var id = elt.id;
+	if (id == "exportLabel") {
+		curparam.setAttribute("exportLabel", elt.checked); 
+	}
+	else if (id == "deleteAfterExport") {
+		curparam.setAttribute("deleteAfterExport", elt.checked); 
+	}
+	else if (id == "exportDocuments") {
+		curparam.setAttribute("exportDocuments", elt.checked); 
+	}
+	else if (id == "acceptDouble") {
+		curparam.setAttribute("acceptDouble", elt.checked); 
+	}
+	else if (id == "onDouble") {
+		curparam.setAttribute("onDouble", elt.value); 
+	}
+	else if (id == "keepKey") {
+		curparam.setAttribute("keepKey", elt.checked); 
+	}
+
+	onDoubleSetVisibility(curparam);
+	debugParam ();
+}
+
+function updateparam(elt) {
+	var id = elt.id;
+	var pelt = document.getElementById("onDouble");
+	pelt.value = getAttributeValueBool( elt, "onDouble");
+	document.getElementById("exportLabel").checked       = getAttributeValueBool( elt, "exportLabel");
+	document.getElementById("deleteAfterExport").checked = getAttributeValueBool( elt, "deleteAfterExport");
+	document.getElementById("exportDocuments").checked   = getAttributeValueBool( elt, "exportDocuments");
+	document.getElementById("acceptDouble").checked      = getAttributeValueBool( elt, "acceptDouble");
+	document.getElementById("keepKey").checked            = getAttributeValueBool( elt, "keepKey");
+
+	document.getElementById("parameterTitle").innerHTML = "${tr.Parameters} " + id;
+
+	onDoubleSetVisibility(elt);
+}
+
+function onDoubleSetVisibility(elt) {
+	var dv = document.getElementById("divondouble");
+	var visibility = "inline";
+	if (document.getElementById("acceptDouble").checked) {
+		visibility = "none";
+	}
+	dv.style.display = visibility;
+}
+
+
+function debugParam () {
+	if (debug == "yes") {
+		document.getElementById("test").innerHTML = "<h1>DEBUG</h1><xmp>" + buildXML() + "</xmp>";
+	}
+}
+
+function isChecked(elt) {
+	return (elt.getAttribute("checked") == "yes");
+}
+
+function check(elt) {
+	if (elt.id == "${TableName}") {
+		elt.setAttribute("checked", "");
+	}
+	elt.setAttribute("checked", "yes");
+}
+
+function uncheck(elt) {
+	if (elt.id != "${TableName}") {
+		elt.setAttribute("checked", "");
+	}
+}
+
+function getAttributeValueString(elt, attrName) {
+	var val = elt.getAttribute(attrName);
+	if (val == null) {
+		val = "";
+	}
+	return val;
+}
+
+function getAttributeValueBool(elt, attrName) {
+	var val = elt.getAttribute(attrName);
+	if (val == null) {
+		val = false;
+	}
+	return val;
+}
+
+function buildXML() {
+	var chks = document.getElementsByTagName("p");
+	var ret = "<root DBName=\"${DBName}\" TableName=\"${TableName}\" Profile=\"${Profile}\" >\r\n";
+	var done = false;
+	var somethingWillBeDeleted = false;
+	var somethingWillBeErasedOnImport = false;
+	for (var index = 0; index < chks.length; index ++) {
+		var chkbox = chks[index];
+		var id = chkbox.id;
+		var exptype = chkbox.getAttribute("expType");
+		if ((exptype == "reverse") && isChecked(chkbox)) {
+			ret += "  <reverse_link DBName=\""+chkbox.getAttribute("DBName")+"\" TableName=\""+chkbox.getAttribute("TableName")+"\" Field=\""+chkbox.getAttribute("FieldName")+"\">\r\n";
+			ret += "    <exportLabel>"       + getAttributeValueString( chkbox, "exportLabel")       + "</exportLabel>\r\n";
+			ret += "    <deleteAfterExport>" + getAttributeValueString( chkbox, "deleteAfterExport") + "</deleteAfterExport>\r\n";
+			ret += "    <exportDocuments>"   + getAttributeValueString( chkbox, "exportDocuments")   + "</exportDocuments>\r\n";
+			ret += "    <acceptDouble>"      + getAttributeValueString( chkbox, "acceptDouble")      + "</acceptDouble>\r\n";
+			ret += "    <onDouble>"          + getAttributeValueString( chkbox, "onDouble")          + "</onDouble>\r\n";
+			ret += "    <keepKey>"           + getAttributeValueString( chkbox, "keepKey")           + "</keepKey>\r\n";
+			ret += "  </reverse_link>\r\n";
+			if (getAttributeValueString( chkbox, "deleteAfterExport") == "true") {
+				somethingWillBeDeleted = true;
+			}
+			/* 
+		    PivotImportRuleImpl.DOUBLON_ERROR;
+		    PivotImportRuleImpl.DOUBLON_IGNORE_NEW;
+		    PivotImportRuleImpl.DOUBLON_UPDATE;
+			public final static int DOUBLON_UPDATE       = 1; //"update";
+			public final static int DOUBLON_IGNORE_NEW   = 2; //"ignore";
+			public final static int DOUBLON_ERROR        = 3; //"error";
+			*/
+			if ((getAttributeValueString( chkbox, "acceptDouble") == "false")
+					&& (getAttributeValueString( chkbox, "onDouble") == "1")) {
+				somethingWillBeErasedOnImport = true;
+			}
+		}
+	}
+
+	var chkbox = document.getElementById("${TableName}");
+	var id = chkbox.id;
+	var exptype = getAttributeValueString( chkbox, "expType");
+	if (exptype == "main") {
+		ret += "  <exportLabel>"       + getAttributeValueString( chkbox, "exportLabel")       + "</exportLabel>\r\n";
+		ret += "  <deleteAfterExport>" + getAttributeValueString( chkbox, "deleteAfterExport") + "</deleteAfterExport>\r\n";
+		ret += "  <exportDocuments>"   + getAttributeValueString( chkbox, "exportDocuments")   + "</exportDocuments>\r\n";
+		ret += "  <acceptDouble>"      + getAttributeValueString( chkbox, "acceptDouble")      + "</acceptDouble>\r\n";
+		ret += "  <onDouble>"          + getAttributeValueString( chkbox, "onDouble")          + "</onDouble>\r\n";
+		ret += "  <keepKey>"           + getAttributeValueString( chkbox, "keepKey")           + "</keepKey>\r\n";
+		if (getAttributeValueString( chkbox, "deleteAfterExport") == "true") {
+			somethingWillBeDeleted = true;
+		}
+		if ((getAttributeValueString( chkbox, "acceptDouble") == "false")
+				&& (getAttributeValueString( chkbox, "onDouble") == "1")) {
+			somethingWillBeErasedOnImport = true;
+		}
+	}
+	
+	chks = document.getElementsByTagName("p");
+	for (var index = 0; index < chks.length; index ++) {
+		var chkbox = chks[index];
+		var id = chkbox.id;
+		var exptype = getAttributeValueString( chkbox, "expType");
+		if ((exptype == "direct") && isChecked(chkbox)) {
+			ret += "  <link DBName=\""+chkbox.getAttribute("DBName")+"\" TableName=\""+chkbox.getAttribute("TableName")+"\" Field=\""+chkbox.getAttribute("FieldName")+"\">\r\n";
+			ret += "    <exportLabel>"       + getAttributeValueString( chkbox, "exportLabel")       + "</exportLabel>\r\n";
+			ret += "    <deleteAfterExport>" + getAttributeValueString( chkbox, "deleteAfterExport") + "</deleteAfterExport>\r\n";
+			ret += "    <exportDocuments>"   + getAttributeValueString( chkbox, "exportDocuments")   + "</exportDocuments>\r\n";
+			ret += "    <acceptDouble>"      + getAttributeValueString( chkbox, "acceptDouble")      + "</acceptDouble>\r\n";
+			ret += "    <onDouble>"          + getAttributeValueString( chkbox, "onDouble")          + "</onDouble>\r\n";
+			ret += "    <keepKey>"           + getAttributeValueString( chkbox, "keepKey")           + "</keepKey>\r\n";
+			ret += "  </link>\r\n";
+			if (getAttributeValueString( chkbox, "deleteAfterExport") == "true") {
+				somethingWillBeDeleted = true;
+			}
+			if ((getAttributeValueString( chkbox, "acceptDouble") == "false")
+					&& (getAttributeValueString( chkbox, "onDouble") == "1")) {
+				somethingWillBeErasedOnImport = true;
+			}
+		}
+	}
+	ret += "</root>"
+	ret = ret.replace(/>null</g,">false<");
+
+	if (somethingWillBeDeleted) {
+		alert("somethingWillBeDeleted");
+	}
+
+	if (somethingWillBeErasedOnImport) {
+		alert("somethingWillBeErasedOnImport");
+	}
+
+	
+    return ret;
+}
+
+function buildPivot() {
+	var frm = document.getElementById("frmExport");
+	frm.Param.value = buildXML();
+	frm.submit();
+}
+
+</script>
+</head>
+<body onload="init()">
+    <div id="path"></div>
+
+    <form id="frmExport" style="display: none;" action="Export" method="post" target="_blank">
+        <input name="Command" value="ExportPivot" />
+        <input name="DBName" value="${DBName}" />
+        <input name="TableName" value="${TableName}" />
+        <input name="Profile" value="${Profile}" />
+        <input name="Keys" value="${Keys?web_safe}" /> <input name="Param" value="" />
+    </form>
+
+    <div id="step">
+        <div id="reverse">
+            <center>
+                <div style="position: relative; top: 20%; margin-top: 25%; font-size: 11px;">
+                    ${tr.PleaseWaitDuringLoadingMayTakeFewMinutes}<br />
+                    <br />
+                    <img src="images/loadingbar.gif">
+            </center>
+        </div>
+    </div>
+
+    <div id="table">
+        <table width="100%" border="0" cellpadding="4" cellspacing="4">
+            <tr>
+                <th>${tr.SelectedTable}</th>
+            </tr>
+            <tr>
+                <td align="center">
+                    <p  type="checkbox" class="unselected" 
+                        id="${TableName}" expType="main" 
+                        FieldName="" DBName="" 
+                        TableName"" onclick="checkclicked(this)"
+                        checked="false" exportDocuments="true"
+                        keepKey="true"
+                        style="padding: 5px; font-weight: bold;">
+                        <img src="icons/icon16/pencil.gif" class="bulletArrow">${DBName}.${TableName}
+                    </p>
+                </td>
+            </tr>
+            <tr>
+                <td align="center">
+                    <input type="button" value="${tr.Export}" onclick="buildPivot()" />
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <div id="direct" style="position: relative; float: left;">
+        <center>
+            <div style="position: relative; top: 20%; margin-top: 25%; font-size: 11px;">
+                ${tr.PleaseWaitDuringLoadingMayTakeFewMinutes}<br />
+                <br />
+                <img src="images/loadingbar.gif">
+            </div>
+        </center>
+    </div>
+
+    <div id="params">
+        ${inc#ShowPage?UseFM=yes&Template=apps/core/templates/export/conf/parametre.htm#}
+    </div>
+
+    <div id="test" ondblclick="buildPivot()" style="position: relative; float: left; width: 500px"></div>
+</body>
+</html>

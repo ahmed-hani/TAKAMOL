@@ -1,0 +1,276 @@
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.7.2.1 $ -->
+  <META http-equiv="PRAGMA" content="NO-CACHE"/>
+  <link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+  <script type="text/javascript" src="scripts/xmlextras.js"></script> 
+  <script type="text/javascript" src="scripts/XMLFunctions.js"></script>  
+  <script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+  <script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script> 
+  
+    <style>
+    .icon_refresh {background-image:url(apps/hds/images/cleaner/refresh.png)!important;}
+    .icon_Clean {background-image:url(icons/icon16/delete.gif)!important;}
+    .icon_delete {background-image:url(icons/icon16/delete.gif)!important;}
+    .icon_start {background-image:url(apps/core/scripts/lib/ext-3.4.0/resources/images/default/grid/page-next.gif)!important;}
+    .icon_stop {background-image:url(apps/hds/images/cleaner/square.gif)!important;}
+    .icon_reset {background-image:url(apps/hds/images/cleaner/reset.gif)!important;}
+    .icon_pause {background-image:url(apps/hds/images/cleaner/pause.png)!important;}
+    .icon_wait {background-image:url(apps/hds/images/cleaner/wait.gif)!important;}
+   </style>
+ 
+  <script>
+  var keepRunningOnExit = "${keepRunningOnExit}";
+  var isChecking,intervalID;
+  Ext.BLANK_IMAGE_URL = "apps/core/scripts/lib/ext-3.4.0/resources/images/default/s.gif";
+    Ext.onReady(function(){
+    Ext.QuickTips.init();
+
+    spanStatus = document.createElement("span");
+    
+    var toolbar= new Ext.Toolbar({ // raw
+        id:'tbr',
+        region:'center',               
+        items:[
+            {text: '${tr.Start}',id:'btn_start',iconCls: 'icon_start',disabled:true,handler:startChecking},            
+            {text: '${tr.Refresh}',id:'btn_refresh',iconCls: 'icon_refresh',disabled:true,handler:getResult},            
+            {text: '${tr.Stop}',id:'btn_stop',iconCls: 'icon_stop',disabled:true,handler:stopChecking},
+            {text: '${tr.reset}',id:'btn_reset',iconCls: 'icon_reset',handler: resetThread},
+            '-',
+            "<b>${tr.Type}&nbsp;&nbsp;</b>",
+            ' ',
+            {
+                xtype: 'checkbox',
+                boxLabel: "${tr.Service_BAM_title}&nbsp;&nbsp;&nbsp;",
+                id: 'chkBam',
+                checked: true
+            },
+            {
+                xtype: 'checkbox',
+                boxLabel: "${tr.Service_CAPTURE_title}&nbsp;&nbsp;&nbsp;",
+                id: 'chkCapture',
+                checked: true
+            },
+            {
+                xtype: 'checkbox',
+                boxLabel: '${tr.TmpFiles}&nbsp;&nbsp;&nbsp;',
+                id: 'chkTmp',
+                checked: true
+            },
+            {
+                xtype: 'checkbox',
+                boxLabel: '${tr.Documents}&nbsp;&nbsp;&nbsp;',
+                id: 'chkDocs',
+                checked: true
+            },
+            {
+             xtype: 'tbfill' // fill the space 
+            },
+            spanStatus
+        ]
+      })
+      
+      var title= new Ext.Toolbar({ // raw
+        id:'tbrTitle',
+        region:'north', 
+        height:20,                  
+        items:[
+            "<b>${tr.EverSuiteAudit}</b>"
+        ]
+      })
+      
+      
+      viewport = new Ext.Viewport({layout:'border',  items:[title,toolbar] });
+      init();
+      });    
+          
+    function init(){
+        isChecking=true;
+        updateTLB();
+        intervalID = window.setInterval("try{if(isChecking){updateTLB();}}catch(e){window.clearInterval(intervalID)}",1000);
+    }
+    
+
+    function startChecking(){
+        var chkBam = Ext.getCmp("chkBam").getValue();
+        var chkCapture = Ext.getCmp("chkCapture").getValue();
+        var chkTmp = Ext.getCmp("chkTmp").getValue();
+        var chkDocs = Ext.getCmp("chkDocs").getValue();
+        
+        if(chkBam || chkCapture || chkTmp || chkDocs){
+            var url = "Audit?chkBam="+chkBam+"&chkCapture="+chkCapture+"&chkTmp="+chkTmp+"&chkDocs="+chkDocs+"&Command=start";
+            var retemp = SendXmlHttp(url);
+            var xmlDoc = XmlDocument.create();
+            try{
+                xmlDoc.loadXML(retemp);
+                var result=xmlDoc.getElementsByTagName('result')[0]
+                if(result.firstChild.nodeValue!="ok"){
+                    throw result.firstChild.nodeValue;     
+                  }else{
+                      isChecking=true;
+                      updateTLB();
+                  }
+            }catch(e){
+               alert("${tr.Error} \""+e+"\"");    
+            }
+        }else{
+            alert("${tr.YouMustCheckAtLeastOneType}")
+        }  
+    }
+    
+    function updateTLB(){
+        var url = "Audit?Command=status";
+        var retemp = SendXmlHttp(url);
+        var xmlDoc = XmlDocument.create();
+        xmlDoc.loadXML(retemp);
+        var msg;
+        var res=xmlDoc.getElementsByTagName('result')[0];
+        if(res){
+            var status = res.getAttribute("status");
+            var start=res.getAttribute("start");
+            var end=res.getAttribute("end");
+
+            switch(status){
+            
+            case "R"://running
+                Ext.getCmp("btn_start").disable();        
+                Ext.getCmp("btn_stop").enable();
+                Ext.getCmp("btn_refresh").enable();
+                isChecking=true;
+                Ext.getCmp("btn_start").setIconClass("icon_wait")
+                break;
+            case "T"://terminated
+                Ext.getCmp("btn_start").enable();        
+                Ext.getCmp("btn_stop").disable();
+                Ext.getCmp("btn_refresh").enable();
+                isChecking=false;
+                Ext.getCmp("btn_start").setIconClass("icon_start");
+                getResult();        
+                break;
+            case "N"://not started yet
+                Ext.getCmp("btn_start").enable();        
+                Ext.getCmp("btn_stop").disable();
+                Ext.getCmp("btn_refresh").disable();            
+                isChecking=false;
+                Ext.getCmp("btn_start").setIconClass("icon_start")
+
+           }
+            
+            if(start!=""){
+                msg=" <b>${tr.StartDate}:</b> "+start;
+                msg+=" | <b>${tr.EndDate}:</b> ";
+                if(end!=""){
+                    msg+=end;
+                }else{
+                    msg+=" <img src='apps/hds/images/cleaner/loading-balls.gif'> ";
+                }
+                if(end!=""){
+                    msg="<font color='green'>"+msg+"</font>";
+                }else{
+                    msg="<font color='red'>"+msg+"</font>";
+                }        
+            }else{
+                 msg="${tr.Idle}"
+            }
+            spanStatus.innerHTML=msg;
+        }            
+    }
+    
+    function getResult(){
+        var formSend = document.forms.send;
+        formSend.Command.value = "getResult";
+        formSend.submit();
+    }
+    
+    function stopChecking(){
+
+        var url = "Audit?Command=stop";
+        var retemp =SendXmlHttp(url);  
+        var xmlDoc = XmlDocument.create();
+        try{
+            xmlDoc.loadXML(retemp);
+            var result=xmlDoc.getElementsByTagName('result')[0]
+            if(result.firstChild.nodeValue!="ok"){
+                throw result.firstChild.nodeValue;     
+              }else{
+                  isChecking=false;
+                  updateTLB();
+              }
+        }catch(e){
+           e=e.message?e.message:e;
+           alert("${tr.Error} \""+e+"\"");    
+        }
+    }
+    
+    function resetThread(){
+
+        var url = "Audit?Command=reset";
+        var retemp =SendXmlHttp(url);  
+        var xmlDoc = XmlDocument.create();
+        try{
+            xmlDoc.loadXML(retemp);
+            var result=xmlDoc.getElementsByTagName('result')[0]
+            if(result.firstChild.nodeValue!="ok"){
+                throw result.firstChild.nodeValue;     
+              }else{
+                  isChecking=false;
+                  updateTLB();
+              }
+        }catch(e){
+            e=e.message?e.message:e;
+           alert("${tr.Error} \""+e+"\"");    
+        }
+    }
+    
+    function SendXmlHttp(sURL,sData, bAsync) //it works with FIREFOX and IE
+    {    
+         var rtVal = "";
+        if (bAsync == null) 
+            bAsync = false;
+        var xmlHttp = XmlHttp.create();
+        xmlHttp.open("POST", sURL, bAsync);
+        var LikeNetScape = /Netscape/i;
+        var isIE11 = !!navigator.userAgent.match( /Trident.*rv[ :]*11\./ );
+        if (isIE11 || LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) {
+            xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); // Netscape Browser
+            xmlHttp.setRequestHeader('charset','UTF8');
+            xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+            xmlHttp.send(sData);
+        }  
+        else {
+            xmlHttp.setRequestHeader('charset', 'UTF-8');
+            xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+            xmlHttp.send();
+        }                  
+        if (!bAsync) 
+            rtVal = xmlHttp.responseText;
+        return rtVal;
+    }
+    
+    function onClosingPage()
+    {
+        if(keepRunningOnExit=="true"){
+            if (confirm("${tr.ItsRecommendedToResetTheThread.DoYouWantToResetIt?}"))
+            {
+                resetThread();
+            }
+        }else{            
+            resetThread();
+        }
+    }
+    
+    
+  </script>
+  
+
+  </head>
+  <body onBeforeUnLoad="onClosingPage()">
+
+    <form id="send" method="POST" action="Audit" target="frmAudit" >
+     <input type="hidden" id="Command" name="Command" value="" />
+     <input type="hidden" id="Template" name="Template" value="apps/core/templates/audit/audit.htm" />
+    </form>
+    
+  </body>
+</html>

@@ -1,0 +1,176 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+  <!-- template ${Template} -->
+  <head>
+  <!-- Version : $Revision: 1.13 $ -->
+  <title>${tr.EverSuite} - ${tr.ChooseStorageServer}</title>
+  <meta http-equiv="pragma" content="no-cache"/>
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/>
+  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+  <script>
+    var xmlHttpTmp = XmlHttp.create();
+    function sendURL(sURL,data) {
+      xmlHttpTmp.open('POST', sURL , false);
+      xmlHttpTmp.setRequestHeader('charset', 'UTF-8');
+      xmlHttpTmp.setRequestHeader('RequestType', 'XmlHttpStream');
+      if (data) {
+        xmlHttpTmp.send(data);
+      } else {
+        xmlHttpTmp.send('');
+      }
+      var responseText = xmlHttpTmp.responseText;
+      if(responseText.indexOf('yes') == -1 ){
+        alert(responseText);
+      }
+      return responseText;
+    }
+     function setPerm(DBName,TableName,Query,Obj){
+       if(Obj.checked == true){
+         var QueryPerm = "yes";
+       }else{
+         var QueryPerm = "no";
+       }
+       var zURL = "CoreMng?Category=Role&Action=AffectTable&RoleName=${RoleName}&RoleKey=${RoleKey}"
+       zURL = zURL+"&TableDBName="+DBName;
+       zURL = zURL+"&TableTableName="+TableName;
+       zURL = zURL+"&"+Query;
+       zURL = zURL+"="+QueryPerm;
+       sendURL(zURL, '');
+     }
+     
+      function selectAll(obj){
+        if(obj.checked == true){
+          var checked = true;
+        }else{
+          var checked = false;
+        }
+        var checkList = document.getElementsByTagName("input");
+        for( var i=0 ; i<checkList.length ; i++ ){
+          if(checkList[i].type == "checkbox" && checkList[i].getAttribute("csValue") == "lineselect"){
+            checkList[i].checked = checked;
+          }
+        }
+      }
+      function selectPerm(obj, perm){
+          if(obj.checked == true){
+            var checked = true;
+            var QueryPerm = "yes";
+          }else{
+            var checked = false;
+            var QueryPerm = "no";
+          }
+          var checkList = document.getElementsByTagName("input");
+          for( var i=0 ; i<checkList.length ; i++ ){
+            if(checkList[i].type == "checkbox" && checkList[i].getAttribute("csValue") == perm){
+              if(checkList[i].checked != checked){
+	            	document.getElementById("loader").style.display = "block";
+	            	checkList[i].checked = checked;
+	              var DBName = checkList[i].getAttribute('csDBName');
+	              var TableName = checkList[i].getAttribute('csTableName');
+	              var Query = checkList[i].getAttribute('csPerm');
+	             
+	              var zURL = "CoreMng?Category=Role&Action=AffectTable&RoleName=${RoleName}&RoleKey=${RoleKey}"
+	                  zURL = zURL+"&TableDBName="+DBName;
+	                  zURL = zURL+"&TableTableName="+TableName;
+	                  zURL = zURL+"&"+Query;
+	                  zURL = zURL+"="+QueryPerm;
+	                  sendURL(zURL, '');
+              }
+              
+            }
+          }
+      	document.getElementById("loader").style.display = "none";
+        }
+  </script>
+  <style>
+    .loader{
+       display:none;    
+       position:absolute;
+       top:100px;
+       left:50%;
+       width:300px;
+       height:70px;
+       margin-left:-150px;
+       background-color:#FFFFFF;
+       box-shadow: 1px 1px 12px #555;
+    }
+    input{
+       background-color:transparent;
+       border:0px;
+    }
+    .alternation{
+       background-color:#ECECEC;
+    }
+  </style>
+</head>
+<body class="iframebackground">
+
+<div class="loader" id="loader">
+  <div style="padding-top:20px;padding-left:20px;">
+  <img src="apps/core/images/adminloader.gif" style="position:relative;top:3px;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${tr.UpdatingTablesPleaseWait}...
+  </div>
+</div>
+
+<table width="100%">
+<tr>
+  <th width="40px" style="text-align:center">
+     <br/>
+     <input type="checkbox" csName="checkAll" onClick="selectAll(this);" >
+  </th>
+  <th width="24px" style="text-align:center">
+     <img src="icons/icon16/icn_search.png" title="${tr.Search}"><br/>
+     <input type="checkbox" onClick="selectPerm(this,'QueryPerm')">
+  </th>
+  <th width="24px" style="text-align:center">
+     <img src="icons/icon16/icn_add.png" title="${tr.Add}"><br/>
+     <input type="checkbox" onClick="selectPerm(this,'InsertPerm')">
+  </th>
+  <th width="24px" style="text-align:center">
+     <img src="icons/icon16/icn_remove.png" title="${tr.Delete}"><br/>
+     <input type="checkbox" onClick="selectPerm(this,'DeletePerm')">
+  </th>
+  <th width="24px" style="text-align:center">
+     <img src="icons/icon16/icn_manageElem.png" title="${tr.Update}"><br/>
+     <input type="checkbox" onClick="selectPerm(this,'UpdatePerm')">
+  </th>
+  <th style="text-align:center">${tr.TableName}</th>
+</tr>
+</table>
+
+<assign index = 1>
+<list Core.Tables.Table as table>
+
+<assign ClassTR = "">
+<if (index?number)%2==0><assign ClassTR = "alternation"></if>
+
+<div class="${ClassTR}" id="div_${table.TABLENAME._text}" style="display:block">
+	<table width="100%">
+		<tr>
+		  <td width="40px" style="text-align:center">
+		    <input type="checkbox" csDBName="${table.DBNAME._text}" csTableName="${table.TABLENAME._text}" csValue="lineselect">
+		      <span style="position:relative;top:-2px;cursor:help" title="${table.DESCRIPTION._text}" onChange="setPerm('${table.DBNAME._text}','${table.TABLENAME._text}','QueryPerm',this)">
+		  </td>
+		  <td width="26px" style="text-align:center">
+		    <input csValue="QueryPerm" type="checkbox" <if table.@QUERYPERM._text == "yes">checked="checked"</if> csDBName="${table.DBNAME._text}" csTableName="${table.TABLENAME._text}" onChange="setPerm('${table.DBNAME._text}','${table.TABLENAME._text}','QueryPerm',this)" csPerm="QueryPerm">
+		  </td>
+		  <td width="26px" style="text-align:center">
+		    <input csValue="InsertPerm" type="checkbox" <if table.@INSERTPERM._text == "yes">checked="checked"</if> csDBName="${table.DBNAME._text}" csTableName="${table.TABLENAME._text}" onChange="setPerm('${table.DBNAME._text}','${table.TABLENAME._text}','InsertPerm',this)" csPerm="InsertPerm" >
+		  </td>
+		  <td width="26px" style="text-align:center">
+		    <input csValue="DeletePerm" type="checkbox" <if table.@DELETEPERM._text == "yes">checked="checked"</if> csDBName="${table.DBNAME._text}" csTableName="${table.TABLENAME._text}" onChange="setPerm('${table.DBNAME._text}','${table.TABLENAME._text}','DeletePerm',this)" csPerm="DeletePerm" >
+		  </td>
+		  <td width="26px" style="text-align:center">
+		    <input csValue="UpdatePerm" type="checkbox" <if table.@UPDATEPERM._text == "yes">checked="checked"</if> csDBName="${table.DBNAME._text}" csTableName="${table.TABLENAME._text}" onChange="setPerm('${table.DBNAME._text}','${table.TABLENAME._text}','UpdatePerm',this)" csPerm="UpdatePerm" >
+		  </td>
+		  <td>${table.DBNAME._text}.<b>${table.TABLENAME._text}</b></td>
+		</tr>
+	</table>
+</div>
+<assign index = index + 1>
+</list>
+
+</table>
+
+</body>
+</html>

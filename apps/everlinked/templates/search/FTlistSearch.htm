@@ -1,0 +1,321 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/tools.js"></script>
+<script type="text/javascript" src="apps/everlinked/scripts/encoding.js"></script>
+<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/search/search.js"></script> 
+
+<assign res=fmroot.el.SearchResult>
+${inc#ShowPage?Template=apps/everlinked/css/icons.htm#}
+<style>
+.searchtxt{ border:1px solid #d3d3d3; height:16px; width:130px;  padding-top:2px; padding-left:2px; valign:center}
+.searchcmb{ width:130px; valign:center}
+th{
+   FONT-FAMILY: Tahoma, Arial, sans-serif;  
+   font-size : 14px;
+   font-weight: bold;
+   text-align: left;
+   cursor:pointer;
+  }
+  .classa{
+   FONT-FAMILY: Tahoma, Arial, sans-serif;  
+   font-size : 16px;
+ 
+   text-align: left;
+   cursor:pointer;
+  }
+  p{
+   FONT-FAMILY: Tahoma, Arial, sans-serif;  
+   font-size : 11px; 
+   text-align: left;
+   color:rgb(0,128,0);
+  
+  }
+</style>
+<script>
+var keys="${fmroot.el.SearchResult.@keys._text}";
+function collapseAll(){
+	var divs=$("res_table").getElementsByTagName("div");
+	for( i=0;i<divs.length;i++){
+		divs[i].style.display="none";
+	}
+	var imgs=$("res_table").getElementsByTagName("img");
+	for( i=0;i<imgs.length;i++){
+		if(imgs[i].id.indexOf("img_")==0){
+			imgs[i].src="apps/everlinked/images/plus.gif";
+		}
+	}
+}
+function expandAll(){
+
+	var divs=$("res_table").getElementsByTagName("div");
+	for( i=0;i<divs.length;i++){
+		divs[i].style.display="";
+	}
+	var imgs=$("res_table").getElementsByTagName("img");
+	for( i=0;i<imgs.length;i++){
+		if(imgs[i].id.indexOf("img_")==0){
+			imgs[i].src="apps/everlinked/images/minus.gif";
+		}
+		
+	}
+}
+
+function init(){
+ Ext.QuickTips.init();
+var tb = new Ext.Toolbar("toolbar");
+	
+    tb.addButton({text: "${tr.CollapseAll}", iconCls :'icon_expand',handler:collapseAll});
+    tb.addButton({text: "${tr.ExpandAll}", iconCls :'icon_collapse',handler:expandAll});
+  
+    
+     tb.addSpacer();
+     tb.addSeparator();
+    span = document.createElement("span");
+    span.innerHTML='&nbsp;&nbsp;&nbsp;<b>${tr.Search}:</b>&nbsp;<input type="text" name="query" onkeypress="return search(event)" size="25" id="q" class="searchtxt" value="${keys}" onfocus="clearSearchText(this)" onblur="resetSearchText(this)"/>';
+    tb.addElement(span);
+    span = document.createElement("span");
+    span.innerHTML='<select class="searchcmb" id="t">'+
+					'<option <if "${type}"=="All">selected</if> value="All">${tr.All}</option>'+
+					'<option <if "${type}"=="Blog">selected</if> value="Blog">${tr.Blog}</option>'+
+					'<option <if "${type}"=="Chat">selected</if> value="Chat">${tr.Chat}</option>'+
+					
+					'<option <if "${type}"=="Documents">selected</if> value="Documents">${tr.Documents}</option>'+
+					'<option <if "${type}"=="Events">selected</if> value="Events">${tr.Events}</option>'+
+					'<option <if "${type}"=="Tasks">selected</if> value="Tasks">${tr.Tasks}</option>'+
+					'<option <if "${type}"=="Wiki">selected</if> value="Wiki">${tr.Wiki}</option>'+				
+				'</select>';
+   tb.addElement(span);
+   tb.addButton({text: "${tr.FTSearch}", iconCls :'icon_search',handler:function(){doSearch()}});
+    tb.addButton({text: "${tr.SQLSearch}", iconCls :'icon_search',handler:function(){document.forms.work.mode.value="SQL";doSearch()}});
+    tb.addSpacer();
+     tb.addSeparator();
+    span = document.createElement("span");
+    span.innerHTML= '<b>${tr.Hits:}</b> ${res.pages.@hits._text}&nbsp;&nbsp;'+
+    				
+    				'<b>&nbsp;${tr.Pages}</b>&nbsp;&nbsp;'+    				
+					'<if res.pages.@currentPage._text == "1">'+
+						'<img src="icons/icon16/previous2_off.gif">'+
+					'<else>'+
+						'<img src="icons/icon16/previous2.gif" style="cursor:pointer;" onClick="doSearch(${res.pages.@currentPage._text}-1)">'+
+					'</if>'+
+					'<list  res.pages.page as page>'+
+						'<if page._text==res.pages.@currentPage._text>'+
+					'		<b>${page._text}&nbsp;</b>'+
+					'	<else>'+
+					'		<a href="javascript:doSearch(${page._text});"/>${page._text}</a>&nbsp;'+
+					'	</if>'+
+					'</list>'+
+					 '<if res.pages.@currentPage._text == res.pages.@pagesCount._text||res.pages.@pagesCount._text=="0">'+
+					'	<img src="icons/icon16/next2_off.gif">'+
+					'<else>'+
+					'	<img src="icons/icon16/next.gif" style="cursor:pointer;" onClick="doSearch(${res.pages.@currentPage._text}+1)">'+
+					'</if>&nbsp;&nbsp;'+
+					'<b>${tr.LinesPerPage}:</b>&nbsp;<input type="text" name="input_MaxRows" id="input_MaxRows" style="width :30"  value="${res.pages.@recPerPage._text}"  onkeypress="return verifyNumeric(event)" />';
+   tb.addElement(span);     
+  
+   }
+   function openBlog(spaceId,blogId,CategoryId){
+     //openNewWindow('${tr.ViewBlog}',"ShowPage?SpaceId="+spaceId+"&BlogId="+blogId+"&CategoryId="+CategoryId+"&Service=Blog&Template=apps/everlinked/templates/blog/viewBlog.htm&fromSearch=true",false,'icon_users')
+	  openNewWindow('${tr.ViewBlog}',"ELUtilities?action=viewBlog&SpaceId="+spaceId+"&BlogId="+blogId+"&CategoryId="+CategoryId+"&Service=Blog&Template=apps/everlinked/templates/blog/listBlogs.htm&fromSummary=true",false,'icon_users')
+   }
+   function openWiki(spaceId,wikiId){
+  		openNewWindow('${tr.ViewWiki}',"ShowPage?SpaceId="+spaceId+"&WikiId="+wikiId+"&edit=true&viewLatest=true&Service=Wiki&Template=apps/everlinked/templates/wiki/viewWiki.htm",false,'icon_users','800');
+   }
+   function openEvent(id){
+   	openNewWindow('${tr.UpdateEvent}',"ELUtilities?Service=Events&action=update&EventId="+id+"&Template=apps/everlinked/templates/events/add.htm");
+   }
+    function openTask(id){
+   	openNewWindow('${tr.ModifyTask}',"ShowPage?id="+id+"&object=TasksImpl&Service=Tasks&Template=apps/everlinked/templates/frm_update.htm",false,'icon_users');
+   }
+   function openDSftSearch(db,tb,ftquery){
+		openNewWindow('${tr.DataStructure}',"ShowPage?UseFM=yes&DBName="+db+"&TableName="+tb+"&Template=Records/frmRecords.htm&Query="+escape(ftquery));
+   }
+   function ViewSessiondetail(id,name){
+	var newName=ESdecode(name);
+	parent.parent.openChatSession(id,newName);
+	}
+</script>
+
+</head>
+<body onload="init();">
+
+<div><div id="toolbar"></div></div>
+<table id="res_table" width="100%" border=0>
+	
+	<!-- Events -->
+	<if res.Events&&res.Events.@showing._text!="0">
+	<tr  class="x-panel-mc" onclick="showHideDiv('img_Events','div_Events')">
+		<th>
+			<img id="img_Events" src="apps/everlinked/images/minus.gif"> ${tr.Events}(${res.Events.@showing._text}/${res.Events.@count._text})
+		</th>
+	</tr>
+	<tr>
+		<td>
+			<div id="div_Events">
+			<list res.Events.EventsImpl as event>
+				<li><a class="classa" href="javascript:openEvent(${event.id._text})">${event.eventName._text}</a> (${event.eventDate._text} , ${event.time._text})
+				<assign content =event.description._text+"">
+				<br>&nbsp;&nbsp;&nbsp;&nbsp;<if content?length &gt; 150>${content[0..149]}...<else>${content}</if>
+				<p>&nbsp;&nbsp;&nbsp;&nbsp;${tr.CreatedBy} <i> ${event.authorCode._text}</i> , ${event.creDate._text}</p>
+			</list>
+			</div>
+		</td>
+	</tr>	
+	</if>
+	<!-- documents -->
+	<if res.Documents&&res.Documents.@showing._text!="0">
+	<tr  class="x-panel-mc" onclick="showHideDiv('img_Documents','div_Documents')">
+		<th>
+			<img id="img_Documents" src="apps/everlinked/images/minus.gif"> ${tr.Documents}(${res.Documents.@showing._text}/${res.Documents.@count._text})
+		</th>
+	</tr>
+	<tr>
+		<td>
+			<div id="div_Documents">
+			<list res.Documents.DocumentImpl  as doc>
+				<li>
+				<assign ext=doc.Document.Revisions.Revision.File.Extension._text>
+				
+				<img src=
+						<if ext=="tif"||ext=="gif"||ext=="jpg"||ext=="jpeg"||ext=="bmp">"apps/everlinked/images/docType_img.gif"				
+						<elseif ext=="docx"||ext=="doc">"apps/everlinked/images/docType_doc.gif"
+						<elseif ext=="xlsx"||ext=="xls">"apps/everlinked/images/docType_xls.gif"
+						<elseif ext=="pptx"||ext=="ppt">"apps/everlinked/images/docType_ppt.gif"
+						<elseif ext=="pdf">"apps/everlinked/images/docType_pdf.gif"
+						<elseif ext=="txt">"apps/everlinked/images/docType_txt.gif"
+						<else>"apps/everlinked/images/docType_mime.gif"</if>/>
+				<a class="classa" href="javascript:getUrlViewDoc('${doc.Document.Revisions.Revision.File.Extension._text}', '${doc.Document.Revisions.Revision.URI._text}' , '${doc.Document.Revisions.Revision.ID._text}');">${doc.name._text}</a> (version ${doc.Document.Revisions.Revision.Version._text})
+				<assign content =doc.description._text+"">
+				<br>&nbsp;&nbsp;&nbsp;&nbsp;<if content?length &gt; 150>${content[0..149]}...<else>${content}</if>	
+				<p>&nbsp;&nbsp;&nbsp;&nbsp;${tr.CreatedBy} <i> ${doc.userCode._text}</i> , ${doc.creDate._text}</p>
+			</list>
+			</div>
+		</td>
+	</tr>	
+	</if>
+		<!-- Tasks -->
+	<if res.Tasks&&res.Tasks.@showing._text!="0">
+	<tr  class="x-panel-mc" onclick="showHideDiv('img_Tasks','div_Tasks')">
+		<th>
+			<img id="img_Tasks" src="apps/everlinked/images/minus.gif"> ${tr.Tasks}(${res.Tasks.@showing._text}/${res.Tasks.@count._text})
+		</th>
+	</tr>
+	<tr>
+		<td>
+			<div id="div_Tasks">
+			<list res.Tasks.TasksImpl  as task>
+				<li><a class="classa" href="javascript:openTask(${task.id._text})">${task.taskName._text}</a> <if task.@Status._text!="NoDate">(${tr.From} ${task.startDate._text} ${tr.Till} ${task.dueDate._text})</if>
+				<assign content =task.taskDesc._text+"">
+				<br>&nbsp;&nbsp;&nbsp;&nbsp;<if content?length &gt; 150>${content[0..149]}...<else>${content}</if>
+				<p>&nbsp;&nbsp;&nbsp;&nbsp;${tr.CreatedBy} <i> ${task.authorCode._text}</i> , ${task.creDate._text}</p>
+			</list>
+			</div>
+		</td>
+	</tr>	
+	</if>
+	<!-- DataStructure -->
+	<if res.DataStructure&&res.DataStructure.@showing._text!="0">
+		<tr class="x-panel-mc" onclick="showHideDiv('img_ds','div_ds')">
+			<th>
+				<img id="img_ds" src="apps/everlinked/images/minus.gif"> ${tr.DataStructure}(${res.DataStructure.@showing._text}/${res.DataStructure.@count._text})
+			</th>
+		</tr>
+		<tr>
+			<td>
+				<div id="div_ds">
+					<list res.DataStructure.Table as table>
+						<li>
+							<img src="apps/everlinked/css/images/default/tree/leaf.gif"/>
+							<a class="classa" href="javascript:openDSftSearch('${table.dbName._text}','${table.tbName._text}','${res.DataStructure.@ftQuery._text}')">${table.dbName._text} - ${table.tbName._text}</a>&nbsp;(${tr.RecordsFound}[${table.recCount._text}])
+						<li>
+					</list>
+				</div>
+			</td>
+		</tr>	
+	</if>
+	<!-- blogs -->
+	<if res.Blogs&&res.Blogs.@showing._text!="0">
+	<tr  class="x-panel-mc" onclick="showHideDiv('img_blog','div_blog')">
+		<th>
+			<img id="img_blog" src="apps/everlinked/images/minus.gif"> ${tr.Blogs}(${res.Blogs.@showing._text}/${res.Blogs.@count._text})
+		</th>
+	</tr>
+	<tr>
+		<td>
+			<div id="div_blog">
+			<list res.Blogs.BlogPostImpl as blog>
+				<li><a class="classa" href="javascript:openBlog(${blog.space._text},${blog.id._text},${blog.category._text})">${blog.title._text}</a>
+				<assign content =blog.plainContent._text+"">
+				<br>&nbsp;&nbsp;&nbsp;&nbsp;<if content?length &gt; 150>${content[0..149]}...<else>${content}</if>
+				<p>&nbsp;&nbsp;&nbsp;&nbsp;${tr.CreatedBy} <i> ${blog.authCode._text}</i> , ${blog.creDate._text}</p>
+			</list>
+			</div>
+		</td>
+	</tr>	
+	</if>
+		<!-- chatSessions -->
+	<if res.Sessions&&res.Sessions.@showing._text!="0">
+	<tr  class="x-panel-mc" onclick="showHideDiv('img_Sessions','div_Sessions')">
+		<th>
+			<img id="img_Sessions" src="apps/everlinked/images/minus.gif"> ${tr.Chat}(${res.Sessions.@showing._text}/${res.Sessions.@count._text})
+		</th>
+	</tr>
+	<tr>
+		<td>
+			<div id="div_Sessions">
+			<list res.Sessions.ChatSessionImpl  as sess>
+				<li><a class="classa" href="javascript:ViewSessiondetail(${sess.id._text},'${sess.name.@jsValue._text}')">${sess.name._text}</a> 
+					
+				<p>&nbsp;&nbsp;&nbsp;&nbsp;${tr.CreatedBy} <i> ${sess.userCode._text}</i> , ${sess.creDate._text}</p>
+			</list>
+			</div>
+		</td>
+	</tr>	
+	</if>
+	
+	
+		<!-- WIKI -->
+	<if res.Wikis && res.Wikis.@showing._text!="0">
+	<tr  class="x-panel-mc" onclick="showHideDiv('img_wiki','div_wiki')">
+		<th>
+			<img id="img_wiki" src="apps/everlinked/images/minus.gif"> ${tr.Wikis}(${res.Wikis.@showing._text}/${res.Wikis.@count._text})
+		</th>
+	</tr>
+	<tr>
+		<td>
+			<div id="div_wiki">
+			<list res.Wikis.WikiPagesImpl as wiki>
+				<li><a  class="classa" href="javascript:openWiki(${wiki.space._text},${wiki.id._text})">${wiki.title._text}</a>
+				
+				<p>&nbsp;&nbsp;&nbsp;&nbsp;${tr.CreatedBy} <i> ${wiki.userCode._text}</i> , ${wiki.creDate._text}</p>
+			</list>
+			</div>
+		</td>
+	</tr>	
+	</if>
+
+	
+	
+	
+</table>
+<form name="work" action="ShowPage" method="post">
+	<input type="hidden" name="type" value="${type}"/>
+	<input type="hidden" name="keys" value="${keys}"/>
+	<input type="hidden" name="page" value="${res.pages.@currentPage._text}"/>
+	<input type="hidden" name="l_max" value="${res.pages.@recPerPage._text}">
+	<input type="hidden" name="mode" value="${searchType}">
+	<input type="hidden" name="Template" value="apps/everlinked/templates/search/searching.htm">
+	
+</form>
+</body>
+</html>

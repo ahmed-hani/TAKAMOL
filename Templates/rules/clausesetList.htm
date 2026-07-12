@@ -1,0 +1,144 @@
+<html>
+<head>
+
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.ClauseSetList}</title>
+<link id=csslink rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<style>
+input, select {font: menu; }
+.FctButton, .tlb { cursor: pointer; }
+font{font-size:11px;}
+</style>
+
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/TTFunctions.js"></SCRIPT>
+<if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript1.2" SRC="${sd.AppScript}"></SCRIPT></if>
+<script>
+
+function doAdd() {
+  var url = 'Exec?DataFlow=rules/getPredicates.dfl&KBName=${KBName}&UseLibrary=yes&ExecType=0&Template=rules/predicateList';
+  window.open(url, '_self');
+}
+
+function doDelete() {
+  var str = '';
+  var tab = document.getElementsByTagName('INPUT');
+  for (var i = 0; i < tab.length; i++) {
+    var elt = tab[i];
+    if (elt.type == 'checkbox' && elt.checked) {
+      str += elt.value + ',';
+    }
+  }
+  document.forms.work.submit();
+}
+
+function moveClauseSet(moveType) {
+  var url = 'Exec?DataFlow=rules/moveClauseSet.dfl&&KBName=${KBName}&MoveType=' + moveType
+  		  + '&Template=rules/clausesetList&Number=' + getSelectedClauses();
+  checkAddSecurityToken();
+  window.location = window.__ESSecurity.addSecurityToken(url);
+}
+function checkAddSecurityToken() {
+    if (!window.__ESSecurity){
+       window.__ESSecurity = {};
+    }
+    if (!window.__ESSecurity.addSecurityToken) {
+        window.__ESSecurity.addSecurityToken = donothing;
+    }
+  }
+  function donothing(url) {
+     return url;
+  }
+function getSelectedClauses() {
+  var str = '';
+  var elts = document.getElementsByTagName('INPUT');
+  for (var i = 0; i < elts.length; i++) {
+    var elt = elts[i];
+    if (elt.checked) {
+      if (str != '') str += ',';
+      str += elt.value;
+    }
+  }
+  return str;
+}
+
+</script>
+</head>
+
+<body>
+<form id="work" name="work" method="POST" action="Exec">
+
+  <input type="hidden" name="DataFlow" value="rules/removeClauses.dfl" />
+  <input type="hidden" name="KBName" value="${KBName}" />
+  <input type="hidden" name="redirect" value="Exec?DataFlow=rules/getClauseSets.dfl&KBName=${KBName}&Template=rules/clausesetList" />
+
+<!-- toolbar -->
+<div id="header" style="background-color: #f9f9f9; margin-top:0; cursor: pointer;" onmouseover="tlbMouseOver();"
+     onmouseout="tlbMouseOut()" onmousedown="tlbMouseDown()" onmouseup="tlbMouseUp()" >
+  <img src="icons/icon16/icon_plus.png" class="tlb" unselectable="on" align="absmiddle" onclick="doAdd();" />
+  <img src="icons/icon16/icon_bin.png" class="tlb" unselectable="on" align="absmiddle" onclick="doDelete();" />
+  <img src="images/rules/Vbreak.gif" class="tlb" unselectable="on" align="absmiddle" />
+  <a href="ShowPage?Template=rules/newSqlClause&KBName=${KBName}"><img src="icons/icon22/icon_sql.png" class="tlb" unselectable="on" align="absmiddle"></a>
+  <img src="images/rules/Vbreak.gif" class="tlb" unselectable="on" align="absmiddle" />
+  <img src="icons/icon16/icon_arrowTop.png" class="tlb" unselectable="on" align="absmiddle" title="${tr.MoveUp}" onclick="moveClauseSet(1);" />
+  <img src="icons/icon16/icon_arrowBottom.png" class="tlb" unselectable="on" align="absmiddle" title="${tr.MoveDown}" onclick="moveClauseSet(2);" />
+</div>
+<!-- toolbar end -->
+
+<!-- record list -->
+<div id="RecList" style="height: 450; border: 0px solid buttonshadow; width: 100%; overflow: auto; margin-top: 4">
+  <br />
+  <font class="pagetitle">
+    ${tr.ClauseSetList}
+  </font>
+    <br/><br/>
+  <div>
+    <font>
+    ${tr.KBName} : <b>${KBName}</b>&nbsp;&nbsp;&nbsp;&nbsp;
+    </font>
+  </div>
+
+	<table id="clausesTable" border="0" width="100%" style="background-color:#F0F0F0;border:1px solid #00416D;" cellpadding="3" cellspacing="2">
+    <tr>
+      <th>${tr.Details}</th>
+      <th width=20><input type="checkbox" title="${tr.CheckUncheckAllLines}" onclick="checkAll(this);" /></th>
+      <th>${tr.Type}</th>
+      <th>${tr.Name}</th>
+      <th>${tr.ClauseSet}</th>
+    </tr>
+
+  <assign csref = "">
+	<foreach cs in results.clausesets.clauseset>
+    <assign tmpl = "rules/FactModif">
+    <if cs.clause.@type._text == "rule">
+      <assign tmpl = "rules/RuleModif">
+    </if>
+    <if cs.@type._text == "sql">
+      <assign tmpl = "rules/SqlClauseModif">
+    </if>
+
+	  <tr>
+      <td align="center"><a href="Exec?DataFlow=rules/getClauseSets.dfl&KBName=${KBName}&Number=${cs.@nbr._text}&Template=${tmpl}"><img src="icons/icon22/search.gif" style="cursor:pointer;border-width:0px;"></a></td>
+      <td><input name="Number" type="checkbox" value="${cs.@nbr._text}" csAction="select" /></td>
+      <if csref == cs.@name._text>
+        <td>&nbsp;</td>
+        <td>&nbsp;</td>
+      <else>
+        <td>${cs.@type._text}</td>
+        <td>${cs.@name._text}</td>
+      </if>
+      <if cs.@type._text == "sql">
+        <td><b>sql : </b>${cs.select._text}</td>
+      <else>
+        <td><b>${cs.clause.@type._text} : </b>${cs.clause._text}</td>
+      </if>
+      <assign csref = cs.@name._text>
+		</tr>
+	</foreach>
+</table>
+</div>
+</form>
+<p align="center">
+  <input type="button" value="${tr.BackToPreviousPage}" class="CommandButton" onClick="javascript:history.go(-1);"/>
+</p>
+</body>
+</html>

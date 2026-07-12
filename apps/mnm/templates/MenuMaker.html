@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>jstree basic demos</title>
+<style>
+.demo {
+	overflow: auto;
+	border: 1px solid silver;
+	min-height: 100px;
+}
+</style>
+</head>
+<body>
+	<div id="ajax" class="demo" style='float: left; width: 300px; height: 500px;'></div>
+	<div id='contentFrame' style='float: left; width: 900px; height: 500px;'>
+		<iframe id='dataFrame' src='' style='width: 900px; height: 500px;'></iframe>
+	</div>
+	<!-- 
+	<h1>Lazy loading demo</h1>
+	<div id="lazy" class="demo"></div>
+
+	<h1>Callback function data demo</h1>
+	<div id="clbk" class="demo"></div>
+
+	<h1>Interaction and events demo</h1>
+	<button id="evts_button">select node with id 1</button>
+	<em>either click the button or a node in the tree</em>
+	<div id="evts" class="demo"></div> -->
+
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.1.1/jquery.min.js"></script>
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/jstree/3.3.3/themes/default/style.min.css" />
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/jstree/3.3.3/jstree.min.js"></script>
+	<script>
+		// html demo
+		$('#html').jstree();
+
+
+
+
+		// ajax demo
+		$('#ajax').on(
+				"changed.jstree",
+				function(e, data) {
+					if (data.selected.length) {
+						debugger;
+						if(data.instance.get_node(data.selected[0]).id == 'dms')
+							{
+							document.getElementById('dataFrame').src = "ShowPage?Template=Templates/blank.htm";
+							
+							}
+						else
+							{
+							
+						document.getElementById('dataFrame').src = "GetRecords?Template=Templates/Records/frmUpdate.htm&CSRFId=${CSRFId}&DBName=dPortal&TableName=CSMENU&Code=" +data.instance.get_node(data.selected[0]).id;
+							}
+					}
+				}).jstree({
+			'core' : {
+				'data' : {
+					"url" : "DMSC?s_cmd=getMenusM",
+					"dataType" : "json" // needed only if you do not supply JSON headers
+				}
+			}
+				
+		});
+
+		// lazy demo
+		$('#lazy').jstree({
+			'core' : {
+				'data' : {
+					"url" : "//www.jstree.com/fiddle/?lazy",
+					"data" : function(node) {
+						return {
+							"id" : node.id
+						};
+					}
+				}
+			}
+		});
+
+		// data from callback
+		$('#clbk').jstree({
+			'core' : {
+				'data' : function(node, cb) {
+					if (node.id === "#") {
+						cb([ {
+							"text" : "Root",
+							"id" : "1",
+							"children" : true
+						} ]);
+					} else {
+						cb([ "Child" ]);
+					}
+				}
+			}
+		});
+
+		// interaction and events
+		$('#evts_button').on("click", function() {
+			var instance = $('#evts').jstree(true);
+			instance.deselect_all();
+			instance.select_node('1');
+		});
+		$('#evts')
+				.on(
+						"changed.jstree",
+						function(e, data) {
+							if (data.selected.length) {
+								alert('The selected node is: '
+										+ data.instance
+												.get_node(data.selected[0]).text);
+							}
+						}).jstree({
+					'core' : {
+						'multiple' : false,
+						'data' : [ {
+							"text" : "Root node",
+							"children" : [ {
+								"text" : "Child node 1",
+								"id" : 1
+							}, {
+								"text" : "Child node 2"
+							} ]
+						} ]
+					}
+				});
+	</script>
+
+</body>
+</html>

@@ -1,0 +1,194 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<!-- Template : ${Template} -->
+<html>
+<head>
+<title>Untitled</title>
+<link rel="stylesheet" type="text/css" href="css/default.css">
+<link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}">
+<style>
+   .iconMargin{
+      margin : 1px;
+   }
+   .iconOver{
+      border-style : solid;
+      border-color : #333333;
+      border-width : 1px;
+   }
+</style>
+</head>
+<script>
+var DBName;
+	var TableName;
+	var Code;
+		
+function enableButtons(isfirst,islast){
+
+     document.getElementById("first").style.display=""
+	 document.getElementById("previous").style.display=""
+	document.getElementById("next").style.display=""
+	document.getElementById("last").style.display=""
+	
+     if(isfirst=="true"){
+	 document.getElementById("first").style.display="none"
+	 document.getElementById("previous").style.display="none"
+	 }
+	 if(islast=="true"){
+	document.getElementById("next").style.display="none"
+	document.getElementById("last").style.display="none"
+	 }
+	
+	}	
+function modifyPiece() {
+	var count = 0;
+	var record = window.parent.frames.doc.document.getElementById('plitb').getElementsByTagName('INPUT');
+	
+	for(var i=0; i<record.length; i++){
+		if(record[i].type == "checkbox" && record[i].checked){
+			count = count + 1;
+			DBName = record[i].getAttribute('dbname');
+			TableName = record[i].getAttribute('tbname');
+			Code = record[i].getAttribute('value');
+		}
+	}
+	
+	if(count != 1){
+		alert("${tr.PleaseChooseOneItem}")
+		return;
+	}
+	window.parent.parent.frames["piece"].location="ShowPage?UseFM=yes&Template=Records/frmOneRecord.htm&ViewCode=NOLIST&Mode=UPDATE&DBName="+DBName+"&TableName="+TableName+"&Code="+Code+"&ContextParams=R.UPDATE_TLB.ADDON=ShowPage?Template=apps/fld/templates/addons/button_hide.htm";
+	window.parent.parent.ManageSection('piece');
+}
+
+function deletePiece() {
+var count = 0;
+var pieces = new Array();
+
+var record = window.parent.frames.doc.document.getElementById('plitb').getElementsByTagName('INPUT');
+for (var i = 0; i < record.length ; i++) {
+		  if(record[i].type == "checkbox" && record[i].checked){
+			  DBName = record[i].getAttribute('dbname');
+			  TableName = record[i].getAttribute('tbname');
+			  Code = record[i].getAttribute('value');
+			  var pieceDetails = DBName+";"+TableName+";"+Code;
+			  pieces.push(pieceDetails)
+			  count = count +1
+		  }
+	  }
+	  
+	if(count<1){
+		alert("${tr.PleaseSelectACheckboxFirst}!");
+		return;
+	}
+	if(confirm("${tr.AreYouSureYouWantToDeleteTheSelectedItems}?")){
+		var fForm = document.forms["mngPiece"];
+		
+		fForm.srvAction.value = "deleteItem";
+		fForm.fldKey.value = window.parent.frames['doc'].folderID;
+		
+		for(var i=0; i<pieces.length; i++){
+			DBName = pieces[i].substring(0,pieces[i].indexOf(";"))
+			TableName = pieces[i].substring(pieces[i].indexOf(";")+1,pieces[i].lastIndexOf(";"))
+			Code = pieces[i].substring(pieces[i].lastIndexOf(";")+1)
+			fForm.DBName.value += DBName+"/";
+			fForm.TableName.value += TableName+"/";
+			fForm.Code.value += Code+"/";
+		}
+		fForm.submit();
+		}
+}
+
+
+
+function mergePiece() {
+	window.parent.frames['doc'].MergePiece();
+}
+
+function makeMaster(){
+var Mdkey ;
+var count = 0;
+var record = window.parent.frames.doc.document.getElementById('plitb').getElementsByTagName('INPUT');
+	for (var i = 0; i < record.length ; i++) {
+		  if(record[i].type == "checkbox" && record[i].checked){
+			  Mdkey = record[i].getAttribute('value');
+			  DBName = record[i].getAttribute('dbname');
+			  TableName = record[i].getAttribute('tbname');
+			  count = count +1
+		  }
+	  }
+	if(count == 1){
+		var form = document.forms.masterfrm;
+		form.fldKey.value = window.parent.frames.doc.folderID;
+		form.masterKey.value = Mdkey;
+		form.DBName.value = DBName;
+		form.TableName.value = TableName;
+		form.submit();
+	}else{
+		alert("${tr.YouHaveToChooseJustOneItem}");
+		return;
+	}
+}
+
+function navigate(dest){
+
+		var form = document.forms.navigateFLD;
+	
+		form.itemdest.value = dest;
+		form.fldid.value =  window.parent.frames.doc.folderID;
+		form.submit();
+	
+}
+</script>
+<body>
+<div class="toolbar_main">
+<div class="toolbar_left"></div>
+<div class="toolbar_center">
+		            <table cellpadding="0" cellspacing="0" border="0" style="margin-top:5px;">
+		              <tr>
+		                <td><img id="modif" class="iconMargin" style="cursor:pointer;" src="apps/fld/images/pli/tlb_modifpli.gif" onclick="modifyPiece();" title="${tr.Modify}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';"></td>
+		                 <td><img id="split" class="iconMargin" style="cursor:pointer" src="apps/fld/images/pli/tlb_split.gif" onclick="window.parent.frames.doc.addPli();" title="${tr.Split}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';"></td>
+		                <td><img id="merge" class="iconMargin" style="cursor:pointer" src="apps/fld/images/pli/tlb_merge.gif" onclick="mergePiece();" title="${tr.Merge}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';"></td>
+		                <td><img id="addPiece" class="iconMargin" style="cursor:pointer" src="apps/fld/images/pli/tlb_addPiece.gif" onclick="window.parent.frames.doc.addPiece();" title="${tr.AddPiece}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';"></td>
+		                <td><img id="delPiece" class="iconMargin" style="cursor:pointer" src="apps/fld/images/pli/tlb_delPiece.gif" onclick="deletePiece();" title="${tr.DelPiece}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';"></td>
+										<td><img id="setMaster" class="iconMargin" style="cursor:pointer" src="apps/fld/images/pli/tlb_SetMaster.gif" onclick="makeMaster();" title="${tr.MakeMaster}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';"></td>
+		              </tr>
+		            </table>
+</div>
+<div class="toolbar_right"></div>
+
+<div class="toolbar_left"></div>
+<div class="toolbar_center">
+		            <table cellpadding="0" style="margin-top : 5px">
+		              <tr>
+		                <td><img id="first" class="iconMargin" style="cursor:pointer;display:none" src="apps/fld/images/pli/tlb_pliFirst.gif" onclick="navigate('first')" title="${tr.SeeFirstPli}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';"></td>
+		                <td><img id="previous" class="iconMargin" style="cursor:pointer;display:none" src="apps/fld/images/pli/tlb_pliPrevious.gif" onclick="navigate('previous')" title="${tr.SeePreviousPli}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';"></td>
+		                <td><img id="next" class="iconMargin" style="cursor:pointer;display:none" src="apps/fld/images/pli/tlb_pliNext.gif" onclick="navigate('next')" title="${tr.SeeNextPli}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';"></td>
+		                <td><img id="last" class="iconMargin" style="cursor:pointer;display:none" src="apps/fld/images/pli/tlb_pliLast.gif" onclick="navigate('last')" title="${tr.SeeLastPli}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';"></td>
+		              </tr>
+		            </table>
+</div>
+<div class="toolbar_right"></div>
+</div>
+</body>
+			
+    <form name="masterfrm" method="POST" action="FLDUtilities" target="pli">
+		<input type="hidden" name="srvAction" value="setMaster">
+		<input type="hidden" name="fldKey" value="">
+		<input type="hidden" name="masterKey" value="">
+		<input type="hidden" id="DBName" name="DBName" value="" />
+		<input type="hidden" id="TableName" name="TableName" value="" />
+	    <input type="hidden" name="Template" value="apps/fld/templates/pli/frmPli.htm" />
+    </form> 
+	<form name="mngPiece" id="mngPiece" action="FLDUtilities" target="pli">
+		<input type="hidden" id="srvAction" name="srvAction" value="" />
+		<input type="hidden" id="DBName" name="DBName" value="" />
+		<input type="hidden" id="TableName" name="TableName" value="" />
+		<input type="hidden" id="Code" name="Code" value="" />
+		<input type="hidden" id="fldKey" name="fldKey" value="" />
+	</form>
+	<form name="navigateFLD" id="navigateFLD" action="ShowPage" target="pli">
+		<input type="hidden" id="srvAction" name="srvAction" value="getitem" />
+		<input type="hidden" id="itemdest" name="itemdest" value="" />
+		<input type="hidden" name="Template" value="apps/fld/templates/pli/frmPli.htm" />
+		<input type="hidden" id="fldid" name="fldid" value="" />
+	</form>
+</html>

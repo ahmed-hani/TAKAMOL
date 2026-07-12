@@ -1,0 +1,1 @@
+This directory is referenced by default by the esci.solr.home parameter. It will contain the configuration files related to new created collections.

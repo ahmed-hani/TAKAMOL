@@ -1,0 +1,136 @@
+<html>
+<HEAD>
+<!-- Version : $Revision: 1.7 $ -->
+<!-- Template : ${Template} -->
+    <META HTTP-EQUIV="PRAGMA" CONTENT="NO-CACHE"/>
+    
+    <TITLE>${tr.EverSuite} - ${tr.ListMigrations}</TITLE>
+   <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/>
+    <script language="JavaScript" src="apps/core/scripts/mig/mig.js"></script>
+    <script type="text/javascript" language="JavaScript" >
+    
+    function passToMigration(serviceName,currentVersion){
+        document.frm.check.checked = true;  
+        startMigration(serviceName,currentVersion);
+    }
+    
+    function startMigration(){
+    var updateVersion = "";
+
+    var mult = (document.frm.check.length != null) ? true : false;
+    if(mult){
+         var ch = document.frm.check;
+            for (i = 0; i < ch.length; i++){
+                if(ch[i].checked){
+                    updateVersion = ch[i].value;
+                }
+            }           
+    }else{      
+        if(document.frm.check.checked == true ){
+            updateVersion = document.frm.check.value;
+        }
+    }       
+    if(updateVersion!=""){
+        if(confirm("${tr.DontForgetToTakeABackupForTheDatabaseBeforeMigrationPressCancelToStopMigrationOrOkToProcceed.}")){         
+            document.forms.send.serviceName.value = "";
+            document.forms.send.currentVersion.value = "${root.ListMigrations.Migrations.@currentVersion._text}";
+            document.forms.send.updateVersion.value = updateVersion;
+            document.forms.send.Template.value = "apps/core/templates/mig/frmMigration.htm";
+            document.forms.send.submit();
+        }
+    }else{
+        alert("${tr.PleaseCheckAmigration}");       
+    }
+    }
+    
+    function startMigrationVersion(from,to){
+        if(confirm("${tr.DontForgetToTakeABackupForTheDatabaseBeforeMigrationPressCancelToStopMigrationOrOkToProcceed.}")) {
+            document.forms.send.serviceName.value = "";
+            document.forms.send.currentVersion.value = from;
+            document.forms.send.updateVersion.value = to;
+            document.forms.send.Template.value = "apps/core/templates/mig/frmMigration.htm";
+            document.forms.send.submit();
+         }
+    }
+    </script>
+    <style>
+        li, div{
+            padding:5px;
+        }
+    </style>
+</HEAD>
+<body>
+<center>
+    <h1>${tr.ListOfMigrationsForService}</h1>
+    <h3>${tr.CheckMigrations}</h3>
+    <form name="frm">
+        <table cellspacing="0" style="background-color:#f9f9f9;width:60%;">
+            <tr>
+                <th style="text-align:center;">
+                    <input type="checkbox" name="chkAll" id="checkAll" onclick="checkUncheck()">&nbsp;&nbsp;&nbsp;&nbsp;<b>${tr.CurrentVersion}</b> ${root.ListMigrations.Migrations.@currentVersion._text}            
+                </th>
+            </tr>
+            <assign count = 0>
+            <assign prevVersion = "">
+            <list root.ListMigrations.Migrations.Migration as migration>
+            <tr style="cursor:pointer;" >
+                <td align="center" >
+                    <table cellpadding="5" cellspacing="0" >
+                        <tr>
+                            <td align = "left" width="30px"> <input type="checkbox" name="check" id="check_${count}" onclick="changeDisable('${count}')" <if count != 0>disabled</if> value="${migration._text}"> </td>
+                            <if count != 0>
+                            <td align = "left"><a href="javascript:check('${count}')">${count + 1}) ${tr.MigrationFrom} ${prevVersion} ${tr.to} ${migration._text}</a></td>
+                            <assign prevVersion = migration._text>
+                            <else>
+                            <td align = "left"><a href="javascript:check('${count}')">${count + 1})  ${tr.MigrationFrom} ${root.ListMigrations.Migrations.@currentVersion._text} ${tr.to} ${migration._text}</a></td>
+                            <assign prevVersion = migration._text>
+                            </if>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+            <assign count = count + 1>
+            </list>
+            <tr>
+                <td align="center">
+                    <b>${tr.DestinationVersion}</b> ${root.ListMigrations.Migrations.@destinationVersion._text}
+                </td>
+            </tr>
+            <tr>
+                <td align="center">
+                    <a class="button" border="0" href="javascript:startMigration()"><span>${tr.Start}</span></a>
+                </td>
+            </tr>
+        </table>
+    </form>
+    <h3>${tr.ListOfMigrationsVersions}</h3>
+    <table style="background-color:#f9f9f9;width:60%;">
+        <tr style="cursor:pointer;" >
+            <td>
+                <ul>
+                <assign prevVersion = root.ListMigrations.Migrations.@currentVersion._text>
+                <list root.ListMigrations.Migrations.Migration as migration>
+                    <li><a href="javascript:;" onclick="javascript:startMigrationVersion('${prevVersion}','${migration._text}');">${tr.MigrationFrom} ${prevVersion} ${tr.to} ${migration._text}</a></li>
+                  <assign prevVersion = migration._text>
+                </list>
+                </ul>
+            </td>
+        </tr>
+    </table>
+</center>
+ <form name="mig" id="mig" method="POST" action="ESMigUtilities">
+    <input type="hidden" name="srvAction" value="" />
+    <input type="hidden" name="serviceName" value="" />
+    <input type="hidden" name="currentVersion" value="" />
+    <input type="hidden" name="updateVersion" value="" />
+    <input type="hidden" name="Template" value="" />
+</form> 
+<form name="send" id="send" method="POST" action="ShowPage">
+    <input type="hidden" name="serviceName" value="" />
+    <input type="hidden" name="currentVersion" value="" />
+    <input type="hidden" name="updateVersion" value="" />
+    <input type="hidden" name="Template" value="" />
+    <input type="hidden" name="UseFM" value="yes" />
+</form>  
+</body>
+</html>

@@ -1,0 +1,172 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.8.2.1 $ -->
+<!-- Template : ${Template} -->
+<link rel="stylesheet" id="csslink" type="text/css"
+	href="css/${se.stylesheet}" />
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+<script type="text/javascript" src="apps/rpt/scripts/JSReports.js"></script>
+<script language="javascript">
+	function gogIdents() {
+		if (confirm("${tr.AreYouSureYouWantToCancelAdd}")) {
+			var frmSend = document.forms["send"];
+			frmSend.Template.value = "apps/rpt/templates/createReport.htm";
+			frmSend.code.value = "";
+			frmSend.step.value = "0";
+			frmSend.description.value = "";
+			frmSend.type.value = "";
+			frmSend.isDynamic.value = "false";
+			frmSend.submit();
+		}
+	}
+
+	function GoNext() {
+		var db = document.getElementById("cmbDatabase").value;
+		if (db == "<select>" || db == "") {
+			alert("${tr.PleaseChooseDataBase}!");
+			return;
+		}
+		var tbName = document.getElementById("cmbTable").value;
+		if (tbName == "<select>" || tbName == "") {
+			alert("${tr.YouMustSelectATable}!");
+			return;
+		}
+		var frmSend = document.forms["send"];
+		frmSend.DBName.value = db;
+		frmSend.TableName.value = tbName;
+		if (document.getElementById("isQuery").checked) {
+			frmSend.action = "GetForm?isQuery="
+					+ document.getElementById("isQuery").checked
+					+ "&QueryMode=SQL&ContextParams=" + frmSend.xmlwhere.value;
+			frmSend.Template.value = "apps/rpt/templates/expert.htm";
+		} else {
+			frmSend.action = "ShowPage?UseFM=yes&DBName="+db+"&TableName="+tbName+"&ContextParams=${URLEncode(R.LIST_TLB.ADDON=ShowPage?Template=apps/rpt/templates/addons/addon_gidents.htm;description=${description};code=${code};type=${type};isDynamic=${isDynamic})}";
+			frmSend.Template.value = "Search/frmSearchAndRecords.htm";
+			frmSend.srvAction.value = "";
+		}
+		frmSend.submit();
+	}
+	function GoBack() {
+		var frmSend = document.forms["send"];
+		frmSend.step.value = "0";
+		frmSend.DBName.value = document.getElementById("cmbDatabase").value;
+		frmSend.TableName.value = document.getElementById("cmbTable").value;
+		frmSend.Template.value = "apps/rpt/templates/createReport.htm";
+		frmSend.submit();
+	}
+</script>
+</head>
+<!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <Mode>createRep</Mode>
+    <code>${code}</code>
+    <type>${type}</type>
+	<description>${description}</description>
+	<isDynamic>${isDynamic}</isDynamic>
+  </param>
+</params>
+-->
+<body>
+	<table border="0" cellpadding="0" cellspacing="0" height="40px"
+		width="95%" style="margin-left: 10px; margin-right: 10px;">
+		<tr>
+			<td>&nbsp;</td>
+			<td align="left">
+				<div class="toolbar_main">
+					<div class="toolbar_left"></div>
+					<div class="toolbar_center">
+						<table border="0" width="100%" cellpadding="0" 
+							cellspacing="0">
+							<tr>
+
+								<td id="btnPrevious" width="30px"><img
+									style="cursor: pointer;" class="iconMargin"
+									src="icons/icon22/previous.gif" title="${tr.Previous}"
+									onMouseOver="this.className='iconOver';"
+									onMouseOut="this.className='iconMargin';" onClick="GoBack()" />
+								</td>
+
+								<td id="btnBack" width="30px"><img style="cursor: pointer;"
+									class="iconMargin" src="icons/icon22/undo.gif"
+									title="${tr.Back}" onMouseOver="this.className='iconOver';"
+									onMouseOut="this.className='iconMargin';"
+									onclick="gogIdents();" /></td>
+
+								<td width="30px"><img style="cursor: pointer;"
+									class="iconMargin" src="icons/icon22/next.gif"
+									title="${tr.Next}" onMouseOver="this.className='iconOver';"
+									onMouseOut="this.className='iconMargin';" onclick="GoNext();" /></td>
+								<td><b>${tr.PleaseChooseTheDatabaseAndTable}</b></td>
+							</tr>
+						</table>
+					</div>
+					<div class="toolbar_right"></div>
+				</div>
+			</td>
+			<td>&nbsp;</td>
+		</tr>
+		<tr>
+			<td />
+			<td>
+
+				<table border="0" cellpadding="2" cellspacing="2"
+					style="margin-left: 10px; margin-right: 10px;">
+					<tr>
+						<td class="bggrey"><b>${tr.Database}:</b></td>
+						<td><select id="cmbDatabase"
+							onChange="getTableName(this.value)">
+								<option value="&lt;select&gt;">&lt;select&gt;</option>
+								<list reports.report.databases.database as database>
+								<option _dkey="${database.@_dkey._text}"
+									value="${database._text}"
+									<if reports.report.tables.@_chooseddb._text==database._text>selected</if>
+									>${database._text}
+								</option>
+								</list>
+						</select></td>
+					</tr>
+					<tr>
+						<td class="bggrey"><b>${tr.TableName}:</b></td>
+						<td><div id="cmbTablesdiv">
+								<select id="cmbTable"<if !reports.report.tables>disabled</if>
+									>
+									<option value="&lt;select&gt;">&lt;select&gt;</option>
+									<list reports.report.tables.table as table>
+									<option value="${table._text}"
+										<if table._text==reports.report.tables.@_choosedTB._text>selected</if>
+										>${table._text}
+									</option>
+									</list>
+								</select>
+							</div></td>
+					</tr>
+					<tr>
+						<td class="bggrey"><b>${tr.IsAQuery}:</b></td>
+						<td><input type="checkbox" id="isQuery"
+						<if reports.report.@_isQuery._text=="true">checked</if>></td>
+					</tr>
+				</table>
+			</td>
+			<td />
+		</tr>
+	</table>
+</body>
+<form name="send" method="POST" action="ReportUtilities">
+	<input type="hidden" name="srvAction" value="createRep" /> <input
+		type="hidden" name="step" value="" /> <input type="hidden"
+		name="Template" value="" /> <input type="hidden" name="code"
+		value="${code}" /> <input type="hidden" name="description"
+		value="${description}" /> <input type="hidden" name="type"
+		value="${type}" /> <input type="hidden" name="isDynamic"
+		value="${isDynamic}" /> <input type="hidden" name="xmlwhere"
+		value="${ContextParams}" /> <input type="hidden" name="DBName"
+		value="${DBName}" /> <input type="hidden" name="TableName"
+		value="${TableName}" /> <input type="hidden" name="key"
+		value="${reports.report.@_key._text}" /> <input type="hidden"
+		name="MemorySelectedKeys" value="${MemorySelectedKeys}" />
+</form>
+</html>

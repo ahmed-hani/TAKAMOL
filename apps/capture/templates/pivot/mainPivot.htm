@@ -1,0 +1,529 @@
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.19 $ -->
+  <title> ${tr.EverSuite}- ${tr.PivotEditor}</title>
+  <link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+  <link rel="stylesheet" type="text/css" href="apps/capture/css/default.css" />
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+  <link rel="icon" href="favicon.ico" />
+  <link rel="shortcut icon" href="favicon.ico" />
+ 	 <script type="text/javascript" src="scripts/xmlextras.js"></script> 
+     <script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+ 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+ 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script>  
+    <script type="text/javascript" src="apps/capture/scripts/pivot/TabCloseMenu.js"></script>
+	<script type="text/javascript" src="apps/capture/scripts/pivot/contextMenuTree.js"></script> 	
+	<script type="text/javascript" src="apps/capture/scripts/pivot/tools.js"></script> 
+	<script type="text/javascript" src="apps/capture/scripts/pivot/messageBox.js"></script> 
+	
+<!-- Translations for the context menu -->
+<style>
+html, body {
+        font:normal 12px verdana;
+        margin:0;
+        padding:0;
+        border:0 none;       
+        height:100%;
+      scrollbar-face-color: #73A1E0;
+	scrollbar-shadow-color: #D3E1F1;
+	scrollbar-highlight-color: #D3E1F1;
+	scrollbar-3dlight-color: #D3E1F1;
+	scrollbar-darkshadow-color: #D3E1F1;
+	scrollbar-track-color: #D3E1F1;
+	scrollbar-arrow-color: #D3E1F1;}
+    }
+.tr_Record{
+ background-color:#E6E6E6
+}
+
+ol,ul{list-style:none;}
+html,body,div,dl,dt,dd,ul,ol,li,h1,h2,h3,h4,h5,h6,pre,form,fieldset,input,p,blockquote,th,td{margin:0;padding:0;}
+img,body,html{border:0;}
+
+</style>
+<script>
+var tr_open="${tr.Open}";
+var tr_properties="${tr.Properties}";
+var tr_delete="${tr.Delete}";
+var tr_areusure="${tr.AreYouSureYouWantToDelete}"
+var tr_rename="${tr.Rename}"
+var tr_addPivot="${tr.NewPivot}"
+var tr_addRule="${tr.AddRule}"
+var tr_addDeposit="${tr.AddDeposit}"
+var tr_addRecord="${tr.AddRecord}"
+var tr_addFile="${tr.AddFile}"
+var tr_msg = '${tr.ClickOnNewToCreateANewPivot}';
+
+function viewAttach(fileName,filePath) {
+ //var params = 'directories=no';
+ //params += ', location=no';
+ //params += ', menubar=no';
+ //params += ', resizable=no';
+ //params += ', scrollbars=no';
+ //params += ', status=no';
+ //params += ', toolbar=no';
+
+	var sUrl="ShowPage?UseFM=yes&Template=apps/capture/templates/pivot/preIndexation/frmAis.htm&Location=file:///"+filePath+"&Format=&Page=1&dispfilename="+fileName+"&VisuMode=Direct&Scale_=FULLWIDTH&MaxSize=10000";
+	openNewTab(fileName,sUrl,'icon_jpg');
+	
+}
+function showHideDiv(img,id){
+if(!img.src){
+img=document.getElementById(img);
+}
+	var plus="icons/icon16/toggle_plus.gif";
+	var minus="icons/icon16/toggle_minus.gif";
+	var obj=document.getElementById(id);
+	if(obj){
+	
+		if(obj.style.display=="none"){
+		
+			img.src=minus;
+			obj.style.display="";
+		}else{
+		
+			img.src=plus;
+			obj.style.display="none";
+		}
+	}
+}
+</script>
+
+
+
+
+<script>
+var PivotPath = "";
+var pivotname = "";
+<if DTSDOM && DTSDOM.pivot && DTSDOM.pivot.@PATH._text>
+PivotPath="${DTSDOM.pivot.@PATH._text}";
+</if>
+<if DTSDOM && DTSDOM.pivot && DTSDOM.pivot.@name._text>
+pivotname = "${DTSDOM.pivot.@name._text}";
+</if>
+var tree, root, viewport, refresh_tbar;
+var Tree = Ext.tree;
+Ext.BLANK_IMAGE_URL = "apps/core/scripts/lib/ext-3.4.0/resources/images/default/s.gif";
+    Ext.onReady(function(){
+		Ext.QuickTips.init(); 
+		<if DTSDOM && !DTSDOM.pivot.@PATH>
+		Ext.example.msg('${tr.Info}', tr_msg);
+		</if>   
+	tree=new Tree.TreePanel( {
+				region:'west',
+				id:'pivotTree',
+				title:'${tr.TreeView}',
+				split:true,
+				width: 200,
+				minSize: 175,
+				maxSize: 400,
+				collapsible: true,
+				margins:'0 0 0 5',	             
+				// these are the config options for the tree itself				
+				autoScroll:true,
+				animate:true,
+				enableDD:true, // Allow tree nodes to be moved (dragged and dropped)
+				containerScroll: true, 
+				root: new Tree.TreeNode({
+					text: 'pivot:'+pivotname,
+					draggable:false,
+					iconCls: 'icon_pivot',
+					expanded:true,
+					id:'0',
+					TYPE:"PIVOTFOLDER",
+					DATAPATH:PivotPath
+				 })	,
+				 
+				  plugins: new Ext.ux.ContextMenuTree()
+				
+			});
+			
+		refresh_tbar = new Ext.Toolbar({ // raw
+								id:'refresh_tbar',
+								region:'north',
+								hidden: true ,
+								items:[{text: document.getElementById("tbar_preview").innerHTML,
+										iconCls: 'icon_warn',
+										handler: function (){document.location.reload()}
+									}]
+							});
+	
+        viewport = new Ext.Viewport({
+            layout:'border',
+            items:[
+                new Ext.Toolbar({ // raw
+                    id:'tbr',
+                    region:'north',
+                   	height: 25,
+                    items:[
+                    <if "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes">
+                    new Ext.Toolbar.Button({
+					            text: '${tr.New}',
+								id:'btn_add',
+					            handler: onButtonClick,
+					            tooltip: {text:'${tr.New}', autoHide:true},
+					            iconCls: 'icon_new'					           
+					        }),
+					new Ext.Toolbar.Button({
+					            text: '${tr.PreIndexation}',
+								id:'btn_indexation',
+					            handler: onButtonClick,
+					            tooltip: {text:'${tr.PreIndexation}', autoHide:true},
+					            iconCls: 'icon_indexation'
+					           
+					        }),
+					new Ext.Toolbar.Button({
+					            text: '${tr.QuickCheck}',
+								id:'btn_quickCheck',
+					            handler: onButtonClick,
+					            tooltip: {text:'${tr.QuickCheck}', autoHide:true}, 
+					            iconCls: 'icon_spellcheck'
+					           
+					        }),
+					</if>
+					new Ext.Toolbar.Button({
+					            text: '${tr.Refresh}',
+								id:'btn_refresh',
+					            handler: function (){document.location.reload()},
+					            tooltip: {text:'${tr.Refresh}', autoHide:true},
+					            iconCls: 'icon_refresh'
+					           
+					        })
+				<if "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes">
+					        ,
+					new Ext.Toolbar.Button({
+					            text: '${tr.Sign}',
+								id:'btn_sign',
+					            handler: signPivot,
+					            tooltip: {text:'${tr.Sign}', autoHide:true},
+					            iconCls: 'icon_check'
+					           
+					        })
+			     </if>
+        				]
+					
+                }),
+				
+                new Ext.TabPanel({
+						id:'tabpanel',
+                    	region:'center',
+                    	deferredRender:false,
+                    	enableTabScroll:true,
+                    	activeTab:0,					
+						tabPosition:'top',
+                   		items:[{
+							<if DTSDOM && DTSDOM.pivot.@PATH>
+							title: "${tr.PivotDescription}",							
+							html: document.getElementById('div_preview').innerHTML,
+							iconCls :'icon_pivot',
+							autoScroll:true,
+							tbar: refresh_tbar
+							<else>
+							title: "${tr.NewPivot}",							
+							html: document.getElementById('div_preview').innerHTML,
+							autoScroll:true
+							</if>
+						}],
+						plugins: new Ext.ux.TabCloseMenu()
+				})<if DTSDOM && DTSDOM.pivot.@PATH>,
+				tree,
+				 {
+				region:'east',
+				id:'east-panel',
+				title:'${tr.Properties}',
+				split:true,
+				width: 300,
+				minSize: 200,
+				maxSize: 400,
+				collapsible: true,
+				collapsed: true,
+				margins:'0 0 0 2',
+				layout:'accordion',
+				iconCls:'icon_prop',
+				activeOnTop:true,
+				layoutConfig:{
+					animate:true
+				},
+				html:"<iframe id='frm_prop' src='' scrolling=auto  width='100%' height='100%'  frameborder=0 />"
+				
+				}
+				</if>
+				
+             ]
+        });
+		//add rules
+		var attr;
+		<if DTSDOM && DTSDOM.pivot.rules>
+			attr=new Object();
+			attr['DATAPATH']=PivotPath;
+			var rulename = "";
+			var global = "";
+			var nbdepos = "";
+			<if rule && rule.rulename>
+				rulename = "${rule.rulename._text}";
+			</if>
+			
+			parentRule = addTreeNode(rulename,"${tr.Rules}","icon_folder_rule","FOLDER",attr);
+			
+			tree.root.appendChild(parentRule);
+			<if DTSDOM.pivot.rules && DTSDOM.pivot.rules.rule>
+			<list DTSDOM.pivot.rules.rule as ru>
+				attr=new Object();
+				<if ru && ru.@GLOBAL && ru.@GLOBAL._text>
+					global = "${ru.@GLOBAL._text}";
+				</if>
+				<if rule && ru.@relatedDeposits>
+				nbdepos = "${ru.@relatedDeposits._text}";
+				</if>
+				attr['GLOBAL']=global;
+				attr['DATAPATH']=PivotPath;
+				attr['nbDeposits']=nbdepos;
+				rulename = "${ru.rulename._text}";
+				rulenode = addTreeNode(rulename,rulename,"icon_rule","RULE",attr);
+				
+				parentRule.appendChild(rulenode) ;	
+			</list>
+			</if>
+		</if>
+		 //add deposits
+		 <if DTSDOM && DTSDOM.pivot && DTSDOM.pivot.children && DTSDOM.pivot.children.deposit>
+		 <list DTSDOM.pivot.children.deposit as dp>
+			attr=new Object();
+			attr['DATAPATH']="${dp.DATAPATH._text}";
+			attr['DBName']="${dp.@dbname._text}";
+			attr['TableName']="${dp.@tablename._text}";
+			attr['PROFILE']="${dp.@profile._text}";	
+			dpnode = addTreeNode("${dp.ID._text}","${dp.@tablename._text}","icon_open","DEPOSIT",attr);
+		  
+			//add records
+			<list dp.children.record as rec>
+				attr=new Object();
+				<if rec.@error._text != "">
+					attr['qtip']="${rec.@error._text}";
+					attr['iconCls']="icon_rec_warn";
+				</if>
+				attr['DATAPATH']="${rec.DATAPATH._text}"
+				attr['DBName']="${dp.@dbname._text}";
+				attr['TableName']="${dp.@tablename._text}";
+				attr['PROFILE']="${dp.@profile._text}";
+				recnode = addTreeNode("${rec.ID._text}",<if rec.@error._text != "">"<font color='red'>${rec.ID._text}</font>"<else>"${rec.ID._text}"</if>,"icon_rec","RECORD",attr);
+				
+				<list rec.children.file as file>
+					attr=new Object();
+					attr['DATAPATH']="${file.DATAPATH._text}";
+					attr['path']="${file.@filepath._text}"
+					filenode = addTreeNode("${file.ID._text}","${file.@filename._text}","icon_${file.@ext._text}","FILE",attr);
+					recnode.appendChild(filenode) ;		
+				</list>
+				dpnode.appendChild(recnode) ;						
+			</list>
+			tree.root.appendChild(dpnode) ;	
+		 </list>
+		</if>
+  
+		<if DTSDOM && DTSDOM.pivot.@PATH> 
+			Ext.getCmp('btn_add').disable();
+		<else> 
+			Ext.getCmp('btn_indexation').disable();
+			Ext.getCmp('btn_quickCheck').disable();
+			Ext.getCmp('btn_refresh').disable();
+			Ext.getCmp('btn_sign').disable();
+			Ext.getCmp('btn_add').enable();  
+		</if>
+   	
+        });
+     
+ 
+	function addTreeNode(id,text,icon,type,attr){
+		treeNode=new Tree.TreeNode({
+			text: text, 
+			draggable: false, 
+			id: id,
+			iconCls: icon
+		});
+
+		switch(type){
+			case 'FILE':treeNode.attributes.TYPE = type;
+						treeNode.attributes.DATAPATH = attr['DATAPATH'];
+						treeNode.attributes.path = attr['path'];
+						treeNode.on("click", onnodeClick);
+						break;
+			case "RECORD":treeNode.attributes.TYPE = type;
+						  treeNode.attributes.DATAPATH = attr['DATAPATH'];
+						  treeNode.attributes.DBNAME = attr['DBName'];
+						  treeNode.attributes.TABLENAME = attr['TableName'];
+						  treeNode.attributes.PROFILE = attr['PROFILE'];
+						  <if rec && rec.@error._text != "">
+							 treeNode.attributes.qtip = attr['qtip'];
+							 treeNode.attributes.iconCls = attr['iconCls'];
+						  </if>
+						  treeNode.on("click", onnodeClick);
+						  break;
+			case "DEPOSIT":treeNode.attributes.TYPE = type;
+						   treeNode.attributes.DATAPATH = attr['DATAPATH'];
+						   treeNode.attributes.DBNAME = attr['DBName'];
+						   treeNode.attributes.TABLENAME = attr['TableName'];
+						   treeNode.attributes.PROFILE = attr['PROFILE'];
+						   break;
+			case "RULE":treeNode.attributes.TYPE = type;
+						treeNode.attributes.GLOBAL = attr['GLOBAL'];
+						treeNode.attributes.DATAPATH = attr['DATAPATH'];
+						treeNode.attributes.nbDeposits = attr['nbDeposits'];
+						treeNode.on("click", onnodeClick);
+						break;
+			case "FOLDER":treeNode.attributes.TYPE = type;
+						  treeNode.attributes.DATAPATH = attr['DATAPATH'];
+						  break;
+		}
+		return treeNode;
+	}
+ 
+ function onnodeClick(n){
+	  var url;
+	  switch(n.attributes.TYPE){
+	
+	   	case 'FILE': url="ShowPage?UseFM=yes&Template=apps/capture/templates/pivot/preIndexation/frmAis.htm&Location=file:///"+n.attributes.path+"&Format=&Page=1&dispfilename="+n.text+"&VisuMode=Direct&Scale_=FULLWIDTH&MaxSize=10000";
+					 openNewTab(n.text,url,n.attributes.iconCls);break;
+		case "RECORD":var url="ShowPage?Command=showRecord&UseFM=yes&Template=apps/capture/templates/pivot/recordViewer/rec.htm";
+						url+="&ID="+n.id;
+						url+="&PARENTID="+n.parentNode.id;
+						url+="&DATAPATH="+n.attributes.DATAPATH;
+						url+="&DBNAME="+n.attributes.DBNAME;
+						url+="&TABLENAME="+n.attributes.TABLENAME;
+						url+="&PROFILE="+n.attributes.PROFILE;	
+						openNewTab(n.text,url,n.attributes.iconCls);break;
+		case "RULE":
+					 var template;
+					 if(n.attributes.GLOBAL=="YES"){
+						 url="PivotUtilities?Command=getRule&Global=true&Template=apps/capture/templates/pivot/rules/globalrule.htm&PivotPath="+PivotPath+"&RULENAME="+n.text;
+					 }else{
+					 	 url="PivotUtilities?Command=getRule&Global=false&Template=apps/capture/templates/pivot/rules/rule.htm&PivotPath="+PivotPath+"&RULENAME="+escape(n.text);
+					 }				 
+					 openNewTab(n.text,url,n.attributes.iconCls);break;
+		
+		
+	   	default: Ext.MessageBox.alert('Status', 'you clicked '+n.text+'.');
+	  
+	  }
+	
+    }
+ function checkAddSecurityToken() {
+        if (!window.__ESSecurity){
+            window.__ESSecurity = {};
+        }
+	    if (!window.__ESSecurity.addSecurityToken) {
+	        window.__ESSecurity.addSecurityToken = donothing;
+	    }
+	  }
+	  function donothing(url) {
+	     return url;
+	  }
+function onButtonClick(btn){
+	 switch(btn.id){  
+		 case 'btn_add'		: url="ShowPage?Template=apps/capture/templates/pivot/addPivot.htm&UseFM=yes";
+							  openNewWindow(tr_addPivot,url,false,'icon_new',400,200,true);
+							  break;
+		case 'btn_open'  	: url="ShowPage?Template=apps/capture/templates/pivot/import.htm&UseFM=yes";
+							  openNewWindow(tr_addPivot,url,false,'icon_add',400,400,true);
+							  break;
+		 case 'btn_indexation'  	: url="PivotUtilities?Command=initTest&PivotPath="+PivotPath+"&Template=apps/capture/templates/pivot/preIndexation/indexmain.htm&UseFM=yes";
+									openNewTab("${tr.PreIndexation}",url,"");
+									break;
+		 case 'btn_quickCheck': checkAddSecurityToken();showLoading("${tr.Loading}...");document.location.href=window.__ESSecurity.addSecurityToken("PivotUtilities?Command=doQuickCheck&PivotPath="+PivotPath+"&Template=${Template}");break;
+		 default: Ext.MessageBox.alert('Status', 'you clicked '+btn.text+'.');
+	 }
+    }
+ 
+function signPivot(){
+	var url="PivotUtilities?Command=signPivot&PivotPath="+PivotPath
+	var retemp =SendXmlHttp(url);
+	var xmlDoc = XmlDocument.create();
+	xmlDoc.loadXML(retemp);
+	var result=xmlDoc.getElementsByTagName('return')[0]
+	if(result.firstChild.nodeValue=="ok"){
+			Ext.MessageBox.show({
+			   title: '${tr.Success}',
+			   msg: "${tr.PivotSignedSuccessfully}",
+			   buttons: Ext.MessageBox.OK,
+			   animEl: 'id_save',           
+			   icon: Ext.MessageBox.INFO
+			});
+	}else{
+			Ext.MessageBox.show({
+			   title: '${tr.Error}',
+			   msg: result.firstChild.nodeValue,
+			   buttons: Ext.MessageBox.OK,
+			   animEl: 'id_save',           
+			   icon: Ext.MessageBox.ERROR
+		   });
+	}
+} 
+</script>
+</head>
+<body scroll="true">
+<div id="preview"></div>
+<div id="tbar_preview"><b><font color="#FF3300">${tr.TheDataNeedToBeRefreshed}. ${tr.ClickHereToRefresh}</font></b></div>
+<div id="div_preview" style="display:none;" >
+<if DTSDOM && DTSDOM.pivot && DTSDOM.pivot.children && DTSDOM.pivot.children.deposit>
+<list DTSDOM.pivot.children.deposit as deposit>
+<img id="openImg_${deposit.ID._text}" src="icons/icon16/toggle_minus.gif" onClick="showHideDiv(this,'opendRecord_${deposit.ID._text}')" style="cursor:pointer"><b onClick="showHideDiv('openImg_${deposit.ID._text}','opendRecord_${deposit.ID._text}')" style="cursor:pointer">${tr.TableName}:</b>&nbsp;${deposit.@dbname._text}.${deposit.@tablename._text}
+<hr>
+<div id="opendRecord_${deposit.ID._text}" style="display:;"> 
+<table  id='tab' width="100%" cellpadding="0" cellspacing="0" border=0>
+
+		<assign i=1>
+		<list deposit.children.record as record>
+		<tr class="tr_Record"  height='20px' style="font:normal 12px verdana;" title="${record.@error._text}">
+			
+			<td width="50" align="right">
+				<img id="img_${record.ID._text}" src="icons/icon16/toggle_plus.gif" onClick="showHideDiv(this,'tr_${record.ID._text}')" style="cursor:pointer"> 
+				<img  src="apps/capture/images/leaf<if record.@error._text != "">_warn</if>.gif" />
+			</td>
+			<td width="150" align="center" style="cursor:pointer" onclick="onnodeClick(tree.getNodeById('${record.ID._text}'))"> 
+				<b>${tr.Id}:</b><if record.@error._text != ""><font color="red"></if>${record.ID._text}<if record.@error._text != ""></font></if>&nbsp;
+			</td>
+			<td width="" align="left" style="cursor:pointer"> 
+				<b>${tr.Path}:</b>${record.DATAPATH._text}
+			</td>
+			<assign i=i+1>
+		</tr>
+		<tr style="display:none;font:normal 12px verdana;" id="tr_${record.ID._text}" >
+			
+			<td>&nbsp;</td>
+			<td colspan="2" >
+				<list record.metadata.data as data>
+					<assign tmpName=data.meta_name._text>
+					
+					<li>${data.meta_name._text}:
+						<i> 
+							<if data.values>
+								<list data.values.value as val>
+								${val._text}&nbsp;
+								</list>
+							<elseif data.references>
+								<list data.references.reference as ref>
+								${ref._text}&nbsp;
+								</list>
+							</if>
+						</i>
+					</li>
+					
+				</list>
+				<if record.children.file>
+					<list record.children.file as file>
+						<ol><img src="icons/icon16/attach.gif"><a href='javascript:viewAttach("${file.@filename._text}","${file.@filepath._text}")'>${file.@filename._text}</a>&nbsp;&nbsp;<b>${tr.Path}:</b> ${file.@filepath._text}</ol>
+					</list>
+				</if>
+			</td>
+			
+		</tr>
+		<tr height="5"><td colspan="3"></td></tr>
+</list>
+</table>
+</div>
+</list>
+</if>
+</div>
+ </body>
+</html>

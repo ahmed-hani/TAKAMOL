@@ -1,0 +1,575 @@
+<html>
+  <head>
+  <!-- Version : $Revision: 1.22.2.2 $ -->
+  <!-- Template : ${Template} -->
+  <title>${tr.EverSuite} - ${tr.Control} ${Control?upper_case}</title>
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+  <script type="text/javascript" src="scripts/jquery-ui/js/jquery-1.6.2.min.js"></script>
+  <script src="scripts/jquery-ui/js/jquery-ui-1.8.16.custom.min.js" type="text/javascript"></script>
+  <script type="text/javascript" src="scripts/jquery-ui/js/jquery.json-2.3.min.js"></script>
+  <link rel="stylesheet"    href="scripts/jquery-ui/development-bundle/themes/base/jquery.ui.all.css">
+  
+  <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+  <script type="text/javascript" src="ShowPage?Template=scripts/xmlextras.js"></script>
+  <script type="text/javascript" src="scripts/dynamic.js"></script>
+  <script type="text/javascript" src="scripts/Records/RecordSet.js"></script>
+  <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+  <script type="text/javascript" src="scripts/Records/Context.js"></script>
+  <script type="text/javascript" src="scripts/assistants/showHelp.js"></script>
+
+  <script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+  <script type="text/javascript" src="scripts/date.js"></script>
+  <if "${sd.AppScript}" != "">
+    <script type="text/javascript" src="${sd.AppScript}"></script>
+  </if>
+
+  <script>
+ 
+    var RECORD;
+    var RECORDSET
+    var FIELDSCONTAINER;
+    var OPERATOR;
+    var JS;
+    var MANDATORY;
+    var MODE;
+    var TYPE;
+
+    function getRecordSet() {
+      return RECORDSET;
+    }
+
+    function doOnload() {
+      RECORD = new Record();
+      RECORD.init("R1", Record.MODE_SEARCH_SQL);
+
+      RECORDSET = new RecordSet('RS1');
+      RECORDSET.setMode(Record.MODE_SEARCH_SQL);
+      FIELDSCONTAINER = $("#FieldsContainer").get(0);
+      OPERATOR = $("#Operator").get(0);
+      JS=$("#txt_js").get(0);
+      MANDATORY=$("#cmb_mand").get(0);
+      DISABLED=$("#cmb_disabled").get(0);
+      MODE=$("#cmb_mode").get(0);
+      TYPE= $("#cmb_type").get(0);
+      var control = parent.getControlSet().getCurrentControl();
+
+
+      try {
+
+        if (control) {
+          stype=control.getConditionType();
+           if(stype=="none"){
+               stype="condition";//default;
+           }
+           displayType(stype)
+           TYPE.value=stype;
+
+
+          if (MANDATORY) {
+            var mand = control.getMandatory();
+            if(mand) {
+                MANDATORY.value= mand;
+            }
+
+          }
+          if(DISABLED) {
+              var disabled = control.isDisabledOnHide();
+              DISABLED.value= disabled;
+          }
+          
+          
+          JS.value=control.getJavascript();
+
+           if(stype=="mode"){
+               var modes=control.getMode();
+               var aModes =  modes.split(',');
+            for (var i=0; i<aModes.length; i++) {
+                 for(j=0;j<MODE.options.length;j++){
+                     if(MODE.options[j].value==aModes[i]){
+                         MODE.options[j].selected=true;
+                         break;
+                     }
+                 }
+            }
+           }
+
+            if(stype=="condition"){
+              var fieldValues = control.getFieldValues();
+              var fieldName = control.getFieldName();
+
+
+              if (fieldName) {
+                var field = RECORD.getField(fieldName);
+                if (field) {
+                  setField(fieldName);
+                }
+              }
+
+              if (fieldValues) {
+                for (var i=0; i<fieldValues.length; i++) {
+                  addCriteria(fieldValues[i]);
+                }
+              }
+              else {
+                addCriteria("");
+              }
+
+              setOperator(control.getFieldOperator());
+          }else{
+               addCriteria("");
+          }
+        }
+     }
+     catch(e) {
+      displayType("condition")
+      TYPE.value="condition";
+
+       addCriteria("");
+     }
+
+
+    }
+
+
+    function addCriteria(criteriaValue) {
+      var lastRecordIndex = RECORDSET.getLastRecordIndex(true)+1;
+
+      var criteria = RECORD.getObj().cloneNode(true);
+      changeCriteriaIds(criteria, lastRecordIndex);
+
+      RECORDSET.getObj().tBodies[0].appendChild(criteria);
+      RECORDSET.incCount();
+
+      var record = RECORDSET.getRecord(lastRecordIndex);
+      var fieldName = FIELDSCONTAINER.value;
+
+
+
+      changeField(fieldName, "");
+      changeOperator(OPERATOR.value);
+      if (criteriaValue) {
+          var f = record.getField(fieldName);
+          f.setRealValue(criteriaValue);
+          f.computeVisibleValue();
+      }
+
+      if (RECORDSET.getCount()==1) {
+        RECORDSET.setFirstRecordIndex(record.getIndex());
+      }
+      return record;
+    }
+
+    function removeCriteria(obj) {
+      var objId = obj.id;
+      var idx = objId.lastIndexOf('.');
+      var recordId = objId.substr(0, idx);
+      var record = Record.getFromId(recordId);
+      var firstRecord = RECORDSET.getFirstRecord();
+
+      if (record.getId() == firstRecord.getId()) {
+        var nextRecord = RECORDSET.getNextRecordFromStartRecord(record, false);
+        if (nextRecord) {
+          RECORDSET.setFirstRecordIndex(nextRecord.getIndex());
+        }
+      }
+      var tbody = record.getObj().parentNode;
+      tbody.removeChild(record.getObj());
+      RECORDSET.decCount();
+
+      showManagement(RECORDSET.getFirstRecord(), "");
+    }
+
+    function changeCriteriaIds(obj, recordIndex) {
+      if (obj.id) {
+          obj.id = obj.id.replace("Record.R1", "RecordSet.RS1.R" + recordIndex);
+      }
+      var child = obj.firstChild;
+      while (child) {
+        changeCriteriaIds(child, recordIndex);
+        child = child.nextSibling;
+      }
+    }
+
+    function setField(fieldName) {
+      changeField(fieldName);
+      FIELDSCONTAINER.value = fieldName;
+
+    }
+
+    function changeField(fieldName) {
+      var oldFieldName = RECORDSET.getAttribute("currentFieldName");
+      if (oldFieldName) {
+        showFields(oldFieldName, "none")
+      }
+      RECORDSET.setAttribute("currentFieldName", fieldName);
+      showFields(fieldName, "")
+    }
+
+    function showFields(fieldName, display) {
+      var record = RECORDSET.getFirstRecord();
+      while (record) {
+        record.getField(fieldName).getObj().style.display = display;
+        record = RECORDSET.getNextRecordFromStartRecord(record, false);
+      }
+    }
+
+
+
+    function setOperator(operator) {
+      if (operator) {
+        OPERATOR.value=operator;
+      }
+      changeOperator(operator);
+    }
+
+    function changeOperator(operator) {
+      if (operator == "IN") {
+         showAllFields("", false);
+      }
+            else if (operator=="ISNULL" || operator=="ISNOTNULL") {
+                 showAllFields("none", true);
+            }
+      else {
+        showAllFields("none", false);
+      }
+    }
+
+    function showAllFields(display, hideValues) {
+      var record = RECORDSET.getFirstRecord();
+      showManagement(record, display);
+      if(record) {
+        record.getObj().style.display = hideValues?"none":"";
+      }
+      record = RECORDSET.getNextRecordFromStartRecord(record, false);
+      while (record) {
+        record.getObj().style.display = display;
+        record = RECORDSET.getNextRecordFromStartRecord(record, false);
+      }
+    }
+
+
+    function showManagement(record, display) {
+      if (record) {
+        showAddCriteria(record, display);
+        showRemoveCriteria(record, display);
+      }
+    }
+
+    function showAddCriteria(record, display) {
+      var addObj = document.getElementById(record.getId() + ".AddCriteria");
+      addObj.style.display = display;
+    }
+
+    function showRemoveCriteria(record, display) {
+      if (RECORDSET.getCount() == 1) {
+        display = "none";
+      }
+      var removeObj = document.getElementById(record.getId() + ".RemoveCriteria");
+      removeObj.style.display = display;
+    }
+
+    function showFirstRemoveCriteria() {
+      var display = ""
+      var record = RECORDSET.getFirstRecord()
+      if (RECORDSET.getCount() == 1) {
+          display = "none"
+      }
+      showRemoveCriteria(record, display);
+    }
+
+
+
+
+  function displayType(type){
+      $("#div_"+type).show();
+      switch(type){
+          case "js":
+              $("#div_mode").hide();
+              $("#div_condition").hide();
+              break;
+          case "mode":
+              $("#div_js").hide();
+              $("#div_condition").hide();
+              break;
+          case "condition":
+              $("#div_js").hide();
+              $("#div_mode").hide();
+              break;
+      }
+ }
+
+    function fSendResult() {
+      var stype=TYPE.value;
+      var controlType = RECORDSET.getAttribute('ControlType');
+      var control = ControlFactory.getControl(controlType + ":");
+      if (MANDATORY) {
+        control.setMandatory(MANDATORY.value);
+      }
+      if (DISABLED) {
+          control.setDisabledOnHide(DISABLED.value);
+      }
+      
+      switch(stype){
+          case "js": control.setJavascript(JS.value);break;
+          case "mode":
+              var modes="";
+              for(j=0;j<MODE.options.length;j++){
+                     if(MODE.options[j].selected==true){
+                         if(modes==""){
+                             modes=MODE.options[j].value;
+                         }else{
+                             modes+=","+MODE.options[j].value;
+                         }
+                     }
+                 }
+               control.setMode(modes);
+               break;
+          case "condition":
+              var fieldName = FIELDSCONTAINER.value;
+              control.setFieldName(fieldName);
+              control.setFieldOperator(OPERATOR.value);
+              var values = new Array();
+              var record = RECORDSET.getFirstRecord();
+            while (record) {
+                values.push( record.getField(fieldName).getRealValue());
+                record = RECORDSET.getNextRecordFromStartRecord(record, false);
+            }
+            control.setFieldValues(values);
+            break;
+      }
+      return  control;
+    }
+
+  </script>
+
+
+
+
+  </head>
+<!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <Mode>search</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+  </param>
+</params>
+-->
+
+  <body onload="doOnload()">
+    ${inc#ShowPage?UseFM=yes;Template=webcomp/inc_assistants.htm;#}
+    <form id="work" onsubmit="return false">
+     <table border="0">
+             <if ControlType == "display">
+             <tr>
+
+                   <td width="100px">
+                    ${tr.Mandatory_ctrldisplay}
+                </td>
+                <td>
+                    <select id="cmb_mand">
+                        <option value="yes">${tr.Yes}</option>
+                        <option value="no">${tr.No}</option>
+                    </select>
+                </td>
+              </tr>
+              <tr>
+
+                   <td width="100px">
+                    ${tr.DisabledOnHide_ctrldisplay}
+                </td>
+                <td>
+                    <select id="cmb_disabled">
+                        <option value="true">${tr.Yes}</option>
+                        <option value="false" selected="selected">${tr.No}</option>
+                    </select>
+                </td>
+              </tr>
+            </if>
+               <tr>
+                   <td width="100px">
+                    ${tr.Type}
+                </td>
+                <td>
+                    <select id="cmb_type" onChange="displayType(this.value)">
+                        <option value="js">${tr.JavaScript_ctrldisplay}</option>
+                        <option value="mode">${tr.Mode_ctrldisplay}</option>
+                        <option value="condition">${tr.Condition_ctrldisplay}</option>
+                    </select>
+                </td>
+              </tr>
+    </table>
+<div id="div_mode">
+   <table>
+              <tr>
+                   <td width="100px">
+                    ${tr.Mode_ctrldisplay}
+                </td>
+                <td>
+
+                <select id="cmb_mode" multiple size="4">
+                    <option value="ALL"            >${tr.ALL}</option>
+                    <option value="VIEW"           >${tr.VIEW}</option>
+                    <option value="UPDATE"         >${tr.UPDATEMODE}</option>
+                    <option value="INSERT"         >${tr.INSERT}</option>
+                </select>
+                </td>
+              </tr>
+ </table>
+ </div>
+<div id="div_js">
+         <table>
+              <tr>
+                   <td width="100px">
+                    ${tr.JavaScript_ctrldisplay}
+                </td>
+                <td>
+                    <textarea rows="5" cols="100" id="txt_js"></textarea>
+                </td>
+              </tr>
+
+
+  </table>
+ </div>
+ <div id="div_condition">
+  <table>
+         <tr id="Label_Container">
+            <th>${tr.Field_ctrldisplay}</th>
+            <th>${tr.Operator_ctrldisplay}</th>
+            <th >${tr.Value_ctrldisplay}</th>
+
+          </tr>
+
+
+        <tr>
+          <td>
+            <select id="FieldsContainer" size="1"
+             onchange="changeField(this.value)">
+              <list fields as field>
+                <option value="${field.name}">${field.desc}</option>
+              </list>
+            </select>
+          </td>
+          <td>
+            <select id="Operator"  size="1" onchange="changeOperator(this.value)" >
+              <option value="EQ" selected >EQ  </option>
+              <option value="NEQ"         >NEQ </option>
+              <option value="LT"          >LT  </option>
+              <option value="GT"          >GT  </option>
+              <option value="LTE"         >LTE </option>
+              <option value="GTE"         >GTE </option>
+              <option value="IN"          >IN  </option>
+              <option value="NOTIN"       >NOTIN  </option>
+              <option value="ISNULL"      >ISNULL </option>
+              <option value="ISNOTNULL"   >ISNOTNULL </option>
+           </select>
+          </td>
+          <td>
+            <table width="100%" align="center" id="RecordSet.RS1" csDBName="${DBName}" csTableName="${TableName}"
+             csDBTable="${DBTable}" csInternalDateFormat="${sd.InternalDateFormat}"  csVisibleDateFormat="${sd.VisibleDateFormat}"
+             csATTRIBUTE_ControlType = "${ControlType}"
+             csParams = "${ContextParams}" cellpadding="5" border="0">
+             <tbody id="Criteria_Container"></tbody>
+            </table>
+          </td>
+        </tr>
+
+      </table>
+ </div>
+      <br/>
+
+
+
+
+
+      <div style="display:none">
+        <!--CRITERIA CONTAINER-->
+        <table border="0">
+          <tr id="Record.R1" csDBName="${DBName}" csTableName="${TableName}"
+             csDBTable="${DBTable}"
+             csLinkSearchFilter="false">
+           <td>
+              <table>
+                <tr>
+                  <td>
+                    <list fields as field>
+                      <div style="display:none"
+                       id="Record.R1.F${field_index+1}"
+                       csDesc="${field.desc}"
+                       csName="${field.name}"
+                       csGroup="${field.group}"
+                       csControl="${field.control}"
+                       csType="${field.type}"
+                       csSqlType="${field.sqlType}"
+                       csMulti="unckecked"
+                       csSep="${field.separ}"
+                       csMandatory="${field.mandatory}">
+                       <if Group == "yes">
+                        <input id="${field.name}" size="60">
+                       <else>
+                            <div class="div_${DBName}_${TableName}_${field.name}" >${field.htmlElement}</div>  
+                       </if>
+                      </div>
+                    </list>
+                  </td>
+                </tr>
+
+              </table>
+            </td>
+
+            <td align="center">
+                <img id="Record.R1.RemoveCriteria" src="icons/icon16/delete.gif"
+                 style="cursor:pointer;" title="${tr.DeleteRow}" onclick="removeCriteria(this)" />
+                 &nbsp;&nbsp;
+                <img id="Record.R1.AddCriteria" src="icons/icon16/insertLine.gif"
+                 onclick="addCriteria('')" style="cursor:pointer;" title="${tr.AddOneRow}"/>
+            </td>
+          </tr>
+        </table>
+      </div>
+    </form>
+
+
+
+    <form id="send" name="send" action="ShowPage" target="frmSearchAndRecords_Records" method="POST">
+      <input name="UseFM" type="hidden" value="yes" />
+      <input name="DBName" type="hidden" value="${DBName}" />
+      <input name="TableName" type="hidden" value="${TableName}"/>
+      <input name="Template" type="hidden" value="Records/frmRecords.htm" />
+      <input name="Where" type="hidden" value="" />
+      <input name="Query" type="hidden" value="" />
+      <input name="BasketType" type="hidden" value="${BasketType}" />
+      <input name="ContextParams" type="hidden" value="${ContextParams}" />
+    </form>
+
+
+    <form id="refresh" name="refresh" action="GetForm" target="_self" method="POST">
+      <input name="DBName" type="hidden" value="${DBName}" />
+      <input name="TableName" type="hidden" value="${TableName}"/>
+      <input name="Template" type="hidden" value="${Template}" />
+      <input name="QueryMode" type="hidden" value="${QueryMode}" />
+      <input name="Group" type="hidden" value="${Group}" />
+      <input name="BasketType" type="hidden" value="${BasketType}" />
+      <input name="ContextParams" type="hidden" value="${ContextParams}" />
+    </form>
+
+    <div id="div_queries" style="display:none;position:absolute;z-index:25;top:0px;left:0px;" >
+      <iframe src=""
+       style="background-color:#F4F4F4;border-style:solid;border-color:#9D9DA1;border-width:1px;"
+       frameborder="0" marginheight="0" marginwidth="0" height="200px" width="310px">
+      </iframe>
+    </div>
+
+    <div id="div_saveQueries" style="display:none;position:absolute;z-index:30;top:0px;left:100px;width:200px">
+      <iframe src="ShowPage?UseFM=yes&Template=Search/saveAs.htm"
+       style="background-color:#F4F4F4;border-style:solid;border-color:#9D9DA1;border-width:1px;"
+       frameborder="0" marginheight="0" marginwidth="0" height="40px" width="310px">
+      </iframe>
+    </div>
+
+  </body>
+</html>
+
+

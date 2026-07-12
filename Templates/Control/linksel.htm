@@ -1,0 +1,159 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.16 $ -->
+<title>${tr.EverSuite} - ${tr.Control}</title>
+
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+
+<script>
+
+
+function fSendResult()
+{
+  var vForm = document.forms.work;
+  var vSelFields = "";
+
+  for (i=1; i < vForm.all.length; i++) {
+    var obj = vForm.all[i];
+    if (obj.tagName == 'SELECT' && obj.value != '')
+    {
+      if (obj.name == 'SelField') {
+        vSelFields+=vSelFields == ""?"":",";
+        vSelFields+=obj.value;
+      }
+    }
+  }
+  var vResult = "${Control}:DBName=${DestDBName};TableName=${DestTableName};";
+  if (vSelFields !="")
+  {
+    vResult+="SelFields=" + vSelFields + ";";
+    return vResult;
+  }
+  else
+    alert ("${tr.SelectAtLeastOneField}");
+  //alert (vResult);
+
+}
+
+function fInitCombo()
+{
+  var vSelFields = "${SelFields}";
+  if (vSelFields !='')
+  {
+    var vTabSelFields = vSelFields.split(',');
+    var nSF = vTabSelFields.length;
+    if (nSF > 0)
+    {
+      var curTable = document.getElementById('FIELDS');
+      var curTBody = getChildByTagName(curTable, "TBODY");
+      updateSelField (curTBody,vTabSelFields[0]);
+      for (i=1; i<nSF; i++)
+      {
+        var newNode = curTBody.cloneNode(true);
+        curTable.appendChild(newNode);
+        updateSelField (newNode, vTabSelFields[i]);
+      }
+    }
+  }
+  fSimpleOptionUpdate();
+
+}
+
+function updateSelField (curTBody, vSelField)
+{
+  var objSF = curTBody.all['SelField'];
+  objSF.setAttribute('csValue', vSelField);
+}
+
+
+/*
+function cloneLastRowAndSuppItem(cellElt)
+{
+   var curTable = getChildByTagName(cellElt, "TABLE");
+   var curTBody = getLastChildByTagName(curTable, "TBODY");
+   var newNode = curTBody.cloneNode(true);
+   var objDuplicated = curTBody.all.SelField;
+   var objToSuppItem = newNode.all.SelField;
+   for (var i = 0; i < objDuplicated.options.length; i++)
+     if (objDuplicated.options[i].selected) {
+        objToSuppItem.options[i]= null;
+        break;
+     }
+   curTable.appendChild(newNode);
+}
+*/
+
+
+</script>
+
+<!--
+<params>
+  <param>
+    <command>Select TableName From CSTABLES Where DBName='${DestDBName}'</command>
+    <TableName>CSTABLES</TableName>
+    <rs>Tables</rs>
+  </param>
+  <param>
+    <command>Select ${db.FIELDS} From CSTABLES Where TableName='${DestTableName}' and DBName='${DestDBName}'</command>
+    <TableName>CSTABLES</TableName>
+    <rs>csTables</rs>
+    <xml>yes</xml>
+  </param>
+</params>
+-->
+
+<body  onload="fInitCombo();">
+<form id="work" method="POST" action="">
+  <table style="border-collapse: collapse ;" >
+  <br/>
+
+  <tbody>
+    <tr>
+      <table>
+        <tr><td style ="font-size: 90%"><u><b>${tr.TheControlParams} ${Control?upper_case}</b></u><td><tr/>
+        <tr>
+          <td colspan="2" class="block"><b></b>
+          <input type="button" value="${tr.Add}" onclick="cloneRow(getBlockCell(this))" class="CommandButton">
+          <input type="button" value="${tr.Delete}" onclick="removeRow(getBlockCell(this))" class="CommandButton">
+        </tr>
+
+       <tr>
+          <td>
+            <table cellpadding="2" cellspacing="0" id="FIELDS">
+              <tHead>
+                <tr>
+                  <th>${tr.SelectedFields}</th>
+                </tr>
+              </tHead>
+              <tBody >
+                <tr>
+                  <td>
+                    <select id="SelField" size="1" name="SelField"
+                      csValue=""
+                      csMulti="unchecked" csSep="">
+                    <option value="">${tr.No_Field}</option>
+                    <foreach field in csTables.csTables.record.FIELDS.table.field >
+                            <option value="${field.name._text}">${field.desc._text}</option>
+                    </foreach>
+                  </td>
+
+                </tr>
+              </tbody>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </tr>
+  </tbody>
+  </table>
+  
+</form>
+
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/ecsform.js"></SCRIPT>
+</body>
+</html>
+
+

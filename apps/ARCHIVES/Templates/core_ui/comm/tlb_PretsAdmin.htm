@@ -1,0 +1,415 @@
+<html
+<if "${se.language}"=="AR"> dir="rtl" <else> dir="ltr" </if>
+>
+<head>
+<!-- Version  : $Revision: 1.32.2.7 $ -->
+<!-- Template : ${Template} -->
+<title>${tr.EverSuite} - ${tr.Results}</title>
+<meta http-equiv="pragma" content="no-cache">
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></SCRIPT>
+<style>
+    img {
+        position:relative;
+        top:1px;
+        margin-left:10px;
+    }
+    a {
+        font-size:.8em;
+    }
+</style>
+<script>
+
+    <assign curEtape = pretsAdminEtat>
+
+    <if curEtape == "">
+        <assign curEtape = "5">
+        <assign pretsAdminEtat = "5">
+    </if>
+    var curSite = "${curSite}";
+    var ETAT = "${curEtape}";
+    var CUR_PRET;
+
+    // methodes commandees par cette page
+
+    function recharge(etat) {
+        var div5 = document.getElementById("div5");
+        var div10 = document.getElementById("div10");
+        var div20 = document.getElementById("div20");
+        var divL5 = document.getElementById("divL5");
+        var divL10 = document.getElementById("divL10");
+        var tab5 = document.getElementById("tab5");
+        var tab10 = document.getElementById("tab10");
+        var tab20 = document.getElementById("tab20");
+        var divcur;
+        var tabcur;
+
+        div5.style.display = "none";
+        div10.style.display = "none";
+        div20.style.display = "none";
+        divL5.style.display = "none";
+        divL10.style.display = "none";
+        tab5.className = "tabOff";
+        tab10.className = "tabOff";
+        tab20.className = "tabOff";
+
+        if (etat == "5") {
+            divcur = div5;
+            tabcur = tab5;
+            ETAT = etat;
+        }
+        if (etat == "10") {
+            divcur = div10;
+            tabcur = tab10;
+            ETAT = etat;
+        }
+        if (etat == "20") {
+            divcur = div20;
+            tabcur = tab20;
+            ETAT = etat;
+        }
+        
+        tabcur.className = "tabOn";
+        divcur.style.display = "inline";
+
+        var whr = '<criteria oper="AND" ><criterion field="PRE_ETAT" oper="EQ" >' + ETAT + '</criterion>';
+        var ssi = document.getElementById("site");
+        if (ssi.value == "0") {
+            //whr += '</criteria>';
+        }
+        else {
+            whr += '<criterion field="PRE_SITE" oper="EQ" >' + ssi.value + '</criterion>';
+        }
+        whr += '</criteria>';
+
+        var vUrl2 = "ShowPage?Template=apps/ARCHIVES/Templates/core_ui/blank<if "${se.CSRFId}" != "">&CSRFId=${se.CSRFId}</if>";
+        window.open(vUrl2, 'pret_elems');
+
+        var vUrl = "GetRecords?DBName=${sd.ArchiveDatabase}&TableName=PRET";
+        vUrl += "&Where=" + whr
+                + "&ContextParams=R.LIST.OrderBy=PRE_NOTE, PRE_CREDATE desc;R.LIST.MaxRows=10;R.ONCLICK_TARGET=padmheader;R.ONCLICK_SRC=prets";
+        vUrl += "&Template=apps/ARCHIVES/Templates/core_ui/Records/gIdents<if "${se.CSRFId}" != "">&CSRFId=${se.CSRFId}</if>";
+
+        window.open(vUrl, 'prets');
+
+    }
+
+    function selectSite() {
+        var elt = document.getElementById('site');
+        curSite = elt.value;
+        recharge(ETAT);
+
+    }
+
+    function fKeyPress(vRow) {
+        if (!vIE) return;
+        if (event.srcElement.contentEditable) {
+            event.srcElement.csChanged = 'true';
+        }
+    }
+
+    function fLoader() {
+        recharge(ETAT);
+    }
+
+    function valideDemande() {
+        var frmp = findFrame("prets");
+        var docp = frmp.document;
+        var tt = getSelectedKeys(docp);
+        var frm = document.forms.pretvalidesaisie;
+        if (tt.length > 0) {
+            frm.PretsCles.value = tt;
+            frm.submit();
+        }
+    }
+
+    function replaceDossByBoite() {
+        var frmp = findFrame("prets");
+        var docp = frmp.document;
+        var tt = getSelectedKeys(docp);
+        var frm = document.forms.pretdossierversboite;
+        if (tt.length > 0) {
+            frm.PretsCles.value = tt;
+            frm.submit();
+        }
+    }
+
+    function terminedemande() {
+        var frmp = findFrame("prets");
+        var docp = frmp.document;
+        var tt = getSelectedKeys(docp);
+        var frm = document.forms.terminedemande;
+
+        if (tt.length > 0) {
+            frm.PretsCles.value = tt;
+            frm.submit();
+        }
+    }
+    function supprimeDemande() {
+        var frmp = findFrame("prets");
+        var docp = frmp.document;
+        var tt = getSelectedKeys(docp);
+        var frm = document.forms.supprimedemande;
+        if (tt.length > 0) {
+            frm.PretsCles.value = tt;
+            frm.submit();
+        }
+    }
+
+    function localdeletePretElems() {
+        var frmp = findFrame("pret_elems");
+
+        if (frmp != undefined) {
+            var docp = frmp.document;
+            var tt = getSelectedKeys(docp);
+            deletePretElem(tt);
+        }
+    }
+
+    function localEvaluerElems() {
+        var frmp = findFrame("pret_elems");
+
+        if (frmp != undefined) {
+            var docp = frmp.document;
+            var tt = getSelectedKeys(docp);
+            reEvaluerElem(tt);
+        }
+    }
+
+    function localpasseDroitElem() {
+        var frmp = findFrame("pret_elems");
+
+        if (frmp != undefined) {
+            var docp = frmp.document;
+            var tt = getSelectedKeys(docp);
+
+            passeDroitElem(tt);
+        }
+    }
+
+    // methodes commandees par la frame "pret"
+    function clickedOnRecord(trget, key) {
+        if (trget == "prets") {
+            pretClicked(key);
+            var divL5 = document.getElementById("divL5");
+            var divL10 = document.getElementById("divL10");
+            if (ETAT == "5") {
+                divL5.style.display = "inline";
+            }
+            if (ETAT == "10") {
+                divL10.style.display = "inline";
+            }
+        }
+        if (trget == "pret_elems") {
+        }
+    }
+
+    function pretClicked(key) {
+        var whr = '<criteria oper="AND" ><criterion field="PRE_KEY" oper="EQ" >'
+                + key + '</criterion></criteria>';
+
+        CUR_PRET = key;
+        var vUrl = "GetRecords?DBName=${sd.ArchiveDatabase}&TableName=PRET_ELEM";
+        vUrl += "&Where="
+                + whr
+                + "&ContextParams=R.LIST.OrderBy=PEL_KEY;R.LIST.MaxRows=14;R.ONCLICK_TARGET=padmheader;R.ONCLICK_SRC=pret_elems;"
+        vUrl += "R.EVENTS_SCRIPT=apps/ARCHIVES/Templates/core_ui/comm/loanEventsScript.js;R.ONCLICK_METHOD=showBoxRecord;";
+        if (ETAT == 10) {
+            vUrl += "R.SPECIALCOL=PEL_ETAT;R.SPECIALCOLSCRIPT=apps/ARCHIVES/Templates/core_ui/comm/btn_pretElemAdmin.js";
+        } else if (ETAT == 5) {
+            vUrl += "R.SPECIALCOL=PEL_ETAT;R.SPECIALCOLSCRIPT=apps/ARCHIVES/Templates/core_ui/comm/btn_pretElem.js";
+        } else {
+            vUrl += "R.SPECIALCOL=;R.SPECIALCOLSCRIPT=;R.LIST_NO_CHECK=yes";
+        }
+
+        vUrl += "&Template=apps/ARCHIVES/Templates/core_ui/Records/gIdents";
+
+        window.open(vUrl, 'pret_elems');
+
+    }
+
+    // methodes commandees par la frame "pret_elems"
+
+    function deletePretElem(key) {
+        var frm = document.forms.deleteelem;
+        if (key.length > 0) {
+            frm.PretCle.value = CUR_PRET;
+            frm.ElemsCles.value = key;
+            frm.submit();
+        }
+    }
+
+    function reEvaluerElem(key) {
+        var frm = document.forms.reeval;
+        if (key.length > 0) {
+            frm.PretCle.value = CUR_PRET;
+            frm.ElemsCles.value = key;
+            frm.submit();
+        }
+    }
+
+    function passeDroitElem(key) {
+        if (key.length > 0) {
+            var frm = document.forms.passedroit;
+            frm.ElemsCles.value = key;
+            frm.submit();
+        }
+    }
+
+    function sortieDefElem(key) {
+        if (key.length > 0) {
+            if (confirm("${tr.ThisActionIsIrreversibleClickOkToContinue}")) {
+                var frm = document.forms.sortiedef;
+                frm.ElemsCles.value = key;
+                frm.submit();
+            }
+        }
+    }
+</script>
+</head>
+<!--
+<params>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>SITE</TableName>
+    <Mode>query</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <rs>sites</rs>
+    <OrderBy></OrderBy>
+    <command>select LOC_KEY, LOC_CODE from STLOCATION</command>
+    <Count>no</Count>
+  </param>
+</params>
+-->
+<foreach cstables in CSTABLES>
+    <assign DBTable=cstables.DBTABLE>
+</foreach>
+
+<body onLoad="fLoader();">
+    <!--for the whole screen -->
+    <table class="fontAdjust" style="border-collapse: collapse; border-color: white;" width="100%">
+        <tr>
+            <td>
+                <!--pour barre etats-->
+                <div class="tabs_container" style="display: block;" id="divTabs">
+                    <div id="tab5" valign="middle" align="center" <if pretsAdminEtat="5">class="tabOn"<else> class="tabOff"</if> onclick="recharge('5');" >
+                        ${tr.LoansWaitingValidation}
+                    </div>
+                    <div id="tab10" valign="middle" align="center" <if pretsAdminEtat="10">class="tabOn"<else> class="tabOff"</if> onclick="recharge('10');" > 
+                        ${tr.LoansStarted}
+                    </div>
+                    <div id="tab20" valign="middle" align="center" <if pretsAdminEtat="20">class="tabOn"<else> class="tabOff"</if> onclick="recharge('20');" >
+                        ${tr.LoansEnded}
+                    </div>
+                </div>
+
+                <div>
+                    <div>
+                        <table width="800px" border="0" style="height: 38px;">
+                            <tr>
+                                <td align="left" style="white-space:nowrap;">
+                                    <div id="div5" name="div5" style="display: none">
+                                        <a href="#" onclick="valideDemande()" title="${tr.ArchLoan_Approve}"><span><img src="icons/icon16/icon_check.png"/>&nbsp;</span></a>
+                                        <a href="#" onclick="supprimeDemande()" title="${tr.Delete}"><span><img src="icons/icon16/icon_bin.png"/>&nbsp;</span></a>
+                                        <a href="#" onclick="replaceDossByBoite()" title="${tr.ReplaceByBox}"><span><img src="icons/icon16/icon_box.png"/>&nbsp;</span></a>
+                                    </div>
+                                    <div id="div10" name="div10" style="display: none">
+                                        <a href="#" onclick="terminedemande()" title="${tr.CloseLoan}"><span><img src="icons/icon16/icon_flag.png"/>&nbsp;</span></a>
+                                    </div>
+                                    <div id="div20" name="div20" style="display: none">
+                                        <a href="#" onclick="supprimeDemande()" title="${tr.Delete}"><span><img src="icons/icon16/icon_bin.png"/>&nbsp;</span></a>
+                                    </div>
+                                    <div id="divL5" name="divL5" style="display: none">
+                                        <a href="#" onclick="localdeletePretElems()" title="${tr.Remove}"><span><img src="icons/icon16/icon_cancel.png"/>&nbsp;</span></a>
+                                    </div>
+                                    <div id="divL10" name="divL10" style="display: none">
+                                        <a href="#" onclick="localEvaluerElems()" title="${tr.refresh}"><span><img src="icons/icon16/icon_refresh.png"/>&nbsp;</span></a>
+                                        <a href="#" onclick="localpasseDroitElem()" title="${tr.byPass}"><span><img src="icons/icon16/icon_alert.png"/>&nbsp;</span></a>
+                                    </div>
+                                </td>
+                                <td align="left">
+                                    ${tr.PlaceRestriction}
+                                    <select id="site" name="site" onchange="selectSite();">
+                                        <option value="0">&lt;${tr.NoRestriction}&gt;</option>
+                                        <foreach record in sites>
+                                        <option value="${record.LOC_KEY}"<if PretSite== record.LOC_KEY>selected="selected"</if>>${record.LOC_CODE} </option>
+                                        </foreach>
+                                    </select>
+                                </td>
+                                <td align="right" width="25%"></td>
+                        </table>
+                    </div>
+                </div> <!-- FIN centre de la page -->
+            </td>
+        </tr>
+    </table>
+    <!--FIN pour barre etats-->
+    </form>
+
+    <form id="pretvalidesaisie" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" value="CommPretsValide" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=prets;frm2Clear=pret_elems;UseFM=yes" />
+        <input type="hidden" id="PretsCles" name="PretsCles" value="" />
+    </form>
+
+    <form id="pretdossierversboite" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" value="CommPretElemsReplace" />
+        <input type="hidden" id="replaceByBox" name="replaceByBox" value="yes" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=prets;frm2Clear=pret_elems;UseFM=yes" />
+        <input type="hidden" id="PretsCles" name="PretsCles" value="" />
+    </form>
+
+    <form id="supprimedemande" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" value="CommPretsSupprime" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=prets;frm2Clear=pret_elems;UseFM=yes" />
+        <input type="hidden" id="PretsCles" name="PretsCles" value="" />
+    </form>
+
+    <form id="terminedemande" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" value="CommPretsTermine" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=prets;frm2Clear=pret_elems;UseFM=yes" />
+        <input type="hidden" id="PretsCles" name="PretsCles" value="" />
+    </form>
+
+    <form id="reeval" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" size="50" value="CommPretElemsReevalue" />
+        <input type="hidden" id="PretCle" name="PretCle" value="" />
+        <input type="hidden" id="ElemsCles" name="ElemsCles" value="" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=pret_elems;UseFM=yes" />
+    </form>
+
+    <form id="passedroit" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" size="50" value="CommPretElemsPasseDroit" />
+        <input type="hidden" id="ElemsCles" name="ElemsCles" value="" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=pret_elems;UseFM=yes" />
+    </form>
+
+    <form id="sortiedef" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" size="50" value="CommPretElemsSortieDef" />
+        <input type="hidden" id="ElemsCles" name="ElemsCles" value="" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=pret_elems;UseFM=yes" />
+    </form>
+
+    <form id="deleteelem" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" size="50" value="CommPretEnleveElements" />
+        <input type="hidden" id="ElemsCles" name="ElemsCles" value="" />
+        <input type="hidden" id="PretCle" name="PretCle" value="" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=pret_elems;UseFM=yes" />
+    </form>
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+
+</body>
+</html>
+
+

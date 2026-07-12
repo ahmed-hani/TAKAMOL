@@ -1,0 +1,233 @@
+<html XMLNS:ecs>
+<!-- template PrintRasterDoc.htm -->
+<head>
+<!--$Revision: 1.14 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.RecordDisplay}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<style>
+<if CSXMLELT>
+  @media all {
+    ecs\:LINK       { font-weight: bold; color: blue }
+  <foreach elt in CSXMLELT>
+    ${elt.EL_XMLNS}\:${elt.EL_NAME}  { ${elt.EL_STYLE} }
+  </foreach>
+}
+</if>
+</style>
+
+<script>
+//----------------------------------------
+//Paramétrage de l'affichage des documents
+<assign DisplayDocOnLoad = "true">
+<assign AllowDisplayDoc = "true">
+<assign DocHeight = "500">
+<assign DocWidth = "400">
+<assign FullScreenDocHeigth = "650">
+<assign FullScreenDocWidth = "1000">
+//----------------------------------------
+
+var DisplayDocOnLoad = ${DisplayDocOnLoad};
+var FirstdKey = 0;
+var AppletHtmlCode = "";
+function fLoader() {
+  var vParent;
+  if (parent.header == null) {
+    vParent = parent.parent.header;
+  } else {
+    vParent = parent.header;
+  }
+  try {
+    if (vParent.fVisuButtons != null) {
+      vParent.fVisuButtons();
+    }
+  } catch (e) {}
+  if (FirstdKey != 0 && DisplayDocOnLoad == true) {
+	fShowAllRasterDocs();
+  }
+}
+
+
+function fVisu(sDBName, sTableName, sTableKey, sRelTableKey) {
+  var vForm = document.forms.keys;
+  var vRed="";
+  var vKeys="";
+
+  vRed+= "GetRecords?Template=Records/frmIdents&DBName=" + sDBName + "&TableName=" + sTableName;
+  document.forms.send.redirect.value=vRed;
+
+
+  for (i = 0; i < vForm.elements.length; i++) {
+    var vElt =  vForm.elements[i];
+    if (vElt.tagName == 'INPUT') {
+      var vTableKey=vElt.getAttribute('TableKey');
+      if (vTableKey == sTableKey) {
+        var vRecordKey=vElt.getAttribute('RecordKey');
+        if (vKeys == "")
+          vKeys+=vRecordKey;
+        else
+          vKeys+=","+vRecordKey;
+      }
+    }
+  }
+  document.forms.send.Value.value=vKeys;
+  document.forms.send.submit();
+}
+
+
+</script>
+</head>
+
+<!--
+<params>
+  <assign TableKey = "${sd.${DBName}-${TableName}-Key}">
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <Mode>show</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <rs>records</rs>
+    <Keys>${Code}</Keys>
+    <CharSet></CharSet>
+    <LinkType>both</LinkType>
+    <ProcessLF>yes</ProcessLF>
+    <VersionNbr>${Version}</VersionNbr>
+  </param>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <TableName>CSLINKS</TableName>
+    <Mode>show</Mode>
+    <generic>yes</generic>
+    <command>select L.TableKey, L.RelTableKey, T.TableName, T.DBName, count(*) as NBCOUNT from CSLINKS L,
+      CSTABLES T where L.relrecordkey=${Code}
+      and L.reltablekey = ${TableKey}
+      And L.Tablekey=T.DKEY group by L.TableKey, L.RelTableKey, T.TableName, T.DBName
+    </command>
+    <OrderBy></OrderBy>
+    <rs>TLINKS</rs>
+  </param>
+    <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <TableName>CSDOCS</TableName>
+    <command>select * from CSDOCS where tablename in (select tablename from CSTABLES where dbtable in (select dbtable from CSTABLES where tablename='${TableName}')) and  dbname='${DBName}' and recordkey in (${Code})</command>
+    <MaxRows>100</MaxRows>
+    <rs>CSDOCS</rs>
+  </param>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <TableName>CSLINKS</TableName>
+    <Mode>show</Mode>
+    <generic>yes</generic>
+    <command>select TableKey, RecordKey from CSLINKS where RelRecordKey=${Code}
+      and RelTableKey = ${TableKey}
+    </command>
+    <rs>KLINKS</rs>
+  </param>
+  <if "${sd.${DBName}-${TableName}-Roots}" != "">
+    <param>
+      <DBName>${sd.dPortalDBName}</DBName>
+      <TableName>CSXMLELT</TableName>
+      <command>Select * From CSXMLELT Where EL_ROOT in (${sd.${DBName}-${TableName}-Roots}, 'all') Order By EL_ORDER</command>
+      <rs>CSXMLELT</rs>
+    </param>
+    <param>
+      <DBName>${sd.XMLContentDB}</DBName>
+      <TableName>XMLCONTENT</TableName>
+      <command>Select XC_XML From XMLCONTENT Where XC_TABLENAME = '${TableName}' and XC_RECKEY = ${Code}</command>
+      <rs>XMLCONTENT</rs>
+      <XMLEdit>yes</XMLEdit>
+    </param>
+  </if>
+  <param>
+    <DBName>dPortal</DBName>
+    <TableName>CSTABLES</TableName>
+    <command>select DOCUMENTS from CSTABLES where tablename ='${TableName}'AND dbName='dPortal'</command>
+    <rs>CSTABLES</rs>
+  </param>
+
+</params>
+
+<assign sShow="">
+<if Version>
+  <if ""!=Version>
+    <assign sShow="all">
+  </if>
+</if>
+-->
+
+<body class="record" csTableName="${TableName}" csDBName="${DBName}" csTemplate="${Template}" onload="fLoader();">
+<!--Début affichage des documents-->
+<foreach cstables in CSTABLES>
+	<if cstables.DOCUMENTS == "yes">
+		<assign DisplayDoc="true">
+	<else>
+		<assign DisplayDoc="false">
+	</if>
+</foreach>
+<assign CountKeys = 0>
+
+<if AllowDisplayDoc=="true" && DisplayDoc=="true" && CSDOCS >
+   <p align=center>
+   <foreach csdoc in CSDOCS>
+     <assign Extension = csdoc.DOCNAME[csdoc.DOCNAME?length - 4] + csdoc.DOCNAME[csdoc.DOCNAME?length - 3] + csdoc.DOCNAME[csdoc.DOCNAME?length - 2] + csdoc.DOCNAME[csdoc.DOCNAME?length - 1]>
+     <if Extension?upper_case == ".TIF" || Extension?upper_case == ".BMP" || Extension?upper_case == ".JPG" || Extension?upper_case == ".GIF">
+     <if CountKeys ==0>		<SCRIPT LANGUAGE=javascript>
+		<!--
+		  FirstdKey = ${csdoc.DKEY};
+		//-->
+		</SCRIPT>
+     </if>
+     <assign CountKeys = CountKeys + 1>
+     <assign AllDocExtension = AllDocExtension + "," + Extension>
+     <assign AllKey = AllKey + "," + csdoc.DKEY>
+</if>
+</foreach>
+  	</p>
+</if>
+<!--Fin affichage des documents-->
+	  <DIV id=DisplayFile ></DIV>
+<form id="send" method="POST" action="SetAttribute">
+<input type="hidden" id="Template" name="Template" value="AutoClose">
+<input type="hidden" id="redirect" name="redirect" value="">
+<input id="Name" name="Name" type="hidden" value="keys" />
+<input id="Value" name="Value" type="hidden" value="" />
+</form>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+<SCRIPT LANGUAGE=javascript>
+<!--
+
+function fShowAllRasterDocs()
+{
+var AllKey="${AllKey}";
+var keys = AllKey.split(/,/)
+var AllExtension="${AllDocExtension}";
+var DocExtensions = AllExtension.split(/,/)var DocExtension =""
+var filename=""
+var vUrl =""
+ for (var i=0;i<${CountKeys};i++){
+	DocExtension = DocExtensions[i]
+	if (i==0){
+		filename= 'GetDoc?DBName=${DBName}&ShowPath=false&UniqueKeyValue=' + keys[i] + '&Mode=view&suffix='	+ DocExtension
+	}
+	else {
+		filename=filename + ';' + 'GetDoc?DBName=${DBName}&ShowPath=false&UniqueKeyValue=' + keys[i] + '&Mode=view&suffix='	+ DocExtension
+	}
+  }
+  vUrl ='<applet codebase="./applets" code="TiffyApplet.class"  archive="Tiffy.jar"  width="${DocWidth}" height="${DocHeight}" VIEWASTEXT id=Applet1>';
+  vUrl = vUrl + '<param name="cabbase" value="Tiffy.cab"><param name="Filename" value="'+ filename + '">';
+  vUrl = vUrl + '<param name="SessionId" value="${ca.JSESSIONID}">';
+  vUrl = vUrl + '<param name="CSRFId" value="${se.CSRFId}">';
+  vUrl = vUrl + '<param name="Options" value ="/fh /save /nogauge /page1 /print"></applet>';
+  document.write (vUrl);
+}
+//-->
+</SCRIPT></body>
+</html>
+

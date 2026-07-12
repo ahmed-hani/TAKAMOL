@@ -1,0 +1,220 @@
+<html>
+  <head>
+  <!-- Version : $Revision$ -->
+  <!-- Template : ${Template} -->
+  <title>${tr.EverSuite} - ${tr.RecordAdd}</title>
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+  
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+  <if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+  </if>
+  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+
+  <script type="text/javascript" src="scripts/dynamic.js"></script>
+  <script type="text/javascript" src="scripts/window.js"></script>
+  <script type="text/javascript" src="scripts/HtmlArea/htmlarea.js"></script>
+  <script type="text/javascript" src="scripts/HtmlArea/htmlarea-lang-en.js"></script>
+  <script type="text/javascript" src="scripts/HtmlArea/dialog.js"></script>
+
+  <script type="text/javascript" src="ShowPage?Template=scripts/Records/genInsert.js"></script>
+  <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+  <script type="text/javascript" src="scripts/Records/Context.js"></script>
+  <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/recordSetUtils.js"></script>
+
+  <script type="text/javascript" src="scripts/Records/tabs.js"></script>
+  <script type="text/javascript" src="scripts/date.js"></script>
+  <if "${sd.AppScript}" != "">
+    <script type="text/javascript" src="${sd.AppScript}"></script>
+  </if>
+  <script>
+  function toolbarUpdateButton() {}
+
+  function addDocument() {
+    var key = null;
+    var formSend = document.forms.send;
+    var xmlModify = getData();
+    formSend.Data.value = xmlModify;
+    if (document.forms.work.Category.checked) {
+      formSend.Category.value = "MEDICAL";
+    }
+    formSend.submit();
+  }
+
+  function getData() {
+    var xml='';
+    var key = "";
+    var fields =  RECORD.getNonEmptyFields(true);
+
+    var xmlLink = RECORD.getXMLLink();
+
+    xml += '  <record UniqueKeyValue="' + key + '">\n';
+    if (xmlLink) {
+        xml+='<fields>';
+    }
+
+    for (var i=0; i<fields.length; i++) {
+      var field =  fields[i];
+      xml+= '    <' + field.getName() + '>' + field.getXMLValue() + '</' + field.getName() + '>\n';
+    }
+
+    if (xmlLink) {
+        xml+='</fields>';
+    }
+    xml += xmlLink;
+
+    xml += '   </record>'
+
+    return xml;
+  }
+
+
+  </script>
+  </head>
+<!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <ProfileURI>${decode(ContextParams, R.ProfileURI)}</ProfileURI>
+    <ProfileContext>${decode(ContextParams, R.ProfileContext)}</ProfileContext>
+    <Mode>insert</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+  </param>
+</params>
+<assign sHelpKey="${sd.HelpKey}">
+-->
+
+  <body id="Record.R1" csQueryMode="FullText" csTableName="${TableName}" csDBName="${DataBase}"
+    csProfileURI="${decode(ContextParams, R.ProfileURI)}"
+    csProfileContext="${decode(ContextParams, R.ProfileContext)}"
+    csDBTable="${DBTable}" csVisibleDateFormat="${sd.VisibleDateFormat}"
+    csParams="${ContextParams}"
+    csATTRIBUTE_FirstTabLoaded="${sd.FirstTabLoaded}"
+    csATTRIBUTE_useXmlHttpForUpdate="${sd.core_useXmlHttpForUpdate}"
+    csATTRIBUTE_UseCounter="${UseCounter}"
+    csATTRIBUTE_DemandKey="${DemandKey}"
+    onload="doOnload();" onkeyup= "genericOnkeyup(event)" >
+
+    <!--Div Error message -->
+    <div id="MsgDiv"  onclick="this.style.display='none'" style="display: none"></div>
+
+    ${inc#ShowPage?UseFM=yes;Template=webcomp/inc_assistants.htm;#}
+
+    <form id="work"  method="POST" action="CaseManager">
+
+
+      <div id="divTabs" style="display:block;">
+      <!-- tabulations display -->
+      <if "${sd.UseTabs}" != "no">
+        <table id="tabs" style="cursor: pointer; border-collapse: collapse;" cellpadding="5" cellspacing="2" width="100%">
+          <tr id="rowtabs">
+            <assign count =0>
+            <td id="tab_${count}" class="seltab" onclick="selectFieldsGroup('${count}');"
+              onMouseOver="rollOver('${count}');" onMouseOut="rollOut('${count}');"
+              align="center">**</td>
+            <assign count=count+1>
+            <assign group = "">
+              <list fields as field>
+                  <if field.group != group>
+                    <td id="tab_${count}" class="unseltab" onclick="selectFieldsGroup('${count}');"
+                     onMouseOver="rollOver('${count}');" onMouseOut="rollOut('${count}');">${field.group}</td>
+                    <assign group = field.group>
+                    <assign count = count+1>
+                  </if>
+              </list>
+          </tr>
+        </table>
+      </if>
+      </div>
+
+      <table id="fieldsTable" style="border-collapse: collapse;" cellpadding="1" cellspacing="2" width="100%">
+        <assign group = "">
+        <assign count =1>
+        <list fields as field>
+          <if field.group != group>
+            <if count &gt; 1></tbody></if>
+            <tbody id="fieldsGroup_${count}">
+            <th  class="grecord" align="right" colspan="2"><b>${field.group}</b></th>
+
+            <assign group = field.group>
+            <assign count = count+1>
+          </if>
+          <tr>
+            <td width="20%" id="div_lib_${DBName}_${TableName}_${field.name}_td">
+               <div class="div_lib_${DBName}_${TableName}_${field.name}" id="div_${DBName}_${TableName}_${field.name}"><b>${field.desc}</b>&nbsp;:&nbsp;</div>
+            </td>
+            <td
+               id="Record.R1.F${field_index+1}"
+               csDesc="${field.desc}"
+               csName="${field.name}"
+               csGroup="${field.group}"
+               csControl="${field.control}"
+               csType="${field.type}"
+               csMulti="${field.multi}"
+               csSep="${field.separ}"
+               csSqlType="${field.sqlType}"
+               csSqlSize="${field.rsize}"
+               csMandatory="${field.mandatory}">
+                  <div class="div_${DBName}_${TableName}_${field.name}" id="div_${DBName}_${TableName}_${field.name}">${field.htmlElement}</div>
+            </td>
+          </tr>
+        </list>
+        </tbody>
+      <tr>
+        <td align="right">
+          <table border="0" id="missingClassTable" class="missingClassTable">
+          <tr><td></td></tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <div class="placementDiv1" csInfo="placementDiv" name="placementDiv"></div>
+          <div class="placementDiv2" csInfo="placementDiv" name="placementDiv"></div>
+          <div class="placementDiv3" csInfo="placementDiv" name="placementDiv"></div>
+          <div class="placementDiv4" csInfo="placementDiv" name="placementDiv"></div>
+          <div class="placementDiv5" csInfo="placementDiv" name="placementDiv"></div>
+        </td>
+      </tr>
+      <tr>
+        <td align"left">
+          Catégorie Médicale : <input id="Category" type="checkbox" value="" />
+        </td>
+      </tr>
+
+
+      </table>
+    </form>
+
+    <form name="send" ENCTYPE="multipart/form-data" method="POST" action="CaseManager">
+      <input type="hidden" name="Template" value="apps/cfs/templates/task/done.htm" />
+      <input type="hidden" id="Data" name="Data" value="" />
+      <input type="hidden" name="Action" value="AddDocument" />
+      <input type="hidden" name="DemandKey" value="${DemandKey}" />
+	  <input type="hidden" name="Code" value="" />
+	  <input type="hidden" name="Category" value="PUBLIC" />
+      <input id="Browse" type="file" name="file1" size="30" accept-charset="${se.dcharset}"/>
+   </form>
+
+    <!--Form for copy and paste -->
+    <form id="save" method="post" action="SetAttribute" target="hframe">
+      <input id="Template" name="Template" type="hidden" value="AutoClose" />
+      <input id="AttName" name="Name" type="hidden" value="" />
+      <input id="AttValue" name="Value" type="hidden" value="" />
+    </form>
+
+    <table width="100%" border="0">
+    <tr>
+      <td align="center">
+        <a class="button" border="0" href="javascript:addDocument();"><span><img src="icons/icon16/icn_accept.png" border="0" class="icon">${tr.Submit}</span></a>
+      </td>
+    </tr>
+   </table>
+
+	<div id="msgDiv" name"msgDiv" style="text-align:left;z-index:20; filter:alpha(Opacity=70); display:none; background-color:#FFFFFF; left:0px; width:100%; position:absolute; TOP:11px; HEIGHT:100%; " >
+    <div>
+
+  </body>
+</html>

@@ -1,0 +1,584 @@
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.6 $ -->
+<assign root=esportlet.elblogs>
+<assign espath=esportlet.elblogs.contextinfos.contextpath._text>
+<assign id=esportlet.elblogs.contextinfos.portletidname._text>
+<assign actions=esportlet.elblogs.actionurl>
+<assign right=root.BlogPostImpls.@right._text>
+<assign cnt=0>
+<function treatNode(CURNODE,i,blogId)>
+		<assign i=i+18>
+		
+		<tr id="${id}cmnt_${CURNODE.id._text}_0" class="MsgHd HdUnSel">
+			<td width="100%">
+				<table width="100%" cellspacing="0" cellpadding="0" border="0" class="QuickHd" id="${id}table_result_${cnt}">
+				<tr height="25">
+					<td width="${i}" class="Frm_MsgIndent">
+						<input id="${id}chk_${CURNODE.id._text}_comment" type="checkbox" uid="${CURNODE.id._text}" mType="comment" <if "${se.usercode}" != CURNODE.userCode._text && right != "1"> disabled</if>>
+					</td>
+					<td width="${i}" class="Frm_MsgIndent">
+						<img id="${id}img_${CURNODE.id._text}_comment" width="16" height="16" align="top" src="${espath}${CURNODE.@msgIcon._text}">
+					</td>
+					<td class="Frm_MsgSubject">
+						<a href="javascript:${id}showTR('${id}cmnt_${CURNODE.id._text}_1','${id}cmnt_${CURNODE.id._text}_0','comment')" name="" id="">
+							${CURNODE.title._text}
+						</a> 
+						<if CURNODE.Documents>
+							&nbsp;&nbsp;<img align="top" src="${espath}apps/plt/images/elblog/attach.gif">
+						</if>
+					</td>
+					<td style="width: 20px; white-space: nowrap;">
+						<img height="16" border="0" alt="member" title="member" src="${espath}apps/plt/images/elblog/member_sm.gif"/>
+					</td>
+					<td class="Frm_MsgAuthor">
+						<font color="#3900A7">${CURNODE.userCode._text}</font>
+					</td>
+					<td style="vertical-align: top; white-space: nowrap;" class="Frm_MsgDate">${CURNODE.creDate._text}</td>
+				</tr>
+				</table>
+			</td>
+		</tr>
+		<tr style="display: none;" id="${id}cmnt_${CURNODE.id._text}_1">
+			<td width="100%">
+				<table width="100%" cellspacing="0" cellpadding="0" border="0" class="QuickBd">
+				<tr>
+					<td style="width: ${i}px;" class="Frm_MsgIndent">
+						<img width="34" height="1" alt="" src="/script/Forums/Images/t.gif"/>
+					</td>
+					<td class="MsgBd BdSel">
+						<table width="100%" cellspacing="5" cellpadding="0" border="0">
+						<tr>
+							<td>
+								<table width="100%" cellspacing="0" cellpadding="0" border="0">
+								<tr>
+									<td colspan="2" style="border-bottom: 1px dotted #5f97d9;" valign="top">
+									<if CURNODE.Documents>
+									<div id="divContent_cmnt${CURNODE.id._text}" style="width:100%;overflow: auto;">
+									<list CURNODE.Documents.DocumentImpl as docs>
+									<a href="#" onclick="${id}getUrlViewDoc('${docs.Document.Revisions.Revision.File.Extension._text}','${docs.Document.Revisions.Revision.URI._text}','${docs.Document.Revisions.Revision.ID._text}');">
+										<img width="13" height="12" border="0" align="top" alt="${docs.name._text}" src="${espath}${docs.@imgPath._text}"/>
+										${docs.@fileName._text} &nbsp;
+									</a>
+									</list>
+									</div>
+									</if>
+									</td>
+								</tr>
+								<tr>
+									
+									<td colspan="2">
+									<div id="divContent_comment${CURNODE.id._text}" style="width:100%;height:100px;overflow: auto;">
+									
+										${CURNODE.content._plaintext}<br/>
+									</div>
+									</td>
+								</tr>
+								<tr style="vertical-align: middle;">
+									<td class="Frm_MsgFt">
+										<a title="Reply" href="javascript:${id}addNewComment('${CURNODE.id._text}','true','${blogId}')" class="Frm_MHL">${tr.Reply}</a>
+									</td>
+									<td style="text-align: right;" class="Frm_MsgFt">
+										<span style="white-space: nowrap;" id="">
+											
+										</span>
+									</td>
+								</tr>
+								</table>
+							</td>
+						</tr>
+						
+						</table>
+					</td>
+				</tr>
+				</table>
+			</td>
+		</tr>
+				
+		<tr class="Quick">
+			<td class="Frm_MsgDivide"><img width="1" height="1" border="0" alt="" src="/script/Forums/Images/t.gif"/></td>
+		</tr>
+	<if CURNODE.PostCommentImpl>
+		<list CURNODE.PostCommentImpl as _node>
+				<assign cnt=cnt+1>
+				<call treatNode(_node,i,blogId)>
+		</list>
+	</if>
+</function>
+
+<link type="text/css" rel="stylesheet" href="${espath}apps/plt/css/style1.css" />
+<link type="text/css" rel="stylesheet" href="${espath}apps/plt/css/style2.css" />
+<link type="text/css" rel="stylesheet" href="${espath}apps/plt/css/style3.css" />
+
+<script>
+var ${id}isIE = window.ActiveXObject ? true : false;
+var ${id}defSearch = " ${tr.Search}...";
+
+function ${id}searchOnKeyPress(event) {
+  var ret = true;
+  if (event == undefined) {
+    event = window.event;
+  }
+
+
+  if (event.keyCode == 13) {
+   ${id}doSearch();
+   ret=false;
+  }
+ return ret;
+}
+
+function ${id}clearSearchText(ele) {
+	if (ele.value == ${id}defSearch) {
+		ele.value="";
+	}
+}
+
+function ${id}resetSearchText(ele) {
+	if (ele.value == "") {
+		ele.value=${id}defSearch;
+	}
+}
+function ${id}doSearch(npage){
+eleSearch = $$("${id}q");
+if (eleSearch.value != ${id}defSearch&&eleSearch.value!="") {
+	val=eleSearch.value;
+	var defCategory=document.getElementById('${id}select_category').value
+	var frm =document.forms['${id}search'];
+	frm.spaceID.value=$$("${id}select_space").value
+	frm.catID.value=defCategory;
+	frm.keys.value=val;
+	if(npage){
+	frm.page.value=npage;
+	}
+	if($$("${id}input_MaxRows")){
+	frm.l_max.value=$$("${id}input_MaxRows").value;
+	}
+	frm.submit();
+}
+}
+
+function ${id}getPage(npage){
+	var defSpace=$$('${id}select_space').value
+	var defCategory=$$('${id}select_category').value
+	var frm=document.forms['${id}refresh'];
+	frm.spaceID.value=defSpace;
+	frm.catID.value=defCategory;
+	
+	if(npage){
+	frm.page.value=npage;
+	}
+	if($$("${id}input_MaxRows")){
+	frm.l_max.value=$$("${id}input_MaxRows").value;
+	}
+	frm.submit();
+}
+
+function ${id}verifyNumeric(event) {
+  var ret = false;
+  if (event == undefined) {
+    event = window.event;
+  }
+  if (event.keyCode == 13) {
+	if("${root.@fromSearch._text}"=="true"){
+		${id}doSearch(1);
+	}else {
+		${id}getPage(1)
+	}
+  }
+  else if (event.keyCode == 8) {
+    ret = true;
+  }
+  else {
+    var obj = $$('${id}input_MaxRows');
+    var filter = '0123456789';
+    if (obj.value == "")
+      filter = '123456789';
+    var charCode = -1;
+    if (document.all) {
+      charCode = event.keyCode;
+    }
+    else {
+      charCode = event.charCode;
+    }
+    if (filter.indexOf(String.fromCharCode(charCode))>-1) {
+        ret =true;
+    }
+  }
+  return ret;
+}
+function $$(id){
+	return document.getElementById(id);
+}
+	function ${id}addNewComment(parentId,isSubCmnt,blogId){
+		var frm=document.forms['${id}newBlog']
+		var spaceId=$$('${id}select_space').value;
+		
+		frm.spaceID.value=spaceId;
+		frm.isComment.value="true";
+		frm.isSubComment.value=isSubCmnt;
+		frm.parentID.value=parentId;
+		frm.blogID.value=blogId;
+		frm.submit();
+	}
+	
+	function ${id}showTR(id1,id2,_type){
+	
+		var obj=document.getElementById(id1);
+		var obj2=document.getElementById(id2);
+		if(obj.style.display=="none"){
+			obj.style.display="";
+			if(_type=="comment"){
+				if(${id}isIE){
+					obj2.setAttribute("className","MsgHd HdSel")
+				}else{
+					obj2.setAttribute("class","MsgHd HdSel")
+				}
+			}else{
+				if(${id}isIE){
+					obj2.setAttribute("className","MsgHd Rt HdSel")
+				}else{
+					obj2.setAttribute("class","MsgHd Rt HdSel")
+				}
+			}
+		}else{
+			obj.style.display="none";
+			if(_type=="comment"){
+				if(${id}isIE){
+					obj2.setAttribute("className","MsgHd HdUnSel")
+				}else{
+					obj2.setAttribute("class","MsgHd HdUnSel")
+				}
+			} else {
+				if(${id}isIE){
+					obj2.setAttribute("className","MsgHd Rt HdUnSel")
+				}else{
+					obj2.setAttribute("class","MsgHd Rt HdUnSel")
+				}
+			}
+		}
+		
+	}
+	
+	function ${id}ESencode(text){
+		return escape(text);
+	}
+	function ${id}ESdecode(text){
+		return decodeURIComponent(text);
+	}
+	
+	
+	function ${id}getUrlViewDoc(extension,docURI,dockey) {
+    var url = '${espath}ShowPage?UseFM=yes&Template=apps/everlinked/templates/document/frmAis.htm&Location=' + docURI + '&Scale=FULLWIDTH';
+    var page = "1";
+    switch (extension) {
+      case "SVG" :
+        url += '&Format=application/pdf';
+      case "SVG" :
+      case "PDF" :
+      case "TIF" :
+    }
+    url += "&Page="+ page;
+
+
+    switch (extension) {
+      case "MOV" :
+      case "AVI" :
+      case "WMA" :
+        url = "GetVideo?UniqueKeyValue="+ docKey;
+      break;
+
+      }
+	window.open(url,"_blank")
+  
+    return url;
+  }
+	function ${id}addNewBlog() {
+		var spaceId=$$('${id}select_space').value
+		var frm = document.forms['${id}newBlog'];
+		frm.spaceID.value=spaceId;
+		frm.submit();
+	}
+	
+	function ${id}editBlogPost(blogId) {
+		var spaceId=$$('${id}select_space').value
+		var frm = document.forms['${id}getBlog'];
+		frm.spaceID.value=spaceId;
+		frm.blogID.value=blogId;
+		frm.submit();
+	
+	}
+
+	function ${id}deleteBlogPost() {
+	var msgNos = "";
+	var msgType="";
+	var deleteFrm = document.forms["${id}delete"];
+	var result=$$("${id}Frm_MsgTable")
+	var xml="<?xml version='1.0' encoding='UTF-8'?>"
+	xml +="<Messages>\n"
+	if(result){
+		var rows=result.getElementsByTagName("input");
+		
+		for(i=0;i<rows.length;i++){
+			if(rows[i].checked){
+				var msgId=rows[i].getAttribute("uid")
+				var msgType=rows[i].getAttribute("mType");
+				xml += "<Message type='"+msgType+"' id='"+msgId+"' />\n"
+			}
+		}
+		xml +="</Messages>"
+		if(rows.length==0){
+			alert("${tr.YouMustSelectACheckbox}");
+			return;
+		}
+			if(confirm("${tr.AreYouSureYouWantToDeleteTheSelectedMessages}")){
+				deleteFrm.xmlMessages.value = xml;
+				deleteFrm.submit();
+			}
+	}
+	
+}
+function ${id}listBySpace(obj){
+	var frm=document.forms['${id}refresh'];
+	frm.spaceID.value=obj.value;
+	frm.submit();
+}
+function ${id}listByCategory(obj){
+	var defSpace=$$('${id}select_space').value
+	var frm=document.forms['${id}refresh'];
+	frm.spaceID.value=defSpace;
+	frm.catID.value=obj.value;
+	frm.submit();
+}
+function ${id}refreshList(){
+	var defSpace=$$('${id}select_space').value
+	var defCategory=$$('${id}select_category').value
+	var frm=document.forms['${id}refresh'];
+	frm.spaceID.value=defSpace;
+	frm.catID.value=defCategory;
+	frm.submit();
+}
+</script>
+<table cellspacing="0" cellpadding="0" class="Frm_MainTable" id="ForumTable">
+		<tr>
+			<td>
+				<table width="100%" cellspacing="0" cellpadding="0" border="0">
+				<tr class="Frm_HeaderRow2">
+					<td>
+						<img width="16" height="16" border="0" title="${tr.newBlog}" align="top" alt="${tr.NewMessage}" src="${espath}apps/plt/images/elblog/forum_newmsg.gif" style="cursor:pointer" onClick="${id}addNewBlog()"/>
+						&nbsp;
+						<img width="16" height="16" border="0" align="top" alt="${tr.Delete}" src="${espath}apps/plt/images/elblog/delete.gif" style="cursor:pointer" title="${tr.Delete}" onClick="${id}deleteBlogPost()"/>
+						&nbsp;
+						<img width="16" height="16" src="${espath}apps/plt/images/elblog/refresh.gif" title="${tr.Refresh}" alt="${tr.Go}" style="cursor:pointer" onClick="${id}refreshList()">
+					</td>
+					<td ><div style="text-align: right;">
+							<b>${tr.Space}</b>
+								<select name="select_space" id="${id}select_space" class="Frm_DropDown" size="1" onchange="${id}listBySpace(this)">
+									<list root.BlogPostImpls.Spaces.Space as space>
+										<option value="${space.@id._text}"  <if space.@selected._text=="true">selected=""</if>>${space._text}</option>
+									</list>
+								</select>&nbsp;
+							<b>${tr.Category}</b>
+								<select name="select_category" id="${id}select_category" class="Frm_DropDown" size="1" onchange="${id}listByCategory(this)">
+									<option value="-1">${tr.SelectACategory}...</option>
+									<list root.TAGS.TAGGED.TAG as category>
+										<option value="${category.DKEY._text}" <if root.BlogPostImpls.@categoryId._text ==category.DKEY._text>selected</if>>${category.LABEL._text}</option>
+									</list>
+								</select>&nbsp;
+							
+								<input type="text" name="query" onkeypress="return ${id}searchOnKeyPress(event)" 
+									size="25" id="${id}q" class="Frm_DropDown" value='<if root.@fromSearch._text=="true">${root.@searchKeys._text}<else> ${tr.Search}...</if>' 
+									style="font-size:11px" onfocus="${id}clearSearchText(this)" onblur="${id}resetSearchText(this)"/>
+								<input width="16" height="16" border="0" align="top" title="${tr.Search}" type="image" src="${espath}apps/plt/images/elblog/search_ico.png" onClick="${id}doSearch()">
+						</div><!--</form>-->
+					</td>
+				</tr>
+				</table>
+			</td>
+		</tr>
+		<tr>
+			<td>
+			<table width="100%" cellspacing="0" cellpadding="0" border="0" class="Frm_MsgTable" id="${id}Frm_MsgTable">
+				<tr>
+					<td><img width="1" height="5" border="0" alt="" src="/script/Forums/Images/t.gif"/></td>
+				</tr>
+<!-- Start Message head -->
+<list esportlet.elblogs.BlogPostImpls.BlogPostImpl as blog>
+	<assign cnt=cnt+1>
+				<tr id="${id}blog_${blog.id._text}_0" class="MsgHd Rt HdUnSel">
+					<td width="100%">
+						<table width="100%" cellspacing="0" cellpadding="0" border="0" class="QuickHd" id="${id}table_result_${cnt}">
+						<tr width="20" height="25">
+							<td width="20" class="Frm_MsgIndent">
+								<input id="${id}chk_${blog.id._text}_blog" type="checkbox" uid="${blog.id._text}" mType="blog" bTitle="${blog.title.@jsValue._text}" <if right=="1" || ( right=="2" && blog.authCode._text == "${se.usercode}" )><else> disabled </if>>
+							</td>
+							<td width="20" class="Frm_MsgIndent">
+								<img id="${id}img_${blog.id._text}_blog" width="16" height="16" align="top" src="${espath}${blog.@msgIcon._text}"><!--apps/plt/images/elblog/msg_general.gif">-->
+							</td>
+							<td class="Frm_MsgSubject">
+								<a href="javascript:${id}showTR('${id}blog_${blog.id._text}_1','${id}blog_${blog.id._text}_0')" name="" id="">
+								${blog.title._text}
+								</a> 
+								<if blog.Documents>
+									&nbsp;&nbsp;<img align="top" src="${espath}apps/plt/images/elblog/attach.gif">
+								</if>
+							</td>
+							<td style="width: 20px; white-space: nowrap;">
+								<img height="16" border="0" alt="member" title="member" src="${espath}apps/plt/images/elblog/member_sm.gif"/>
+							</td>
+							<td class="Frm_MsgAuthor">
+								<font color="#3900A7">${blog.authCode._text}</font>
+							</td>
+							<td style="vertical-align: top; white-space: nowrap;" class="Frm_MsgDate">${blog.creDate._text}</td>
+						</tr>
+						</table>
+					</td>
+				</tr><!-- End Message head -->
+			
+				<tr style="display: none;" id="${id}blog_${blog.id._text}_1">
+					<td width="100%">
+						<table width="100%" cellspacing="0" cellpadding="0" border="0" class="QuickBd">
+						<tr>
+							<td style="width: 20px;" class="Frm_MsgIndent"><img width="16" height="1" alt="" src="/script/Forums/Images/t.gif"/></td>
+							<td class="MsgBd BdSel">
+								<table width="100%" cellspacing="5" cellpadding="0" border="0">
+								<tr>
+									<td>
+										<table width="100%" cellspacing="0" cellpadding="0" border="0">
+										<tr>
+											<td colspan="2" style="border-bottom: 1px dotted #5f97d9;" valign="top">
+											<if blog.Documents>
+											<div id="divContent_blog${blog.id._text}" style="width:100%;overflow: auto;">
+											<list blog.Documents.DocFile as docs>
+											<a href="#" onclick="${id}getUrlViewDoc('${docs.Document.Revisions.Revision.File.Extension._text}','${docs.Document.Revisions.Revision.URI._text}','${docs.Document.Revisions.Revision.ID._text}');">
+												<img width="13" height="12" border="0" align="top" alt="${docs.name._text}" src="${espath}${docs.@imgPath._text}"/>
+												${docs.@fileName._text} &nbsp;
+											</a>
+											</list>
+											</div>
+											</if>
+											</td>
+										</tr>
+										<tr height=26px>
+											<td colspan="2" style="border-bottom: 1px dotted #5f97d9;">
+												<span style="font-size:12px;font-family:tahoma;font-weight:normal">
+													${tr.FiledUnder}
+													<assign count = 0>
+													<list blog.TAGS.TAGGED.TAG as bCategories>
+														<if bCategories.SYSTEM._text == "">
+															<assign count = count + 1 > <if count &gt; 1> , </if> ${bCategories.LABEL._text}
+														</if>
+													</list>
+												</span>
+											</td>
+										</tr>
+										<tr>
+											<td colspan="2">
+												<div id="divContent_blog${blog.id._text}" style="width:100%;height:100px;overflow: auto;">
+												${blog.tagedContent._plaintext}<br/>
+												</div>
+											</td>
+										</tr>
+										<tr style="vertical-align: middle;">
+											<td class="Frm_MsgFt">
+											<if right=="1" || right=="2">
+												<a title="Reply" href="javascript:${id}addNewComment('${blog.id._text}','false','${blog.id._text}')" class="Frm_MHL">${tr.Reply}.</a>
+												<if blog.authCode._text == "${se.usercode}" || "${se.usercode}"=="admin">
+													<a title="${tr.Modify}" href="javascript:${id}editBlogPost('${blog.id._text}')" class="Frm_MHL">${tr.Modify}.</a>
+												</if>
+											</if>
+											</td>
+											<td style="text-align: right;" class="Frm_MsgFt">
+												<span style="white-space: nowrap;" id=""></span>
+											</td>
+										</tr>
+										</table>
+									</td>
+								</tr>
+								</table>
+							</td>
+						</tr>
+						</table>
+					</td>
+				</tr>
+				<tr class="Quick">
+					<td class="Frm_MsgDivide"><img width="1" height="1" border="0" alt="" src="/script/Forums/Images/t.gif"/></td>
+				</tr>
+				
+			<if blog.PostCommentImpls>
+			<list blog.PostCommentImpls.PostCommentImpl as bComment>
+				<assign cnt=cnt+1>
+				<call treatNode(bComment,16,blog.id._text)>
+				
+			</list>
+			</if>
+			<tr class="Quick">
+					<td class="Frm_MsgRtDivide"><img width="1" height="1" border="0" alt="" src="/script/Forums/Images/t.gif"/></td>
+			</tr>
+	
+</list>
+			</table>
+			</td>
+		</tr>
+		<tr>
+			<td>
+				<table width="100%" cellspacing="0" cellpadding="2">
+				<tr class="Frm_Footer">
+					<td style="text-align: right; white-space: nowrap;">
+						 <span id="span_paging">
+							<b>${tr.Hits:}</b><if root.BlogPostImpls.pages>${root.BlogPostImpls.pages.@hits._text}<else>0</if>&nbsp;&nbsp;
+							<b>&nbsp;${tr.Pages}</b>&nbsp;&nbsp;   				
+							<if root.BlogPostImpls.pages.@currentPage._text == "1" || !root.BlogPostImpls.pages>
+								<img src="${espath}icons/icon16/previous2_off.gif">
+							<else>
+								<img src="${espath}icons/icon16/previous2.gif" style="cursor:pointer;" onClick='<if root.@fromSearch._text=="true">${id}doSearch(${root.BlogPostImpls.pages.@currentPage._text}-1)<else>${id}getPage(${root.BlogPostImpls.pages.@currentPage._text}-1)</if>'>
+							</if>
+							<list  root.BlogPostImpls.pages.page as page>
+								<if page._text==res.BlogPostImpls.pages.@currentPage._text>
+									<b>${page._text}&nbsp;</b>
+								<else>
+									<a href='<if root.@fromSearch._text=="true">javascript:${id}doSearch(${page._text})<else>javascript:${id}getPage(${page._text})</if>' class="Frm_HL" />${page._text}</a>&nbsp;
+								</if>
+							</list>
+							 <if root.BlogPostImpls.pages.@currentPage._text == root.BlogPostImpls.pages.@pagesCount._text||root.BlogPostImpls.pages.@pagesCount._text=="0"|| !root.BlogPostImpls.pages>
+								<img src="${espath}icons/icon16/next2_off.gif">
+							<else>
+								<img src="${espath}icons/icon16/next.gif" style="cursor:pointer;" onClick='<if root.@fromSearch._text=="true">${id}doSearch(${root.BlogPostImpls.pages.@currentPage._text}+1)<else>${id}getPage(${root.BlogPostImpls.pages.@currentPage._text}+1)</if>'>
+							</if>&nbsp;&nbsp;
+							<b>${tr.LinesPerPage_}</b>&nbsp;
+							<input type="text" name="input_MaxRows" id="${id}input_MaxRows" style="width :30"  value="<if root.BlogPostImpls.pages>${root.BlogPostImpls.pages.@recPerPage._text}<else>10</if>"  onkeypress="return ${id}verifyNumeric(event)" />
+						</span>
+					</td>
+				</tr>
+				</table>
+			</td>
+		</tr>
+	</table>
+	
+	<form name="${id}refresh" action="${actions.listurl._text}" method="post">
+		<input type="hidden" id="spaceID" name="spaceID" value="">
+		<input type="hidden" id="catID" name="catID" value="">
+		<input type="hidden" id="l_max" name="l_max" value="">
+		<input type="hidden" id="page" name="page" value="">
+	</form>
+	<form name="${id}search" action="${actions.searchurl._text}" method="post">
+		<input type="hidden" id="spaceID" name="spaceID" value="${root.@spaceId._text}">
+		<input type="hidden" id="catID" name="catID" value="-1">
+		<input type="hidden" id="keys" name="keys" value="">
+		<input type="hidden" id="l_max" name="l_max" value="">
+		<input type="hidden" id="page" name="page" value="">
+	</form>
+	<form name="${id}newBlog" action="${actions.newurl._text}" method="post">
+		<input type="hidden" id="spaceID" name="spaceID" value="">
+		<input type="hidden" id="isComment" name="isComment" value="">
+		<input type="hidden" id="isSubComment" name="isSubComment" value="">
+		<input type="hidden" id="parentID" name="parentID" value="">
+		<input type="hidden" id="blogID" name="blogID" value="">
+	</form>
+	<form name="${id}getBlog" action="${actions.geturl._text}" method="post">
+		<input type="hidden" id="spaceID" name="spaceID" value="">
+		<input type="hidden" id="blogID" name="blogID" value="">
+	</form>
+	<form name="${id}delete" action="${actions.deleteurl._text}" method="post">
+		<input type="hidden" id="spaceID" name="spaceID" value="${root.@spaceId._text}">
+		<input type="hidden" id="xmlMessages" name="xmlMessages" value="">
+	</form>

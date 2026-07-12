@@ -1,0 +1,88 @@
+<script>
+
+  <list fmroot.services.service as service>
+var wnd${service.@name._text} = null;
+ 	</list>
+
+  
+        var curDCharset = '${se.dcharset}';
+      if (curDCharset == '') {
+        curDCharset = 'UTF-8';
+      }
+      var xmlHttpHdsTpl = XmlHttp.create();
+      var asyncHdsTpl = false;
+      var xmlResponseText;
+      var fctXMLDoc = XmlDocument.create();
+      fctXMLDoc.async=false;
+      function OpenXmlHttpSync(urlToOpen) {
+        xmlHttpHdsTpl.open("POST", urlToOpen, asyncHdsTpl);
+        xmlHttpHdsTpl.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xmlHttpHdsTpl.setRequestHeader('charset', curDCharset);
+        xmlHttpHdsTpl.setRequestHeader('RequestType', 'XmlHttpStream');
+        xmlHttpHdsTpl.send(null);
+        
+        // Tester le retour
+        var resReturn = null;
+
+try {
+        fctXMLDoc.loadXML(xmlHttpHdsTpl.responseText);
+        xmlResponseText = xmlHttpHdsTpl.responseText;
+        if (fctXMLDoc.documentElement != null) {
+            resReturn = fctXMLDoc.documentElement;
+        }
+}
+catch(e) {
+        resReturn = null;
+}
+
+        return resReturn;
+      }
+
+function getServiceName(service){
+  if(service != ""){
+      document.getElementById('ServiceInput').value = service;
+  }else{
+      alert("${tr.PleaseSelectAService}" );
+  }
+}
+
+  <list fmroot.services.service as service>
+function testService${service.@name._text}(){
+  var refreshLFrame = ""+parent.frames.location;
+  var idx;
+      if(refreshLFrame.indexOf("GetRecords")){
+         idx = refreshLFrame.indexOf("GetRecords");
+         if (idx != -1) {
+            refreshLFrame = refreshLFrame.substring(0,idx);
+         }
+      }else{
+         idx = refreshLFrame.indexOf("ShowPage");
+         if (idx != -1) {
+            refreshLFrame = refreshLFrame.substring(0,idx);
+         }
+  }
+
+  var url = refreshLFrame+"ShowPage?Template=apps/${service.@name._text}/conf/security/Actions.xml";
+  var docReturn = OpenXmlHttpSync(url);
+
+  if(docReturn) {
+        if(docReturn.nodeName != 'parsererror') {
+          document.write("<option value='${service.@name._text}' id='${service.@name._text}'>${service.@name._text}</option>");
+        }
+  }
+}
+ 	</list>
+
+</script>
+
+<select onChange="getServiceName(value);" id="serviceList">
+<if ServiceName>
+  <option value="${ServiceName}" id="selectTitle">${ServiceName}</option>
+<else>
+  <option value="" id="selectTitle">${tr.ServiceSelection}</option>
+</if>
+  <list fmroot.services.service as service>
+    <script language="javascript">testService${service.@name._text}();</script>
+ 	</list>
+</select>
+

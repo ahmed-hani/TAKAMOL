@@ -1,0 +1,131 @@
+<ul id="liste">
+    <list IBDOM.Result.Folders.Folder as folder>
+        <li draggable="true" id="container_${folder.Id._text}">
+            <table width="95%">
+                <tr>
+                    <if PastMeeting == 'false'>
+                    <td width="50px">
+                        <input type="image" src="apps/mobile/images/deleteFolder.png" onClick="deleteFolder('${folder.Id._text}')" />
+                    </td>
+                    </if>
+                    <td>
+                        <div style="display:table-cell;position:relative;top:-2px;" id="${folder.Id._text}" csRank="${folder.Rank._text}" csLabel="${folder.Label._text}">
+                            <div style="display:block;" id="${folder.Id._text}_label_read" <if PastMeeting == 'false'>onclick="editFolderLabel('edit','${folder.Id._text}');"</if> >
+                                ${folder.Label._text}
+                            </div>
+                            <div style="display:none;" id="${folder.Id._text}_label_edit">
+                                <input type="text" value="${folder.Label._text}" id="folderLabel_${folder.Id._text}" name="Label" class="folder" style="float:left;min-width:230px;max-width:230px;padding: 5px;font-size: 0.9em;background-image:url('images/px.gif');" />
+                                <input type="button" value="${tr.Modify}" csRank="${folder.Rank._text}" csLabel="${folder.Label._text}" csMeeting="${folder.MeetingId._text}" style="float:left;padding: 5px;float: left;font-size: 0.9em;" onclick="editFolderLabel('save','${folder.Id._text}',this);"/>
+                                <input type="button" value="${tr.Cancel}" style="float:left;background-color:#99999a;padding: 5px;float: left;font-size: 0.9em;" onclick="editFolderLabel('read','${folder.Id._text}');"/>
+                            </div>
+                        </div>
+                    </td>
+                    <td width="60px">
+                        <div style="text-align:right;display:table-cell;position:relative;top:3px;left:25px;">
+                            <input type="image" src="apps/mobile/images/icn-docs.png" csLabel="${folder.Label._text}" csId="${folder.Id._text}" onclick="showFolderDoc(this, '${PastMeeting}');" title="${tr.ManageDocuments}"/>
+                            <span id="${folder.Id._text}_docCount" csFolderId="${folder.Id._text}" style="position:relative;top:4px;font-size:12px;float:right;">
+                            <script>
+                                $.ajax( {
+                                    type : 'POST',
+                                    url : "IBUtilities?action=getfolderdocs&folderId=${folder.Id._text}",
+                                    success : function(result) {
+                                        var docCount = $(result).find("File").length;
+                                        $("#${folder.Id._text}_docCount").html(docCount);
+                                    },
+                                    dataType : "xml"
+                                });
+                            </script>
+                            </span>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </li>
+    </list>
+</ul>
+
+<if PastMeeting == 'false'>
+<ul id="newitem">
+
+
+    <li>
+        <input type="text" value="${tr.AddPoint}" onfocus="clearFocus(this);$('#newmenuicon').show();" id="addInput" style="background-color:#ffffff;color:#333333;background-image:url('images/px.gif');" />
+        <input type="button" value="${tr.OK}" id="newmenuicon" onclick="createFolder();" style="float:right;font-size:0.9em;margin-right:10px;" />
+    </li>
+
+
+</ul>
+<script>
+
+// ajoute la propriété pour le drop et le transfert de données
+$.event.props.push('dataTransfer');
+ 
+$(document).ready(function() {
+    var i, $this;
+ 
+    $('#liste li').on({
+        // on commence le drag
+        dragstart: function(e) {
+            $this = $(this);
+ 
+            i = $this.index();
+            $this.css('opacity', '0.5');
+ 
+            // on garde le texte en mémoire
+            e.dataTransfer.setData('text/html', $this.html());
+        },
+        // on passe sur un élément draggable
+        dragenter: function(e) {
+            // on augmente la taille pour montrer le draggable
+            $(this).stop(true, true).animate({
+                padding: '10px',
+                backgroundColor: "#dddddd"
+            }, 'fast');
+ 
+            e.preventDefault();
+        },
+        // on quitte un élément draggable
+        dragleave: function() {
+            // on remet la taille par défaut
+            $(this).stop(true, true).animate({
+                padding: '2px',
+                backgroundColor: "#ffffff"
+            }, 'fast');
+        },
+        // déclenché tant qu on a pas lâché l élément
+        dragover: function(e) {
+            e.preventDefault();
+        },
+        // on lâche l élément
+        drop: function(e) {
+            // si l élément sur lequel on drop n'est pas l'élément de départ
+            if (i !== $(this).index()) {
+                // on récupère le texte initial
+                var data = e.dataTransfer.getData('text/html');
+ 
+                // $(this).text();
+ 
+                // on met le nouveau texte à la place de l ancien et inversement
+                $this.html($(this).html());
+                $(this).html(data);
+                orderFolders();
+            }
+ 
+            // on remet la taille par défaut
+            $(this).animate({
+                padding: '2px',
+                backgroundColor: "#ffffff"
+            }, 'fast');
+        },
+        // fin du drag (même sans drop)
+        dragend: function() {
+            $(this).stop(true, true).css('opacity', '1');
+        },
+        // au clic sur un élément
+        click: function() {
+
+        }
+    });
+});
+</script>
+</if>

@@ -1,0 +1,477 @@
+<html>
+<head>
+  <!-- Version : $Revision: 1.11 $ -->
+  <!-- Template : ${Template} -->
+<META http-equiv="PRAGMA" content="NO-CACHE"/>
+<title>${tr.EverSuite} - ${tr.Migration_tlb}</title>
+<link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+<link rel="stylesheet" type="text/css" href="apps/core/css/mig/mig.css" />
+<script type="text/javascript" src="scripts/xmlextras.js"></script> 
+<script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script>
+<script language="JavaScript" src="apps/core/scripts/mig/mig.js"></script>  
+<script type="text/javascript" language="JavaScript">
+
+var intervalID,isChecking;
+var actId = "";
+var srvname = "";
+var serviceName = '${serviceName}';
+var currentVersion = '${currentVersion}';
+var updateVersion = '${updateVersion}';
+Ext.BLANK_IMAGE_URL = "apps/core/scripts/lib/ext-3.4.0/resources/images/default/s.gif";
+    Ext.onReady(function() {
+    Ext.QuickTips.init();
+    spanStatus = document.createElement("span");
+    var toolbar= new Ext.Toolbar({ // raw
+        id:'tbr',
+        region:'center',
+        items:[
+            {text: '${tr.Start}',id:'btn_start',iconCls: 'icon_start',tooltip:'${tr.Start}', disabled:true,handler:startMigration},
+            {text: '${tr.Stop}',id:'btn_stop',iconCls: 'icon_stop',tooltip:'${tr.Stop}',disabled:true,handler:stopMigration},
+            {text: '${tr.reset}',id:'btn_reset',iconCls: 'icon_reset',tooltip:'${tr.reset}',
+                handler: function(){ 
+                        if(confirm("${tr.AreYouSureYouWantToResetTheMigration?}"))
+                        { resetMigration(); }
+                    }
+            },
+            {text: '${tr.ViewReport}',id:'btn_viewReport',iconCls: 'icon_viewReport',tooltip:'${tr.ViewReport}',handler: viewMigReport},
+            {
+             xtype: 'tbfill' // fill the space 
+            },
+            spanStatus
+        ]
+      })
+      var title= new Ext.Toolbar({ // raw
+        id:'tbrTitle',
+        region:'north',
+        items:[
+            "<b>${tr.MigrationOfService} "+serviceName+"</b>"
+        ]
+      })
+      
+      viewport = new Ext.Viewport({layout:'border',  items:[title,toolbar] });
+      resetMigration(); 
+      initChecking();
+}); 
+  
+function loadServices() {
+    document.forms.mig.serviceName.value = serviceName;
+    document.forms.mig.srvAction.value = "getServicesToBeMigrated";
+    document.forms.mig.currentVersion.value = currentVersion;
+    document.forms.mig.updateVersion.value = updateVersion;
+    document.forms.mig.Template.value = "apps/core/templates/mig/listServicesForMigration.htm";
+    document.forms.mig.submit();
+}
+
+function viewMigReport() {
+    viewReport(serviceName);
+}
+var warnings = false;
+function startMigration() {
+    var srvnamearg = serviceName;
+    if (srvname != "") {
+       srvnamearg = srvname;
+    }
+    srvname= "";
+    var url = "ESMigUtilities?srvAction=startMigration&serviceName="+srvnamearg+"&currentVersion="+currentVersion+"&updateVersion="+updateVersion+"&actionId="+actId;
+    var retemp =SendXmlHttp(url);  
+    var xmlDoc = XmlDocument.create();
+    removeRowOfLogs();
+    warnings = false;
+    try {
+        xmlDoc.loadXML(retemp);
+        var result=xmlDoc.getElementsByTagName('result')[0];
+        if(result.firstChild.nodeValue!="ok"){
+            throw result.firstChild.nodeValue;     
+        }else{
+            isChecking=true;
+            updateAction();
+        }
+    }
+    catch(e) {
+        alert("${tr.Error} \""+e+"\"");
+    }
+}
+
+function initChecking(){
+    isChecking=true;
+    updateAction();
+    intervalID = window.setInterval("try{if(isChecking){updateAction();}}catch(e){window.clearInterval(intervalID)}",1000);
+}
+
+function stopMigration() {
+
+    var url = "ESMigUtilities?srvAction=stop";
+    var retemp =SendXmlHttp(url);  
+    var xmlDoc = XmlDocument.create();
+    try {
+        xmlDoc.loadXML(retemp);
+        var result=xmlDoc.getElementsByTagName('result')[0]
+        if(result.firstChild.nodeValue!="ok"){
+            throw result.firstChild.nodeValue;     
+        }
+        else {
+            isChecking=false;
+            updateAction();
+        }
+    }
+    catch(e) {
+        alert("${tr.Error} \""+e+"\"");
+    }
+}
+function resetMigration() {
+
+    var url = "ESMigUtilities?srvAction=reset";
+    var retemp =SendXmlHttp(url);  
+    var xmlDoc = XmlDocument.create();
+    try {
+        xmlDoc.loadXML(retemp);
+        var result=xmlDoc.getElementsByTagName('result')[0]
+        if(result.firstChild.nodeValue!="ok") {
+            throw result.firstChild.nodeValue;
+        }
+        else {
+            if(isChecking==true) {
+                isChecking=false;
+                removeActionsStatus();
+                hideLogTitle();
+                removeRowOfLogs();
+            }
+            else {
+                loadServices();
+                updateAction();
+            }
+        }
+    }
+    catch(e) {
+        e=e.message?e.message:e;
+        alert("${tr.Error} \""+e+"\"");
+    }
+}
+
+function removeActionsStatus() {
+    var tds = parent.frames['frmMigService'].document.getElementsByTagName("td");
+    for(var a = 0 ; a < tds.length ; a++) {
+        if(tds[a].getAttribute("att")) {
+            tds[a].innerHTML = "";
+        }
+    }
+}
+
+function hideLogTitle() {
+    var divTitle = parent.frames['frmMigService'].document.getElementById('divTitle');
+    if(divTitle!=null) {
+        divTitle.style.display = "none";
+    }
+}   
+
+function updateAction() { 
+    var error;
+    var url = "ESMigUtilities?srvAction=status";
+    retemp =SendXmlHttp(url);  
+    var xmlDoc = XmlDocument.create();
+    xmlDoc.loadXML(retemp);
+    var res=xmlDoc.getElementsByTagName('result')[0];
+    //var objDiv = parent.frames['frmMigService'].document.getElementById("divServices");
+    if(res) {
+        var actions = xmlDoc.getElementsByTagName('Action');
+        if(start!="") {
+            for(var c = 0; c < actions.length; c++) {
+                var done = true;
+                var actionId = actions[c].getAttribute("id");
+                var actionStatus = actions[c].getAttribute("status");
+                var td = parent.frames['frmMigService'].document.getElementById(actionId);
+                var txtTd = parent.frames['frmMigService'].document.getElementById('text_'+actionId);
+                if(td!=null) {
+                    if(actionStatus == "Running" || actionStatus == "RUNNING") {
+                        td.innerHTML = "<img src='icons/icon16/loader.gif' title='${tr.running}'>";
+                        if(parent.frames.frmMigService){
+                            var OffactId = parent.frames.frmMigService.document.getElementById("img_"+actionId);
+                            OffactId.src= "icons/icon16/forward2_off.gif";
+                            OffactId.style.cursor="";
+                            
+                        }                       
+                        //objDiv.scrollTop = td.offsetTop;
+                    }
+                    else {
+                        if(actionStatus == "Terminated" || actionStatus == "TERMINATED") {
+                             var txtvalue = "";
+                            if(!txtTd.getAttribute("code")) {
+                                if(txtTd.firstChild && txtTd.firstChild.tagName =="FONT") {
+                                    txtvalue = txtTd.firstChild.innerHTML;
+                                }
+                                else {
+                                    txtvalue = txtTd.innerHTML;
+                                }
+                                if(actId!="" && actionId!=actId){
+                                    td.innerHTML = "<img src='icons/icon16/index_cancel.gif' title='${tr.AlreadyDone}'>";
+                                    txtTd.innerHTML = "<font style='text-decoration: line-through;'>"+txtvalue+"</font>";
+                                    done = false;
+                                }
+                                else {
+                                    td.innerHTML = "<img src='icons/icon16/checked.gif' title='${tr.Done}'>";
+                                    txtTd.innerHTML = "<font style='text-decoration: line-through;'>"+txtvalue+"</font>";
+                                    if(parent.frames.frmMigService){
+                                        var OffactId = parent.frames.frmMigService.document.getElementById("img_"+actionId);
+                                        OffactId.src= "icons/icon16/forward2_off.gif";
+                                        OffactId.style.cursor="";
+                                        OffactId.removeAttribute("onClick");
+                                    }
+                                }
+                            }
+                        }else{
+                            if(actionStatus == "Failed" || actionStatus == "FAILED"){
+                                td.innerHTML = "<img src='icons/icon16/cancel.gif' title='${tr.failed}'/>";
+                                error = "true";
+                                if(parent.frames.frmMigService){
+                                    var OffactId = parent.frames.frmMigService.document.getElementById("img_"+actionId);
+                                    OffactId.src= "icons/icon16/forward2.gif";
+                                    OffactId.style.cursor="pointer";
+                            
+                                }
+                            }
+                        }
+                        if(actionStatus != "NotStarted" && actionStatus != "NOTSTARTED" && !txtTd.getAttribute("code") && done){
+                            var element1 = parent.frames['frmMigService'].document.createElement("img");
+                            element1.src=  "icons/icon16/doc_view.gif";
+                            var onC='viewActionLog("'+actionId+'")'; 
+                            element1.onclick = new Function(onC);
+                            element1.title = '${tr.ViewLog}';
+                            element1.style.cursor = 'pointer';
+                            td.appendChild(element1);
+                        }
+                    }
+                }
+            }
+        }
+        var msg="";
+        var stat=res.getAttribute("status");
+        var start=res.getAttribute("start");
+        var end=res.getAttribute("end");
+        
+        if(start!=""){
+            msg=" <b>${tr.StartDate}:</b> "+start;
+            msg+=" | <b>${tr.EndDate}:</b> ";
+            if(end!=""){
+                msg+=end;
+            }else{
+                msg+=" <img src='apps/hds/images/cleaner/loading-balls.gif'> ";
+            }
+            if(end!=""){
+                msg="<font color='green'>"+msg+"</font>";
+                getAllLog();
+            }else{
+                msg="<font color='red'>"+msg+"</font>";
+            }       
+        }else{
+                msg="${tr.Idle}";
+        }
+        
+        spanStatus.innerHTML=msg;
+        checkThreadStatus(error,stat);
+    }   
+}
+
+function checkThreadStatus(error,stat) {
+    switch(stat){
+        case "Running"://running
+        case "RUNNING"://running
+            Ext.getCmp("btn_start").disable();
+            Ext.getCmp("btn_stop").enable();
+            isChecking=true;
+            Ext.getCmp("btn_start").setIconClass("icon_wait");
+            break;
+        case "Terminated"://terminated
+        case "TERMINATED"://terminated
+            Ext.getCmp("btn_stop").disable();
+            isChecking=false;
+            Ext.getCmp("btn_start").setIconClass("icon_start");
+            if(error && error=="true") {
+                openSynchro("${tr.MigrationFailed!}");
+                Ext.getCmp("btn_start").enable();
+                if(actId!=null && actId!="") {
+                    if(parent.frames.frmMigService){
+                        var OffactId = parent.frames.frmMigService.document.getElementById("img_"+actId);
+                        OffactId.src= "icons/icon16/forward2.gif";
+                        OffactId.style.cursor="pointer";
+                    }
+                }
+            }
+            else {
+                if(warnings) {
+                    openSynchro("${tr.MigrationSucceededWithWarnings!} \n${tr.PLeaseNoteThatWarningsAreNonBlockingForTheMigration}");
+                }
+                else {
+                    openSynchro("${tr.MigrationSucceeded!}");
+                }
+                //in case of a migration for a single action
+                if(actId!=null && actId!="") {
+                    Ext.getCmp("btn_start").enable();
+                    if(parent.frames.frmMigService) {
+                        var OffactId = parent.frames.frmMigService.document.getElementById("img_"+actId);
+                        OffactId.src= "icons/icon16/forward2_off.gif";
+                        OffactId.style.cursor="";
+                        OffactId.removeAttribute("onClick");
+                     }
+                }
+                else {
+                    Ext.getCmp("btn_start").disable();
+                }
+                Ext.getCmp("btn_stop").disable();
+                if(actId=="") {
+                    Ext.getCmp("btn_reset").disable();
+                    Ext.getCmp("btn_viewReport").disable();
+                }
+            }
+            actId = "";
+            break;
+        case "NotStarted"://not started yet
+        case "NOTSTARTED"://not started yet
+            Ext.getCmp("btn_start").enable();
+            Ext.getCmp("btn_stop").disable();
+            isChecking=false;
+            Ext.getCmp("btn_start").setIconClass("icon_start");
+    }
+}
+
+function openSynchro(resultMsg) {
+    if (window.__ESSecurity.isInternetExplorer() && window.showModalDialog) {
+        var features = "dialogHeight:350px;dialogLeft:400px;dialogTop:250px;dialogWidth:600px;";
+        var ret= window.showModalDialog('ShowPage?UseFM=yes&Template=apps/core/templates/mig/Synchro.htm&resultMsg='+resultMsg, window.self, features);
+    }
+    else {
+      //window.onclick = checkFocus;
+      window.open('ShowPage?UseFM=yes&Template=apps/core/templates/mig/Synchro.htm&resultMsg='+resultMsg, '_blank', 'left=400px,top=250px,width=600px,height=350px');
+    }
+}
+
+function removeRowOfLogs() {
+    var table = parent.frames['frmMigService'].document.getElementById('logTable');
+    if(table!=null) {
+        var rowCount = table.rows.length;
+        for(var i=1; i<rowCount; i++) {
+            table.deleteRow(i);
+            rowCount--;
+            i--;
+        }
+    }
+}
+
+function viewActionLog(actionId) {
+    var url = 'ESMigUtilities?srvAction=getActionLog&Template=apps/core/templates/mig/viewActionLog.htm&actionId='+actionId;
+    var left = (screen.width - 500)/2;
+    var top =  (screen.height - 500)/2;
+    var width = '600';
+    var height = '400';
+
+    if (window.__ESSecurity.isInternetExplorer()) {
+        modalWin(url,'LogOfService', left, top, width, height);
+    }
+    else {
+        window.open(url, 'LogOfService', 'left='+left+'px,top='+top+'px,width='+width+'px,height='+height+'px');
+    }
+}
+
+function getAllLog() {
+    var url = "ESMigUtilities?srvAction=getAllLog";
+    retemp =SendXmlHttp(url);  
+    var xmlDoc = XmlDocument.create();
+    xmlDoc.loadXML(retemp);
+    var divTitle = parent.frames['frmMigService'].document.getElementById('divTitle');
+    if(divTitle!=null){
+        divTitle.style.display = "";
+    }
+    var isDeployed = true;
+    var res=xmlDoc.getElementsByTagName('result')[0];
+    if(res) {
+        var services = xmlDoc.getElementsByTagName('Services');
+        for(var c = 0; c < services.length; c++){
+            var serviceVersion =  services[c].getAttribute("toVersion");
+            var depErrMsg = services[c].getAttribute("deployErrorMsg");
+            if(depErrMsg ) {
+               isDeployed = false;
+            }
+            var counter = c+1;
+            var service = services[c].getElementsByTagName('Service');
+            var counter2 = 0;
+            for(var r=0; r < service.length; r++) {
+                var actionNumber = 0;
+                var serviceName = service[r].getAttribute("name");
+                var action = service[r].getElementsByTagName('Action');
+                for(var a = 0 ; a < action.length ; a++) {
+                    var actionId = action[a].getAttribute("id");
+                    var actionStatus = action[a].getAttribute("status");
+                    var actionType = action[a].getAttribute("type");
+                    var logs = action[a].getElementsByTagName('LOG');
+                    if(logs.length>0 || !isDeployed) {
+                        if(counter2 == 0) {
+                            addRowToLog('&nbsp;&nbsp;&nbsp;&nbsp;')
+                            addRowToLog('<b><font style="font-size:14px">'+counter+' ${tr.MigrationToVersion} '+ serviceVersion +'</font></b>');
+                            addRowToLog('&nbsp;&nbsp;&nbsp;&nbsp;')
+                        }
+                        actionNumber = actionNumber*1 + 1;
+                        if(actionNumber=="1") {
+                            addRowToLog('&nbsp;&nbsp;&nbsp;&nbsp;');
+                            addRowToLog('<b><font style="font-size:12px">'+counter+'.'+(r+1)+ ' ${tr.Service} ' +serviceName+'</font></b>');
+                            addRowToLog('&nbsp;&nbsp;&nbsp;&nbsp;');
+                        }
+                        if(!isDeployed){
+                         addRowToLog('<b>&nbsp;&nbsp;&nbsp;&nbsp;${tr.DeployMsg} : ' + depErrMsg + '</b>');
+                         isDeployed = true;
+                        }
+                        else{
+                          addRowToLog('<b>&nbsp;&nbsp;&nbsp;&nbsp;${tr.Action} : ' + actionType + '</b>');
+                          for(var b = 0 ; b < logs.length ; b++) {
+                                var logInfo = logs[b].childNodes[0].nodeValue;
+                                var type = logs[b].getAttribute('LOGLevel');
+                                addRowToLog(logInfo,type);
+                          }
+                        }
+                        counter2++;
+                    }
+                }
+            }
+            actionNumber = 0;
+        }
+    }
+}
+
+function addRowToLog(sValue, type) {
+    var table = parent.frames['frmMigService'].document.getElementById('logTable'); 
+    if(table!=null){
+        var rowCount = table.rows.length;
+        var row = table.insertRow(rowCount);
+        var cell1  = row.insertCell(0);
+        if(type) {
+            if(type == "warning") {
+                warnings = true;
+            }
+            var element0 = parent.frames['frmMigService'].document.createElement("label");
+            element0.innerHTML = "&nbsp;&nbsp;&nbsp;&nbsp;";
+            cell1.appendChild(element0);
+            var element1 = parent.frames['frmMigService'].document.createElement("img");
+            element1.src = "apps/everlinked/css/images/default/window/icon-"+type+".gif";
+            element1.height="12";
+            element1.width="12";
+            cell1.appendChild(element1);
+        }
+        var element2 = parent.frames['frmMigService'].document.createElement("label");
+        element2.innerHTML = sValue;
+        cell1.appendChild(element2);
+    }   
+}
+
+</script>
+</head>
+<body>
+
+<form name="mig" id="mig" method="POST" action="ESMigUtilities" target="frmMigService">
+    <input type="hidden" name="srvAction" value="" />
+    <input type="hidden" name="serviceName" value="" />
+    <input type="hidden" name="currentVersion" value="" />
+    <input type="hidden" name="updateVersion" value="" />
+    <input type="hidden" name="Template" value="" />
+</form>
+</body>
+</html>

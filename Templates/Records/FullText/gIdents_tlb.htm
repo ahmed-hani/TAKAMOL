@@ -1,0 +1,96 @@
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.16 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.ToolBar} FT</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<assign UsePPRF = "${decode(ContextParams,R.UsePRF)}">
+<script>
+  function displayList() {
+    var formSend = document.forms.send;
+    var frameIdents = window.parent.parent.document.getElementById('frmIdentsMulti_list');
+
+    var query = frameIdents.getAttribute('csQuery');
+<if UsePPRF && UsePPRF = "yes">
+    if (query) {
+      formSend.Value.value = unescape(query);
+    }
+
+    var frmSimpleMulti = findFrame('frmSimple_container');
+    if (frmSimpleMulti) {
+      if (frmSimpleMulti.getTablesList) {
+          formSend.TablesList.value = frmSimpleMulti.getTablesList();
+      }
+      if (frmSimpleMulti.getProfilesList) {
+          formSend.ProfilesList.value = frmSimpleMulti.getProfilesList();
+      }
+    }
+<else>
+    if (query) {
+      formSend.Query.value = unescape(query);
+    }
+</if>
+    formSend.submit();
+  }
+function findFrameRec(parentFrame, frameName) {
+   if ( parentFrame ) {
+      if ( parentFrame.frames ) {
+         if ( parentFrame.frames[frameName] ) {
+            return parentFrame.frames[frameName];
+         } else {
+            for (var i=0; i<parentFrame.frames.length; i++) {
+               var frame = findFrameRec(parentFrame.frames[i], frameName);
+               if ( frame ) { return frame; }
+            }
+         }
+      }
+   }
+   return null;
+}
+
+function findFrame(fn) {
+   // cherche d'abord dans tous les enfants du parent
+   var ret = findFrameRec(parent, fn);
+
+   // si ne trouve pas, recherche a partir de top
+   if ( ! ret ) {
+      ret = findFrameRec(top, fn);
+   }
+   return ret;
+}
+  
+</script>
+</head>
+<body class="toolbar" onload="displayList();">
+<if UsePPRF && UsePPRF = "yes">
+  <form id="send"  name="send" method="POST" action="ESAUtilities" target="frmIdents_container">
+    <input type="hidden" name="Template"      value="Records/FullText/gIdentsMultiPRF.htm" />
+    <input type="hidden" name="Value"         value="" />
+    <input type="hidden" name="ESAService"    value="Search" />
+    <input type="hidden" name="Command"       value="FTMulti" />
+    <input type="hidden" name="PageCount"     value="999999" />
+    <input type="hidden" name="GetProfiles"   value="2" />
+    <input type="hidden" name="IndexName"     value="${decode(ContextParams, S.IndexName, IndexName)}" />
+	<input type="hidden" name="ContextParams" value="${ContextParams}" />
+    <input type="hidden" name="SaveQuery"     value="${SaveQuery}" />
+    <input type="hidden" name="ServiceName"   value="${decode(ContextParams, R.SERVICENAME)}" />
+    <input type="hidden" name="TablesList"    value="" />
+    <input type="hidden" name="ProfilesList"  value="" />
+    <input type="hidden" name="PrfAllViews"   value="${sd.escmPrfAllViews}" />
+  </form>
+<else>
+  <form id="send"  name="send" method="POST" action="FTSearch" target="frmIdents_container">
+    <input type="hidden" name="Template"      value="Records/FullText/gIdentsMulti.htm" />
+    <input type="hidden" name="Query"         value="" />
+    <input type="hidden" name="SortField"     value="TableName" />
+    <input type="hidden" name="MaxRows"       value="999999" />
+    <input type="hidden" name="BasketType"    value="${BasketType}" />
+    <input type="hidden" name="IndexName"     value="${decode(ContextParams, S.IndexName, IndexName)}" />
+	<input type="hidden" name="ContextParams" value="${ContextParams}" />
+	<input type="hidden" name="UsePRF"        value="${UsePPRF}" />
+    <input type="hidden" name="SaveQuery"     value="${SaveQuery}" />
+  </form>
+</if>
+</body>
+</html>

@@ -1,0 +1,209 @@
+<html XMLNS:ecs>
+<head>
+<style>
+  table,a,td,font,body{
+    font-family:Tahoma,Sans-Serif;
+    font-size:12px;
+    color:#333333;
+    text-decoration:none;
+    font-weight:bold;
+  }
+  body{
+    background-color:#E7E7E7
+  }
+</style>
+<script>
+function fVisu(sDBName, sTableName, sTableKey, sRelTableKey){
+  var vForm = document.forms.keys;
+  var vRed="";
+  var vKeys="";
+  vRed+= "GetRecords?Template=gIdents&DBName=" + sDBName + "&TableName=" + sTableName;
+  document.forms.send.redirect.value=vRed;
+  for (i = 0; i < vForm.elements.length; i++) {
+    var vElt =  vForm.elements[i];
+    if (vElt.tagName == 'INPUT')
+    {
+      var vTableKey=vElt.getAttribute('TableKey');
+      if (vTableKey == sTableKey)
+      {
+        var vRecordKey=vElt.getAttribute('RecordKey');
+        if (vKeys == "")  
+          vKeys+=vRecordKey;
+        else
+          vKeys+=","+vRecordKey;
+      }
+    }
+  }
+  document.forms.send.Value.value=vKeys;
+  document.forms.send.submit();
+}
+</script>
+</head>
+<!--
+<params>
+  <assign TableKey = "${sd.${DBName}-${TableName}-Key}">
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <Mode>show</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <rs>records</rs>
+    <Keys>'${Code}'</Keys>
+    <CharSet></CharSet>
+    <LinkType>both</LinkType>
+    <ProcessLF>yes</ProcessLF>
+    <VersionNbr>${Version}</VersionNbr>
+    <Annot>yes</Annot>
+  </param>
+  <if "${AlphaKey}" != "yes">
+    <param>
+      <DBName>${sd.dPortalDBName}</DBName>
+      <TableName>CSLINKS</TableName>
+      <Mode>show</Mode>
+      <generic>yes</generic>
+      <command>select L.TableKey, L.RelTableKey, T.TableName, T.DBName, count(*) as NBCOUNT from CSLINKS L,
+        CSTABLES T where L.relrecordkey='${Code}'
+        and L.reltablekey = ${TableKey}
+        And L.Tablekey=T.DKEY group by L.TableKey, L.RelTableKey, T.TableName, T.DBName ORDER BY L.TableKey
+      </command>
+      <OrderBy></OrderBy>
+      <rs>TLINKS</rs>
+    </param>
+  </if>
+  <if "${AlphaKey}" != "yes">
+    <param>
+      <DBName>${sd.dPortalDBName}</DBName>
+      <TableName>CSLINKS</TableName>
+      <Mode>show</Mode>
+      <generic>yes</generic>
+      <command>select DKEY, TableKey, RecordKey from CSLINKS where RelRecordKey = '${Code}' and RelTableKey = ${TableKey}  ORDER BY DKEY</command>
+      <rs>KLINKS</rs>
+    </param>
+  </if>
+  <if "${sd.${DBName}-${TableName}-Roots}" != "">
+    <param>
+      <DBName>${sd.dPortalDBName}</DBName>
+      <TableName>CSXMLELT</TableName>
+      <command>Select * From CSXMLELT Where EL_ROOT in (${sd.${DBName}-${TableName}-Roots}, 'all') Order By EL_ORDER</command>
+      <rs>CSXMLELT</rs>
+    </param>
+    <param>
+      <DBName>${sd.XMLContentDB}</DBName>
+      <TableName>XMLCONTENT</TableName>
+      <command>Select XC_XML From XMLCONTENT Where XC_TABLENAME = '${TableName}' and XC_RECKEY = '${Code}' ORDER BY XC_KEY</command>
+      <rs>XMLCONTENT</rs>
+      <XMLEdit>yes</XMLEdit>
+    </param>
+  </if>
+</params>
+<assign sShow="">
+<if Version>
+  <if ""!=Version>
+    <assign sShow="all">
+  </if>
+</if>
+-->
+
+<body csTableName="${TableName}" csDBName="${DBName}" csTemplate="${Template}" csCallMode="show">
+<form id="work" method="POST" action="">
+  <a href="GetRecords?Template=../mb/menu.htm"> <<&nbsp;${tr.BackToMenu}</a>&nbsp;<<&nbsp;<a href="GetRecords?Template=../mb/search.htm">${tr.NewSearch}</a>&nbsp;<<&nbsp;<a href="javascript:history.go(-1);">${tr.ResultList}</a><br /><br />
+  <foreach record in records>
+  <input id="csUKValue" name="csUKValue" type="hidden" csUKValue="${record.UniqueKeyValue}" value="${record.UniqueKeyValue}" />    
+  <table csUKValue="${record.UniqueKeyValue}" border="0" style="background-color:#FFFFFF">
+    <u><b>${records_TableDesc}</b></u><br /><br />
+    <assign ref = field.group>
+    <foreach field in record.fields>
+      <if field.value || ("all"==sShow ) >
+        <if field.group != ref>
+        <tr>
+          <td colspan="2" ><u>${field.group}</u></td>
+          <assign ref = field.group>
+        </tr>
+        </if>
+        <tr <if field.csDiff>class="${field.csDiff}"</if> style="vertical-align:top;">
+          <td <if field.csDiff>class="${field.csDiff}"</if> width="25%" ><b>${field.desc}</b></td>
+          <td <if field.csDiff>class="${field.csDiff}"</if> >
+          <if field.links && !Version> 
+            <foreach lnk in field.links>
+              <a href="GetRecords?Template=gRecord&DBName=${lnk.DBName}&TableName=${lnk.TableName}&Code=${lnk.RealValue}" target="_self">
+                ${lnk.VisibleValue}
+              </a>
+              <br/>
+            </foreach>
+          <else>
+            <if field.control == "url:">
+               <a href="${field.value}">${field.value}</a>
+            <else>
+               ${field.value}
+            </if>
+          </if>
+        </td>
+      </tr>
+      </if>
+    </foreach>
+  <if record.Annotations.Annotations.Annotation>
+  <tr>
+    <td>${tr.Annotations}</td>
+    <td>
+      <table class="TableDefault" border="1" style="border-collapse: collapse" csUKValue=""  ${sd.width100}>
+        <tr>
+          <th>${tr.Number_Abbr}</th>
+          <th>${tr.Date}</th>
+          <th>${tr.Text}</th>
+        </tr>
+        <foreach annot in record.Annotations.Annotations.Annotation> 
+          <tr>
+            <td>${annot.AN_NUM._text}</td>
+            <td>${annot.AN_DATEMOD._text}</td>
+            <td>${annot.AN_TEXT._text}</td>
+          </tr>
+        </foreach>
+      </table>
+    </td>
+  </tr>
+  </if>
+  </table>
+  </foreach>  
+</form>
+
+<if TLINKS>
+<if TLINKS[0].NBCOUNT!="0">
+  <form id="link" method="POST" action="">
+  <table border="1" style="border-collapse: collapse" csUKValue=""  ${sd.width100}>
+    <caption><b>${tr.Links}</b></caption>
+    <tr>
+      <td colspan="2">
+        <b>${tr.NumberOfLinks}</b>
+      </td>
+      <td colspan="2">
+        <b>${tr.LinkedTable}</b>
+      </td>
+    </tr>
+    <foreach Link in TLINKS>
+      <tr>
+        <td colspan="2">
+          ${Link.NBCOUNT}
+        </td>
+        <td colspan="2">
+          <a href="javascript: fVisu('${Link.DBNAME}', '${Link.TABLENAME}', '${Link.TABLEKEY}', '${Link.RELTABLEKEY}');" target="_self">${Link.TABLENAME}</a>
+        </td>
+      </tr>
+    </foreach>
+  </form>
+  <form id="keys" method="POST" action="">
+    <foreach kLink in KLINKS>
+      <input id="Link${kLink.csRow}" name="Link${kLink.csRow}" type="hidden" TableKey="${kLink.TABLEKEY}" RecordKey="${kLink.RECORDKEY}" />    
+    </foreach>     
+  </form>
+</if>
+</if>
+<form id="send" method="POST" action="SetAttribute">
+<input type="hidden" id="Template" name="Template" value="AutoClose">
+<input type="hidden" id="redirect" name="redirect" value="">
+<input id="Name" name="Name" type="hidden" value="keys" />
+<input id="Value" name="Value" type="hidden" value="" />
+</form>
+</body>
+</html>
+

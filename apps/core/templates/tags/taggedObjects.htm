@@ -1,0 +1,163 @@
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.16.2.1 $ -->
+  <title> ${tr.EverSuite}- ${tr.Tags}</title>
+  <meta http-equiv="PRAGMA" content="NO-CACHE"/>
+  <link id=csslink href="css/${se.stylesheet}" type=text/css rel=stylesheet>
+  <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}">
+  <script type="text/javascript" src="apps/core/scripts/tags/taggedObjects.js"></script>
+  <script type="text/javascript" src="apps/core/scripts/uri/link.js"></script>  
+  
+<script>
+  TR_NO_ACTION="${tr.NoAction}";
+  function checkError(){
+		<if root.result.@status>
+			alert("${root.result._text?web_safe}");
+		</if>
+	}
+</script>
+<style>
+	font{
+		font-size:14px ; 
+		color:#333333 ; 
+		font-weight:bold ; 
+	}
+</style>
+</head>	
+<body  onLoad="checkError()">
+
+<div class="toolbar_main">
+<div class="toolbar_left"></div>
+<div class="toolbar_center">
+	<table width="690px" border="0" cellpadding="0" cellspacing="0" style="margin-top:5px;">	
+        <tr>
+          <td align="left">
+            <b>
+              ${tr.NbrUris}
+            </b>${root.Uris.@nbrUris._text}
+				  </td>
+		  <assign pageSelected = "0">
+		  <list root.Uris.Pages.Page as page>
+			<if page.@selected._text == "true">
+			<assign pageSelected = page.@name._text>
+			</if>
+		  </list>
+          <td  align="center">
+			 ${tr.Pages}
+              &nbsp;
+              <if pageSelected  == "1">
+                <img src="icons/icon16/previous2_off.gif">
+              <else>
+                <img src="icons/icon16/previous2.gif" style="cursor:pointer;" onClick="showPrevPage()">
+              </if>
+              &nbsp;
+			  <assign lastPage = root.Uris.Pages.@nbPages._text>
+              <list root.Uris.Pages.Page as page>                
+                <if pageSelected  == page.@name._text >
+                  <assign nextObjIndex = page.@pageFirstUriIndex._text>
+                  <strong><font style="font-weight:bold;font-size:11px">${page.@name._text}&nbsp;</font></strong>
+                <else>
+                  <a href="javascript:showPage(${page.@pageFirstUriIndex._text});"/>${page.@name._text}</a>&nbsp;
+                </if>                
+             </list>
+              &nbsp;
+             <if pageSelected  == lastPage || !root.Uris.uriGroup>
+                <img src="icons/icon16/next2_off.gif">
+             <else>
+                <img src="icons/icon16/next.gif" style="cursor:pointer;" onClick="showNextPage()">
+             </if>
+          </td>
+          <td align="right" width="35%">
+            ${tr.UrisPerPage}&nbsp;
+            <input type="text" name="input_MaxRows" id="input_MaxRows" style="width :30"
+             value="<if root.Uris.@nbUrisShow>${root.Uris.@nbUrisShow._text}<else>20</if>"  onkeypress="return verifyNumeric(event)" />
+          </td>
+          <td>
+            <img src="icons/icon16/refresh.gif"  style="cursor:pointer;" title="${tr.Refresh}" onclick="refresh();" />
+          </td>
+        </tr>
+    </table>
+    </div>
+    <div class="toolbar_right"></div>
+    </div>
+    
+    <table width="80%" class="tablecontainer" cellpadding="0" cellspacing="0">
+	
+	<if root.Uris.uriGroup>
+	<list root.Uris.uriGroup as group>
+	<thead>
+		<if group.@label._text!="${tr.esdb}" && group.@label._text!="${tr.esprf}">	
+			<tr>
+		      <td></td>
+		    </tr>
+		</if>
+	
+	    <tr>
+	      <th><div class="frametitle"><font style="color:#FFFFFF"><b>${group.@labelTrans._text}</b></font></div></th>
+	    </tr>
+	</thead>
+	<tbody>
+		<tr>
+		  <td>
+			<table width="100%" id="worktable" border="0">
+			<tbody>
+			<assign counter = 0>
+			<list group.uri as uri>
+				<assign ClassTR = "">
+				<if counter%2==0><assign ClassTR = "alternation"></if>
+				<tr onmouseover="className='alternation_over';" onmouseout="className='${ClassTR}';" onclick="viewURI('${uri._text}')"
+					style="cursor:pointer;" class="${ClassTR}">
+					
+					<td width="713px">${uri._text}</td>
+				</tr>
+				<assign counter = counter + 1>
+			</list>
+			</tbody>
+		    </table>
+         </td>
+       </tr>
+    </tbody>
+	</list>
+	</if>
+		
+	
+	
+	<if !root.Uris.uriGroup>
+	<tr>
+      <th>
+        <table width="100%" border="0" cellpadding="0" cellspacing="0" class="tablecontainer">
+          <tr>
+            <th class="frameheader" colspan="2">            
+              <img style="float:left" src="icons/icon32/world_link.png">
+              <div class="frametitle">${tr.TaggedUris}</div>
+            </th>
+          </tr>
+			<tr>
+				<td><img src="icons/icon48/alert.gif"></td>
+				<td>${tr.NoTaggedUriFound}</td>
+			</tr>
+		</table>        
+      </th>
+    </tr>
+	</if>
+	</table>
+
+<form name="send" action="ESTAG" target="">
+	<input name="srvAction"       type="hidden" value="">
+	<input name="Template"        type="hidden" value="apps/core/templates/tags/taggedObjects.htm">
+	<input name="catId"           type="hidden" value="${root.Uris.@catid._text}">
+	<input name="uriType"         type="hidden" value="${root.Uris.@uriType._text}">
+	<input name="nextUriIndex"    type="hidden" value="">
+	<input name="maxRows"         type="hidden" value="">
+	<input name="URI"             type="hidden" value="">
+	<input name="UseFM"           type="hidden" value="yes">
+	
+</form>
+<form name="info" action="ShowPage" target="URILink">
+	<input name="Template"        type="hidden" value="">
+	<input name="URI"             type="hidden" value="">
+	<input name="UseFM"           type="hidden" value="yes">
+</form>
+ </body>
+</html>

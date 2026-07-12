@@ -1,0 +1,174 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<link rel="stylesheet" type="text/css" href="css/default.css">
+  <!-- Version  : $Revision$ -->
+  <!-- Template : ${Template} -->
+<html>
+<head>
+<title>Untitled</title>
+<script language="javascript">
+
+var currentPage,nbPages;
+
+function verifyNumeric(event) {
+  var ret = false;
+  if (event == undefined) {
+    event = window.event;
+  }
+  if (event.keyCode == 13) {
+    showPage("1");
+  }
+  else if (event.keyCode == 8) {
+    ret = true;
+  }
+  else {
+    var obj = document.getElementById('recPerPage');
+    var filter = '0123456789';
+    if (obj.value == "")
+      filter = '123456789';
+    var charCode = -1;
+    if (document.all) {
+      charCode = event.keyCode;
+    }
+    else {
+      charCode = event.charCode;
+    }
+    if (filter.indexOf(String.fromCharCode(charCode))>-1) {
+        ret =true;
+    }
+  }
+  return ret;
+}
+
+function setCount(count,currentPage,pageCount,nbPages){
+	document.getElementById('recPerPage').value = pageCount;
+	doPagination(currentPage,nbPages);
+	document.getElementById("nbrRec").innerHTML=count+" ${tr.PliInTheList}";
+	document.forms.countfrm.count.value = count;
+}
+
+function doPagination(curPage,nbPgs){
+	var divPagination = document.getElementById("pagination");
+	divPagination.innerHTML = "";
+	currentPage = parseInt(curPage);
+	nbPages = parseInt(nbPgs);
+	if(nbPages > 5){
+		var from = currentPage - 3;
+		var to = currentPage + 4;
+		if(from < 2){
+			from = 2;
+		}
+		if(to > nbPages){
+			to = nbPages;
+		}
+		if(currentPage == 1){
+			divPagination.innerHTML += "<strong>1</strong>&nbsp;&nbsp;";
+		}else{
+			divPagination.innerHTML += "<a href='javascript:showPage(1);'>1</a>&nbsp;&nbsp;";
+		}
+		for(var i=from; i<to; i++){
+			if(currentPage == i){
+				divPagination.innerHTML += "<strong>"+i+"</strong>&nbsp;&nbsp;";
+			}else{
+				divPagination.innerHTML += "<a href='javascript:showPage("+i+");'>"+i+"</a>&nbsp;&nbsp;";
+			}
+		}
+		if(currentPage == nbPages){
+			divPagination.innerHTML += "<strong>"+nbPages+"</strong>&nbsp;&nbsp;";
+		}else{
+			divPagination.innerHTML += "<a href='javascript:showPage("+nbPages+");'>"+nbPages+"</a>&nbsp;&nbsp;";
+		}	
+	} else {
+		for(var i=1; i<nbPages+1; i++){
+			if(currentPage == i){
+				divPagination.innerHTML += "<strong>"+i+"</strong>&nbsp;&nbsp;";
+			}else{
+				divPagination.innerHTML += "<a href='javascript:showPage("+i+");'>"+i+"</a>&nbsp;&nbsp;";
+			}
+		}
+	}
+}
+
+function showPage(pageNbr){
+	window.open("ShowPage?UseFM=yes&Template=apps/fld/templates/pli/frmList.htm&CurrentPage="+pageNbr+"&PageCount="+document.getElementById('recPerPage').value,"list");
+}
+
+function navigate(action){
+	var pageNbr;
+	if(action == "previous" && currentPage > 1){
+		pageNbr = currentPage - 1;
+		showPage(pageNbr);
+	} else if(action == "next" && currentPage < nbPages) {
+		pageNbr = currentPage + 1;
+		showPage(pageNbr);
+	}
+}
+
+function deleteFld(){
+
+
+	var DKEYs = "";
+	
+	var record = window.parent.frames.listpli.document.getElementById('listTb').getElementsByTagName('INPUT');
+
+	for(var i=0 ;i<record.length;i++){
+				if(record[i].checked && record[i].getAttribute('id') != 'check_all'){
+					DKEYs += record[i].value;
+					DKEYs +='/';
+				}
+			} 
+		if(DKEYs==""){
+		alert("${tr.PleaseSelectACheckboxFirst}!");
+		return;
+		}
+		if(confirm("${tr.AreYouSureYouWantToDeleteTheSelectedFLD}?")){
+		var bdeleteItems=confirm("${tr.DeleteItems}?");
+			var form = document.forms.send;
+			form.dkeys.value = DKEYs;
+			form.deleteItems.value = bdeleteItems;
+			form.srvAction.value = "deleteFld";
+			form.submit();
+			window.parent.parent.resetSecIcons();
+		}
+		
+	
+}
+</script>
+</head>
+<body>
+<table cellpadding="0" cellspacing="0" border="0" width="100%">
+  <tr>
+    <td>
+        <img id="pliAdd" class="iconMargin" style="cursor:pointer;position:relative;top:8px;" src="icons/icon16/icon_plus.png" onclick="window.parent.frames['listpli'].addFld();" title="${tr.Add}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';">
+        <img id="pliDelete" class="iconMargin" style="cursor:pointer;position:relative;top:8px;" src="icons/icon16/icon_bin.png" onclick="deleteFld();" title="${tr.Delete}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';">
+    </td>
+    <td align="center" width="300px">
+        <img id="previous" class="iconMargin" style="cursor:pointer;float:left;position:relative;top:6px;" src="icons/icon16/icon_browsePrevious.png" onclick="navigate('previous')" title="${tr.Previous}">
+        <div id="pagination" style="float:left;position:relative;top:6px;"></div>
+        <img id="next" class="iconMargin" style="cursor:pointer;float:left;position:relative;top:6px;" src="icons/icon16/icon_browseNext.png" onclick="navigate('next')" title="${tr.Next}">
+        <div style="position:relative;top:6px;float:left;margin-left:20px;">${tr.LinesPerPage}</div>
+        <input type="text" name="recPerPage" id="recPerPage" style="width:30px;position:relative;top:3px;" onkeypress="return verifyNumeric(event)" />
+    </td>
+    <td align="right">
+        <table cellpadding="10" style="margin-top : -3px">
+          <tr>
+            <td>
+              <div id="nbrRec"><b>0 </b>${tr.PliInTheList}</div>
+            </td>
+          </tr>
+        </table>
+    </td>
+  </tr>
+</table>
+<form name="countfrm" method="" action="" target="">
+	  <input type="hidden" name="count" value="" />
+    </form> 
+</body>
+<form name="send" method="POST" action="FLDUtilities" target="list">
+	  <input type="hidden" name="srvAction" value="" />
+	  <input type="hidden" name="dkeys" value="" />
+	  <input type="hidden" name="deleteItems" value="" />
+      <input type="hidden" name="Template" value="apps/fld/templates/pli/frmList.htm" />
+      
+    </form>
+
+</html>

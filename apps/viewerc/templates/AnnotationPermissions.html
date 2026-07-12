@@ -1,0 +1,386 @@
+<WebPartPages:AllowFraming ID="AllowFraming1"  />
+ 
+<html>
+<head >
+    <title></title>
+    <meta http-equiv="X-UA-Compatible" content="IE=10;" />
+    
+    <link href="apps/viewerc/css/jquery.dataTables.min.css" rel="stylesheet" />
+    
+    <link rel="stylesheet" type="text/css" href="apps/viewerc/css/Viewer.css" />
+    <script type="text/javascript" src="apps/viewerc/scripts/Resources/EverSuiteViewerResources.en-US.js"></script>  
+    <if "${se.language}" == "AR">
+	    <script type="text/javascript" src="apps/viewerc/scripts/Resources/EverSuiteViewerResources.ar-SA.js"></script>  
+    <else "${se.language}"== "FR">
+     	<script type="text/javascript" src="apps/viewerc/scripts/Resources/EverSuiteViewerResources.fr-FR.js"></script>
+    </if>
+</head>
+<body>
+    <form id="PermissionMainForm"  class="FullArea">
+        <script type="text/javascript" src="apps/viewerc/scripts/jquery-1.12.2.min.js"></script>
+        <script type="text/javascript" src="apps/viewerc/scripts/Core.js"></script>
+        <div class="FullArea">
+            <ul class="dialog-box-toolbar menu">
+                <li class="dialog-input-button" onclick="OkButton_Click();">
+                    <a resourceattribute="innerHTML" resourcekey="resources_Save">
+                        <i resourcekey="resources_Save" resourceattribute="title" class="fa fa-lg SaveButtonIcon"></i>
+                    </a>
+                </li>
+                <li class="Separator">
+                    <div></div>
+                </li>
+                <li class="dialog-input-button" onclick="window.parent.CloseDialog(0);">
+                    <a resourceattribute="innerHTML" resourcekey="resources_Cancel">
+                        <i resourcekey="resources_Cancel" resourceattribute="title" class="fa fa-lg CancelButtonIcon"></i>
+                    </a>
+                </li>
+            </ul>
+            <div class="ContentWithoutToolbar">
+                <fieldset>
+                    <legend resourcekey="resources_SecurityType" resourceattribute="text"></legend>
+                    <div class="innerFieldset">
+                        <label for="InclusiveRadio" resourcekey="resources_Inclusive" resourceattribute="text">
+                            <input type="radio" id="InclusiveRadio" name="SecurityType" />
+                        </label>
+                        <label class="align" for="ExclusiveRadio" resourcekey="resources_Exclusive" resourceattribute="text">
+                            <input type="radio" id="ExclusiveRadio" name="SecurityType" />
+                        </label>
+                    </div>
+                </fieldset>
+                <fieldset class="marginBot">
+                    <legend resourcekey="resources_Permission" resourceattribute="text"></legend>
+                    <div>
+                        <div class="innerFieldset">
+                            <label for="EveryoneRadioButton" resourcekey="resources_Everyone" resourceattribute="text">
+                                <input type="radio" id="EveryoneRadioButton" name="Target" checked="checked" onchange="EnableDisablePeoplePicker();" />
+                            </label>
+                        </div>
+                        <div class="innerFieldset align marginBot">
+                            <label for="SpecificRadioButton" resourcekey="resources_SelectUsers" resourceattribute="text">
+                                <input type="radio" id="SpecificRadioButton" name="Target" onchange="EnableDisablePeoplePicker();" />
+                            </label>
+                            <div class="marginBot">
+                                <div id="PeoplePicker" disabled="disabled">
+                                    <div id="PeoplePickerControl" class='userField' />
+                                </div>
+                            </div>
+                        	<div class="ui-widget">
+  								<input id="usersPicker">
+							</div>
+                        </div>
+                        <label id="ViewLabel" for="View" resourcekey="resources_View" resourceattribute="text">
+                            <input type="radio" id="View" name="PermissionType" checked="checked" />
+                        </label>
+                        <label id="ForceLabel" for="Force" resourcekey="resources_Force" resourceattribute="text">
+                            <input type="radio" id="Force" name="PermissionType" />
+                        </label>
+                        <input type="button" resourcekey="resources_Add" resourceattribute="value" id="AddButton" onclick="AddButton_Click();" />
+                    </div>
+                    <div class="AnnotationPermissionContentWithoutToolbarAndPadding">
+                        <table id="PermissionTable" class="display" cellspacing="0" width="100%"></table>
+                    </div>
+                </fieldset>
+            </div>3
+        </div>
+    </form>
+    <script type="text/javascript" src="apps/viewerc/scripts/jquery.dataTables.min.js"></script>
+    <script type="text/javascript" src="apps/viewerc/scripts/jquery-ui-1.11.4.js"></script>
+    <script>
+    
+    
+    /*SERVERSIDE*/
+	var viewerLanguage='en-US';
+    var viewerOpenMode=0;
+    var isExclusive = false;
+    var permissions = new Array();
+    var currentAnnotation = null;
+    var autoObjects = new Array();
+    var objects = new Array();
+    /*SERVERSIDE*/
+
+    $(document).ready(function () {
+    		var data = {
+    			"AppName": "Core"	
+    		};
+    		CallWebMethod("ViewerConnector?C=getuserrole", data, onSuccessUserRole, onError);
+    		$("#usersPicker").autocomplete({
+    			source: objects
+    		});
+        	currentAnnotation = getSelectedAnnotation();
+            BuildPermissionsGrid();
+//             initializePeoplePicker("PeoplePickerControl");
+            $("#ExclusiveRadio").prop("checked", isExclusive);
+            $("#InclusiveRadio").prop("checked", !isExclusive);
+            
+            Translate();
+            if (GetQueryVariable("isBlackout") == "true") {
+                $("#ViewLabel").hide();
+                $("#Force").prop("checked", true);
+            }
+        });
+
+        var table;
+        
+        function BuildPermissionsGrid() {
+            table = $("#PermissionTable").DataTable({
+                data: permissions,
+                columns: GetColumns(),
+                paging: true,
+                scrollX: true,
+                scrollCollapse: false,
+                info: false,
+                bAutoWidth: false,
+                paging: false,
+                deferRender: true,
+                bLengthChange: false,
+                pageLength: 20,
+                searching: false,
+                responsive: true,
+                order: [0, 'asc'],
+                columnDefs: [{
+                    'className': 'fixingWidth',
+                    "autoWidth": false,
+                    "bAutoWidth": false,
+                    'orderable': false,
+                    targets: 2,
+                    render: function (data, type, row, meta) {
+                        return "<a href=\"#\" class=\"\" onclick=\"DeletePermission(this)\"><img title='" + resources_Delete + "' src='apps/viewerc/images/Delete.png' /></a>";
+                    }
+                },
+                {
+                    'className': 'fixingWidth',
+                    "autoWidth": false,
+                    "bAutoWidth": false,
+                    targets: 1,
+                    render: function (data, type, row, meta) {
+                        if (data) {
+                            return resources_Force;
+                        }
+                        else {
+                            return resources_View;
+                        }
+                    }
+                },
+                {
+                    'className': 'fixingWidth',
+                    "autoWidth": false,
+                    "bAutoWidth": false,
+                    targets: 0,
+                    render: function (data, type, row, meta) {
+                        return ParseLoginName(data);
+                    }
+                }]
+            });
+
+            $('#PermissionTable tbody').on('click', 'tr', function () {
+                table.$('tr.selected').removeClass('selected');
+                $(this).addClass('selected');
+            });
+        }
+        
+        function onSuccessUserRole(msg){
+        	if(msg.status == "ok"){
+        		for(var i=0 ; i < msg.Roles.length ; i++){
+        			autoObjects.push({"TYPE": "Role", "NAME": msg.Roles[i]});
+        			objects.push(msg.Roles[i]);
+        		}
+        		for(var i=0 ; i < msg.Users.length ; i++){
+        			autoObjects.push({"TYPE": "User", "NAME": msg.Users[i]});
+        			objects.push(msg.Users[i]);
+        		}
+        	}else{
+        		
+        	}
+        }
+        
+        function onError(){
+        	
+        }
+
+        function GetColumns() {
+            var columns = new Array();
+
+            columns.push({
+                "title": resources_Username,
+                "data": "NAME"
+            });
+
+            columns.push({
+                "title": resources_Permission,
+                "data": "FORCED"
+            });
+
+            columns.push({
+                "title": "",
+                "data": ""
+            });
+
+            return columns;
+        }
+
+        function OkButton_Click() {
+//             var tableData = table.rows().data();
+//             var data = [];
+//             for (var i = 0; i < tableData.length; i++) {
+//                 data.push({
+//                     TemporaryId: tableData[i].TemporaryId,
+//                     UserLoginName: tableData[i].UserLoginName,
+//                     IsForced: tableData[i].IsForced
+//                 });
+//             }
+//             var params = JSON.stringify({ userPermissions: data, isExclusive: $("#ExclusiveRadio").prop("checked") });
+//             CallWebMethod("ViewerC?C=SaveAnnotations", params, function (retVal) {
+//                 if (retVal.d != "exception") {
+//                     window.parent.CloseDialog(1, retVal.d);
+//                 }
+//             }, function (error) {
+            	
+            	
+//             });
+			
+			currentAnnotation.AnnotationProperties.Permission = new Array();
+			currentAnnotation.AnnotationProperties.Permission = permissions;
+			window.parent.CloseDialog(1);
+		}
+
+        function DeletePermission(row) {
+            table.row($(row).parent().parent()).remove().draw(false);
+            var rowUserLogin = row.parentNode.previousSibling.previousSibling.innerHTML;
+            for(var i=0 ; i < permissions.length ; i++){
+            	if(permissions[i].NAME == rowUserLogin){
+            		permissions.splice(i,1);
+            		break;
+            	}
+            }
+        }
+	
+        function AddButton_Click() {
+            var isForced = $("#Force").prop("checked");
+            var usernames = [];
+            if ($("[id$='EveryoneRadioButton']").prop('checked')) {
+                usernames.push('Public');
+            }
+            else {
+                var keys = getUserInfo();
+                if (keys != "") {
+                    usernames = keys.split(';');
+                }
+            }
+            if (usernames.length > 0) {
+                for (var i = 0; i < usernames.length; i++) {
+                    if (!DoesUserExist(usernames[i])) {
+                        
+                        if($("#ExclusiveRadio").is(':checked')){
+                        	isExclusive = true;
+                        }else{
+                        	isExclusive = false;
+                        }
+                        for(var j=0 ; j < autoObjects.length ; j++){
+                        	if(usernames[i] == autoObjects[j].NAME || usernames[i] == "Public"){
+                        		permissions.push({"FORCED": isForced , "VIEW": !isForced, "TYPE": autoObjects[j].TYPE,"NAME": autoObjects[j].NAME, "EXCLUSIVE": isExclusive});
+                        		table.row.add({ "NAME": usernames[i], "FORCED": isForced }).draw(false);
+                        		break;
+                        	}
+                        }
+                    }
+                    else {
+                        var name = usernames[i];
+                        if (name.indexOf("|") > 0) {
+                            name = name.split("|")[1];
+                        }
+                        window.parent.alertMessage(resources_Warning, resources_User + name + resources_AlreadyExists, resources_Okay);
+                    }
+                }
+            }
+            else {
+                window.parent.alertMessage(resources_Warning, resources_FillAllFields, resources_Okay);
+            }
+
+            //clear people picker
+            var peoplePicker = "";
+/*             var peoplePicker = this.SPClientPeoplePicker.SPClientPeoplePickerDict.PeoplePickerControl_TopSpan;
+            if (peoplePicker) {
+                var resolvedUsers = $(document.getElementById(peoplePicker.ResolvedListElementId)).find("span[class='sp-peoplepicker-userSpan']");
+                $(resolvedUsers).each(function (index) {
+                    peoplePicker.DeleteProcessedUser(this);
+                });
+            } */
+        }
+        
+        function getSelectedAnnotation(){
+        	
+        	var annotation = window.parent.currentAnnotation;
+        	var annotPermission = annotation.AnnotationProperties.Permission;
+        	if(!annotPermission.Owner){
+        		for(var i=0 ; i < annotPermission.length ; i++){
+        			permissions.push(annotPermission[i]);
+        		}
+        	}else{
+        		permissions.push(convertPermission(annotPermission));
+        	}
+        	return annotation;	
+        }
+        
+        function convertPermission(permission){
+			var retPermission = {"FORCED": true, "VIEW": false, "TYPE": "Public","NAME": "Public", "EXCLUSIVE": permission.IsExclusive};
+			return retPermission;
+        }
+
+        function initializePeoplePicker(peoplePickerElementId) {
+
+            var schema = {};
+            schema['PrincipalAccountType'] = 'User,DL,SecGroup,SPGroup';
+            schema['SearchPrincipalSource'] = 15;
+            schema['ResolvePrincipalSource'] = 15;
+            schema['AllowMultipleValues'] = true;
+            schema['MaximumEntitySuggestions'] = 50;
+            schema['Width'] = '280px';
+
+            // Render and initialize the picker. 
+            // Pass the ID of the DOM element that contains the picker, an array of initial
+            // PickerEntity objects to set the picker value, and a schema that defines
+            // picker properties.
+
+      //      this.SPClientPeoplePicker_InitStandaloneControlWrapper(peoplePickerElementId, null, schema);
+        }
+
+        function getUserInfo() {
+//             var peoplePicker = this.SPClientPeoplePicker.SPClientPeoplePickerDict.PeoplePickerControl_TopSpan;
+//             if (peoplePicker.TotalUserCount == 0) {
+//                 return "";
+//             }
+//             return peoplePicker.GetAllUserKeys();
+			return $("#usersPicker").val();
+        }
+
+        function EnableDisablePeoplePicker() {
+            if ($("[id$='EveryoneRadioButton']").prop('checked')) {
+                $("#PeoplePicker").prop("disabled", true);
+            }
+            else {
+                $("#PeoplePicker").prop("disabled", false);
+            }
+        }
+
+        function DoesUserExist(userLoginName) {
+            var retVal = false;
+            var allPermissions = table.rows().data();
+            for (var i = 0; i < allPermissions.length; i++) {
+                if (allPermissions[i].NAME == userLoginName) {
+                    retVal = true;
+                    break;
+                }
+            }
+            return retVal;
+        }
+
+        function ParseLoginName(loginName) {
+            var retVal = loginName;
+            if (retVal.indexOf("|") > 0) {
+                retVal = loginName.split("|")[1];
+            }
+            return retVal;
+        }
+    </script>
+</body>
+</html>

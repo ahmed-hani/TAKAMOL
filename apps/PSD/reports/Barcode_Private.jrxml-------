@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="barcodeReport" language="groovy" pageWidth="350" pageHeight="250" orientation="Landscape" columnWidth="310" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="97ce2141-3b95-47e6-83dc-27982bbc368b">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="transferId" class="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<queryString>
+		<![CDATA[select
+dkey as transfer_id,transfer_status, from_dep as from_org,  doc_type, reference_number, (transfer_date || '/' || reference_number) as barcode_reference_number, transfer_date as creation_date_hijri, attachment_num, to_dep as to_org, linked_by_from, linked_by_to
+from
+(
+SELECT
+  t.dkey,
+  t.transfer_status,
+  case when t.transfer_from = t.transfer_to and f.type = 'Incoming' then (select org_name_ar from CTS_EXT_ORGANIZATION where dkey = f.SOURCE) else (select description_ar from PORTAL_MOMRA.CSROLE where name = t.transfer_from_dept) end as from_dep,
+  (select description_ar from PORTAL_MOMRA.CSROLE where name = t.transfer_to_dept) as to_dep,
+  case when linked_by.transfer_from = linked_by.transfer_to and linked_by.type = 'Incoming' then (select org_name_ar from CTS_EXT_ORGANIZATION where dkey = linked_by.SOURCE) else (select description_ar from PORTAL_MOMRA.CSROLE where name = linked_by.transfer_from_dept) end as linked_by_from,
+  case when linked_by.type = 'Outgoing' then (select org_name_ar from CTS_EXT_ORGANIZATION where dkey = linked_by.TARGET) else (select description_ar from PORTAL_MOMRA.CSROLE where name = linked_by.transfer_to_dept) end as linked_by_to,
+  f.type as doc_type,
+  t.transfer_hijri_Date as transfer_date,
+  f.reference_number,
+  case when t.transfer_from = t.transfer_to then f.attachment_description else t.attachment_num end as attachment_num
+
+     FROM cts_transfer  t
+     join csfolder f on t.folder_id = f.dkey
+     left join (select linked_folder_id, folder_id from
+     (select fl.* , rownum rn2
+      from cts_folder_link fl
+      order by dkey desc) where rn2=1
+      ) folder_link on folder_link.linked_folder_id = t.folder_id
+     left join (
+       select target, source, type, transfer_from, transfer_to , folder_id, transfer_from_dept, transfer_to_dept
+       from (
+             select rownum rn1, lf.dkey as folder_id , lt.transfer_to, lt.transfer_from,lf.type,lf.source,lf.target,lt.transfer_from_dept, lt.transfer_to_dept
+             from csfolder lf
+             join cts_transfer lt on lf.dkey = lt.folder_id
+             where lt.dkey = $P{transferId}
+             order by transfer_date DESC
+       ) where rn1 = 1
+     ) linked_by
+     on linked_by.folder_id = folder_link.folder_id
+     where t.dkey = $P{transferId}
+)]]>
+	</queryString>
+	<field name="TRANSFER_ID" class="java.math.BigDecimal"/>
+	<field name="TRANSFER_STATUS" class="java.lang.String"/>
+	<field name="FROM_ORG" class="java.lang.String"/>
+	<field name="DOC_TYPE" class="java.lang.String"/>
+	<field name="REFERENCE_NUMBER" class="java.lang.String"/>
+	<field name="BARCODE_REFERENCE_NUMBER" class="java.lang.String"/>
+	<field name="CREATION_DATE_HIJRI" class="java.lang.String"/>
+	<field name="ATTACHMENT_NUM" class="java.lang.String"/>
+	<field name="TO_ORG" class="java.lang.String"/>
+	<field name="LINKED_BY_FROM" class="java.lang.String"/>
+	<field name="LINKED_BY_TO" class="java.lang.String"/>
+	<background>
+		<band splitType="Stretch"/>
+	</background>
+	<columnHeader>
+		<band/>
+	</columnHeader>
+	<detail>
+		<band height="210" splitType="Stretch">
+			<componentElement>
+				<reportElement uuid="0cb3f5a3-bab5-498f-85de-ba407d6c492f" mode="Opaque" x="52" y="167" width="217" height="43"/>
+				<jr:barbecue xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd" type="Code39" drawText="false" checksumRequired="false">
+					<jr:codeExpression><![CDATA[$F{BARCODE_REFERENCE_NUMBER}]]></jr:codeExpression>
+				</jr:barbecue>
+			</componentElement>
+			<textField>
+				<reportElement uuid="d1ad430e-198c-4fc8-96d7-71d2a91053ad" x="0" y="25" width="310" height="38"/>
+				<textElement textAlignment="Right">
+					<font fontName="SansSerif" size="24" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{DOC_TYPE}.equals("Incoming") ? "الوارد/" : $F{DOC_TYPE}.equals("Outgoing") ? "الصادر/" : "الداخلي/") + "  " + ($F{REFERENCE_NUMBER}.substring(5).replace("0","۰").replace("1","۱").replace("2","۲").replace("3","۳").replace("4","٤").replace("5","۵").replace("6","٦").replace("7","۷").replace("8","۸").replace("9","۹"))]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="dfbea5e3-f560-4521-8e1c-ac6124914bc7" x="0" y="99" width="310" height="30"/>
+				<textElement textAlignment="Right">
+					<font fontName="SansSerif" size="22" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA["المرفقات/" + "  " + ($F{ATTACHMENT_NUM} == null ? "ب" : $F{ATTACHMENT_NUM})]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="dfbea5e3-f560-4521-8e1c-ac6124914bc7" x="0" y="129" width="310" height="38"/>
+				<textElement textAlignment="Right">
+					<font fontName="SansSerif" size="24" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{DOC_TYPE}.equals("Outgoing") || $F{TRANSFER_STATUS}.equals("Created") ? "" :  "إحالة إلى/" + " " + ($F{LINKED_BY_TO} == null ? $F{TO_ORG} : $F{LINKED_BY_TO})]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="d1ad430e-198c-4fc8-96d7-71d2a91053ad" x="0" y="63" width="310" height="36"/>
+				<textElement textAlignment="Right">
+					<font fontName="SansSerif" size="24" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA["التاريخ/" + "  " + ($F{CREATION_DATE_HIJRI}.replace("0","۰").replace("1","۱").replace("2","۲").replace("3","۳").replace("4","٤").replace("5","۵").replace("6","٦").replace("7","۷").replace("8","۸").replace("9","۹")) + " ه"]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

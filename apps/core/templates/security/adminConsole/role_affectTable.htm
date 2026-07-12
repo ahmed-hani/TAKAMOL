@@ -1,0 +1,203 @@
+<html>
+  <!-- template ${Template} -->
+  <head>
+  <!-- Version : $Revision: 1.22 $ -->
+  <title>${tr.EverSuite} - ${tr.ChooseStorageServer}</title>
+  
+  <meta http-equiv="pragma" content="no-cache"/>
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/>
+  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+  <script language=JavaScript src="apps/core/scripts/frameset/adminconsole.js"></script>
+   <script>
+    var xmlHttpTmp = XmlHttp.create();
+    function sendURL(sURL,data) {
+      xmlHttpTmp.open('POST', sURL , false);
+      xmlHttpTmp.setRequestHeader('charset', 'UTF-8');
+      xmlHttpTmp.setRequestHeader('RequestType', 'XmlHttpStream');
+      if (data) {
+        xmlHttpTmp.send(data);
+      } else {
+        xmlHttpTmp.send('');
+      }
+      var responseText = xmlHttpTmp.responseText;
+      if(responseText.indexOf('yes') == -1 ){
+        alert(responseText);
+      }
+      return responseText;
+    }
+
+     function removeTable(){
+       var ifrRoleTable = window.frames['ifr_roletables'];
+       var ifrRoleTableList = ifrRoleTable.document.getElementsByTagName('input');
+       var zUrl = "CoreMng?Category=Role&Action=RemoveTable&RoleName=${RoleName}&RoleKey=${RoleKey}";
+       for( var i = 0 ; i < ifrRoleTableList.length ; i++ ) {
+         if(ifrRoleTableList[i].checked == true && ifrRoleTableList[i].getAttribute("csName") != "checkAll"){
+           if(ifrRoleTableList[i].getAttribute('csValue') == 'lineselect' ){
+        	   
+        	   ifrRoleTable.document.getElementById("loader").style.display = "block";
+        	   
+             var TableName = ifrRoleTableList[i].getAttribute('csTableName');
+             var DBName = ifrRoleTableList[i].getAttribute('csDBName');
+             var xmlURL = zUrl+"&TableTableName="+TableName+"&TableDBName="+DBName;
+             sendURL(xmlURL, '');
+           }
+         }
+       }
+	     ifrRoleTable.document.getElementById("loader").style.display = "block";
+       document.location = document.location.href;
+     }
+     
+     function addTable(){
+       var ifrAllTable = window.frames['ifr_alltables'];     
+       var ifrAllTableList = ifrAllTable.document.getElementsByTagName('input');
+       var zUrl = "CoreMng?Category=Role&Action=AffectTable&RoleName=${RoleName}&RoleKey=${RoleKey}";
+       for( var i = 0 ; i < ifrAllTableList.length ; i++ ) {
+         if(ifrAllTableList[i].checked == true && ifrAllTableList[i].getAttribute("csName") != "checkAll"){
+        	 
+        	 window.frames['ifr_roletables'].document.getElementById("loader").style.display = "block";
+        	 
+           var TableName = ifrAllTableList[i].getAttribute('csTableName');
+           var DBName = ifrAllTableList[i].getAttribute('csDBName');
+           var xmlURL = zUrl+"&TableTableName="+TableName+"&TableDBName="+DBName;
+           sendURL(xmlURL, '');
+         }
+       }  
+       window.frames['ifr_roletables'].document.getElementById("loader").style.display = "none";
+       ifrAllTable.document.getElementById("div_"+TableName).style.display = "none";
+       document.location = document.location.href;
+     }  
+     
+     function hideAffectedTables(){
+
+      var roleTableList = window.frames['ifr_roletables'].document.getElementsByTagName('input');
+      var allTableList = window.frames['ifr_alltables'].document.getElementsByTagName('input');   
+
+        for(var i = 0 ; i < roleTableList.length ; i++){
+           var linetablename = roleTableList[i].getAttribute('csTableName');
+           
+           
+           
+            for(var j = 0 ; j < allTableList.length ; j++){
+              if(allTableList[j].getAttribute('csTableName') == linetablename && allTableList[j].getAttribute("csName") != "checkAll"){
+                window.frames['ifr_alltables'].document.getElementById("div_"+linetablename).style.display = "none";
+              }   
+            }
+        }
+        window.frames['ifr_alltables'].document.getElementById("allTables_mainHidder").style.display = "block";
+      }
+     
+			function fGoBack(zURL){
+			  window.open(zURL, '_self');
+			}
+				
+			function searchTable(){
+				var searchedtablename = document.getElementById("searchtable").value;
+				var ifrAllTable = window.frames['ifr_alltables'];
+				var ifrRoleTable = window.frames['ifr_roletables'];
+				var ifrAllTableList = ifrAllTable.document.getElementsByTagName('input');
+				var ifrRoleTableList = ifrRoleTable.document.getElementsByTagName('input');
+				var allTables = ifrAllTable.document.getElementsByTagName("tr"); 
+				
+				for( var j = 0 ; j < allTables.length ; j++){
+					if(allTables[j].id.indexOf("div_") != -1){
+						allTables[j].style.display = "none";
+					}
+				}
+				
+				for( var i = 0 ; i < ifrRoleTableList.length ; i++ ) {
+					if(ifrRoleTableList[i].getAttribute("csValue") == "lineselect"){
+					  var tablename = ifrRoleTableList[i].getAttribute('csTableName');
+					  if(ifrRoleTableList[i].getAttribute('csTableName').indexOf(searchedtablename) != -1){
+						  ifrRoleTable.document.getElementById("div_"+tablename).style.display = "block";
+					  }else{
+						  ifrRoleTable.document.getElementById("div_"+tablename).style.display = "none";
+					  }
+					}
+				}
+				
+				for( var k = 0 ; k < ifrAllTableList.length ; k++ ) {
+					if(ifrAllTableList[k].getAttribute("csValue") != "checkAll"){
+					  var tablename = ifrAllTableList[k].getAttribute('csTableName');
+						  if(tablename && tablename.indexOf(searchedtablename) != -1){
+							  var is_exist = ifrRoleTable.document.getElementById("div_"+tablename);
+							  if(is_exist){
+								  //on n'affiche pas la table car elle est présente dans l'autre cadre
+							  }else{
+							    ifrAllTable.document.getElementById("div_"+tablename).style.display = "block";
+							  }
+						  }
+					}
+				}
+			
+			}
+
+			function reloadFrames(){
+				var yUrl = "GetRecords?Template=apps/core/templates/security/adminConsole/role_affectTable.htm&AppName=&AppKey=&RoleName=${RoleName}&RoleKey=${RoleKey}&UserCode=";
+				window.open(yUrl,'_self');
+			}
+			
+			function sendKeyPress(evn) {
+				  if(evn == 13){
+					  searchTable();
+				  }
+			}
+
+</script>
+<style>
+     iframe{
+       border:1px solid #C4C4C4;
+     }
+</style>
+</head>
+
+<body onLoad="hideAffectedTables();resizeIframe('ifr_roletables','160',true);resizeIframe('ifr_alltables','160',true);loaderManage();" onResize="resizeIframe('ifr_roletables','160',true);resizeIframe('ifr_alltables','160',true);">
+<center>
+
+<div id="container_loading" style="display:block;">
+  <img src="images/loadingbar.gif" style="margin-top:15%">
+</div>
+
+<div id="container_loaded" style="display:none;">
+  <table width="95%" height="98%" id="gentable" border="0" cellpadding="0" cellspacing="0" style="margin-top:1%;border:1px solid #C4C4C4;">
+    <tr>
+      <th>
+        <img src="icons/icon32/table.png" style="float:left"><div class="frametitle">${RoleName}&nbsp;:&nbsp;${tr.TableAffectation}</div>
+        <div style="float:right;margin-right:20px;">
+            <input type="text" style="width:150px;font-size:11px;padding:0px;margin:0px;position:relative;top:-1px;" value="${tr.SearchOneTable}" id="searchtable" onfocus="this.value='';" onkeypress="sendKeyPress(event.keyCode)">
+            &nbsp;<img src="icons/icon16/icn_magnify.png" style="position:relative;top:3px;cursor:pointer;" title="${tr.Search}" onclick="searchTable()">
+            &nbsp;<img src="icons/icon16/refresh2.png" style="position:relative;top:3px;cursor:pointer;" title="${tr.Reset}" onclick="document.getElementById('searchtable').value = '';reloadFrames();">
+        </div>
+      </th>
+    </tr>
+    <tr>
+      <td>
+        <table width="100%" border="0" cellpadding="0" cellspacing="0"> 
+          <tr style="vertical-align:top;">
+            <td width="55%">
+              <h3>${tr.RoleTable}</h3>
+              <iframe src="CoreMng?Template=apps/core/templates/security/adminConsole/role_ifr_roletables.htm&Category=Role&Action=GetTables&UseFM=yes&RoleName=${RoleName}&RoleKey=${RoleKey}" style="margin-left:1%;" target="_self" width="99%" frameborder="0" id="ifr_roletables" name="ifr_roletables"></iframe>         
+            </td>
+            <td width="5%" align="center">
+              <div style="position:relative;top:1px;" id="iconPos">
+                <img src="icons/icon16/vector_arrowRight.png" onClick="removeTable();" style="cursor:pointer" title="${tr.RemoveTables}"><br /><br /><br />
+                <img src="icons/icon16/vector_arrowLeft.png" onClick="addTable();" style="cursor:pointer" title="${tr.AddTables}">
+              </div>
+            </td>
+            <td width="40%">
+              <h3>${tr.OtherTable}</h3>
+              <iframe src="CoreMng?Category=Role&Action=GetAppsTables&Template=apps/core/templates/security/adminConsole/role_ifr_alltables.htm&RoleName=${RoleName}&RoleKey=${RoleKey}" target="_self" width="99%" style="margin-right:1%" frameborder="0" id="ifr_alltables" name="ifr_alltables"></iframe>              
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+			  <a class="button" border="0" href="#" onclick="window.open('ShowPage?Template=apps/core/templates/security/adminConsole/adminConsole.htm&UseFM=yes&AppName='+'${AppName}'+'&AppKey='+'${AppKey}'+'&RoleName='+'${RoleName}'+'&RoleKey='+'${RoleKey}'+'&UserCode='+'${UserCode}'+'&MaxSize='+'${MaxSize}', '_self');" csTarget="_self"><span><img src="icons/icon16/arrow_left.gif" border="0" class="icon">${tr.Back}</span></a>
+      </td>
+    </tr>
+  </table>
+</center>
+</div>
+</body>
+</html>

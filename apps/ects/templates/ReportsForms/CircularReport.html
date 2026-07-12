@@ -1,0 +1,121 @@
+<form method="get">
+	<div class="row">
+<!-- 		<div class="col-md-4 form-group"> -->
+<!-- 			<label class="required_mark">${tr.To}</label> -->
+<!-- 			<select id="ToDeptList" name="ToDeptList" class="select2_normal form-control"> -->
+<!-- 			</select> -->
+<!-- 	   </div> -->
+<!-- 	   <div class="col-md-2 form-group"> -->
+<!-- 			<label class="required_mark">${tr.YEAR}</label> -->
+<!-- 			<input id="yearInput" name="yearInput" type='text' class="form-control" placeholder="${tr.YEAR}"/> -->
+<!-- 		</div> -->
+		<div class="col-md-3 form-group">
+			<label class="required_mark">${tr.fromDate}</label>
+			<div class="input-group">
+				<input id="fromDate" name="fromDate" type='text'
+					   class="form-control hijri-date" placeholder="${tr.fromDate}" autocomplete="off"/>
+				<span class="input-group-addon"><i
+							class="fa fa-calendar"></i></span>
+			</div>
+		</div>
+		<div class="col-md-3 form-group">
+			<label class="required_mark">${tr.toDate}</label>
+			<div class="input-group">
+				<input id="toDate" name="toDate" type='text'
+					   class="form-control hijri-date" placeholder="${tr.toDate}" autocomplete="off"/>
+				<span class="input-group-addon"><i
+							class="fa fa-calendar"></i></span>
+			</div>
+		</div>
+	</div>
+	<div class="row">
+		<div class="col-md-12 form-group">
+			<a class="btn btn-sm btn-primary btn-block" onclick="GenerateReport()" style="color:#fff;">${tr.Print}</a>
+		</div>
+	</div>
+</form>
+<script>
+var lang;
+if ($(window.parent.document).find('#UserLanguage').val().toLocaleLowerCase() === 'ar') {
+	  lang = "ar";
+}else{
+	  lang = "en";
+}
+	var today;
+	var todayHijri;
+	
+	var datee = new Date();
+	var datee2 = new Date();
+    datee2.setDate(datee2.getDate() + 1);
+	$('#fromDate').val(datee.getDate() + '-' + (datee.getMonth() + 1) + '-' +  datee.getFullYear());
+	$('#toDate').val(datee2.getDate() + '-' + (datee2.getMonth() + 1) + '-' +  datee2.getFullYear());
+	
+	$(document).ready(function(){
+		var d = new Date();
+		var day = d.getDate();
+		var month = d.getMonth()+1;
+		var year = d.getFullYear();
+		today = year + "-" + pad(month) + "-" + pad(day);
+		todayHijri = gregorianHijriConvert(day, month, year);
+		todayHijri = todayHijri.year + "-" + todayHijri.month + "-" + todayHijri.day;
+		
+		$("#yearInput").val(gregorianHijriConvert(day, month, year).year);
+		$(".hijri-date").hijriDatePicker({
+			locale: lang == 'ar' ? 'ar-sa' : 'en-us',
+			allowInputToggle: true,
+			isRTL: true,
+			keepOpen: false,
+			useCurrent: false,
+			hijri: false,
+			showClear: false,
+			showTodayButton: false,
+			showClose: false,
+			showSwitcher: false,
+			icons: {
+				previous: '<i class="fa fa-angle-double-right"></i>',
+				next: '<i class="fa fa-angle-double-left"></i>',
+				today: del_today,
+				clear: del_delete,
+				close: del_close
+			}
+		});
+		
+		$(window).keypress(function (e) {
+			if (e.which == 13) {
+				e.preventDefault();
+				GenerateReport();
+			}
+		});
+	});
+	
+	function GenerateReport(){
+		var inputs = [/*"yearInput",*/ "fromDate", "toDate"/*, "ToDeptList"*/];
+		if(validateRequiredFields(inputs)){
+			var fromDate = $("#fromDate").data().HijriDatePicker.date().format("iYYYY-iMM-iDD");
+			var toDate = $("#toDate").data().HijriDatePicker.date().format("iYYYY-iMM-iDD");
+			if(compareDate(fromDate, toDate)){
+				debugger;
+				var ctsDepartmentId ="${se.ctsDepartmentID}";
+				var ctsUserFullName ="${se.ctsUserFullName}";
+				var P_BRANCH_NAME ="${se.P_BRANCH_NAME}";
+				var branch_id ="${se.branch_id}";
+				var userRec ="${se.cts_user_is_receiver}";
+				var userDeptPriv ="${se.ctsUserDepartmentPrivacy}";
+				var sUserCode ="${se.ctsActiveUser}";
+				var sLang = "${se.language1}";
+				var fromDateGreg = hijriGregorianConvert(fromDate.split("-")[2], fromDate.split("-")[1], fromDate.split("-")[0]);
+				fromDateGreg = fromDateGreg.day + "/" + fromDateGreg.month + "/" + fromDateGreg.year;
+				var toDateGreg = hijriGregorianConvert(toDate.split("-")[2], toDate.split("-")[1], toDate.split("-")[0]);
+				toDateGreg = toDateGreg.day + "/" + toDateGreg.month + "/" + toDateGreg.year;
+				
+				var paramNames = "sUserCode,sUserDeptPrivacy,fromGreg,toGreg,fromDate,toDate,todayHijri,ctsUserFullName,sUserRec,ctsDepartmentId,sLang";
+				var paramValues = sUserCode + "~~" + userDeptPriv + "~~" + fromDateGreg + "~~" + toDateGreg + "~~" + fromDate
+							+ "~~" + toDate + "~~" + todayHijri + "~~" + ctsUserFullName + "~~" + userRec + "~~"+ ctsDepartmentId + "~~"+ sLang;
+				
+				var url = "CTSC?C=showreportparam&UseFM=yes&output=PDF&SignatureInfo=false&UserInfo=false&ImagePath=false&code=CircularReport&language=false"
+						+"&paramNames="+ paramNames + "&paramValues=" + paramValues;
+				window.open(url);
+			}
+		}
+	}
+</script>

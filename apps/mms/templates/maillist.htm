@@ -1,0 +1,245 @@
+<comment><!--
+
+Call me with: MMSAPI?Action=getMailList&.....
+
+--></comment>
+<html>
+  <head>
+<assign sURL = "MMSAPI?Action=${Action};uri=${uri};Template=${Template};page=${page};maxrows=${maxrows}">
+<assign bEdit = "false">
+<if "${uri}" == "esmms://draft">
+  <assign bEdit = "true">
+</if>
+<if !ResultCode>
+  <assign ResultCode = MMS.MMS.ResultCode._plaintext>
+</if>
+<if !ERROR>
+  <assign ERROR = MMS.MMS.ERROR._plaintext>
+</if>
+    <!-- Version : $Revision: 1.15 $ -->
+    <title>${tr.EverSuite} - ${tr.MMSRepositoryList}</title>
+    
+    <meta http-equiv="Pragma" content="no-cache"/>
+    <meta http-equiv="Expires" content="-1"/>
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+    <else>
+      <link rel="stylesheet" type="text/css" href="apps/mms/css/esmail.css">
+    </if>
+    <script language="JavaScript" type="text/javascript">
+
+      var iNbPages  = 0${MMS.MMS.PAGES._plaintext};
+      var iPage     = Number("${page}");
+      var iRows     = Number("${maxrows}");
+
+      function fGetMaxRows() {
+        var iMaxRows = 0;
+        var sMaxRows = document.getElementById("maxrowsToDisplay").value;
+        iMaxRows = Number(sMaxRows);
+        if (!(iMaxRows > 0)) iMaxRows = 0;
+        return iMaxRows;
+      }
+
+      function fNext() { fSetPage(iPage+1); }
+      function fPrev() { fSetPage(iPage-1); }
+      function fSetPage(iPg) {
+        var iMaxRows = fGetMaxRows();
+        if (iPg >= 0 && iPg < iNbPages) {
+          iPage = iPg;
+          fReload();
+        }
+      }
+
+      function fReload() {
+        var iMaxRows = fGetMaxRows();
+        document.getElementById("maxrows").value = iMaxRows;
+        if (iMaxRows > 0) iPage = Math.floor(iPage*iRows/iMaxRows);
+        else iPage = 0;
+        document.getElementById("page").value = iPage;
+        document.getElementById("reloader").submit();
+      }
+
+      function fMMSLIST_checkAll(bCheck) {
+        var eInputs = document.getElementsByTagName("INPUT");
+        for (i=0;i<eInputs.length;i++) {
+          var eElem = eInputs[i];
+          if (eElem.type=="checkbox" && eElem.getAttribute("csGroup")=="MMSLIST") {
+            eElem.checked = bCheck;
+          }
+        }
+      }
+
+      function fGetSelected() {
+        var sRet    = "";
+        var eInputs = document.getElementsByTagName("INPUT");
+
+        for (i=0;i<eInputs.length;i++) {
+          var eElem = eInputs[i];
+          if (eElem.type=="checkbox" && eElem.getAttribute("csGroup")=="MMSLIST" && eElem.checked) {
+            if (sRet != "") sRet += ",";
+            sRet += eElem.getAttribute("csId");
+          }
+        }
+
+        return sRet;
+      }
+
+      function fViewMail(iId,bEdit) {
+        if (!bEdit) bEdit = false;
+        var idPg = iId + (iPage*iRows);
+        var sURL = "MMSAPI?Action=getMailInfos&uri=${uri}/"+idPg+"&Template=${sd.mmsPath}/templates/viewmail.htm"
+                 +"&edit="+bEdit+"&mode="+document.getElementById('viewMode').value;
+        window.open(sURL,"_blank","directories=no,location=no,fullscreen=no,toolbar=no,status=yes,menubar=no,titlebar=no");
+      }
+      function checkAddSecurityToken() {
+         if (!window.__ESSecurity){
+            window.__ESSecurity = {};
+         }
+    	    if (!window.__ESSecurity.addSecurityToken) {
+    	        window.__ESSecurity.addSecurityToken = donothing;
+    	    }
+    	  }
+    	  function donothing(url) {
+    	     return url;
+    	  }
+      function fAdd() {
+        var sURL = "MMSAPI?Action=newMail&uri=${uri}&mode=TEXT&redirect=${sURL}";
+        checkAddSecurityToken();
+        document.location = window.__ESSecurity.addSecurityToken(sURL);
+      }
+
+      function fDel() {
+        var sToDel = fGetSelected();
+        if (sToDel != "") {
+          if (confirm("Are you sure you want to delete ?")) {
+            var sURL = "MMSAPI?Action=delMail&uri=${uri}&mail="+sToDel+"&redirect=${sURL}";
+            checkAddSecurityToken();
+            document.location = window.__ESSecurity.addSecurityToken(sURL);
+          }
+        } else alert("You have not chosen any mails to delete.");
+      }
+
+      function fExtract() {
+        var sToExt = fGetSelected();
+        if (sToExt != "") {
+          var sURL = "MMSAPI?Action=cacheMail&uri=${uri}&mail="+sToExt;
+          window.open(sURL,"_blank");
+        } else alert("You have not chosen any mails to Extract.");
+      }
+
+      function fExport() {
+        var sImpURI = document.getElementById("importPlace").value;
+        var sToExp = fGetSelected();
+        if (sImpURI != "") {
+          if (sToExp != "") {
+            if (confirm("Importing will remove mails from this server.\n\nAre you sure you want to import those mails ?")) {
+              var sURL = "MMSAPI?Action=importMails&uri=${uri}&impuri="+sImpURI
+                       + "&erase=true&mail="+sToExp+"&redirect=${sURL}";
+              checkAddSecurityToken();
+              document.location = window.__ESSecurity.addSecurityToken(sURL);
+            }
+          } else alert("You have not chosen any mails to import.");
+        } else alert("You must select a server (left to the icon) in order to import.");
+      }
+      
+      function fetchToES () {                     
+    	  checkAddSecurityToken();
+          document.location = window.__ESSecurity.addSecurityToken("MMSAPI?Action=esFetchURI&uri=${uri}&redirect=${sURL}");          
+      }    
+
+      function fDisplayError() {
+        if ("${ResultCode}" != "" && "${ResultCode}" != "0") {
+          alert(document.getElementById('SPAN_ERROR_TEXT').innerHTML);
+        }
+      }
+
+    </script>
+  </head>
+
+  <body onload="fDisplayError();">
+    <span id="SPAN_ERROR_TEXT" style="display:none;">${ERROR}</span>
+    <form action="javascript:fReload();" class="alternation">
+      <table width="100%">
+        <colgroup align="center" span="3"/>
+        <tr>
+          <td nowrap width="10%">
+            ${tr.ViewAs}
+            <select id="viewMode">
+              <option value="HTML">HTML</option>
+              <option value="TEXT">Texte</option>
+            </select>
+          </td>
+          <td nowrap>
+<if bEdit == "true">
+            <img src="icons/icon16/email_edit.gif" title="${tr.Add}" onclick="fAdd();"/>&nbsp;
+</if>
+            <img src="icons/icon16/email_delete.gif" title="${tr.Delete}" onclick="fDel();"/>
+            <img src="icons/icon16/email_open.gif" title="${tr.Extract}" onclick="fExtract();"/>
+${inc#MMSAPI?Action=getServerList&Template=${sd.mmsPath}/templates/incMMSRepositories.htm&mode=write&id=importPlace#}
+            <img src="icons/icon16/folder_go.gif" title="${tr.Export}" onclick="fExport();"/>
+            <img src="icons/icon16/alarm.gif" title="${tr.Export}" onclick="fetchToES();"/>
+          </td>
+          <td nowrap width="10%">
+            <img src="icons/icon16/arrow_left.gif" title="${tr.Previous}" onclick="fPrev();"/>&nbsp;
+            <img src="icons/icon16/refresh.gif" title="${tr.Refresh}" onclick="fReload();"/>&nbsp;
+            <img src="icons/icon16/arrow_right.gif" title="${tr.Next}" onclick="fNext();"/>
+            <input id="maxrowsToDisplay" size="5" value="${maxrows}"/>
+          </td>
+        </tr>
+      </table>
+    </form>
+
+    <table width="100%">
+      <colgroup align="center" span="5"/>
+      <tr>
+        <th width="30">${tr.View}</th>
+<if bEdit == "true">
+        <th width="30">${tr.Mod}</th>
+</if>
+        <th width="30"><input type="checkbox" onclick="fMMSLIST_checkAll(this.checked);"/></th>
+        <th width="30"></th>
+        <th width="30">@</th>
+        <th>${tr.From}</th>
+        <th>${tr.Subject}</th>
+        <th>${tr.Received}</th>
+      </tr>
+<assign iCnt = 0>
+<list MMS.MMS.MAIL as MAIL>
+      <tr<if iCnt%2 == 1> class="alternation"</if>>
+        <td><img src="icons/icon16/email.gif" title="${tr.View}" onclick="fViewMail(${MAIL.@id._plaintext});"/></td>
+<if bEdit == "true">
+        <td><img src="icons/icon16/pencil.gif" title="${tr.Edit}" onclick="fViewMail(${MAIL.@id._plaintext},true);"/></td>
+</if>
+        <td><input type="checkbox" csId="${MAIL.@id._plaintext}" csGroup="MMSLIST"/></td>
+        <td>
+<if MAIL.PRIORITY._text=="1">
+          <img src="icons/icon16/flag_red.gif" title="${tr.High Priority}"/>
+<elseif MAIL.PRIORITY._text=="5">
+          <img src="icons/icon16/flag_blue.gif" title="${tr.Low Priority}"/>
+</if>
+        </td>
+        <td><if MAIL.PARTS.@attachement._text=="true">@</if></td>
+        <td nowrap>${MAIL.FROM.@name._text}</td>
+        <td>${MAIL.SUBJECT._text}</td>
+        <td nowrap>${MAIL.RECEIVED._text}</td>
+      </tr>
+  <assign iCnt = iCnt + 1>
+</list>
+    </table>
+
+    <form id="reloader" action="MMSAPI" method="post">
+      <input type="hidden" name="Action" value="${Action}"/>
+      <input type="hidden" name="Template" value="${Template}"/>
+      <input type="hidden" name="uri" value="${uri}"/>
+      <input type="hidden" id="page" name="page" value="${page}"/>
+      <input type="hidden" id="maxrows" name="maxrows" value="${maxrows}"/>
+    </form>
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+  </body>
+  <head>
+    <meta http-equiv="Pragma" content="no-cache"/>
+    <meta http-equiv="Expires" content="-1"/>
+  </head>
+</html>

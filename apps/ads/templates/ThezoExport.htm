@@ -1,0 +1,259 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<!-- Template : ${Template} -->
+
+<HTML>
+<head>
+<!-- Version : $Revision$ -->
+<title>${tr.EverSuite} - ${tr.TopicMapExport}</title>
+<META http-equiv=Content-Language content=fr>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script language="JavaScript" type="text/javascript">
+function exportThezo(){
+    var f = document.getElementById('csFileSave').value;
+    if(f.indexOf('/') > 0 || f.indexOf('\\') > 0){
+        f = f.substr(f.lastIndexOf("/")+1);
+    }
+    var dbN = document.getElementById('DBName').value;
+    var MicroTM = document.getElementById('MicroTM').value;
+    var encoding = document.getElementById('Encoding').value;
+    var lang = document.getElementById('Lang').value;
+    var expType = document.getElementById('ExpType').value;
+    var db = "";
+    if (dbN != '${sd.dPortalDBName}'){
+        var db = "&DBName=" + dbN;
+    }
+    window.open("ThezoSrv?Action=Export&ExpType=" + expType + "&Path=" + f + "&MicroTM=" + MicroTM + "&Encoding=" + encoding + "&Lang=" + lang + db , null, "toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=500, height=450, left=100, top=100");
+}
+
+function refreshDoc(){
+	var dbN = document.getElementById('DBName').value;
+	var db = "";
+	if (dbN != '${sd.dPortalDBName}'){
+		var db = "&DBName=" + dbN;
+	}
+	window.open("GetRecords?Template=apps/ads/templates/ExpXml&" + db , "_self", "");
+
+}
+
+function vide(){
+	document.getElementById('csFileSave').value='';
+}
+
+
+function showDirExport(obj){
+  var vControl = obj.getAttribute('csControl');
+  var vCType = vControl.substr(0, 4);
+  var vCObj  = vControl.substr(5);
+  var vUrl = '';
+  var vPath = obj.getAttribute('csPath');
+
+  if (vPath == null){
+  	vPath = '.';
+  }
+
+  obj.setAttribute('csChanged', 'true');
+  if (vCType == 'idir') {
+    vUrl = 'ShowDir?Template=dirImport&path=' + vPath + '&OpenerFields=' + obj.getAttribute('csFieldName');
+  }
+  window.open(vUrl,null,"toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=500, height=400, left=200, top= 200");
+
+}
+</script>
+
+<SCRIPT LANGUAGE="JavaScript">
+var vWndProps = "toolbar=no, location=no, directories=no, status=no, menubar=no, resizable=yes, scrollbars=yes, width=700, height=500, left=100, top= 100";
+var vRPath = "export\\";
+
+function fSaveFile() {
+  try {
+    window.open('ShowPage?Template=FileSel&UseFM=yes&path=' + vRPath + '&View=list&AccessMode=save', '_blank', vWndProps);
+  }
+  catch (e) {
+    alert('fInsPicture: ' + e.description);
+  }
+}
+</SCRIPT>
+<!--
+<params>
+   <param>
+     <DBName>dPortal</DBName>
+     <TableName>CSDATABASES</TableName>
+     <command>SELECT DISTINCT(DBNAME) FROM CSDATABASES ORDER BY DBNAME </command>
+     <rs>DBNAMES</rs>
+   </param>
+
+	<param>
+		<DBName>${DBName}</DBName>
+		<TableName>CSTM_M</TableName>
+		<command>SELECT * FROM CSTM_M </command>
+		<rs>MCTM</rs>
+	</param>
+
+  <param>
+    <command>SELECT LISTITEMS FROM CSLISTS WHERE LISTNAME='LanguageCode'</command>
+    <rs>LISTLANG</rs>
+    <DBName>dPortal</DBName>
+    <TableName>CSLISTS</TableName>
+  </param>
+
+</params>
+-->
+
+${inc#ShowPage?Template=apps/ads/templates/inc_fm.htm#}
+
+
+<!-- Langs -->
+<compress>
+<list LISTLANG as record>
+<assign STR_LANGS=record.LISTITEMS?upper_case>
+<assign dest="">
+<callreplace(STR_LANGS, "/", " ") >
+<assign LANGS=dest?word_list>
+</list>
+</compress>
+
+
+</head>
+<body onload="document.getElementById('csFileSave').focus();"
+	class="TMexport">
+&nbsp;
+<br />
+<center>
+      <table align="center" cellpadding="6" cellspacing="10" >
+				<caption>
+					${tr.ThezoExport}
+				</caption>
+      	<tr>
+      		<td>
+      		<p><font>${tr.ThezoExportType} </font></p>
+      		</td>
+      		<td><select name="ExpType" id="ExpType">
+      			<option value="MultiLingXml" selected>${tr.Mnu_TM_ExportXMLMultilingue_Title}</option>
+      			<option value="IsoAlphaMonoLing">${tr.TM_Export}</option>
+      			<option value="IsoHierMonoLing">${tr.TopicMapTreeExport}</option>
+      
+      		</select></td>
+      	</tr>
+      	<tr>
+      		<td>
+      		<p><font>${tr.DataFileName_} </font></p>
+      		</td>
+      		<td>
+      		<p><INPUT size="30" style="font-size: 10pt" value="Export.txt"
+      			id="csFileSave" name="csFileSave" csControl="" csPath=""
+      			csFieldName="csFileSave" /> <img onclick="fSaveFile();"
+      			src="images/assist_thes.gif" style="cursor:pointer" align="absBottom" title="${tr.Selection}" /><br />
+      		<font><i>${tr.Default} &nbsp;(Export.txt)</i></font></p>
+      		</td>
+      	</tr>
+      
+      	<tr>
+      		<td colspan="2">&nbsp;<br />
+      		&nbsp;</td>
+      	</tr>
+      	<tr>
+      		<assign DB="${sd.dPortalDBName}">
+      		<td>
+      		<p><font>${tr.ExportFromDatabase} </font></p>
+      		</td>
+      		<td>
+      		<p><select size="1" id="DBName" name="DBName"
+      			onchange="refreshDoc();">
+      			<list DBNAMES as record>
+      			<if DBName>
+      			<if record.DBNAME== DBName>
+      			<option value="${record.DBNAME}" selected>${record.DBNAME}</option>
+      			<else>
+      			<option value="${record.DBNAME}">${record.DBNAME}</option>
+      			</if>
+      			<else>
+      			<if record.DBNAME== DB>
+      			<option value="${record.DBNAME}" selected>${record.DBNAME}</option>
+      			<else>
+      			<option value="${record.DBNAME}">${record.DBNAME}</option>
+      			</if>
+      			</if>
+      			</list>
+      		</select> <br />
+      		<font><i>${tr.Default} &nbsp;(${sd.dPortalDBName})</i></font></p>
+      		</td>
+      	</tr>
+      	<tr>
+      		<td>
+      		<p><font>${tr.Encoding} </font></p>
+      		</td>
+      		<td><select name="Encoding" id="Encoding">
+      			<option value="UTF-8">UTF-8</option>
+      			<option value="ISO-8859-1" selected>ISO-8859-1</option>
+      		</select></td>
+      	</tr>
+      	<tr>
+      		<td>
+      		<p><font>${tr.Language} </font></p>
+      		</td>
+      		<td><select name="Lang" id="Lang">
+      			<option value="EN">EN</option>
+      			<option value="FR" selected>FR</option>
+      		</select></td>
+      	</tr>
+      	<tr>
+      		<td colspan="2">&nbsp;<br />
+      		&nbsp;</td>
+      	</tr>
+      	<tr>
+      		<td>
+      		<p><font>${tr.MicroThesaurus} </font></p>
+      		</td>
+      		<td>
+      		<p><select size="1" id="MicroTM" name="MicroTM">
+      			<option value="">${tr.All_MicroThesaurus}</option>
+      			<list MCTM as record>
+      			<assign MICROTM=record["M${se.language1}"]>
+      			<compress>
+      			<assign TERM_COMP="">
+      			<if MICROTM=="">
+      				<assign FieldTranslated="">
+      				<assign LangTranslated="">
+      				<callgetFirstTranslateM(record, LANGS, "${se.language1}") >
+      				<if FieldTranslated !="">
+      					<assign MICROTM=FieldTranslated>
+      					<assign TR_LANG=LangTranslated>
+      				</if>
+      				<assign TERM_COMP=TR_TERM+"&nbsp;${tr.Translations} [" + TR_LANG + "]" >
+      			</if>
+      			</compress>
+      
+      			<if MICROTM !="">
+      				<if "${sd.TM_MicroTM}" == record.DKEY>
+      					<option value="${record.DKEY}" selected>${MICROTM}${TERM_COMP}</option>
+      					<assign TM_MicroTM_lbl=MICROTM>
+      				<else>
+      					<option value="${record.DKEY}">${MICROTM}${TERM_COMP}</option>
+      				</if>
+      			</if>
+      			</list>
+      		</select> <br />
+      		<if "${sd.TM_MicroTM}" !=""> 
+            <font><i>${tr.Default} &nbsp;(${TM_MicroTM_lbl})</i></font>
+      		</if>
+          </p>
+          </td>
+      	</tr>
+      	<tr>
+      		<td colspan="2">&nbsp;<br /></td>
+      	</tr>
+      </table>
+<div style="margin-left:35%">
+  <a class="button" border="0" href="#" onclick="exportThezo()"><span><img src="icons/icon16/dbase_export.gif" border="0" class="icon">${tr.Export}</span></a>
+  <a class="button" border="0" href="#" onclick="vide()"><span><img src="icons/icon16/delete.gif" border="0" class="icon">${tr.Clear}</span></a>
+  <a class="button" border="0" href="#" onclick="document.forms.work.reset()"><span><img src="icons/icon16/undo.gif" border="0" class="icon">${tr.Default}</span></a>
+</div>
+
+</form>
+
+</body>
+<script type="text/javascript" language="JavaScript"
+	src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></script>
+<script type="text/javascript" language="JavaScript"
+	src="scripts/XMLFunctions.js"></SCRIPT>
+</html>

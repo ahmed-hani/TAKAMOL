@@ -1,0 +1,479 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="report1" language="groovy" pageWidth="850" pageHeight="900" whenNoDataType="AllSectionsNoDetail" columnWidth="810" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="fa308d6d-7e71-434f-aa3f-c3ddede34906">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<subDataset name="New Dataset 1" uuid="60f35a38-c79c-47d8-bd8c-9035cce03990">
+		<parameter name="roleName" class="java.lang.String"/>
+		<queryString>
+			<![CDATA[select DESCRIPTION_AR from ES510.dbo.csrole
+where name = '$P{roleName}']]>
+		</queryString>
+		<field name="DESCRIPTION_AR" class="java.lang.String"/>
+		<variable name="rolenamear" class="java.lang.String">
+			<variableExpression><![CDATA[$F{DESCRIPTION_AR}]]></variableExpression>
+			<initialValueExpression><![CDATA[$F{DESCRIPTION_AR}]]></initialValueExpression>
+		</variable>
+	</subDataset>
+	<parameter name="roleName" class="java.lang.Integer">
+		<property name="DBName" value="dPortal"/>
+		<property name="TableName" value="CSROLE"/>
+		<property name="ValueField" value="Name"/>
+		<property name="DisplayField" value="Name"/>
+		<property name="AllowBlank" value="true"/>
+		<property name="Where" value="SIDE_CODE IS NOT NULL"/>
+		<parameterDescription><![CDATA[]]></parameterDescription>
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="fromDate" class="java.lang.String">
+		<property name="AllowBlank" value="true"/>
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="toDate" class="java.lang.String">
+		<property name="AllowBlank" value="true"/>
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="fromDateHijri" class="java.lang.String">
+		<property name="AllowBlank" value="false"/>
+	</parameter>
+	<parameter name="toDateHijri" class="java.lang.String">
+		<property name="AllowBlank" value="false"/>
+	</parameter>
+	<parameter name="roleID" class="java.lang.String"/>
+	<parameter name="userID" class="java.lang.String"/>
+	<parameter name="userName" class="java.lang.String"/>
+	<parameter name="type" class="java.lang.String"/>
+	<parameter name="status" class="java.lang.String"/>
+	<queryString>
+		<![CDATA[select COUNT(*) OVER () cnt, s.* from
+(
+
+Select case '$P!{status}' when '0' then '%%' else '$P!{status}' end currentStatus ,case '$P!{type}' when '0' then '%%' else '$P!{type}' end currentType ,(select FIRSTNAME || ' ' || LASTNAME from DPORTAL520.csuser where USERCODE = '$P!{userName}')userNameAr,TRANSFER_DATE,(select DESCRIPTION from DPORTAL520.CSROLE where dkey = $P!{roleName}) rolenameAR,REFERENCE_NUMBER,TYPE,'Inbox' Stat,transfer_from_dept,TRANSFER_TO_DEPT,to_char( transfer_date, 'dd/mm/yyyy') transfer_date_v,label,(select  FROM_USER.FIRSTNAME || ' ' || FROM_USER.LASTNAME from  DPORTAL520.csuser FROM_USER where FROM_USER.USERCODE = transfer_from) as transfer_from_en,(select  FROM_USER.FIRSTNAME || ' ' || FROM_USER.LASTNAME from  DPORTAL520.csuser FROM_USER where FROM_USER.USERCODE = transfer_to) AS transfer_to_en, transfer_recipient_en
+	From CTS.CTS_FOLDER_TRANSFER
+	Where TRANSFER_STATUS = 'Inbox'
+	  and
+	  TRANSFER_TO_DEPT in(select name from DPORTAL520.CSROLE where dkey = $P!{roleName})
+and  transfer_date  BETWEEN to_date('$P!{fromDate}','dd/mm/yyyy')  AND to_date('$P!{toDate}' ,'dd/mm/yyyy')
+
+union
+
+Select case '$P!{status}' when '0' then '%%' else '$P!{status}' end currentStatus ,case '$P!{type}' when '0' then '%%' else '$P!{type}' end currentType ,(select FIRSTNAME || ' ' || LASTNAME from DPORTAL520.csuser where USERCODE = '$P!{userName}')userNameAr,TRANSFER_DATE,(select DESCRIPTION from DPORTAL520.CSROLE where dkey = $P!{roleName}) rolenameAR,REFERENCE_NUMBER,TYPE,'Sent' Stat,transfer_from_dept,TRANSFER_TO_DEPT,to_char( transfer_date, 'dd/mm/yyyy') transfer_date_v,label,(select  FROM_USER.FIRSTNAME || ' ' || FROM_USER.LASTNAME from  DPORTAL520.csuser FROM_USER where FROM_USER.USERCODE = transfer_from) as transfer_from_en,(select  FROM_USER.FIRSTNAME || ' ' || FROM_USER.LASTNAME from  DPORTAL520.csuser FROM_USER where FROM_USER.USERCODE = transfer_to) AS transfer_to_en, transfer_recipient_en
+	 From CTS.CTS_FOLDER_TRANSFER
+Where  TRANSFER_FROM_DEPT in (select name from DPORTAL520.CSROLE where dkey = $P!{roleName}) and (TRANSFER_TO not in (select us.usercode from DPORTAL520.csuser us,DPORTAL520.csuserROLES dp where us.DKEY = dp.USERKEY and dp.ROLEKEY = $P!{roleName})    or TRANSFER_TO is null)
+	and TRANSFER_STATUS not in ('Deactivated')
+
+and  transfer_date  BETWEEN to_date('$P!{fromDate}','dd/mm/yyyy')  AND to_date('$P!{toDate}' ,'dd/mm/yyyy')
+	union
+
+Select case '$P!{status}' when '0' then '%%' else '$P!{status}' end currentStatus ,case '$P!{type}' when '0' then '%%' else '$P!{type}' end currentType ,(select FIRSTNAME || ' ' || LASTNAME from DPORTAL520.csuser where USERCODE = '$P!{userName}')userNameAr,TRANSFER_DATE,(select DESCRIPTION from DPORTAL520.CSROLE where dkey = $P!{roleName}) rolenameAR,REFERENCE_NUMBER,TYPE,'Closed' Stat,transfer_from_dept,TRANSFER_TO_DEPT,to_char( transfer_date, 'dd/mm/yyyy') transfer_date_v,label,(select  FROM_USER.FIRSTNAME || ' ' || FROM_USER.LASTNAME from  DPORTAL520.csuser FROM_USER where FROM_USER.USERCODE = transfer_from) as transfer_from_en,(select  FROM_USER.FIRSTNAME || ' ' || FROM_USER.LASTNAME from  DPORTAL520.csuser FROM_USER where FROM_USER.USERCODE = transfer_to) AS transfer_to_en, transfer_recipient_en
+	From CTS.CTS_FOLDER_TRANSFER
+	Where  TRANSFER_STATUS = 'Closed'and CLOSEDBY_ID in
+	(select us.DKEY
+from  DPORTAL520.csuser us,DPORTAL520.csuserROLES dp
+where us.dkey = dp.USERKEY and dp.ROLEKEY  = $P!{roleName} )
+
+and  transfer_date  BETWEEN to_date('$P!{fromDate}','dd/mm/yyyy')  AND to_date('$P!{toDate}' ,'dd/mm/yyyy')
+	union
+
+Select case '$P!{status}' when '0' then '%%' else '$P!{status}' end currentStatus ,case '$P!{type}' when '0' then '%%' else '$P!{type}' end currentType ,(select FIRSTNAME || ' ' || LASTNAME from DPORTAL520.csuser where USERCODE = '$P!{userName}')userNameAr,TRANSFER_DATE,(select DESCRIPTION from DPORTAL520.CSROLE where dkey = $P!{roleName}) rolenameAR,REFERENCE_NUMBER,TYPE,'Created' Stat,transfer_from_dept,TRANSFER_TO_DEPT,to_char( transfer_date, 'dd/mm/yyyy') transfer_date_v,label,(select  FROM_USER.FIRSTNAME || ' ' || FROM_USER.LASTNAME from  DPORTAL520.csuser FROM_USER where FROM_USER.USERCODE = transfer_from) as transfer_from_en,(select  FROM_USER.FIRSTNAME || ' ' || FROM_USER.LASTNAME from  DPORTAL520.csuser FROM_USER where FROM_USER.USERCODE = transfer_to) AS transfer_to_en, transfer_recipient_en
+	  From CTS.CTS_FOLDER_TRANSFER
+   Where  TRANSFER_STATUS = 'Created'
+   and TRANSFER_FROM_DEPT in (select name from DPORTAL520.CSROLE where dkey = $P!{roleName})
+and  transfer_date  BETWEEN to_date('$P!{fromDate}','dd/mm/yyyy')  AND to_date('$P!{toDate}' ,'dd/mm/yyyy')
+	) s where TYPE like (currentType)
+and Stat like (currentStatus)
+	Order By s.TRANSFER_DATE DESC]]>
+	</queryString>
+	<field name="cnt" class="java.math.BigDecimal"/>
+	<field name="CURRENTSTATUS" class="java.lang.String"/>
+	<field name="CURRENTTYPE" class="java.lang.String"/>
+	<field name="userNameAr" class="java.lang.String"/>
+	<field name="TRANSFER_DATE" class="java.sql.Timestamp"/>
+	<field name="rolenameAR" class="java.lang.String"/>
+	<field name="REFERENCE_NUMBER" class="java.lang.String"/>
+	<field name="TYPE" class="java.lang.String"/>
+	<field name="Stat" class="java.lang.String"/>
+	<field name="transfer_from_dept" class="java.lang.String"/>
+	<field name="TRANSFER_TO_DEPT" class="java.lang.String"/>
+	<field name="transfer_date_v" class="java.lang.String"/>
+	<field name="label" class="java.lang.String"/>
+	<field name="TRANSFER_FROM_en" class="java.lang.String"/>
+	<field name="TRANSFER_TO_EN" class="java.lang.String"/>
+	<field name="transfer_recipient_en" class="java.lang.String"/>
+	<background>
+		<band splitType="Stretch"/>
+	</background>
+	<pageHeader>
+		<band height="65" splitType="Stretch">
+			<rectangle radius="10">
+				<reportElement x="7" y="0" width="799" height="65" uuid="03cb92ea-3bf8-4d1a-a92b-cc6f77612e70"/>
+			</rectangle>
+			<staticText>
+				<reportElement x="7" y="10" width="47" height="20" uuid="156e8ca1-6d46-486b-9659-ea90057ce7a6"/>
+				<textElement textAlignment="Right">
+					<font size="14" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="54" y="10" width="85" height="20" uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[(new SimpleDateFormat("yyyy/MM/dd").format(new Date())).toString()]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="159" y="0" width="273" height="30" uuid="b1f98ad1-fa19-4b6e-9dd1-67900114bd0e"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="14" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[Prince Sattam bin Abdulaziz University]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="271" y="30" width="264" height="30" uuid="b1f98ad1-fa19-4b6e-9dd1-67900114bd0e"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="15" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[Employee Management Report]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="649" y="10" width="47" height="20" uuid="156e8ca1-6d46-486b-9659-ea90057ce7a6"/>
+				<textElement textAlignment="Center">
+					<font size="14" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[User:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="696" y="10" width="103" height="20" uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a"/>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{userNameAr}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToBandHeight" x="422" y="0" width="217" height="30" uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a"/>
+				<box>
+					<topPen lineWidth="0.0"/>
+					<leftPen lineWidth="0.0"/>
+					<bottomPen lineWidth="0.0"/>
+					<rightPen lineWidth="0.0"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{rolenameAR}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="7" y="30" width="47" height="20" uuid="156e8ca1-6d46-486b-9659-ea90057ce7a6"/>
+				<textElement textAlignment="Right">
+					<font size="14" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[Time:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="54" y="30" width="85" height="20" uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[(new SimpleDateFormat("HH:mm a").format(Calendar.getInstance().getTime())).toString()]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageHeader>
+	<columnHeader>
+		<band height="110" splitType="Stretch">
+			<staticText>
+				<reportElement mode="Opaque" x="7" y="85" width="95" height="25" backcolor="#CCCCCC" uuid="156e8ca1-6d46-486b-9659-ea90057ce7a6"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<leftPen lineWidth="1.0"/>
+					<bottomPen lineWidth="1.0"/>
+					<rightPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[Ref. #]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="102" y="85" width="79" height="25" backcolor="#CCCCCC" uuid="156e8ca1-6d46-486b-9659-ea90057ce7a6"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<leftPen lineWidth="1.0"/>
+					<bottomPen lineWidth="1.0"/>
+					<rightPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[Type]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="347" y="85" width="93" height="25" backcolor="#CCCCCC" uuid="156e8ca1-6d46-486b-9659-ea90057ce7a6"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<leftPen lineWidth="1.0"/>
+					<bottomPen lineWidth="1.0"/>
+					<rightPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[Sender]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="541" y="85" width="175" height="25" backcolor="#CCCCCC" uuid="156e8ca1-6d46-486b-9659-ea90057ce7a6"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<leftPen lineWidth="1.0"/>
+					<bottomPen lineWidth="1.0"/>
+					<rightPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[Subject]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="716" y="85" width="77" height="25" backcolor="#CCCCCC" uuid="156e8ca1-6d46-486b-9659-ea90057ce7a6"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<leftPen lineWidth="1.0"/>
+					<bottomPen lineWidth="1.0"/>
+					<rightPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[Sending Date]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="181" y="85" width="67" height="25" backcolor="#CCCCCC" uuid="156e8ca1-6d46-486b-9659-ea90057ce7a6"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<leftPen lineWidth="1.0"/>
+					<bottomPen lineWidth="1.0"/>
+					<rightPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[Status]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="248" y="85" width="99" height="25" backcolor="#CCCCCC" uuid="156e8ca1-6d46-486b-9659-ea90057ce7a6"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<leftPen lineWidth="1.0"/>
+					<bottomPen lineWidth="1.0"/>
+					<rightPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[Sending Entity]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="440" y="85" width="101" height="25" backcolor="#CCCCCC" uuid="156e8ca1-6d46-486b-9659-ea90057ce7a6"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<leftPen lineWidth="1.0"/>
+					<bottomPen lineWidth="1.0"/>
+					<rightPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[Receiving Entity]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+	<detail>
+		<band height="20" splitType="Stretch">
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToBandHeight" x="541" y="0" width="175" height="20" uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<leftPen lineWidth="1.0"/>
+					<bottomPen lineWidth="1.0"/>
+					<rightPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{label}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToBandHeight" x="716" y="0" width="77" height="20" uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<leftPen lineWidth="1.0"/>
+					<bottomPen lineWidth="1.0"/>
+					<rightPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{transfer_date_v}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToBandHeight" x="440" y="0" width="101" height="20" uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<leftPen lineWidth="1.0"/>
+					<bottomPen lineWidth="1.0"/>
+					<rightPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{transfer_recipient_en}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToBandHeight" x="248" y="0" width="99" height="20" uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<leftPen lineWidth="1.0"/>
+					<bottomPen lineWidth="1.0"/>
+					<rightPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{transfer_from_dept}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToBandHeight" x="181" y="0" width="67" height="20" uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<leftPen lineWidth="1.0"/>
+					<bottomPen lineWidth="1.0"/>
+					<rightPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{Stat} ==  "Inbox" ? "Inbox" :
+    $F{Stat} == "Sent" ? "Sent" :
+         $F{Stat} == "Closed" ? "Closed" :
+           $F{Stat} == "Created" ?  "Created"
+  : ""]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToBandHeight" x="102" y="0" width="79" height="20" uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<leftPen lineWidth="1.0"/>
+					<bottomPen lineWidth="1.0"/>
+					<rightPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TYPE} ==  "Internal" ? "Internal" :
+    $F{TYPE} == "Incoming" ? "Incoming" :
+         $F{TYPE} == "Outgoing" ? "Outgoing"
+  : ""]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToBandHeight" x="7" y="0" width="95" height="20" uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<leftPen lineWidth="1.0"/>
+					<bottomPen lineWidth="1.0"/>
+					<rightPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{REFERENCE_NUMBER}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToBandHeight" x="347" y="0" width="93" height="20" uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<leftPen lineWidth="1.0"/>
+					<bottomPen lineWidth="1.0"/>
+					<rightPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TRANSFER_FROM_en}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+	<lastPageFooter>
+		<band height="50">
+			<staticText>
+				<reportElement x="471" y="0" width="41" height="20" uuid="156e8ca1-6d46-486b-9659-ea90057ce7a6"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[Date:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="7" y="0" width="86" height="20" uuid="156e8ca1-6d46-486b-9659-ea90057ce7a6"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[Source name:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="389" y="0" width="51" height="20" uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[(new SimpleDateFormat("HH:mm a").format(Calendar.getInstance().getTime())).toString()]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="7" y="20" width="202" height="20" uuid="156e8ca1-6d46-486b-9659-ea90057ce7a6"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[This Report has been printed on:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="93" y="0" width="212" height="20" uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{userNameAr}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="348" y="0" width="41" height="20" uuid="156e8ca1-6d46-486b-9659-ea90057ce7a6"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[Time:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="512" y="0" width="74" height="20" uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[(new SimpleDateFormat("yyyy/MM/dd").format(new Date())).toString()]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="209" y="20" width="121" height="20" isPrintInFirstWholeBand="true" uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[new SimpleDateFormat("EEEE", new Locale("ar")).format(Calendar.getInstance().getTime().getTime())]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="613" y="0" width="106" height="20" uuid="156e8ca1-6d46-486b-9659-ea90057ce7a6"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[number of corresp.]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="719" y="0" width="74" height="20" uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{cnt}]]></textFieldExpression>
+			</textField>
+		</band>
+	</lastPageFooter>
+</jasperReport>

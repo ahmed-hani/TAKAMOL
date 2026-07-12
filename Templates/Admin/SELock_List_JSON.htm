@@ -1,0 +1,731 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+
+<head>
+<!-- Version  : $Revision: 1.11 $  -->
+<!-- Template : ${Template} -->
+<meta http-equiv=Content-Language content=fr>
+<meta http-equiv="pragma" content="no-cache">
+<link rel="stylesheet" id="csslink" type="text/css"
+    href="css/${se.stylesheet}">
+<link id=csslink href="css/default.css" type=text/css rel=stylesheet>
+<link href="apps/capture/css/lock-console.css" type=text/css
+    rel=stylesheet>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript"
+    SRC="ShowPage?Template=../scripts/xmlextras.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript"
+    SRC="ShowPage?Template=../scripts/AsyncCmd.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+<SCRIPT src="scripts/jquery-ui/js/jquery-1.6.2.min.js"></SCRIPT>
+<script type="text/javascript" src="apps/esci/ui/js/jquery.tmpl.js"></script>
+
+<!-- 
+<?xml version="1.0" encoding="UTF-8"?>
+<message>
+    <info text="" />
+    <command>SELockListGlobal</command>
+    <ResourceId></ResourceId>
+    <ResultCode>0</ResultCode>
+    <ResultMsg></ResultMsg>
+    <LocksList>
+            [
+            {
+                "Name":"D:\\data\\pivot_out_excel",
+                "al":
+                [
+                ],
+                "wl":
+                [
+                    {
+                    "WaitMode":"P",
+                    "WaitLock":"74",
+                    "ThreadId":"92cb0b",
+                    "TaskName":"ITC DTS Job - Unnamed Job - 42"
+                    "li":{
+                        "LockId":"80",
+                        "LockMode":"E",
+                        "ExpireDate":"",
+                        "UserCode":"admin",
+                        "OwnerWebApp":"jmf:8080/eshead",
+                        "ResourceId":"D:\\data\\pivot_out_excel",
+                        "CreationDate":"2012-07-17 12:50:22",
+                        "OwnerInfo":"ITC DTS Job - Unnamed Job - 42 / Pivot 1.0.0 Writer"
+                        },
+                    },
+                    {
+                    "WaitMode":"E",
+                    "WaitLock":"80",
+                    "ThreadId":"e1e42d",
+                    "TaskName":"ITC DTS Job - Unnamed Job - 43"
+                    "li":{
+                        "LockId":"-1",
+                        "LockMode":"E",
+                        "ExpireDate":"",
+                        "UserCode":"admin",
+                        "OwnerWebApp":"jmf:8080/eshead",
+                        "ResourceId":"D:\\data\\pivot_out_excel",
+                        "CreationDate":"2012-07-17 12:50:24",
+                        "OwnerInfo":"ITC DTS Job - Unnamed Job - 43 / Pivot 1.0.0 Writer"
+                        },
+                    }
+                ],
+                "ol":
+                [
+                    {
+                    "WaitMode":"",
+                    "WaitLock":"",
+                    "ThreadId":"",
+                    "TaskName":""
+                    "li":{
+                        "LockId":"74",
+                        "LockMode":"P",
+                        "ExpireDate":"",
+                        "UserCode":"admin",
+                        "OwnerWebApp":"jmf:8080/eshead",
+                        "ResourceId":"D:\\data\\pivot_out_excel",
+                        "CreationDate":"2012-07-17 12:41:15",
+                        "OwnerInfo":"ITC DTS Job - Unnamed Job - 39 / Pivot 1.0.0 Writer"
+                        },
+                    }
+                ]
+            },
+            {
+                "Name":"D:\\data\\pivot_in_excel",
+                "al":
+                [
+                    {
+                    "WaitMode":"",
+                    "WaitLock":"",
+                    "ThreadId":"e1e42d",
+                    "TaskName":"ITC DTS Job - Unnamed Job - 43"
+                    "li":{
+                        "LockId":"81",
+                        "LockMode":"S",
+                        "ExpireDate":"",
+                        "UserCode":"admin",
+                        "OwnerWebApp":"jmf:8080/eshead",
+                        "ResourceId":"D:\\data\\pivot_in_excel",
+                        "CreationDate":"2012-07-17 12:50:24",
+                        "OwnerInfo":"ITC DTS Job - Unnamed Job - 43 / Excel 1.0.0 Reader"
+                        },
+                    },
+                    {
+                    "WaitMode":"",
+                    "WaitLock":"",
+                    "ThreadId":"92cb0b",
+                    "TaskName":"ITC DTS Job - Unnamed Job - 42"
+                    "li":{
+                        "LockId":"79",
+                        "LockMode":"S",
+                        "ExpireDate":"",
+                        "UserCode":"admin",
+                        "OwnerWebApp":"jmf:8080/eshead",
+                        "ResourceId":"D:\\data\\pivot_in_excel",
+                        "CreationDate":"2012-07-17 12:50:21",
+                        "OwnerInfo":"ITC DTS Job - Unnamed Job - 42 / Excel 1.0.0 Reader"
+                        },
+                    }
+                ],
+                "wl":
+                [
+                ],
+                "ol":
+                [
+                ]
+            }
+            ]
+    </LocksList>
+</message>
+-->
+
+<script>
+    <assign LOCKSLIST = fmroot.message.LocksList>
+
+    var ResourcesArray = "";
+
+    function fCancelTask(threadid, lockid) {
+        var form_display = document.getElementById("Form_Display");
+        fSendCommand_Form("ServiceManager?action=CancelTask&ThreadId="
+                + threadid + "&LockId=" + lockid, form_display, form_display);
+        fRefresh();
+    }
+
+    function fRefresh() {
+        document.getElementById("Form_Display").submit();
+    }
+</script>
+</head>
+
+<body>
+
+    <script>
+                    var json = '${LOCKSLIST._text}';
+                    ResourcesArray = eval(json);
+                </script>
+
+    <if !LOCKSLIST> <list fmroot.message._children as value>
+    ==&gt; ${value._name} : <if value._name=="error">${value.@text._text}<else>${value._text}</if>
+    <br />
+    </list> <else>
+
+    <form id="work">
+
+        <div style="float: right; position: relative; top: -10px;">
+            <a class="button" border="0" href="javascript:fRefresh()"><span><img
+                    src="icons/icon16/refresh.gif" border="0"
+                    class="icon">${tr.Refresh}</span></a>
+        </div>
+
+        <div id="accordion" style="width: 100%; float: left;">
+            <div class="frame-header">
+                <h3 style="float: left;">${tr.Jobs}</h3>
+                <div class="header-select">
+                    ${tr.Filter} <select
+                        onchange="filterJob(document.getElementById('job_list'),this.value)">
+                        <option value="all">${tr.All}</option>
+                        <option value="active">${tr.Executing}</option>
+                        <option value="waiting">${tr.Waiting}</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="frame-header">
+                <h3 style="float: left;">${tr.Resources}</h3>
+                <div class="header-select">
+                    ${tr.Filter} <select
+                        onchange="filterResource(document.getElementById('ressource_list'),this.value)">
+                        <option value="all">${tr.All}</option>
+                        <option value="lock">${tr.Protected}</option>
+                        <option value="writing">${tr.ResourceWriting}</option>
+                        <option value="sharing">${tr.ResourceReading}</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="frame-header">
+                <h3>${tr.Guardians}</h3>
+            </div>
+
+            <div id="job_list" class="frame-display"></div>
+            <div id="ressource_list" class="frame-display"></div>
+            <div id="orphan_list" class="frame-display-small"
+                id="guardian-list"></div>
+
+            <div class="frame-header" id="title-error-job">
+                <h3>${tr.LockError}</h3>
+            </div>
+            <div id="error_list" class="frame-display-small"
+                id="error-list"></div>
+        </div>
+
+        <noparse> <script id="resultjobTmpl"
+            type="text/x-jquery-tmpl">
+<div class="frame-content">
+{{each threads}}
+<div id="${ThreadId}" class="ressource-deactivate" onmouseover="fRollOverIt(this,'over');" onmouseout="fRollOverIt(this,'out');">
+  <div class="icon-stat-job" id="icon-stat-job-${TaskName}" style="display:none;">&nbsp;</div>
+  <div class="job-list-name"><img src="icons/icon16/toggle_plus.gif" class="job-list-toggle" onclick="fToggleJobInfos(this);">${TaskName}</div>
+  <div style="display:none;" class="orphan-kill-icon" title="Kill Job" onclick="fCancelTask('${ThreadId}','${LockId}')">&nbsp;</div>
+  <div class="job-info-work">
+    {{each locks.al}}
+      {{if li.LockMode == "S"}}
+        <img src="icons/icon24/job_play.png" style="position:relative;top:9px;">&nbsp;${tr.LockReading} : <a href="#" onclick="fSearchRessource('${li.ResourceId}');">${li.ResourceId}</a><br/>
+      {{else li.LockMode == "E"}}      
+        <img src="icons/icon24/job_exclusif.png" style="position:relative;top:9px;">&nbsp;${tr.LockWriting} : <a href="#" onclick="fSearchRessource('${li.ResourceId}');">${li.ResourceId}</a><br/>
+      {{/if}}
+    {{/each}}
+    {{each locks.wl}}
+      {{html "<sc"+"ript>"}}
+        document.getElementById("icon-stat-job-${TaskName}").style.display = "block";
+      {{html "</sc"+"ript>"}}
+      <img src="icons/icon24/job_wait.png" style="position:relative;top:9px;">&nbsp;${tr.LockWaiting} : <a href="#" onclick="fSearchRessource('${li.ResourceId}');">${li.ResourceId}</a><br/>
+    {{/each}}
+  </div>
+  </div>
+  {{/each}}
+</div>
+</script> </noparse>
+
+
+        <noparse> <script id="resultBodyTmpl"
+            type="text/x-jquery-tmpl">
+<div class="frame-content">
+{{each LocksList}}
+<div id="${Name}" class="ressource-deactivate">
+  {{if ol.length>0}}
+      <div class="resourcecontainer-lock">
+		    <div class="icn-W" title="${tr.ProtectedResource}">&nbsp;</div>
+        <div class="resourceName"><img src="icons/icon16/toggle_plus.gif" class="job-list-toggle" onclick="fToggleRessourceInfos(this);">${Name}</div>
+        <div class="infos" style="display:none">
+			    ${tr.ResourceProtectedBy} : <a href="#" onclick="fSearchRessource('${ol[0].li.OwnerInfo}');">${ol[0].li.OwnerInfo}</a><br/>
+          {{if wl.length>0}}
+          ${tr.NextWaitingJob} :
+          <ul>
+            {{each wl}}
+              {{if WaitLock == ol[0].li.LockId}}
+                 <li><a href="#" onclick="fSearchRessource('${ThreadId}');">${TaskName};</a></li>
+              {{/if}}
+            {{/each}}
+          </ul>
+          {{/if}}
+        </div>
+      </div>
+  {{else}}
+    {{if al[0]}}
+    {{if al[0].li.LockMode == "S"}}
+      {{if ol.length>0}}
+        <div class="resourcecontainer-lock">
+	        <div class="icn-W" title="${tr.ResourceReading}">&nbsp;</div>
+          <div class="resourceName"><img src="icons/icon16/toggle_plus.gif" class="job-list-toggle" onclick="fToggleRessourceInfos(this);">${Name}</div>
+          <div class="infos" style="display:none">
+	          ${tr.ResourceProtectedBy} : ${ol[0].li.OwnerInfo}<br/>
+            {{if wl.length>0}}
+              {{each wl}}
+                {{if WaitLock == ol[0].li.LockId}}
+                  ${tr.NextWaitingJob} : ${TaskName};
+                {{/if}}
+              {{/each}}
+            {{/if}}
+          </div>
+        </div>
+      {{else}}
+        <div class="resourcecontainer-sharing">
+          <div class="icn-S" title="${tr.ResourceReading}">&nbsp;</div>
+          <div class="resourceName"><img src="icons/icon16/toggle_plus.gif" class="job-list-toggle" onclick="fToggleRessourceInfos(this);">${Name}</div>
+          <div class="infos"style="display:none">Jobs en cours :
+          <ul>
+            {{each al}}
+    	  		  <li><a href="#" onclick="fSearchRessource('${ThreadId}');">${li.OwnerInfo}</a></li>
+            {{/each}}
+          </ul>
+          </div>
+        </div>
+      {{/if}}
+    {{else}}
+      <div class="resourcecontainer-writing">
+        <div class="icn-E" title="${tr.ResourceWriting}">&nbsp;</div>
+        <div class="resourceName">${Name}</div>
+          {{if wl.length>0}}
+            {{each wl}}
+              {{if WaitLock == al[0].li.LockId}}
+                ${tr.ResourceIsBlockingTheJob} ${TaskName};
+              {{/if}}
+            {{/each}}
+          {{/if}}
+      </div>
+    {{/if}}
+    {{/if}}
+  {{/if}}
+<!-- FF compatibility -->
+&nbsp;
+<!- ----------------- -->
+</div>
+{{/each}}
+</div>
+
+</script> </noparse>
+
+        <noparse> <script id="resultErrorTmpl"
+            type="text/x-jquery-tmpl">
+<div class="frame-content-small">
+{{each LocksList}}
+  {{each ol}}
+    {{if li.LockMode != "P"}}
+      <div id="orphan-${li.OwnerInfo}" csErrorType="lock-error" class="ressource-deactivate" onmouseover="fRollOverIt(this,'over');" onmouseout="fRollOverIt(this,'out');">
+        <div class="orphan">${li.OwnerInfo}</div>
+        <div class="icn-B"></div>
+        <div class="orphan-usercode">${tr.Owner} : ${li.UserCode}</div>
+        <div style="display:none;" class="orphan-kill-icon" title="Kill Lock" onclick="fCancelTask('${ThreadId}','${li.LockId}')">&nbsp;</div>
+      </div>
+    {{/if}}
+  {{/each}}
+{{/each}} 
+</div>
+</script> </noparse>
+
+        <noparse> <script id="resultOrphanTmpl"
+            type="text/x-jquery-tmpl">
+<div class="frame-content-small">
+{{each LocksList}}
+  {{each ol}}
+    {{if li.LockMode == "P"}}
+      <div id="orphan-${li.OwnerInfo}" class="ressource-deactivate" onmouseover="fRollOverIt(this,'over');" onmouseout="fRollOverIt(this,'out');">
+        <div class="orphan">${li.OwnerInfo}</div>
+        <div class="icn-G"></div>
+        <div class="orphan-usercode">${tr.Owner} : ${li.UserCode}</div>
+        <div style="display:none;" class="orphan-kill-icon" title="Kill Lock" onclick="fCancelTask('${ThreadId}','${li.LockId}')">&nbsp;</div>
+      </div>
+    {{/if}}
+  {{/each}}
+{{/each}} 
+</div>
+</script> </noparse>
+
+        <script>
+                                    $(document)
+                                            .ready(
+                                                    function() {
+                                                        //Init templating
+                                                        $("#ressource_list")
+                                                                .html(
+                                                                        $(
+                                                                                "#resultBodyTmpl")
+                                                                                .tmpl(
+                                                                                        {
+                                                                                            LocksList : ResourcesArray
+                                                                                        }));
+                                                        $("#orphan_list")
+                                                                .html(
+                                                                        $(
+                                                                                "#resultOrphanTmpl")
+                                                                                .tmpl(
+                                                                                        {
+                                                                                            LocksList : ResourcesArray
+                                                                                        }));
+                                                        $("#error_list")
+                                                                .html(
+                                                                        $(
+                                                                                "#resultErrorTmpl")
+                                                                                .tmpl(
+                                                                                        {
+                                                                                            LocksList : ResourcesArray
+                                                                                        }));
+                                                        getThreads();
+                                                        initDivSize();
+                                                    });
+
+                                    $(window).resize(function() {
+                                        initDivSize();
+                                    });
+
+                                    function initDivSize() {
+                                        //checking if there's job in error
+                                        var divlist = document
+                                                .getElementsByTagName('DIV');
+                                        var joberror = false;
+                                        for (var i = 0; i < divlist.length; i++) {
+                                            if (divlist[i]
+                                                    .getAttribute("csErrorType") == "lock-error") {
+                                                var joberror = true;
+                                            }
+                                        }
+
+                                        //Init divs size
+                                        var h = $(window).height();
+                                        h = h - 95;
+                                        var xh = (h / 2) - 28;
+
+                                        //Assigning size and display to frames
+                                        if (joberror == true) {
+                                            $(".frame-display-small").css(
+                                                    'height', xh);
+                                        } else {
+                                            $(".frame-display-small").css(
+                                                    'height', h);
+                                            document
+                                                    .getElementById("error_list").style.display = "none";
+                                            document
+                                                    .getElementById("title-error-job").style.display = "none";
+                                        }
+                                        $(".frame-display").css('height', h);
+                                    }
+
+                                    function fSearchTaskName(LockID) {
+                                        var taskname;
+                                        $
+                                                .each(
+                                                        ResourcesArray,
+                                                        function(index, value) {
+                                                            $
+                                                                    .each(
+                                                                            value.ol,
+                                                                            function(
+                                                                                    index,
+                                                                                    value) {
+                                                                                if (parseInt(value.li.LockId) == LockID) {
+                                                                                    taskname = value.li.OwnerInfo;
+                                                                                }
+                                                                            });
+                                                            if (!taskname) {
+                                                                $
+                                                                        .each(
+                                                                                value.al,
+                                                                                function(
+                                                                                        index,
+                                                                                        value) {
+                                                                                    if (parseInt(value.li.LockId) == LockID) {
+                                                                                        taskname = value.li.OwnerInfo;
+                                                                                    }
+                                                                                });
+                                                            }
+                                                            if (!taskname) {
+                                                                $
+                                                                        .each(
+                                                                                value.wl,
+                                                                                function(
+                                                                                        index,
+                                                                                        value) {
+                                                                                    if (parseInt(value.li.LockId) == LockID) {
+                                                                                        taskname = value.li.OwnerInfo;
+                                                                                    }
+                                                                                });
+                                                            }
+                                                        });
+                                        return taskname;
+                                    }
+
+                                    function getThreads() {
+                                        var threads = [];
+                                        $
+                                                .each(
+                                                        ResourcesArray,
+                                                        function(index, value) {
+                                                            $
+                                                                    .each(
+                                                                            value.al,
+                                                                            function(
+                                                                                    index,
+                                                                                    value) {
+                                                                                var threadId = value.ThreadId;
+                                                                                var threadIds = threads[threadId];
+                                                                                if (!threadIds) {
+                                                                                    threadIds = {
+                                                                                        "al" : [],
+                                                                                        "wl" : []
+                                                                                    };
+                                                                                    threads[threadId] = threadIds;
+                                                                                }
+                                                                                threadIds.al
+                                                                                        .push(value);
+                                                                            });
+
+                                                            $
+                                                                    .each(
+                                                                            value.wl,
+                                                                            function(
+                                                                                    index,
+                                                                                    value) {
+                                                                                var threadId = value.ThreadId;
+                                                                                var threadIds = threads[threadId];
+                                                                                if (!threadIds) {
+                                                                                    threadIds = {
+                                                                                        "al" : [],
+                                                                                        "wl" : []
+                                                                                    };
+                                                                                    threads[threadId] = threadIds;
+                                                                                }
+                                                                                threadIds.wl
+                                                                                        .push(value);
+                                                                            });
+                                                        });
+                                        var results = [];
+                                        for ( var i in threads) {
+                                            var taskname;
+                                            if (threads[i].al.length > 0) {
+                                                taskname = threads[i].al[0].TaskName;
+                                            } else {
+                                                taskname = threads[i].wl[0].TaskName;
+                                            }
+                                            results.push({
+                                                "ThreadId" : i,
+                                                "TaskName" : taskname,
+                                                "locks" : threads[i]
+                                            });
+                                        }
+                                        $("#job_list").html(
+                                                $("#resultjobTmpl").tmpl({
+                                                    threads : results
+                                                }));
+                                    }
+
+                                    function fToggleJobInfos(obj) {
+                                        var zDisplay = obj.parentNode.parentNode.childNodes;
+                                        for (var i = 0; i < zDisplay.length; i++) {
+                                            if (zDisplay[i].className == "job-info-work") {
+                                                if (zDisplay[i].style.display == "block") {
+                                                    zDisplay[i].style.display = "none";
+                                                    obj.src = "icons/icon16/toggle_plus.gif";
+                                                } else {
+                                                    zDisplay[i].style.display = "block";
+                                                    obj.src = "icons/icon16/toggle_minus.gif";
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    function fToggleRessourceInfos(obj) {
+                                        var zDisplay = obj.parentNode.nextSibling;
+                                        if (zDisplay.className != "infos") {
+                                            zDisplay = obj.parentNode.nextSibling.nextSibling;
+                                        }
+                                        if (zDisplay.style.display == "block") {
+                                            zDisplay.style.display = "none";
+                                            obj.src = "icons/icon16/toggle_plus.gif";
+                                        } else {
+                                            zDisplay.style.display = "block";
+                                            obj.src = "icons/icon16/toggle_minus.gif";
+                                        }
+                                    }
+
+                                    function filterJob(obj, filtermode) {
+                                        fCleanHighlight();
+                                        var parent_div = obj;
+                                        var jobsdiv = parent_div
+                                                .getElementsByTagName('div');
+                                        showAllJobs(obj);
+
+                                        if (filtermode != "all") {
+                                            for (var i = 0; i < jobsdiv.length; i++) {
+                                                if (jobsdiv[i].className == "icon-stat-job") {
+                                                    if (filtermode == "active") {
+                                                        if (jobsdiv[i].style.display == "block") {
+                                                            jobsdiv[i].parentNode.style.display = "none";
+                                                        }
+                                                        if (filtermode == "wait") {
+                                                            if (jobsdiv[i].style.display == "none") {
+                                                                jobsdiv[i].parentNode.style.display = "none";
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    function showAllJobs() {
+                                        var jobsdiv = document.getElementById(
+                                                "job_list")
+                                                .getElementsByTagName('div');
+                                        for (var i = 0; i < jobsdiv.length; i++) {
+                                            if (jobsdiv[i].className != "job-info-work"
+                                                    && jobsdiv[i].className != "orphan-kill-icon") {
+                                                jobsdiv[i].style.display = "block";
+                                            }
+                                        }
+                                    }
+
+                                    function filterResource(obj, filtermode) {
+                                        fCleanHighlight();
+                                        var parent_div = obj;
+                                        var resdiv = parent_div
+                                                .getElementsByTagName('div');
+                                        if (filtermode == "all") {
+                                            showAllRessource(obj);
+                                        }
+                                        if (filtermode == "lock") {
+                                            showAllRessource(obj);
+                                            for (i = 0; i < resdiv.length; i++) {
+                                                if (resdiv[i].className == "resourcecontainer-sharing"
+                                                        || resdiv[i].className == "resourcecontainer-writing") {
+                                                    resdiv[i].style.display = "none";
+                                                }
+                                            }
+                                        }
+                                        if (filtermode == "writing") {
+                                            showAllRessource(obj);
+                                            for (i = 0; i < resdiv.length; i++) {
+                                                if (resdiv[i].className == "resourcecontainer-sharing"
+                                                        || resdiv[i].className == "resourcecontainer-lock") {
+                                                    resdiv[i].style.display = "none";
+                                                }
+                                            }
+                                        }
+                                        if (filtermode == "sharing") {
+                                            showAllRessource(obj);
+                                            for (i = 0; i < resdiv.length; i++) {
+                                                if (resdiv[i].className == "resourcecontainer-writing"
+                                                        || resdiv[i].className == "resourcecontainer-lock") {
+                                                    resdiv[i].style.display = "none";
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    function showAllRessource() {
+                                        var resdiv = document.getElementById(
+                                                "ressource_list")
+                                                .getElementsByTagName("div");
+                                        for (i = 0; i < resdiv.length; i++) {
+                                            if (resdiv[i].className != "infos") {
+                                                resdiv[i].style.display = "block";
+                                            }
+                                        }
+                                    }
+
+                                    var activeRessourceBg;
+                                    function fSearchRessource(ressourceName) {
+                                        showAllRessource();
+                                        showAllJobs();
+                                        //Clearing element style
+                                        if (activeRessourceBg) {
+                                            document.getElementById(activeRessourceBg).className = "ressource-deactivate";
+                                        }
+
+                                        var ressourceToActivate = document.getElementById(ressourceName);
+
+                                        if (ressourceToActivate == null) {
+                                            //The clicked element is an Orphan Lock : building ID
+                                            ressourceName = "orphan-" + ressourceName;
+                                        }
+
+                                        //Go To Position
+                                        var vURL = window.location;
+                                        var vHref = window.location.href;
+                                        var from = (vHref.length) * 1 - 1;
+                                        var to = (vHref.length) * 1;
+                                        var lastChar = vHref.substring(from, to);
+                                        if (lastChar != "#") {
+                                            vURL = vURL + "#";
+                                        }
+                                        vURL = vURL + ressourceName;
+                                        window.open(vURL, '_self');
+
+                                        //Highlight with CSS
+                                        document.getElementById(ressourceName).className = "ressource-highlight";
+                                        activeRessourceBg = ressourceName;
+                                    }
+
+                                    function fRollOverIt(obj, state) {
+                                        var divlist = obj.childNodes;
+                                        var delicon;
+                                        for (var i = 0; i < divlist.length; i++) {
+                                            if (divlist[i].className == "orphan-kill-icon") {
+                                                delicon = divlist[i];
+                                                if (state == "over") {
+                                                    obj.className = "ressource-highlight";
+                                                    delicon.style.display = "block";
+                                                } else {
+                                                    obj.className = "ressource-deactivate";
+                                                    delicon.style.display = "none";
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    function fCleanHighlight() {
+                                        var divlist = document
+                                                .getElementsByTagName('DIV');
+                                        for (var i = 0; i < divlist.length; i++) {
+                                            if (divlist[i].className == "ressource-highlight") {
+                                                divlist[i].className = "ressource-deactivate";
+                                            }
+                                        }
+                                    }
+                                </script>
+
+    </form>
+
+    <!-- =============================================================================  -->
+    <!--                Form to cancel a blocked task                                   -->
+    <!-- =============================================================================  -->
+    <form id="Form_Display" name="Form_Display" method="POST"
+        action="ServiceManager" target="_self" accept-charset="utf-8">
+        <input id="action" name="action" type="hidden"
+            value="SELockListGlobal" /> <input id="OutputFormat"
+            name="OutputFormat" type="hidden" value="JSON" /> <input
+            id="Template" name="Template" type="hidden"
+            value="/Templates/Admin/SELock_List_JSON" />
+    </form></if>
+
+</body>
+</html>

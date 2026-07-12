@@ -1,0 +1,444 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision: 1.9.2.1 $  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    
+    <title>Main Wizard Setup</title>
+    <LINK REL="stylesheet" TYPE="text/css" HREF="apps/sae/css/essae.css"/>
+    <LINK REL="stylesheet" TYPE="text/css" HREF="css/default.css"/>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/sae/scripts/sae.js"></script>
+    <script><!--
+
+    //FONCTION APPELE DE L'EXTERIEUR
+    function getCode() {
+        return CODE;
+    }
+
+    function modifySL() {
+
+	    var elt = document.getElementById("SourceLoader_code");
+	    var code = elt.value;
+	    if (code == "") {
+	        alert("${tr.MandatoryField}");
+	        elt.focus();
+	        return;
+      }
+
+	    elt = document.getElementById("SourceLoader_description");
+	    var desc = elt.value;
+	    if (desc == "") {
+	        alert("${tr.MandatoryField}");
+	        elt.focus();
+	        return;
+      }
+
+	    elt = document.getElementById("SourceLoader_params_PROTOCOL");
+	    var prot = elt.value;
+
+	    elt = document.getElementById("SourceLoader_params_SERVER");
+	    var serv = elt.value;
+
+	    elt = document.getElementById("SourceLoader_params_PORT");
+	    var port = elt.value;
+
+	    elt = document.getElementById("SourceLoader_params_USER");
+	    var user = elt.value;
+
+	    elt = document.getElementById("SourceLoader_params_PASSWORD");
+	    var pass = elt.value;
+
+	    elt = document.getElementById("SourceLoader_params_FOLDER");
+	    var fold = elt.value;
+
+	    elt = document.getElementById("SourceLoader_params_RECURSIVE");
+	    var recu = elt.value;
+
+	    elt = document.getElementById("SourceLoader_params_POST_OPERATION");
+	    var post = elt.value;
+
+	    elt = document.getElementById("SourceLoader_params_ADD_ATTACHED_DOCS");
+	    var addd = elt.value;
+
+
+      var frm = document.forms.modifySLf;
+
+      CODE = code;
+
+      frm.SourceLoaderName.value = code;
+      frm.SourceLoaderDescription.value = desc;
+
+      var param  = "<para";
+          param += "ms><PROTOCOL>" + prot + "</PROTOCOL>";
+          param += "<SERVER>" + serv + "</SERVER>";
+          param += "<PORT>" + port + "</PORT>";
+          param += "<USER>" + user + "</USER>";
+          param += "<PASSWORD>" + pass + "</PASSWORD>";
+          param += "<FOLDER>" + fold + "</FOLDER>";
+          param += "<RECURSIVE>" + recu + "</RECURSIVE>";
+          param += "<POST_OPERATION>" + post + "</POST_OPERATION>";
+          param += "<ADD_ATTACHED_DOCS>" + addd + "</ADD_ATTACHED_DOCS></para";
+          param += "ms>";
+
+      frm.SourceLoaderParam.value = param;
+
+      var  uurl = "odsManager?Action=SourceManagerListLoader&Template=/apps/ods/Templates/sourceLoader/listSourceLoader&ServiceName=${ServiceName}";
+      uurl += "&RefreshedFromSLEdition=yes";
+      frm.redirect.value = uurl;
+      frm.submit();
+
+    }
+
+
+      function createNewServiceProfile() {
+        document.getElementById("ProfileListSection").style.display = "none";
+        document.getElementById("ProfileLabelSection").style.display = "block";
+
+        document.getElementById("ProfileDBName").disabled = false;
+
+        document.getElementById("ProfileLabel").disabled=false;
+        document.getElementById("ProfileDBName").disabled = false;
+
+         document.getElementById("ProfilePurgeDelay").value="";
+         document.getElementById("ProfilePurgeUnit").value="DAY";
+
+      }
+
+
+      function listServiceProfiles() {
+
+        selectProfileService();
+
+        document.getElementById("ProfileListSection").style.display = "block";
+        document.getElementById("ProfileLabelSection").style.display = "none";
+
+        document.getElementById("ProfileLabel").disabled=true;
+        document.getElementById("ProfileDBName").disabled = true;
+      }
+
+      function selectProfileService() {
+        selectObj = document.getElementById("ProfileCode");
+        if (selectObj) {
+          var selectedIndex = selectObj.selectedIndex;
+          if (selectObj.options) {
+            var option = selectObj.options[selectedIndex];
+
+            var dbname = option.getAttribute("csdbname");
+            document.getElementById("ProfileDBName").value = dbname;
+
+            var purge_day = option.getAttribute("cspurge_day");
+            var purge_month = option.getAttribute("cspurge_month");
+            var purge_year = option.getAttribute("cspurge_year");
+
+
+            var objProfilePurgeDelay = document.getElementById("ProfilePurgeDelay");
+            var objProfilePurgeUnit = document.getElementById("ProfilePurgeUnit");
+
+
+            if (purge_year != "0") {
+              objProfilePurgeDelay.value = purge_year;
+              objProfilePurgeUnit.value = "YEAR";
+            }
+            else if(purge_month != "0") {
+              objProfilePurgeDelay.value = purge_month;
+              objProfilePurgeUnit.value = "MONTH";
+            }
+            else if (purge_day != "0") {
+              objProfilePurgeDelay.value = purge_day;
+              objProfilePurgeUnit.value = "DAY";
+            }
+            else {
+              objProfilePurgeDelay.value = purge_day;
+            }
+          }
+        }
+      }
+
+
+      function getfolderlist(e) {
+        var formSend = document.forms.send;
+        var url = "MMSAPI?Action=getFolderList";
+        url+="&Protocol=" + formSend.SourceLoader_params_PROTOCOL.value;
+        url+="&Server="   + formSend.SourceLoader_params_SERVER.value;
+        url+="&Port="     + formSend.SourceLoader_params_PORT.value;
+        url+="&User="     + formSend.SourceLoader_params_USER.value;
+        url+="&Password=" + escape(formSend.SourceLoader_params_PASSWORD.value);
+        url+="&Template=apps/mms/templates/sourceloader/folder_assistant.htm"
+
+        var x = e.screenX+20;
+        var y = e.screenY+20;
+        modalWin(url, '${tr.FolderAssist}', x, y-250, 250,350);
+
+      }
+
+
+      function modalWin(url, winName, left, top, width, height) {
+          if (window.showModalDialog) {
+            var features = 'dialogHeight:' + height + 'px';
+            features += ';dialogLeft:' + left + 'px';
+            features += ';dialogTop:' + top + 'px';
+            features += ';dialogWidth:' + width + 'px';
+            features += ';status:no';
+            features += ';help:no';
+            wd = window.showModalDialog(url, this, features);
+          } else {
+            var features = 'left=' +left+ ',top='+ top;
+            features+= ',width=' + width + ',height=' + height;
+            features+= ',toolbar=no,menubar=no,status=no,resizable=no,modal=yes';
+            wd = window.open(url, winName, features);
+            wd.focus();
+          }
+      }
+
+
+      function setFolderName(folder) {
+        var formSend = document.forms.send;
+        formSend.SourceLoader_params_FOLDER.value = folder;
+      }
+
+
+      function checkMandatoryField() {
+        var formSend = document.forms.send;
+        var elements = formSend.elements;
+        for (var i=0; i<elements.length; i++) {
+          var element = elements[i];
+          if (element.getAttribute("csMandatory") && element.disable==false) {
+            if (element.value=="") {
+              element.focus();
+              throw "${tr.MandatoryField}";
+            }
+          }
+        }
+      }
+
+      function alphaNumericCheck(theChar) {
+      	if ((theChar < 48) || (theChar > 122) ||
+      	   ((theChar > 57) && (theChar < 65)) ||
+      	   ((theChar > 90) && (theChar < 97))   ) {
+      		return false;
+      	} else {
+      		return true;
+      	}
+      }
+
+  function init() {
+     ErrorMsgTranslate();
+  }
+
+  function ErrorMsgTranslate() {
+    var elt = document.getElementById("descrMsg");
+    
+    if (elt != null) {
+        var code = elt.innerHTML;
+    //	"ERROR_FOLDERNOTEXISTS";
+    //	"ERROR_NOTAFOLDER";
+        if (code == "ERROR_NOTAFOLDER") {
+           code = "${tr.ERROR_NOTAFOLDER}";
+        }
+        if (code == "ERROR_FOLDERNOTEXISTS") {
+           code = "${tr.ERROR_FOLDERNOTEXISTS}";
+        }
+        
+        elt.innerHTML = code;
+    }
+  }
+
+	--></script>
+</HEAD>
+<BODY onload="init()">
+        <assign found = "0">
+    <if ODS && ODS.odsManager && ODS.odsManager.SourceManager && ODS.odsManager.SourceManager.SourceLoaders && ODS.odsManager.SourceManager.SourceLoaders.SourceLoader >
+        <list ODS.odsManager.SourceManager.SourceLoaders.SourceLoader as sl>
+            <if sl.code._text == SourceLoaderName && found == "0">
+                <assign found = "1">
+                <assign SL = sl>
+            </if>
+        </list>
+    </if>
+    <if found == "0"></if>
+
+    <if SL && SL.code.value._text != "">
+      <assign postAction = "updatesourceloader">
+    <else>
+      <assign postAction = "insertsourceloader">
+    </if>
+
+    <form name="send" method="POST"  action="MMSAPI">
+<center>
+
+			<if SL && SL.params.SERVER.error_msg>
+                 <p class="errorMsg">
+                   ${SL.params.SERVER.error_msg._text}
+                 </p>
+			</if>
+          <table border="0" cellspacing="2" cellpadding="2" width="100%" height="100%" >
+
+          <!--DISPLAY PARAMETERS-->
+          <tr>
+          <td align="center">
+
+             <table style="margin-left : 50px ;" cellpadding="5" cellspacing="5" width="500px" >
+               <tr>
+                 <td colspan="2">
+             <table border ="0">
+               <tr>
+                    <td class="secondTitle_spot">
+                    <td class="secondTitle_label"><h3>${tr.MailCaptureParameters} : <if SL>${SL.code._text}</if></h3></td>
+               </tr>
+              </table> 
+                 </td>
+               </tr>
+
+               <tr>
+                 <td>&nbsp;${tr.loaderMailName}</td>
+                 <td>
+                    <input <if found == "1">readonly="readonly"</if> id="SourceLoader_code" maxlength="50" value="<if SL>${SL.code._text}</if>" />
+                 </td>
+               </tr>
+               <tr>
+                 <td style="color:#FF0000;text-align: center" colspan="2" >
+                   <if SL>${SL.code.error_msg._text}</if>
+                 </td>
+               </tr>
+
+
+               <tr>
+                 <td>&nbsp;${tr.loaderMailDescription}</td>
+                 <td>
+                    <input id="SourceLoader_description" maxlength="50" value="<if SL>${SL.description._text}</if>" />
+                 </td>
+               </tr>
+               <tr>
+                 <td>&nbsp;${tr.Protocol}PROTOCOL</td>
+                 <td>
+<!--             <input type="hidden" name="SourceLoader_params_PROTOCOL"  value="imap"/>-->
+                    <select  id="SourceLoader_params_PROTOCOL" name="SourceLoader_params_PROTOCOL" onchange="" >
+                        <option value="imap">imap</option>
+                        <option value="imaps">imaps</option>
+                    </select>
+                    <script>
+                      document.forms.send.SourceLoader_params_PROTOCOL.value = "<if SL>${SL.params.PROTOCOL.value._text}</if>";
+                    </script>
+                 </td>
+               </tr>
+
+               <tr>
+                 <td>&nbsp;${tr.loaderMailHost}</td>
+                 <td>
+                    <input csMandatory="true" id="SourceLoader_params_SERVER" maxlength="50"
+                     value="<if SL>${SL.params.SERVER.value._text}</if>">
+
+                 </td>
+               </tr>
+
+
+               <tr>
+                 <td>&nbsp;${tr.loaderMailPort} <i>(${tr.DefValue} : 143)</i></td>
+                 <td>
+                   <assign sourceloaderport =  "">
+                   <if SL>
+                   <assign sourceloaderport =  SL.params.PORT.value._text>
+                   </if>
+                   <if sourceloaderport == "-1" || sourceloaderport == "">
+                      <assign sourceloaderport = "143">
+                   </if>
+                   <input id="SourceLoader_params_PORT"
+                    value="${sourceloaderport}">
+                 </td>
+               </tr>
+
+               <tr>
+                 <td style="color:#FF0000;text-align: center" colspan="2" >
+                   <if SL>${SL.params.SERVER.error_msg._text}</if>
+                 </td>
+               </tr>
+
+               <tr>
+                 <td>&nbsp;${tr.loaderMailUser}</td>
+                 <td>
+                   <input csMandatory="true" id="SourceLoader_params_USER"
+                    value="<if SL>${SL.params.USER.value._text}</if>" />
+                 </td>
+               </tr>
+
+
+               <tr>
+                 <td>&nbsp;${tr.loaderMailPassword} </td>
+                 <td>
+                   <input csMandatory="true" type="password" id="SourceLoader_params_PASSWORD"
+                   value="<if SL>${SL.params.PASSWORD.value._text}</if>" />
+                 </td>
+               </tr>
+               <tr>
+                 <td style="color:#FF0000" colspan="2" >
+                   <if SL>${SL.params.PASSWORD.error_msg._text}</if>
+                 </td>
+               </tr>
+
+
+               <tr>
+                 <td>&nbsp;${tr.loaderMailSourceFolder}</td>
+                 <td>
+                   <input csMandatory="true" id="SourceLoader_params_FOLDER" size="40"
+                    value="<if SL>${SL.params.FOLDER.value._text}</if>" />
+
+                   <img src="icons/icon16/icon_plus.png" onclick="getfolderlist(event)" title="${tr.createNewServiceProfile}" style="cursor:pointer;">
+                 </td>
+               </tr>
+               <tr>
+                 <td style="color:#FF0000" colspan="2" >
+                   <if SL>${SL.params.FOLDER.error_msg._text}</if>
+                 </td>
+               </tr>
+               
+               <tr>
+                 <td style="text-align: center" colspan="2" >
+	                <center>
+	                <table>
+	                  <tr>
+	                    <if found = "1" && !SL.Schedulers.Scheduler>
+	                    <td>
+	                      <input type="button" id="divBtn_scheduler" onclick="window.parent.document.getElementById('SLTLBFRM').setAttribute('cols', '500,*')" value="${tr.addScheduler}" />
+	                    </td>
+	                    </if>
+	                    <td>
+	                      <input type="button" id="divBtn_valid" onclick="modifySL()" <if found = "0">value="${tr.Insert}"<else>value="${tr.SaveModifications}"</if> />
+	                    </td>
+	                  </tr>
+	                </table>
+	                </center>
+                 </td>
+               </tr>
+             </table>
+
+             <input type="hidden" id="SourceLoader_params_RECURSIVE"  value="true"/>
+             <input type="hidden" id="SourceLoader_params_POST_OPERATION"  value="MARK_AS_READ"/>
+             <input type="hidden" id="SourceLoader_params_ADD_ATTACHED_DOCS"  value="false"/>
+             <br/><br/>
+          </div>
+
+        </td>
+        </tr>
+        </table>
+
+</center>
+
+    <input type="hidden" id="Action" value="${postAction}"/>
+    <input type="hidden" id="Template" value="${Template}"/>
+
+    </form>
+<div style="display:none">
+       <form id="modifySLf" name="modifySLf" target="slList" action="odsManager" method="POST">
+          <input type="text" id="Action" name="Action" value="SourceManagerAddOrModifyLoader" >
+          <input type="text" id="SourceLoaderName" name="SourceLoaderName" value="">
+          <input type="text" id="SourceLoaderDescription" name="SourceLoaderDescription" value="">
+          <input type="text" id="SourceLoaderClassName" name="SourceLoaderClassName" value="es.cls.ods.loader.SourceLoaderMail">
+          <input type="text" id="SourceLoaderParam" name="SourceLoaderParam" value="">
+          <input type="text" id="ServiceName" name="ServiceName" value="${ServiceName}">
+          <input type="text" id="redirect" name="redirect" value="" >      
+       </form>
+</div>
+
+  </body>
+</html>

@@ -1,0 +1,125 @@
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.3 $ -->
+<assign root=esportlet.elwikis>
+<assign wiki=esportlet.elwikis.WikiPagesImpls>
+<assign espath=esportlet.elwikis.contextinfos.contextpath._text>
+<assign id=esportlet.elwikis.contextinfos.portletidname._text>
+<assign actions=esportlet.elwikis.actionurl>
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<script type="text/javascript" src="${espath}scripts/FCKeditor/fckeditor.js"></script>
+
+ <style>
+.alternation {
+	background-color:#F2F2F2;
+}
+
+</style>
+<script>
+function $$(id){
+	return document.getElementById(id)
+}
+function ${id}addNewWiki(){
+	var wtitle = $$("${id}txt_subject").value;
+	var oEditor = FCKeditorAPI.GetInstance('${id}txt_Message','','100%') ;
+    var content = oEditor.GetHTML( true );
+	
+	if(wtitle.replace(/^\s+|\s+$/g, '') == "" || content.replace(/\<br>/g, '').replace(/\&nbsp;/g, '').replace(/^\s+|\s+$/g, '') == ""){
+		alert("${tr.AllFieldsAreMandatory}")
+		return;
+	}
+	
+	var catIds = "";
+	var Categories = document.getElementById('cat_body').getElementsByTagName('INPUT');
+	for (var i = 0 ; i < Categories.length ; i++){
+		var catInput = Categories[i];
+		if(catInput.checked == true){
+			catIds +=catInput.id +"/";
+		}
+	}
+	if(catIds.length == 0){
+		alert("${tr.PleaseChooseACategory}")
+		return;
+	}
+	
+	var frm = document.forms["${id}addWiki"];
+	frm.title.value = wtitle;
+	frm.CATEGORIES_ID.value = catIds;
+	frm.plainContent.value = content;
+	frm.tagedContent.value = content;
+	frm.submit();
+}
+function ${id}CancelMsg() {
+	document.forms["${id}cancel"].submit();
+}
+</script>
+
+<table id="tab" width="100%" border="0">
+	<tr>
+		<td width="100%">
+			<table width="100%">
+				<tr valign="top">
+					<td class="SmallText">${tr.Subject}:</td>
+					<td colspan="2"><input type="text" style="width: 100%;" id="${id}txt_subject" name="txt_subject"/></td>
+				</tr>
+				<tr valign="top">
+					<td class="SmallText">${tr.Text}:</td>
+					<td width="100%" colspan="2">
+						<textarea style="width: 100%; height: 100%;" cols="60" rows="50" id="${id}txt_Message" name="txt_Message"></textarea>
+						<script>
+							${id}oFCKeditor = new FCKeditor('${id}txt_Message','625px','400px','CWSWikiDefault') ;
+							${id}oFCKeditor.BasePath = "${espath}scripts/FCKeditor/" ;
+							${id}oFCKeditor.ReplaceTextarea() ;
+						</script>
+					</td>
+				</tr>
+				<tr>
+					<td></td>
+					<td valign="top" >
+						<table>
+							<tr class="alphbar">
+								<td>
+								&nbsp;&nbsp;<img src="${espath}apps/everlinked/images/folder_wrench.png"><b>${tr.Categories}</b>
+								</td>
+							</tr>
+							<tbody class="alternation" id = "cat_body">
+								<list root.TAGS.TAGGED.TAG as tag>
+									<if tag.SYSTEM._text == "">
+										<tr>
+											<td>
+												&nbsp;&nbsp;<input id="${tag.DKEY._text}" type="checkbox" name="categories" value="${tag.DKEY._text}">
+												<assign catName = tag.LABEL._text + " ">
+												<if catName?length &gt; 10 ><span title="${catName}">${catName[0..10]}...</span><else>${catName}</if></input>
+												<if tag.DKEY._text == root.@wikiRootCat._text>
+													<img src="${espath}apps/everlinked/images/YellowStar.png" title="${tr.WikiRootCategory}" />
+												</if>
+											</td>
+										</tr>
+									</if>
+								</list>
+							</tbody>
+						</table>
+					</td>
+					<td></td>
+				</tr>
+				<tr>
+					<td></td>
+					<td valign="top" align="left" colspan="2">
+					<input type="button" class="portlet-form-button" value="${tr.Save}" onclick="${id}addNewWiki()"/>
+					<input type="button" class="portlet-form-button" onclick="${id}CancelMsg();" value="${tr.Cancel}" />
+					</td>
+				</tr>
+			</table>
+		</td>
+	</tr>
+</table>
+
+<form name="${id}addWiki" id="${id}addWiki" action="${actions.addWikiurl._text}" method="post">
+	<input type="hidden" name="spaceID" value="${root.@spaceId._text}"/>
+	<input type="hidden" name="title" value=""/>
+	<input type="hidden" name="CATEGORIES_ID" value=""/>
+	<input type="hidden" name="plainContent" value=""/>
+	<input type="hidden" name="tagedContent" value=""/>
+</form>
+<form name="${id}cancel" action="${actions.listurl._text}" method="post">
+	<input type="hidden" name="spaceID" value="${root.@spaceId._text}">
+</form>

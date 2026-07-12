@@ -1,0 +1,135 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+  <head>
+  <!-- Version : $Revision: 1.18.2.1 $ -->
+  <!-- Template : ${Template} -->
+  <title>${tr.EverSuite}</title>
+
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+  
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+  <if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+  </if>
+  <script type="text/javascript" src="scripts/jquery-ui/js/jquery-1.6.2.min.js"></script>
+  </head>
+  <script>
+
+    var queries = {
+        open: function(element) {
+            var tr = $(element).parents("tr");
+            var key = $(tr).attr("csRecordKey");
+            var searchType = $(tr).attr("csRecordSearchType");
+            var queryName = $(tr).find("textarea:hidden").val();
+            
+            openQuery(key, queryName, searchType);
+        }
+    };
+
+    function deleteQuery(queryKey, dbName, tableName) {
+
+        var redirect = parent.getUrlQueries(dbName, tableName);
+        redirect = redirect.replace(/&/g, ";");
+        var url ="Delete";
+        url+="?DBName=dPortal";
+        url+="&TableName=CSQUERIES";
+        url+="&Code="+queryKey;
+        url+="&redirect="+redirect;
+        window.open(url, "_self");
+    }
+
+
+
+    function openQuery(queryKey, queryName, searchType) {
+        try {
+            var frame_SearchTlb;
+            var parent3 = window.parent.parent.parent;
+
+            if (parent3) {
+                frame_SearchTlb = parent3.frames['frmSearch_tlb'];
+            }
+            
+            if (frame_SearchTlb && frame_SearchTlb.getSearchType() != searchType) {
+                frame_SearchTlb.displaySearch(searchType, queryKey);
+            }
+            else {
+                window.parent.loadQuery(queryKey);
+            }
+        }
+        catch (e){
+            alert(e);
+        }
+        parent.closeDiv();
+    }
+    function adjustIframeSize(counter){
+		  var vTarget = window.parent.document.getElementById("div_queries_iframe");
+			if(counter > 12){
+  			counter = 12;
+			}
+			if(counter == 0){
+  			counter = 1;
+			}
+			vTarget.style.height = (counter)*1 * 22 + "px";
+		}
+</script>
+  </head>
+<!--
+<params>
+  <if !QueryDBName>
+    <assign criterionDBName =  "(DBNAME='${QueryDBName}'  OR DBNAME IS NULL OR DBNAME = '##')">
+  <else>
+    <assign criterionDBName =  "DBNAME='${QueryDBName}'">
+  </if>  
+  
+  <if !QueryTableName>
+    <assign criterionTableName =  "(TABLENAME='${QueryTableName}' OR TABLENAME IS NULL OR TABLENAME = '##')">
+  <else>
+    <assign criterionTableName =  "TABLENAME='${QueryTableName}'">
+  </if>
+  <param>
+    <DBName>dPortal</DBName>
+    <TableName>CSQUERIES</TableName>
+    <command>select DKEY, QUERYNAME, SEARCHTYPE from CSQUERIES where  USERCODE='${se.usercode}' and ${criterionDBName}  and  ${criterionTableName}  and SEARCHTYPE in ('SIMPLE_SQL', 'QBE_SQL', 'EXPERT_SQL', 'SIMPLE_FT', 'QBE_FT', 'EXPERT_FT', 'SIMPLE_MULTI') order by DKEY desc</command>
+    <rs>CSQUERIES</rs>
+    <MaxRows>1000000</MaxRows>
+    <generic>yes</generic>
+  </param>
+</params>
+-->
+  <body>
+    <form id="work" method="POST" action="">
+      <table width="100%" border="0" cellspacing="0" >
+        <tbody>
+		  <assign queries_count = 0>
+          <foreach record in CSQUERIES>
+            <tr csRecordKey="${record.DKEY}" csRecordSearchType="${record.SEARCHTYPE}">
+              <td><textarea style="display: none;" class="queryName">${record.QUERYNAME?html}</textarea></td>
+              <td width="20px" class="GridContentCenter">${record.csRow}</td>
+              <td width="20px" class="GridContentCenter">
+                <img  src="icons/icon16/icon_check.png" onclick="queries.open(this)" style="cursor:pointer;">
+              </td>
+
+              <td width="30px" class="GridContentCenter">
+                <img border="0" src="icons/icon16/icon_bin.png" onclick="deleteQuery('${record.DKEY}', '${QueryDBName}', '${QueryTableName}')" style="cursor:pointer;">
+              </td>
+
+              <td class="GridContentCenter">
+                <a href="#" onclick="queries.open(this)">${record.QUERYNAME}</a>
+              </td>
+            </tr>
+    		<assign queries_count = queries_count + 1>	
+          </foreach>
+          <if queries_count == 0>
+            <tr>
+              <td><i>${tr.NoQueries}</i></td>
+            </tr>
+          </if>
+        </tbody>
+      </table>
+
+		<script>
+		  adjustIframeSize('${queries_count}');
+		</script>
+    </form>
+  </body>
+</html>

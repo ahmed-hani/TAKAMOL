@@ -1,0 +1,210 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.5 $ -->
+  <title>${tr.EverSuite} - ${tr.Control} ${Control?upper_case}</title>
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+  <if "${sd.AppCSS}" != "">
+    <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+  </if>
+  <!-- ${Template} -->
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/ecsform.js"></SCRIPT>
+<if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+
+<script>
+
+var DKEY = '${csDkey.csDkey.record.UNIQUEKEYFIELD._text}';
+
+
+function fSendResult()
+{
+  var vForm = document.forms.work;
+  var vOthersParameters = "";
+
+  tabTags = vForm.getElementsByTagName('INPUT');
+  for (i=0; i < tabTags.length; i++) {
+    var vParametername;
+    var obj = tabTags[i];
+    if (obj.name == 'ParameterName') {
+      vParameterName = obj.value;
+    }
+    else if (obj.name == 'ParameterValue'  && vParameterName != ''  &&  obj.value != '')  {
+        vOthersParameters += vParameterName + '=' + obj.value + ";" ;
+        vParameterName="";
+    }
+  }
+
+  return vOthersParameters;
+}
+
+
+function updateFieldsPair (curTBody, vDestField, vSrcField)
+{
+  curTBody.getElementsByTagName('SELECT')[0].setAttribute('csValue', vDestField);
+  curTBody.getElementsByTagName('SELECT')[1].setAttribute('csValue', vSrcField);
+}
+
+
+// Fonctions associées au tableau "Autres parametres"
+// Initialisation du contenu du tableau "Autres parametres"
+function fInitOthersParams() {
+   
+  var vParams="${Params}";
+  var vParamsName = "";
+  var vArrayParams = vParams.split(';');
+  var cpt = 0;
+  for (i=0; i < vArrayParams.length ; i++)  {
+    var vOneParam = vArrayParams[i].split('=');
+    if ( vOneParam.length == 2 ) {
+      var vParamName = vOneParam[0];
+      var vParamValue = vOneParam[1];
+      if (vParamsName.indexOf(vParamName) == -1) {
+        cpt ++;
+        var curTBody = document.getElementById('OthersParametersTBody');
+        if (cpt == 1) // Premier parametre
+          updateOtherParamsPair(curTBody, vParamName, vParamValue);
+        else {
+          insertOneRowOtherParams(vParamName, vParamValue);
+		}
+      }
+    }
+  }
+}
+
+// Initialisation des valeurs du tableau "Autres parametres"
+function updateOtherParamsPair(curTBody, vParamName, vParamValue)  {
+  curTBody.getElementsByTagName('INPUT')[0].value = vParamName;
+  curTBody.getElementsByTagName('INPUT')[1].value = vParamValue;
+}
+
+
+// Insertion d'une ligne a la fin du tableau "Autres parametres"
+// avec les valeurs vParamName et vParamValue
+function insertOneRowOtherParams(vParamName, vParamValue) {
+  var curTBody = document.getElementById('OthersParametersTBody');
+  var tabRows = curTBody.getElementsByTagName('TR');
+  var newNode = tabRows[0].cloneNode(true);
+  curTBody.appendChild(newNode);
+  updateOtherParamsPair(newNode, vParamName, vParamValue);
+}
+
+
+// Suppression de la derniere ligne a la fin du tableau "Autres parametres"
+function removeLastRowOtherParams(row) {
+  var curTBody = document.getElementById('OthersParametersTBody');
+  var tabRows = curTBody.getElementsByTagName('TR');
+  if ( tabRows.length > 1 ) {
+     // Suppression derniere ligne
+     curTBody.removeChild(tabRows[tabRows.length - 1]);
+  }
+  else {
+    // Tableau a une seule ligne
+    insertOneRowOtherParams('','')
+    curTBody.removeChild(tabRows[0]);
+  }
+}
+
+
+
+</script>
+
+
+
+<body onload="fInitOthersParams()">
+
+<form id="work" method="POST" action="">
+  
+	<u><b>${tr.ControlParameters} ${Control?upper_case}</b></u>
+	<br>
+	<br>
+  <center>
+  <table cellpadding="3" cellspacing="0" border="1" width="100%">
+  <tHead>
+    <tr>
+      <th colspan="2" align="center"><b>${tr.MasterTable}</b></th>
+    </tr>
+  </tHead>
+
+  <tbody>
+
+    <tr>
+      <td width="25%"><b>${tr.DataBase}</b></td>
+      <td width="25%">${DestDBName}</td>
+    </tr>
+
+    <tr>
+      <td><b>${tr.TableName}</b></td>
+      <td>${DestTableName}</td>
+      
+      </td>
+    </tr>
+
+    
+
+     </tbody>
+  </table>
+  </center>
+  
+  <br>
+  
+  
+  
+  <br>
+
+  <center>
+  <table cellpadding="0" cellspacing="0" border="1" width="100%">
+    <tbody>
+      <tr>
+        <td colspan="4" width="25%" class="block"><br/><b>${tr.OtherParameters}</b>&nbsp;
+          <input type="button" value="${tr.Add}" onclick="insertOneRowOtherParams('','');" class="CommandButton">
+          <input type="button" value="${tr.Delete}" onclick="removeLastRowOtherParams(this);" class="CommandButton">
+          <br/><br/>
+	    </td>
+      </tr>
+
+	  <tr>
+	    <td colspan="4">
+          <table id="OthersParameters" cellpadding="0" cellspacing="0" border="0" width="100%">
+		    <tHead>
+              <tr height="20px">
+                <th>${tr.Name}</th>
+                <th>${tr.Value}</th>
+              </tr>
+            </tHead>
+            <tBody id="OthersParametersTBody">
+              <tr height="25px">
+			    <td width="35%">
+				  <input id="ParameterName" name="ParameterName" type="text" size="35" value="">
+				</td>
+				<td width="65%">
+				  <input id="ParameterValue" name="ParameterValue" type="text" size="60" value="">
+                </td>
+              </tr>
+			</tbody>
+		  </table>
+        </td>
+      </tr>
+	</tbody>
+  </table>
+  </center>
+  
+</form>
+
+
+<form id="send" method="post" action="GetRecords">
+  <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+  <input id="SrcTableName" name="SrcTableName" type="hidden" value="" />
+  <input id="DestDBName" name="DestDBName" type="hidden" value="${DestDBName}" />
+  <input id="DestTableName" name="DestTableName" type="hidden" value="${DestTableName}" />
+  <input id="Template" name="Template" type="hidden" value="Control/${Control}" />
+  <input id="Control" name="Control" type="hidden" value="${Control}" />
+  <input id="RField" name="RField" type="hidden" value="${RField}" />
+  <input id="csMulti" name="csMulti" type="hidden" value="${csMulti}" />
+  <input id="RowIndex" name="RowIndex" type="hidden" value="${RowIndex}" />
+</form>
+
+</body>
+</html>

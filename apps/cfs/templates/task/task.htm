@@ -1,0 +1,135 @@
+<html>
+<head>
+
+<title>${tr.EverSuite} - ${tr.Task}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+<if "${sd.AppCSS}" != "">
+<link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="apps/dfs/scripts/utils.js"></SCRIPT>
+
+<link rel="stylesheet" type="text/css" href="apps/graph/css/ext-all.css">
+<script type="text/javascript" src="apps/graph/scripts/ext-base.js"></script>
+<script type="text/javascript" src="apps/graph/scripts/ext-all.js"></script>
+<script type="text/javascript" language="JavaScript" src="apps/ihm/scripts/uiManager.js"></script>
+<style>
+/* Task#109346 - IE9 compatibility */
+html,body{
+    width:100%;
+    height:100%;
+}
+iframe { 
+    display: block;
+    line-height: 0; 
+}
+</style>
+<script>
+function submitTask(taskId, arguments) {
+  var xml = getXmlRpcHeaderWKF("submitTask");
+  xml += '<TASK>';
+  xml += '  <ID>' + taskId + '</ID>';
+  xml += '</TASK>';
+  xml += arguments;
+  xml += getXmlRpcFooterWKF();
+  sendXmlHttpWKF(xml, document.forms.redirectSubmitTask);
+}
+
+function unlock(form) {
+    try {
+       
+        var ifrm = document.getElementById('ifrmall');
+        ifrm.contentWindow.unlockAllRecords()
+    }
+    catch(e) {}
+    var isTaskSubmited = document.body.getAttribute('csTaskSubmited');
+    if (isTaskSubmited !=  "true") {
+        var taskId = document.body.getAttribute("csTaskId");
+        var xml = getXmlRpcHeaderWKF("lockTask");
+        xml += '<TASK>';
+        xml += '  <ID>' + taskId + '</ID>';
+        xml += '</TASK>'
+        xml += '<LOCK_VALUE>UNLOCK</LOCK_VALUE>';
+        xml += getXmlRpcFooterWKF();
+        sendXmlHttpWKF(xml, form);
+    }
+}
+
+function fRedirectTask() {
+    document.body.setAttribute('csTaskSubmited', 'true');
+    var frame = window.parent;
+    if ("${sd.CFSDisplayListAfterSubmitTask}" == "true") {
+        if (frame) {
+            frame.showTasks();
+            frame.fRefresh();
+        }
+    }
+    else if(frame) {
+        frame.displayNextTask();
+    }
+}
+
+function setIframeSrc() {
+    var ifrm = document.getElementById('ifrmall');
+    var demande_form = document.forms.demande_send;
+    var task_label = document.getElementById("TaskLabel").value;
+    demande_form.TaskLabel.value = task_label;
+    demande_form.submit();
+}
+
+var dialog;
+function showError(message, height, width) {
+    if(!dialog){
+        // lazy initialize the dialog and only create it once
+        dialog = new Ext.BasicDialog("msg-dlg", {autoCreate: true,
+               height: height || 200,
+               width: width || 300,
+               minHeight: 100,
+               minWidth: 150,
+               x: 5,
+               y: 40,
+               modal: true,
+               proxyDrag: true,
+               shadow: true
+        });
+        dialog.body.dom.innerHTML = message;
+        dialog.addKeyListener(27, dialog.hide, dialog);
+        dialog.addButton('Close', dialog.hide, dialog);
+    }
+    dialog.show();
+}
+
+</script>
+</head>
+
+<body onload="setIframeSrc();" csTaskId="${WORKFLOW.TASK.ID._text}"  onunload="unlock(null)">
+<iframe id="ifrmall" name="ifrmall" width="100%" height="100%" frameborder="0" framespacing="0" framemargin="0" marginheight="0" scrolling="no" marginwidth="0" scrolling="no" src=""></iframe>
+<textarea style="display:none" id="TaskLabel">${WORKFLOW.TASK.ATTRIBUTES.TYPE.ID.@label._text}</textarea>
+<form action="javascript:fRedirectTask();" id="redirectSubmitTask"></form>
+<form id="send" method="POST" action="Wkf" target="_self" >
+      <input type="hidden" name="Template" value="apps/cfs/templates/tasks/nextTask.htm" />
+      <input type="hidden" name="SortFieldName" value="${SortFieldName}" />
+      <input type="hidden" name="SortAscending" value="${SortAscending}" />
+      <input type="hidden" name="SortRA" value="${SortRA}" />
+      <input type="hidden" name="IgnoreMemory" value="${IgnoreMemory}" />
+      <input type="hidden" name="Basket" value="${Basket}" />
+      <input type="hidden" name="FilterXML" value="${FilterXML}" />
+      <input type="hidden" name="Priority" value="${Priority}"/>
+      <input type="hidden" name="ContextParams" value="${ContextParams}"/>
+      <input type="hidden" name="DBName" value="${DBName}"/>
+      <input type="hidden" name="TableName" value="${TableName}"/>
+</form>
+<form id="demande_send" method="POST" action="ShowPage" target="ifrmall" >
+      <input type="hidden" name="UseFM" value="yes" />
+      <input type="hidden" name="ContextParams" value="${ContextParams}" />
+      <input type="hidden" name="Template" value="apps/cfs/templates/task/frmRecords.htm" />
+      <input type="hidden" name="DemandKey" value="${WORKFLOW.TASK.RECORD.FIELDS.DEMAND_KEY._text}" />
+      <input type="hidden" name="TreatmentKey" value="${WORKFLOW.TASK.RECORD.@code._text}" />
+      <input type="hidden" name="TaskId" value="${WORKFLOW.TASK.ID._text}" />
+      <input type="hidden" name="TaskType" value="${WORKFLOW.TASK.ATTRIBUTES.TYPE.ID._text}" />
+      <input type="hidden" name="BasketCode" value="${WORKFLOW.TASK.ATTRIBUTES.BASKET.ID._text}" />
+      <input type="hidden" name="TaskLabel" value="" />
+</form>
+</body>
+</html>

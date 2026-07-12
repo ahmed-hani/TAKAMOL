@@ -1,0 +1,103 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.12 $ -->
+<title>${tr.EverSuite} - ${tr.Blank}</title>
+<meta http-equiv="Content-Type" content="text/html;" />
+<link rel="stylesheet" id="csslink" type="text/css" href="css/${se.stylesheet}"/>
+<script>
+var origin="${origin}";
+var PivotPath = "";
+<if DTSDOM && DTSDOM.pivot>
+PivotPath="${DTSDOM.pivot.@PATH._text}";
+</if>
+var attr;
+function checkAddSecurityToken() {
+    if (!window.__ESSecurity){
+        window.__ESSecurity = {};
+    }
+    if (!window.__ESSecurity.addSecurityToken) {
+        window.__ESSecurity.addSecurityToken = donothing;
+    }
+  }
+  function donothing(url) {
+     return url;
+  }
+  
+function doclose(){
+ if(origin=="properties"){
+  	parent.viewport.layout.east.panel.collapse();
+ }else if(origin=="tab"){
+ 	parent.removeTab(parent.getActiveTabId());
+ }else if(PivotPath!="" && "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes"){
+	 checkAddSecurityToken();
+	 parent.location.href = window.__ESSecurity.addSecurityToken("PivotUtilities?Command=loadpivot&Template=apps/capture/templates/pivot/mainPivot.htm&PivotPath="+PivotPath);
+ }else if("${Command}" == "addFile" || "${Command}" == "addRecord" || "${Command}" == "addDeposit" || "${Command}" == "addRule"){
+ //you must also surround with try catch...
+	var	attr = new Object();
+	var paramID = "";
+	var fileName = "";
+	var ext ="";
+	var recID ="";
+	var depID = "";
+	var ruleName = "";
+	<if DTSDOM && DTSDOM.params>
+	    paramID = "${DTSDOM.params.@ID._text}";
+	    fileName = "${DTSDOM.params.@filename._text}"; 
+	    ext = "${DTSDOM.params.@ext._text}";
+	    recID = "${DTSDOM.params.@RecordID._text}";
+	   
+	   	 ruleName = "${DTSDOM.params.@RULENAME._text}";
+	    
+	      depID = "${DTSDOM.params.@DepositID._text}";
+	    
+	    
+		<if DTSDOM.params.param>
+			<list DTSDOM.params.param as param>
+				attr["${param.@paramName._text}"]="${param._text}";
+			</list>
+		</if>
+	</if>
+	switch("${Command}"){
+		case "addFile": 	filenode = parent.addTreeNode(paramID,fileName,"icon_"+ext,"FILE",attr);
+							parent.tree.getSelectionModel().getSelectedNode().appendChild(filenode);
+							parent.refresh_tbar.show();
+							parent._LASTWIN.close();
+							break;
+		case "addRecord": 	recnode = parent.addTreeNode(recID,recID,"icon_rec","RECORD",attr);
+							parent.tree.getSelectionModel().getSelectedNode().appendChild(recnode);
+							parent.refresh_tbar.show();
+							parent._LASTWIN.close();
+							break;
+		case "addDeposit":	depnode = parent.addTreeNode(depID,attr['TableName'],"icon_open","DEPOSIT",attr);
+							parent.tree.getSelectionModel().getSelectedNode().appendChild(depnode);
+							parent.refresh_tbar.show();
+							parent._LASTWIN.close();
+							break;
+	   	case "addRule": 	rulenode = parent.addTreeNode(ruleName,ruleName,"icon_rule","RULE",attr);
+							parent.tree.getSelectionModel().getSelectedNode().appendChild(rulenode);
+							parent._LASTWIN.close();
+							break;
+	}
+ }else{
+ 	parent.location.reload();
+ }
+}
+
+</script>
+</head>
+
+<body onLoad="doclose()">
+<table height="100%" width="100%" border="0">
+  <tr style="vertical-align:middle;">
+    <td align="center">
+      <img src="images/loadingbar.gif">
+      <br/>
+      <font>${tr.PleaseWaitWhileSaving} ...</font>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

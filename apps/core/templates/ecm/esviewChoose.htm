@@ -1,0 +1,407 @@
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+    
+    <title>${tr.ViewChoose}</title>
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+    <if "${sd.AppScript}" != "">
+      <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+    </if>
+
+<if TableAction == "">
+  <assign TableAction = "SEARCH">
+</if>
+
+    <script language="JavaScript" type="text/javascript">
+      function forceSelView(i) {
+        document.forms.fromViews.SELVIEWS.value = i;
+        onSelChangeView();
+      }
+      function onSelChangeView() {
+        var objSel   = document.forms.fromViews.SELVIEWS;
+        var selectedIndex = objSel.options.selectedIndex;
+        if (selectedIndex>=0) {
+            var objOptionSelected = objSel.options[selectedIndex];
+            var sDBName       = objOptionSelected.getAttribute('csDBName');
+            var sDBTable      = objOptionSelected.getAttribute('csDBTable');
+            var sProfileURI   = objOptionSelected.getAttribute('csProfileURI');
+            var sCategory     = objOptionSelected.getAttribute('csCategory');
+            var sTableName    = objOptionSelected.getAttribute('csTableName');
+            var sServiceName  = objOptionSelected.getAttribute('csServiceName');
+    
+            var selValue = document.forms.fromViews.SELVIEWS.value;
+            if (selValue == 0) {
+              var vURL = "ShowPage?Template=/apps/core/templates/ecm/blank.htm";
+              window.open(vURL,'viewDisplay');
+            } else {
+    
+            <if TableAction == "INSERT">
+              var vURL;
+              vURL = "ShowPage?Template=Records/frmRecordsInsert.htm"
+                   + "&DBName="+sDBName
+                   + "&DBTable=" + sDBTable
+                   + "&TableName="+sTableName
+                   + "&Category="+sCategory
+                   + "&ServiceName="+sServiceName
+                   + "&Manage=yes"
+                   + "&UseFM=yes"
+                   + "&TableAction=INSERT"
+                   + "&ContextParams=R.ProfileURI="+sProfileURI+";"
+                                   +"R.ProfileContext="+sServiceName+";"
+                                   +"R.SERVICENAME="+sServiceName+";${URLEncode(${ContextParams})};";
+              window.open(vURL,'viewDisplay');
+            </if>
+            <if TableAction == "LIST">
+              var vURL;
+              vURL = "ShowPage?Template=Search/frmSearchAndRecords.htm"
+                   + "&UseFM=yes"
+                   + "&DBName="+sDBName
+                   + "&DBTable="+sDBTable
+                   + "&TableName="+sTableName
+                   + "&TableAction=LIST"
+                   + "&ServiceName="+sServiceName
+                   + "&ContextParams=R.ProfileURI="+sProfileURI+";"
+                                   +"R.ProfileContext="+sServiceName+";"
+                                   +"R.SERVICENAME="+sServiceName+";${URLEncode(${ContextParams})};";
+              if (sServiceName == "HDS") {
+                vURL += "&SearchType=${sd.hdsDfltSearch}";
+              }
+              window.open(vURL,'viewDisplay');
+            </if>
+            <if TableAction == "SEARCH">
+              var vURL;
+              if ( sTableName == "all" ) {
+                vURL = "ShowPage?UseFM=yes"
+                     + "&Template=Search/frmSearchAndRecords"
+                     + "&Mode=searchMulti"
+                     + "&ServiceName="+sServiceName
+                     + "&ContextParams=R.UsePRF=yes;"
+                                     +"R.SERVICENAME="+sServiceName+";"
+                                     +"${URLEncode(${ContextParams})};";
+              } else if ( sTableName == "HDSNODE" ) {
+                vURL = "ShowPage?Template=${sd.hdsPath}/templates/std/folders_frmSearchAndRecords.htm"
+                     + "&ServiceName="+sServiceName
+                     + "&Mode=search"
+                     + "&DBName="+sDBName
+                     + "&TableName="+sTableName
+                     + "&UseFM=yes"
+                     + "&ContextParams=R.ProfileContext="+sServiceName+";"
+                                     +"R.SERVICENAME="+sServiceName+";"
+                                     +"${URLEncode(${ContextParams})};";
+              } else {
+                vURL = "ShowPage?Template=Search/frmSearchAndRecords.htm"
+                     + "&UseFM=yes"
+                     + "&Mode=search"
+                     + "&DBName="+sDBName
+                     + "&TableName="+sTableName
+                     + "&TableAction=SEARCH"
+                     + "&ServiceName="+sServiceName
+                     + "&ContextParams=R.ProfileURI="+sProfileURI+";"
+                                     +"R.ProfileContext="+sServiceName+";"
+                                     +"R.SERVICENAME="+sServiceName+";"
+                                     +"${URLEncode(${ContextParams})};";
+                if (sServiceName == "HDS") {
+                  vURL += "&SearchType=${sd.hdsDfltSearch}";
+                }
+              }
+              window.open(vURL,'viewDisplay');
+            </if>
+            <if TableAction == "SEARCHLIKE">
+              getURLLike(_activeSearchMode,true,sDBName, sDBTable, sProfileURI, sCategory, sTableName ,sServiceName);
+            </if>
+            }
+        }
+      }
+      
+      function getURL(sSearchType,bForce){
+        var objSel   = document.forms.fromViews.SELVIEWS;
+        var objOptionSelected = objSel.options[objSel.options.selectedIndex];
+        var sDBName       = objOptionSelected.getAttribute('csDBName');
+        var sDBTable      = objOptionSelected.getAttribute('csDBTable');
+        var sProfileURI   = objOptionSelected.getAttribute('csProfileURI');
+        var sCategory     = objOptionSelected.getAttribute('csCategory');
+        var sTableName    = objOptionSelected.getAttribute('csTableName');
+        var sServiceName  = objOptionSelected.getAttribute('csServiceName');
+        var selValue = document.forms.fromViews.SELVIEWS.value;
+        if (selValue == 0 && sSearchType != 'hdsnode' && sSearchType != 'searchMulti') {
+          window.parent.resizeFrms_Search();
+          enable(true);
+          _activeSearchMode = sSearchType;
+          var vURL = "ShowPage?Template=/apps/core/templates/ecm/blank.htm";
+          window.open(vURL,'frmDispSearch');
+        } else {
+          getURLLike(sSearchType,true,sDBName, sDBTable, sProfileURI, sCategory, sTableName ,sServiceName);
+        }
+      }
+
+
+    function getURLLike(sSearchType,bForce,sDBName, sDBTable, sProfileURI, sCategory, sTableName ,sServiceName){
+      var sParams = "&DBName="+sDBName
+                  + "&DBTable="+sDBTable
+                  + "&TableName="+sTableName
+                  + "&ServiceName="+sServiceName
+                  + "&ContextParams=R.ProfileURI="+sProfileURI+";"
+                                  +"R.ProfileContext="+sServiceName+";"
+                                  +"R.SERVICENAME="+sServiceName+";${URLEncode(${ContextParams})};";
+
+      if (sSearchType != "") {
+          var sURL, hdsSearchMode;
+          if (document.getElementById('sqlSearch').checked == true){
+            hdsSearchMode = "";
+          } else {
+            hdsSearchMode = "&QueryMode=FT";
+          }
+          enable(true);
+          if (sSearchType == 'simple') {
+            sURL = "GetForm?Template=Search/simple.htm"
+                 + "&BasketType="
+                 + "&QueryKey="
+                 + hdsSearchMode
+                 + sParams;
+          } else if (sSearchType == 'qbe') {
+            sURL = "GetForm?Template=Search/qbe.htm"
+                 + "&BasketType="
+                 + "&QueryKey="
+                 + hdsSearchMode
+                 + sParams;
+          } else if (sSearchType == 'expert') {
+            sURL = "GetForm?Template=Search/expert.htm"
+                 + hdsSearchMode
+                 + sParams;
+          } else if (sSearchType == 'searchMulti') {
+            enable(false);
+            sURL = "ShowPage?UseFM=yes"
+                 + "&Template=Search/frmSearchAndRecords.htm"
+                 + "&Mode=searchMulti"
+                 + "&ServiceName="+sServiceName
+                 + "&ContextParams=R.UsePRF=yes;R.SERVICENAME="+sServiceName+";";
+          } else if (sSearchType == 'hdsnode') {
+            enable(false);
+            sURL = "ShowPage?Template=${sd.hdsPath}/templates/std/folders_frmSearchAndRecords.htm"
+                 + "&ServiceName="+sServiceName
+                 + "&Mode=search"
+                 + "&DBName=${sd.hdsDBName}"
+                 + "&TableName=HDSNODE"
+                 + "&UseFM=yes"
+                 + "&ContextParams=R.ProfileContext="+sServiceName+";R.SERVICENAME="+sServiceName+";${URLEncode(${ContextParams})};";
+          }
+          window.parent.resizeFrms_Search();
+          if (sSearchType != _activeSearchMode || bForce) {
+            if (sSearchType != 'hdsnode') {
+              _activeSearchMode = sSearchType;
+            } else {
+              //initActiveSearchMode();
+            }
+            window.open(sURL,'frmDispSearch');
+          }
+      }
+    }
+    var _activeSearchMode = 'simple';
+    function initActiveSearchMode() {
+      _activeSearchMode = 'simple';
+      <if "${ServiceName}" =="HDS">
+        _activeSearchMode = "${sd.hdsDfltSearch}";
+      </if>
+    }
+    function doOnLoad() {
+    }
+    function enable(bEnable) {
+      var sDisplayValue = "none";
+      if (bEnable) {
+        sDisplayValue = "block";
+      }
+      var objSel = document.getElementById('divSelViews');
+      var objChks = document.getElementById('divRadioSearch');
+      if (objSel) {
+        objSel.style.display = sDisplayValue;
+      }
+      if (objChks) {
+        objChks.style.display = sDisplayValue;
+      }
+    }
+    </script>
+    <style>
+      input[type=radio]{
+        background-color:transparent;
+      }
+    </style>
+  </head>
+<assign hdsnode = 0 >
+  <body onLoad="doOnLoad();">
+    <table border="0" CELLSPACING="0" cellpadding="0" width="100%">
+      <if TableAction == "SEARCHLIKE">
+      <tr style="vertical-align:top;">
+        <td align="left">
+        <div class="toolbar_main">
+        <div class="toolbar_left"></div>
+        <div class="toolbar_center">
+                <table cellpadding="0" cellspacing="0" border="0" style="height:38px;position:relative;top:-4px;">
+                  <tr>
+                    <td>
+                            <div nowrap onClick="javascript:getURL('simple',false);"><a href="#">${tr.Search}</a>&nbsp;|&nbsp;</div>
+                          </td>
+                          <td>
+                            <div nowrap onClick="javascript:getURL('qbe',false);"><a href="#">${tr.AdvancedSearch}</a>&nbsp;|&nbsp;</div>
+                          </td>
+                          <td>
+                            <div nowrap onClick="javascript:getURL('expert',false);"><a href="#">${tr.ExpertSearch}</a></div>
+                          </td>
+                            <if "${ServiceName}" =="HDS">
+                              <td>
+                                <div nowrap onClick="javascript:getURL('searchMulti',false);">&nbsp;|&nbsp;<a href="#">${tr.multiTableSearch}</a></div>
+                              </td>
+                              <td>
+                                <div onClick="javascript:getURL('hdsnode',false);" nowrap>&nbsp;|&nbsp;<a href="#">${tr.Mnu_Hds_NodeSearch_Caption}</a></div>
+                              </td>
+                            </if>
+                      </tr>
+                    </table>
+          </div>
+          <div class="toolbar_right"></div>
+          </div>
+        </td>
+        <td align="center">
+          <div id="divRadioSearch">
+          <div class="toolbar_main">
+          <div class="toolbar_left"></div>
+          <div class="toolbar_center" style="width:300px;">
+                              <form onClick="getURL(_activeSearchMode,true);">
+                                <input type="radio" checked="checked" value="FT" name="checkbox" id="ftSearch" style="border-width:0px;float:left;position:relative;top:7px;"><div style="float:left;position:relative;top:8px;margin-right:15px;">${tr.Mnu_FTSearch_Caption}</div>
+                                <input type="radio" value="SQL" name="checkbox" id="sqlSearch" style="border-width:0px;float:left;position:relative;top:7px;"><div style="float:left;position:relative;top:8px;">${tr.Mnu_Hds_EltSearchSQL}</div>
+                              </form>
+                 </div>
+                 <div class="toolbar_right"></div>
+                 </div>
+          </div>
+        </td>
+      <else>
+        <tr style="vertical-align:top;">
+      </if>
+
+        <td>
+          <div id="divSelViews">
+          <form id="fromViews">
+            <select id="SELVIEWS" name="SELVIEWS"  onChange="javascript:onSelChangeView();">
+              <assign i = 0>
+              <if UsePRF == "true">
+                <option value="0" selected>${tr.PleaseChooseObjectProfile}</option>
+              <else>
+                <option value="0" selected>${tr.PleaseChooseObjectView}</option>
+              </if>
+<assign previousProfile = "">                  
+<assign optGroup = 0>
+              <list ESADOM.Views.View as view>
+                <assign rightOK = "0">
+                <if TableAction == "INSERT" && view.Rights.InsertPerm._text == "true">
+                  <assign rightOK = "1">
+                </if>
+                <if TableAction == "LIST" && view.Rights.QueryPerm._text == "true">
+                  <assign rightOK = "1">
+                </if>
+                <if TableAction == "SEARCH" && view.Rights.QueryPerm._text == "true">
+                  <if UsePRF == "true">
+                    <assign rightOK = "1">
+                  <else>
+                    <if view.Rights.InsertPerm._text == "true">
+                      <if "${se.usercode}" == "admin">
+                        <assign rightOK = "1">
+                      <else>
+                        <assign rightOK = "0">
+                      </if>
+                    <else>
+                      <assign rightOK = "1">
+                    </if>
+                  </if>
+                </if>
+                <if TableAction == "SEARCHLIKE" && view.Rights.QueryPerm._text == "true">
+                  <if UsePRF == "true">
+                    <assign rightOK = "1">
+                  <else>
+                    <if view.Rights.InsertPerm._text == "true">
+                      <if "${se.usercode}" == "admin">
+                        <assign rightOK = "1">
+                      <else>
+                        <assign rightOK = "0">
+                      </if>
+                    <else>
+                      <assign rightOK = "1">
+                    </if>
+                  </if>
+                </if>
+                <if rightOK == "1" && view.DBName._text != "" && view.DBTable._text != "">
+                  <assign i = i + 1>
+                  <if PrfAllViews == "true">
+                    <if previousProfile != view.PRFDescr._text>
+                      <if optGroup == 1>
+                        </OPTGROUP>                  
+                        <assign optGroup = 0>
+                      </if>
+                      <assign previousProfile = view.PRFDescr._text>                  
+                      <OPTGROUP LABEL="${previousProfile}&nbsp;&nbsp;&nbsp;">                  
+                      <assign optGroup = 1>
+                      
+                    </if>
+                  </if>
+                  <option csProfileURI  = "${view.ProfileURI._text}"
+                          csDBName      = "${view.DBName._text}"
+                          csDBTable     = "${view.DBTable._text}"
+                          csTableName   = "${view.TBName._text}"
+                          csCategory    = "${view.Category._text}"
+                          csServiceName = "${view.ServiceName._text}"
+                          value         = "${i}">
+                    ${view.Description._text}
+                  </option>
+                </if>
+              </list>
+              <if optGroup == 1>
+                </OPTGROUP>                  
+                <assign optGroup = 0>
+              </if>
+              <if TableAction == "SEARCH">
+                <if "${ServiceName}" =="HDS" && "${sd.escmUsePRF}" == "true">
+                  <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.hdsDBName},HDSNODE)}" == "yes" >
+<assign hdsnode = 1 >
+                    <if previousProfile != "">
+                      <OPTGROUP LABEL="${tr.Folder}">
+                    </if>
+                    <assign i = i + 1>
+                    <option csProfileURI = ""
+                            csDBName     = "${sd.hdsDBName}"
+                            csDBTable    = "HDSNODE"
+                            csTableName  = "HDSNODE"
+                            csCategory   = ""
+                            csServiceName = "HDS"
+                            value        = "${i}">
+                      ${tr.Mnu_Hds_NodeSearch_Caption}
+                    </option>
+                    <if previousProfile != "">
+                      </OPTGROUP>
+                    </if>
+                  </if>
+                </if>
+              </if>
+              <if i == 1>
+                <script>
+                    forceSelView("${i}");
+//                    if (window.parent && window.parent.hideCombo) {
+//                      window.parent.hideCombo();
+//                    }
+                </script>
+              </if>
+            </select>
+          </form>
+          </div>
+        </td>
+      </tr>
+    </table>
+    <if i == 0 || (TableAction == "SEARCH" && i==1 && hdsnode == 1 && "${ServiceName}" == "HDS")>
+      <script>
+          var sURL = "ShowPage?Template=alertMessage.htm&DicoCode=noAccessToProfile&UseFM=yes&ServiceName=${ServiceName}";
+          window.open(sURL,"viewChoose");
+      </script>
+    </if>
+  </body>
+</html>
+

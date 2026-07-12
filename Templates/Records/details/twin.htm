@@ -1,0 +1,589 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.20.2.5 $ -->
+<!-- Template : ${Template} -->
+<title>${tr.EverSuite} - ${tr.RecordUpdate}</title>
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<link rel="stylesheet" id="csslink" type="text/css"  href="css/${se.stylesheet}" />
+<style>
+@import url(scripts/HtmlArea/htmlarea.css);
+
+DIV#records {
+	position: absolute;
+	top: 85px;
+	left: 0;
+	right:0;
+	overflow: auto;
+    bottom:0;
+}
+
+
+DIV#docs {
+	position: absolute;
+	top: 80px;
+	right: 0;
+	width: 0%;
+	overflow: auto;
+}
+
+.signature_icon {
+    right: 50px !important;
+    top: 35px !important;
+}
+
+
+#Record.SUB_toolbar div{
+  float:left;
+}
+div.toolbar_main{
+    height:inherit;
+}
+div.toolbar_container{
+    text-align: center;
+    display: table;
+    width: 100%;
+}
+.toolbar_container{
+  text-align:center;
+  height:40px;
+  background-color:#ffffff;
+}
+
+</style>
+
+<script type="text/javascript" src="scripts/assistants/showHelp.js"></script>
+<script type="text/javascript" src="apps/graph/scripts/ext-base.js"></script>
+<script type="text/javascript" src="apps/graph/scripts/ext-all.js"></script>
+
+<script type="text/javascript"
+    src="ShowPage?Template=scripts/xmlextras.js"></script>
+<script type="text/javascript" src="scripts/dynamic.js"></script>
+<script type="text/javascript" src="scripts/window.js"></script>
+<script type="text/javascript" src="scripts/HtmlArea/htmlarea.js"></script>
+<script type="text/javascript"
+    src="scripts/HtmlArea/htmlarea-lang-en.js"></script>
+<script type="text/javascript" src="scripts/HtmlArea/dialog.js"></script>
+
+<script type="text/javascript"
+    src="ShowPage?Template=scripts/Records/genUpdate.js"></script>
+<script type="text/javascript"
+    src="ShowPage?Template=scripts/Records/genUpdate_tlb.js"></script>
+<script type="text/javascript"
+    src="ShowPage?Template=scripts/Records/gRecord_tlb.js"></script>
+<script type="text/javascript"
+    src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+<script type="text/javascript" src="scripts/Records/Context.js"></script>
+<script type="text/javascript"
+    src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+
+
+
+<script type="text/javascript" src="scripts/Records/tabs.js"></script>
+<script type="text/javascript" src="scripts/date.js"></script>
+<script type="text/javascript" src="scripts/jquery-ui/js/jquery-1.6.2.min.js"></script>
+<script type="text/javascript" src="scripts/assistants/Assistants.js"></script>
+<if "${sd.AppScript}" !="">
+<script type="text/javascript" src="${sd.AppScript}"></script>
+</if>
+<script>
+
+var CURRENTRECORD;
+var RECORDS= {};
+
+
+function doOnload(recordId) {
+    loadSubRecord();
+}
+
+
+function loadSubRecord() {
+	loadRecord($('#SUB'), loadLinkRecord)
+}
+
+
+function loadLinkRecord() {
+	var objLink = $('#LINK');
+	if (objLink.length>0) {
+	    loadRecord($('#LINK'), displayFirstRecord);
+	}
+	else {
+	    displayFirstRecord();
+	}
+}
+
+function displayFirstRecord() {
+    
+	//check error (locked record for example
+	var recordId;
+	$.each(RECORDS, function(key, record) {
+	    if (!record.getObj()) {
+	        recordId = record.getSimpleId();
+	    };
+	    
+	})
+	//all records are loaded 
+	if (!recordId) {
+	    var recordId = $("body").attr("csRecordId");
+		var objLink = $('#LINK');
+		if (objLink.length>0) {
+			linkFieldsCount = objLink.attr("csFieldsCount");
+	    	if (parseInt(linkFieldsCount)>0) {
+	    	    $("#toolbarRecords").show();
+	    	}
+	    }
+	    else {
+	        recordId = "SUB";
+	    }
+	    $(".toolbar_container").show();
+	}
+	
+	
+	
+	if (!recordId) {
+		displayRecordFromId("SUB")
+	}
+	else if (recordId == "ALL"){
+		displayAll();
+	}
+	else {
+		displayRecordFromId(recordId)
+	}
+}
+
+function loadRecord(obj, onSuccess) {
+	var rec = {
+			dbname :  obj.attr("csDBName"),
+			tablename :  obj.attr("csTableName"),
+			code :  obj.attr("csCode"),
+			mode :  obj.attr("csMode").toUpperCase(),
+			profileURI :  obj.attr("csProfileURI").toUpperCase(),
+			id : obj.attr("id")
+	};
+
+    if (rec.tablename) {
+            $.ajax( {
+                type : 'POST',
+                url : getUrlRecordTlb(rec),
+                success : function(result_tlb) {
+                    $(result_tlb).find(".toolbar_container").appendTo("#" + rec.id + "_toolbar")
+                	$("#" + rec.id + "_TLB").html(result_tlb);
+                	$.ajax( {
+                		type : 'POST',
+                		url : getUrlRecord(rec, result_tlb),
+                		success : function(result) {
+                		    $("#" + rec.id).html(result);
+                		    initRecord(rec.id, rec.mode);
+                			onSuccess();
+                		}
+
+                	});
+                }
+
+            });
+    }
+}
+
+
+function getUrlRecordTlb(obj) {
+	var mode = obj.mode;
+	var url="ShowPage?UseFM=yes&Template=" + getTemplateTlb(mode)
+	url+= "&DBName=" + obj.dbname;
+	url+= "&TableName=" + obj.tablename;
+	url+= "&Code=" + obj.code;
+	url+= "&ProfileURI=" + obj.profileURI;
+	url+= "&RecordId=" + obj.id;
+	return url;
+}
+
+
+function getUrlRecord(obj, result) {
+	var mode =obj.mode;
+	var template = $(result).find("#UserForms").val();
+	if (!template) {
+		template = getTemplateTwin(mode)
+	}
+
+	var url= (obj.code?"GetRecords":"GetForm") + "?IsInclude=yes&Template=" + template;
+	url+= "&DBName=" + obj.dbname;
+	url+= "&TableName=" + obj.tablename;
+	url+= "&Code=" + obj.code;
+	url+= "&ProfileURI=" + obj.profileURI;
+	url+= "&RecordId=" + obj.id;
+	url+= "&IsUKFieldAlpha=true";
+	
+	return url;
+}
+
+function getTemplateTwin(mode) {
+    var template = "";
+    if (mode == Record.MODE_INSERT) {
+        template = "Records/genInsert.htm";
+    }
+    else if (mode == Record.MODE_UPDATE) {
+        template = "Records/genUpdate.htm";
+    }
+    else  {
+        template =  "Records/gRecord.htm";
+    }
+    return template;
+}
+
+
+function getTemplateTlb(mode) {
+	var template = "";
+    if (mode == Record.MODE_INSERT) {
+        template = "Records/genInsert_tlb.htm";
+    }
+    else if (mode == Record.MODE_UPDATE) {
+        template = "Records/genUpdate_tlb.htm";
+    }
+    else  {
+        template =  "Records/gRecord_tlb.htm";
+    }
+    return template;
+}
+
+
+function clearLock(record) {
+    if (record.getObj()) {
+        var url = "Exec?DataFlow=admin/locks/free.dfl&DBName="+record.getDBName()+"&TableName="+record.getDBTable()+"&RecordKey="+record.getCleanKey()+"&Return=none";
+        $.ajax( {
+            async :  false,
+        	type : 'POST',
+            url : url
+        });
+    }
+}
+
+function doOnUnLoad() {
+    $.each(RECORDS,
+    function(key, value) {
+        clearLock(value);
+    })
+}
+
+
+function initRecord(recordId, mode) {
+    var record = new Record();
+    record.init(recordId, mode);
+    
+    $("#Record\\." + recordId)
+    .bind("paste cut drop click select change keyup", function(){
+              setTimeout(function() {
+                  enableSendButonsOnModifiedRecord(record);
+              }, 100);
+    });
+    
+    RECORDS[recordId] =  record;
+    $('[name='+  record.getId().replace(".", "\\.") +"\\.TB1" + ']').hide();
+    
+    //no error in loading : locked record for sample
+    if (record.getObj()) {
+    	displayDocumentButtons(record);
+    }
+
+    
+    
+    
+}
+
+
+
+
+
+
+function getRecord(recordId) {
+    if (!recordId) {
+        return CURRENTRECORD;
+    }
+
+    return RECORDS[recordId];
+
+}
+
+function displayRecordFromId(id) {
+    var record = getRecord(id);
+    if (record) {
+    	if (CURRENTRECORD != record) {
+    		CURRENTRECORD = record;
+	    	$.each(RECORDS, function(key, value) {
+	            $("#" + key).hide();
+	       	    $("#" + key + "_TLB").hide();
+	        })
+			$("#" + id).show();
+	    	if (record.getObj()) {
+          		$("#" + id + "_TLB").show();
+           		showDocs();
+	    	}
+    	}
+   		selectTab(id);
+    }
+}
+
+
+
+
+function selectTab(id) {
+	if ($("#tab_twin_0").length>0) {
+		var idx;
+		switch (id) {
+			case "ALL":
+				idx = "0";
+				break;
+			case "SUB":
+				idx = "1" ;
+				break;
+			case "LINK":
+				idx = "2";
+				break;
+		}
+	   selectFieldsGroupInfoSystem(idx, 'twin');
+	}
+}
+
+
+function displayAll() {
+    CURRENTRECORD = null;
+    $.each(RECORDS,
+    	    function(key, value) {
+		  	    $("#" + key).show();
+  	  			$("#" + key + "_TLB").hide();
+    	    })
+
+    hideDocs();
+    selectTab('ALL');
+    
+}
+
+
+
+
+function hideToolbarRecord() {
+	getToolbar().hide();
+}
+
+
+function showToolbarRecord() {
+    getToolbar().show();
+}
+
+
+function showDocs() {
+    if (CURRENTRECORD.getKey()) {
+        CURRENTRECORD.showDocs();
+    }
+}
+
+function hideDocs() {
+
+	$(window.parent.document).find("#frmView").attr("cols",  "*,0");
+}
+
+
+function getSelectorId(record) {
+	return "#" +  record.getId().replace(".", "\\.");
+}
+
+
+function getToolbar() {
+    return $("#" + CURRENTRECORD.getSimpleId() + "_TLB");
+}
+
+function sendAndClose() {
+    var field=Assistants.getCurrentField(window);
+    var ctrl =  field.getCurrentControl();
+    ctrl.storeLink(field, RECORDS['SUB'], RECORDS['LINK'], close, viewError);
+}
+
+
+function sendAndUpdate() {
+    var field=Assistants.getCurrentField(window.parent);
+    var ctrl =  field.getCurrentControl();
+    ctrl.storeLink(field, RECORDS['SUB'], RECORDS['LINK'], update, viewError);
+}
+
+function update(linkCode) {
+    var url = "DetailsUtils?CSRFId=${se.CSRFId}&Action=GetLink&Mode=update&DBName=${DBName}&TableName=${TableName}&Code=${Code}&FieldName=${FieldName}&LinkCode=" + linkCode + "&DetailIndex=${DetailIndex}&Template=${Template}";
+    location=url;
+
+}
+
+function close() {
+    Assistants.closeAssistant(window.parent);
+}
+
+
+function viewLink(recordId,sParentProfileURI,sServiceName) {
+    var record = new Record();
+    record.init(recordId);
+    var objContext = record.getContext();
+    var objFieldLinkCtrl = document.getElementById("Record."+recordId);
+    if (objFieldLinkCtrl) {
+        var sControl = objFieldLinkCtrl.getAttribute('csParentControl');
+        if (sControl && sControl != "") {
+          var objCtrl = new ControlLink();
+          objCtrl.init(sControl);
+          var sProfileURI = objCtrl.getProfileURI();
+          objContext.setParams("R.ProfileURI",sProfileURI);
+          objContext.setParams("R.ProfileContext","viewLink");
+        }
+    }
+    if (sParentProfileURI && sParentProfileURI != "") {
+      objContext.setParams("R.ParentProfileURI",sParentProfileURI);
+    }
+    if (sServiceName && sServiceName != "") {
+      objContext.setParams("R.SERVICENAME",sServiceName);
+    }
+    if (findFrame('recordView')!=null) {
+      record.show();
+      record.showDocs();
+    } else {
+      record_show_frmOneRecord(record);
+    }
+  }
+
+
+
+  </script>
+</head>
+
+
+<body onload="doOnload();hideDocs()"  csRecordId="${RecordId}" 
+    onkeyup="genericOnkeyup(event)">
+
+ <div id="test"></div>
+
+${inc#ShowPage?UseFM=yes;Template=webcomp/inc_assistants.htm;#}
+
+
+
+
+<div id="toolbarRecords" style="display:none">
+
+<!-- Tabulations START -->
+      <div id="divTabs_twin" style="display:block;height:26px;overflow:hidden" class="tabs_container">
+          <assign sub = Details.Link.Records.Sub>
+          <if  Details.Link.Records.Link>
+
+
+            <div id="tab_twin_0" align="center" onclick="displayAll();" class="tabs_center" >
+               <a id="tab_link_twin_0" class="tab_link_inactive" href="#">**</a>
+            </div>
+            <div id="tab_corner_twin_1" class="tabs_corner_off_off"></div>
+
+            <div id="tab_twin_1" onclick="displayRecordFromId('SUB');" class="tabs_center"  >
+                 <a id="tab_link_twin_1" href="#" class="tab_link_inactive" >${sub.@label._text}</a>
+            </div>
+            <div id="tab_corner_twin_2" class="tabs_corner_off_off"></div>
+
+            <assign link = Details.Link.Records.Link>
+            <div id="tab_twin_2" onclick="displayRecordFromId('LINK');" class="tabs_center" >
+                 <if link>
+                 	<a id="tab_link_twin_2" href="#" class="tab_link_inactive" >${link.@label._text}</a>
+                 </if>
+            </div>
+            <div id="tab_corner_twin_3" class="tabs_corner_off_off"></div>
+          </if>
+      </div>
+<!-- Tabulations END -->
+
+
+
+
+<table cellspacing="2" cellpadding="5" width="100%"
+    style="display:none;cursor: pointer; border-collapse: collapse;" id="tab_records">
+    <tbody>
+        <tr id="rowtabs">
+            <assign sub = Details.Link.Records.Sub>
+            <if  Details.Link.Records.Link>
+                <td align="center" id="tab_records_ALL"
+                onclick="displayAll();"
+                onMouseOver="rollOver('records_ALL');"
+                onMouseOut="rollOut('records_ALL');"
+                class="seltab">**</td>
+
+                <td id="tab_records_SUB"
+                 onclick="displayRecordFromId('SUB');"
+                 onMouseOver="rollOver('records_SUB');"
+                 onMouseOut="rollOut('records_SUB');"
+                 class="unseltab">${sub.@label._text}</td>
+
+                <assign link = Details.Link.Records.Link>
+                <if link>
+                <td id="tab_records_LINK"
+                 onclick="displayRecordFromId('LINK');"
+                 onMouseOver="rollOver('records_LINK');"
+                 onMouseOut="rollOut('records_LINK');"
+                 class="unseltab">${link.@label._text}</td>
+				</if>
+
+            </if>
+        </tr>
+    </tbody>
+</table>
+</div>
+
+
+<div id="toolbarGED" class="toolbar_main">
+	<div id="SUB_TLB"  style="display:none" ></div>
+	<div id="LINK_TLB"  style="display:none"></div>
+</div>
+
+
+
+<div id="records">
+
+	<!--Div Error message -->
+	<div id="MsgDiv"  onclick="this.style.display='none'" style="display:none"></div>
+
+
+
+	<div id="SUB" style="display:none"
+	   csDBName="${sub.@dbname._text}"
+	   csTableName="${sub.@tablename._text}"
+	   csProfileURI="${sub.@profileURI._text}"
+	   csCode="${sub.@code._text}"
+	   csMode="${sub.@mode._text}">
+	</div>
+
+
+	<if link>
+	<div id="LINK" style="display:none"
+	    csDBName="${link.@dbname._text}"
+	    csTableName="${link.@tablename._text}"
+	    csProfileURI="${link.@profileURI._text}"
+	    csCode="${link.@code._text}"
+	    csFieldsCount="${link.@fieldsCount._text}"
+	    csMode="${link.@mode._text}">
+	</div>
+	</if>
+
+
+<if Mode?upper_case == "UPDATE" || Mode?upper_case == "INSERT">
+ 
+
+    <div class="toolbar_container" style="display:none" >
+          <div>
+             <if Mode?upper_case == "UPDATE">
+                 <assign img_context = "class=\"out disabled\" cs"/>
+             <else>
+                 <assign img_context = "class=\"out\" onmouseover=\"this.className='over'\"   onmouseout=\"this.className='out'\" "/>
+             </if>
+            <input type="button" ${img_context}onclick="sendAndClose()" value="${tr.Submit}"/>
+            <input type="button" ${img_context}onclick="sendAndUpdate()" value="${tr.SubmitMod}"/>
+          </div>
+    </div>
+
+    </if>
+
+</div>
+
+
+
+
+</div>
+
+
+
+
+</body>

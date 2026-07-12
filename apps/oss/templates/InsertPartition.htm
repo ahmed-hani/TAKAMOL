@@ -1,0 +1,151 @@
+<html>
+<!-- template ${Template} -->
+<head>
+<!-- Version : $Revision: 1.19 $ -->
+<if results>
+  <title>${tr.EverSuite} - ${tr.ModifyPartition}</title>
+<else>
+  <title>${tr.EverSuite} - ${tr.AddPartition}</title>
+</if>
+<META http-equiv="PRAGMA" content="NO-CACHE">
+
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=/apps/oss/scripts/common.js"></SCRIPT>
+
+<script>
+
+function fSendRecord() {
+
+	var tab = document.getElementById("DisplayTable");
+	var mode = tab.getAttribute("csmode");
+
+	if (fVerifyFields()) {
+
+		var f = document.forms.work;
+		var url = 'Exec?TransferToServer='+'${TransferToServer}'+'&MainDBName='+'${MainDBName}'+'&Action=OSSAdmin&DBName='+'${DBName}'+'&SiteId='+'${SiteId}'+'&PartId='+'${PartId}';
+
+		if (mode == "update") {
+			<!-- If Update : just update the partition name, PAIsActive do not have to be updated -->
+			url += '&Cmd=LocalSiteUpdatePart';
+			url += '&PAPartName='	+ f.PAPARTNAME.value;
+		}
+		else {
+			<!-- If Insert -->
+			url += '&Cmd=LocalSiteAddPart';
+			url += '&PASiteId='	+ ${SiteId};
+			url += '&PAPartName='	+ f.PAPARTNAME.value;
+			url += '&PAIsActive='	+ "0";
+		}
+
+		fSendCommand_Method( url, fPartitionsList );
+	}
+}
+
+function fVerifyFields() {
+
+	var f = document.forms.work;
+	var rc = false;
+
+	if (! fVerifyField( f.PAPARTNAME, '${tr.PartitionName}' )) ;
+	else rc = true;
+
+	return rc;
+}
+
+function fPartitionsList() {
+
+	document.forms.PartitionsList.submit();
+	document.forms.Empty.submit();
+}
+
+</script>
+</head>
+
+<function DisplayTable( arg_title, arg_partition_name, arg_mode )>
+	<table id="DisplayTable" csmode="${arg_mode}" width="60%" border="0" style="border-collapse: collapse">
+		<caption><b>${arg_title}</b></caption>
+
+		<tbody id="" style="display:">
+		<tr>
+		  <td>&nbsp;</td>
+		</tr>
+		<tr>
+		  <td>${tr.PartitionName}&nbsp;&nbsp;<input id="PAPARTNAME" size="50" class="tbmunchecked" name="PAPARTNAME" value="${arg_partition_name}"/></td>
+		</tr>
+	  </tbody>
+
+	</table>
+</function>
+
+<body class="insert">
+
+	<form id="work" onsubmit="fSendRecord(); return false;">
+
+		<table width="100%" border="0" cellspacing="0" cellpadding="0">
+		  <tr>
+			<td align="center" colspan="2">
+			  <!--
+			  The template is called either from the servlet ShowPage if insertmode, either
+				from Exec if update mode.
+			  Exec returns the XML response in "results", so "results" does not exist
+				in insert mode.
+
+			  If insertmode PartId must exist, else if update mode PartId is empty.
+			  -->
+
+			  <if results>
+				<!--------------------------- From Exec -->
+				<if PartId != "" && !results.OSSCMD_RESPONSEHEADER>
+				  <!-- msgerr -->
+				  <div align="center" class="fontred">${tr.EmptyResultSet}</div>
+				<else>
+				  <!-- Update mode -->
+				  <call DisplayTable( "${tr.OSSPartitionUpdate} ${PartId} ${tr.OSSOn} [${DBName}/${SiteId}]", results.OSSCMD_RESPONSEHEADER.Partition.PAPartName._text, "update" )>
+				</if>
+			  <else>
+				<!--------------------------- From ShowPage -->
+				  <!-- Insert mode -->
+				  <call DisplayTable( "${tr.OSSAddPartition} ${tr.OSSOn} [${DBName}/${SiteId}]", "", "insert" )>
+			  </if>
+
+					<a class="button" border="0" href="#" onclick="javascript:fPartitionsList();" style="margin-left:45%;margin-top:30px"><span><img src="icons/icon16/back.gif" border="0" class="icon">${tr.Return}</span></a>
+					<a class="button" border="0" href="#" onclick="javascript:fSendRecord();" style="margin-top:30px"><span><img src="icons/icon16/valid.gif" border="0" class="icon">${tr.validate}</span></a>									
+
+			</td>
+		  </tr>
+		</table>
+
+	</form>
+
+	<!-- =============================================================================  -->
+	<!--                Form to return to PartitionsList                                -->
+	<!-- =============================================================================  -->
+	<form id="PartitionsList" name="PartitionsList" method="POST" action="Exec" target="PARTITIONS">
+	  <input id="TransferToServer" name="TransferToServer" type="hidden" value="${TransferToServer}" />
+      <input id="MainDBName" name="MainDBName" type="hidden" value="${MainDBName}" />
+	  <input id="Action" name="Action" type="hidden" value="OSSLocal" />
+	  <input id="Cmd" name="Cmd" type="hidden" value="ReportParts" />
+	  <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+	  <input id="SiteId" name="SiteId" type="hidden" value="${SiteId}" />
+	  <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/PartitionsList" />
+	</form>
+
+	<!-- =============================================================================  -->
+	<!--                Form to Empty a view                                            -->
+	<!-- =============================================================================  -->
+	<form id="Empty" name="Empty" method="POST" action="ShowPage" target="MEDIA">
+	  <input id="Template" name="Template" type="hidden" value="blank" />
+	</form>
+
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+</body>
+</html>
+
+

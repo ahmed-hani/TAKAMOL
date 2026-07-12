@@ -1,0 +1,132 @@
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.2.2.1 $ -->
+<title>${tr.EverSuite}</title>
+<META http-equiv="PRAGMA" content="NO-CACHE"/>
+<link rel="stylesheet"	href="scripts/jquery-ui/development-bundle/themes/base/jquery.ui.all.css">
+<link rel="stylesheet" type="text/css" href="apps/box/ui/css/es-style.css" />
+<link rel="stylesheet" type="text/css" href="apps/box/ui/css/esci-gen.css" />
+
+<script type="text/javascript" src="apps/esci/ui/js/jquery-1.8.3.js"></script>
+<script type='text/javascript' src="apps/box/ui/js/angular.min.js"></script>
+
+<style>
+.list-frame{
+    width:60%;
+    float:left;
+    height: 100%;
+}
+.list-frame h1{
+    height: 10%;
+    margin:0px;
+    padding:0px;
+    min-height:68px;
+    margin-left:15px;
+}
+.history{
+    height: 5%;
+    cursor:pointer;
+}
+.history img{
+    position:relative;
+    top:5px;
+    margin-right:5px;
+    margin-left:15px;
+}
+.menu-frame{
+    width:40%;
+    float:left;
+    background-color:#f7f7f7;
+}
+.container { display: block; overflow: auto; height: 80%; border-collapse: collapse; }
+.body { height: 40px; width: auto; text-align: center; background-color:#f7f7f7; margin:10px;}
+p { height: 30px; width: 120px; margin: 0px; padding: 5px; float:left;}
+</style>
+</head>
+
+<body ng-app="StockHistoryApp">
+  <div ng-controller="StockHistoryController" class="list-frame">
+  <h1><img src="apps/box/ui/images/icons/doctype_journal.png">Journal du Cycle de vie des archives</h1>
+      <div class="history">
+          <img src="apps/box/ui/images/icons/icn-history.png">Voir la ligne précédente du journal
+      </div>
+      <div whenScrollEnds="loadMoreRecords()" class="container">
+          <div ng-repeat="stock in stockList" class="body">
+              <p>{{stock.dateValue | date:'mediumDate'}}</p>
+              <p>{{stock.price | currency:'$':2}}</p>
+          </div>
+      </div>
+      <div class="history">
+          <img src="apps/box/ui/images/icons/icn-history.png">Voir la ligne suivante du journal
+      </div>
+  </div>
+  <div class="menu-frame">
+    <ul>
+        <li><a href='javascript:document_Back()'><img src='apps/box/ui/images/icons/record_back.png'>Retour à la liste</a></li>
+        <li><a href='javascript:document_FullPage()'><img src='apps/box/ui/images/icons/record_fullpage.png'>Document en pleine page</a></li>
+        <li><a href='SAEManager?Action=EventLogManagerReportCompareSignatures&Template=apps/box/ui/htm/signature.htm&ObjectURI=esdb:///dPortal/EVERARCHIVES/${field.value}' target='_parent'><img src='apps/box/ui/images/icons/record_signature.png'>Contrôle d’intégrité du document</a></li>
+        <li><a href='ShowPage?Template=apps/box/ui/htm/journaux.html&UseFM=yes' target='_parent'><img src='apps/box/ui/images/icons/record_journal.png'>Journal</a></li>
+    </ul>
+  </div>
+
+<script type='text/javascript'>//<![CDATA[ 
+
+var appModule = angular.module('StockHistoryApp', []);
+appModule.constant('chunkSize', 5);
+appModule.controller('StockHistoryController', 
+    function($scope, chunkSize) {
+        $scope.stockList = [];
+        var currentIndex = 0;
+        var todayDate = new Date();
+        $scope.loadMoreRecords = function() {
+            // Mocking stock values 
+            // In an real application, data would be retrieved from an
+            // external system
+            var stock;
+            var i = 0;
+            while (i < chunkSize) {
+                currentIndex++;
+                var newDate = new Date();
+                newDate.setDate(todayDate.getDate() - currentIndex);
+                if (newDate.getDay() >= 1 && newDate.getDay() <= 5) {
+                    stock = {
+                        dateValue: newDate,
+                        price: 20.0 + Math.random() * 10
+                    };
+                    $scope.stockList.push(stock);
+                    i++;
+                }
+            }
+        };
+
+        $scope.loadMoreRecords();
+    });
+
+    appModule.directive('whenscrollends', function() {        
+        return {
+            restrict: "A",
+            link: function(scope, element, attrs) {
+                var visibleHeight = element.height();
+                var threshold = 100;
+
+                element.scroll(function() {
+                    var scrollableHeight = element.prop('scrollHeight');
+                    var hiddenContentHeight = scrollableHeight - visibleHeight;
+
+                    if (hiddenContentHeight - element.scrollTop() <= threshold) {
+                        // Scroll is almost at the bottom. Loading more rows
+                        scope.$apply(attrs.whenscrollends);
+                    }
+                });
+            }
+        };
+    });
+//]]>  
+
+</script>
+
+
+</body>
+</html>
+

@@ -1,0 +1,175 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.43 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.Results}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<script>
+function select(row){
+  var formSend = document.forms.send;
+  var vRetVal = formSend.ReturnField.value;
+  var vOpnVal = formSend.OpenerField.value;
+  if (vOpnVal == '') {
+    for(i=0;i<row.cells.length;i++){
+      if (row.cells.item(i).id.toLowerCase() == vRetVal.toLowerCase()){
+        returnValue = row.cells.item(i).innerHTML;
+        break;
+      }
+    }
+	if (window.opener != undefined) {
+      if (window.opener.document.forms.work.reponse != undefined) {
+        window.opener.document.forms.work.reponse.value = returnValue;
+      }
+    }
+  } else {
+	var vOpnDoc = window.opener.document;
+	var vOpnFld = vOpnDoc.getElementById(vOpnVal);
+
+    for(i=0;i<row.cells.length;i++){
+        if (row.cells.item(i).id.toLowerCase() == vRetVal.toLowerCase()){
+          vOpnFld.value = row.cells.item(i).innerHTML;
+          break;
+        }
+    }
+	vOpnFld.setAttribute('csChanged','true');
+	if (formSend.SrcFields.value != '') {
+        var vSrc  = formSend.SrcFields.value.split(',');
+        var vDest = formSend.DestFields.value.split(',');
+        var vFSrc = "";
+
+        for (var i = 0; i < vSrc.length; i++) {
+            for(j=0;j<row.cells.length;j++){
+                if (row.cells.item(j).id.toLowerCase() == vSrc[i].toLowerCase()){
+                    vFSrc = row.cells.item(j).innerHTML;
+                    break;
+                }
+            }
+    	    var vFDest = vOpnDoc.getElementById(vDest[i]);
+    	    vFDest.value = vFSrc;
+	        
+	        if (window.opener.jQuery){
+	        	window.opener.jQuery("#" + vDest[i]).trigger("change");
+	        }
+	        vFDest.setAttribute('csChanged','true');
+        }
+	}
+  }
+  window.close();
+}
+
+function selectPage(LastRecNbr, PageNbr) {
+    var formSend = document.forms.send;
+    formSend.LastRec.value = LastRecNbr;
+    formSend.Page.value = PageNbr;
+    formSend.submit();
+}
+
+
+function fNew(){
+    vUrl = 'GetForm?Template=Records/frmInsert&DBName=${DBName}'
+         + '&VueTableName=${TableName}&InsertTableName=${InsertTableName}'
+         + '&TableName=${InsertTableName}&VueName=${InsertTableName}&redirect=ShowPage?UseFM=yes;Template=AutoClose;refresh=YES;'
+		 + '&nElement=${nElement}&Mode=insert&ReturnField=${ReturnField}'
+		 + '&SrcFields=${SrcFields}&DestFields=${DestFields}'
+		 + '&OpenerField=${OpenerField}' ;
+  var vWind = window.open(vUrl,"_blank","toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, resizable=yes, width=550, height=450, left=250, top=250");
+}
+
+</script>
+</head>
+<!--
+<params>
+  <param>
+	<DBName>${DBName}</DBName>
+	<TableName>${TableName}</TableName>
+    <mode>query</mode>
+    <FieldList>allOrder</FieldList>
+	  <Where>${SqlQuery} <if sql_where>${sql_where}</if> </Where>
+    <rs>records</rs>
+    <Count>yes</Count>
+    <generic>yes</generic>
+  </param>
+</params>
+-->
+
+<body csTableName="${TableName}" csDBName="${DBName}" csTemplate="${Template}"
+csFirstRec="${records_FirstRecNbr}" csLastRec="${records_LastRecNbr}">
+<form id="work" method="POST" action="">
+<if InsertTableName>
+<table cellspacing="0" cellspacing="0" width="50%" border="0">
+	<tr>
+		<td width="10%" align="left"><a href="javascript: fNew();"><img src="icons/icon16/doc_add.gif" id="new_img" title="${tr.Add}" border=0 ></a></td>
+		<td width="90%" align="middle">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+	</tr>
+</table>
+</if>
+<if records>
+	<table border="0" style="border-collapse: collapse" width="100%" cellpadding="2">
+    <caption style="font-size: 120%"><b>${TableDesc}</b></caption>
+    <thead>
+	  <tr>
+      <th width=20>${tr.Nbr}</th>
+			<th width=20>${tr.Select_Abbr}</th>
+      <foreach field in records[0].fields>
+        <if field.min>
+          <th>${field.desc}</th>
+        </if>
+      </foreach>
+	</tr>
+  </thead>
+  <tbody>
+	<foreach record in records>
+	  <tr style="cursor: pointer" onclick="select(this);">
+      <td width=20 class="GridContentCenter">${record.csRow}</td>
+		  <td width=20 class="GridContentCenter"><img border=0 src="icons/icon16/doc_view.gif"></td>
+      <foreach field in record.fields>
+        <td id="${field.name}" csFieldName="${field.name}" <if !field.min>style="display:none"</if>>${field.value}</td>
+      </foreach>
+		</tr>
+	</foreach>
+  </tbody>
+</table>
+<else>
+<p align="center">
+  ${tr.NoHits}
+</p>
+</if>
+<p align="center">
+    <foreach page in records_Pages>
+		<if records_CurrentPage == page.PageNbr >
+	      <strong>${page.PageNbr}&nbsp;</strong>
+		<else>
+      <a href="javascript:selectPage('${page.LastRecNbr}', '${page.PageNbr}');">
+        ${page.PageNbr}</a>&nbsp;
+		</if>
+    </foreach>
+</p>
+
+</form>
+
+<form id="send" method="POST" action="GetRecords" target="_self">
+  <input id="Template" name="Template" type="hidden" value="${Template}">
+  <input id="DBName" name="DBName" type="hidden" value="${DBName}">
+  <input id="TableName" name="TableName" type="hidden" value="${TableName}">
+  <input id="SqlQuery" name="SqlQuery" type="hidden" value="${SqlQuery}">
+  <input id="Action" name="Action" type="hidden" value="next">
+  <input id="LastRec" name="LastRec" type="hidden" value="">
+  <input id="Page" name="Page" type="hidden" value="">
+  <input id="SearchField" name="SearchField" type="hidden" value="${SearchField}">
+  <input id="OpenerField" name="OpenerField" type="hidden" value="${OpenerField}">
+  <input id="SrcFields"   name="SrcFields"   type="hidden" value="${SrcFields}">
+  <input id="DestFields"  name="DestFields"  type="hidden" value="${DestFields}">
+  <input id="ReturnField" name="ReturnField" type="hidden" value="${ReturnField}">
+  <input id="InsertTableName" name="InsertTableName" type="hidden" value="${InsertTableName}">
+</form>
+
+
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+</body>
+</html>

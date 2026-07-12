@@ -1,0 +1,280 @@
+<html <if "${se.language}"=="AR">  dir="rtl" <else> dir="ltr" </if>>
+  <HEAD>
+<!-- Version : $Revision$ -->
+<!-- Template : ${Template} -->
+    <META HTTP-EQUIV="PRAGMA" CONTENT="NO-CACHE"/>
+    
+    <TITLE>${tr.EverSuite} - ${tr.ES-Archive}</TITLE>
+    <LINK REL="stylesheet" TYPE="text/css" HREF="css/${se.stylesheet}"/>
+  <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=/apps/ARCHIVES/scripts/es_archive_tree.js&ObjType=checkbox&withLink=no"></script>
+  <script type="text/javascript" language="JavaScript" src="scripts/xmlextras.js" ></script>
+  <script type="text/javascript" language="JavaScript" src="apps/ARCHIVES/scripts/HashTable.js" ></script>
+  <script type="text/javascript" language="JavaScript" src="scripts/xmlextras.js" ></script>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+  <script type="text/javascript" language="JavaScript">
+  var last = "";
+  var lastNode = null;
+  
+  function fnodeSelect(node) {
+  }
+  function fSelectOpt(Obj){
+  }  
+
+  function getSelectedKeys() {
+     var result = "";
+     var cnt = 0;
+
+     var elems = document.getElementsByTagName("input");
+     if (elems) {
+  	   if (elems.length > 0) {
+  		   for (var i = 0; i < elems.length; i++) {
+  			   var curElem = elems[i];
+  			   if (curElem.getAttribute("name") == "OptSelect") {
+  				   if (curElem.getAttribute("type") == "checkbox") {
+  					   if (curElem.checked) {
+  				           result += curElem.getAttribute("value") + ", ";
+  				           cnt ++;
+  					   }
+  				   }
+  			   }
+  		   }
+  	   }
+     }
+     return result;
+  } 
+
+  function getDeselectedKeys() {
+     var result = "";
+     var cnt = 0;
+
+     var elems = document.getElementsByTagName("input");
+     if (elems) {
+  	   if (elems.length > 0) {
+  		   for (var i = 0; i < elems.length; i++) {
+  			   var curElem = elems[i];
+  			   if (curElem.getAttribute("name") == "OptSelect") {
+  				   if (curElem.getAttribute("type") == "checkbox") {
+  					 if (curElem.nextSibling.nodeName == "B") {
+    					   if ( ! curElem.checked) {
+      				           result += curElem.getAttribute("value") + ", ";
+      				           cnt ++;
+      					   }
+  					 }
+  				   }
+  			   }
+  		   }
+  	   }
+     }
+     return result;
+  } 
+
+hToCheck
+
+
+      // DISPLAY ONELEVEL //
+ function displayOneLevel(elmtToDisplay,vNodeCur) {
+    if (elmtToDisplay != null) {	
+
+        vNodeCur.EraseTextHTML();
+        for(var i=0; i < elmtToDisplay.childNodes.length; i++) {
+            if (elmtToDisplay.childNodes[i].nodeName == "record") {
+                var cur = elmtToDisplay.childNodes[i];
+                var label = "";
+                var ser_ser_key = "";
+                var sub_cnt = "";
+                var dkey = "";
+
+                for(var j=0; j < cur.childNodes.length; j++) {
+                    var cur2 = cur.childNodes[j];
+                    if (cur2.nodeName == "SER_KEY") {
+                        if ( cur2.firstChild) {
+                            dkey = cur2.firstChild.nodeValue;
+                        }   
+                        continue;
+                    }
+                    if (cur2.nodeName == "SER_HAS_SUB") {
+                        if ( cur2.firstChild) {
+                            sub_cnt = cur2.firstChild.nodeValue;
+                        }   
+                        continue;
+                    }
+                    if (cur2.nodeName == "SER_LIBELLE") {
+                        if ( cur2.firstChild) {
+                            label = cur2.firstChild.nodeValue;
+                        }   
+                        continue;
+                    }
+                    if (cur2.nodeName == "SER_SER_KEY") {
+                        if ( cur2.firstChild) {
+                            ser_ser_key = cur2.firstChild.nodeValue;
+                        }   
+                        continue;
+                    }
+                }
+                var icon1 = webFXTreeConfig.fileIcon;
+                var icon2 = webFXTreeConfig.fileIcon;
+                var bPlus = false;
+                if ( sub_cnt > 0 ) {
+                    icon1 = webFXTreeConfig.folderIcon;
+                    icon2 = webFXTreeConfig.openFolderIcon;
+                    bPlus = true;
+                }
+                var newnode = new WebFXTreeItem(label, "javascript:fnodeSelect()", null, icon1, icon2, bPlus);
+                newnode.action="javascript:fnodeSelect();";
+
+                newnode.dkey=dkey;
+                newnode.has_subServ = ( sub_cnt > 0 ); 
+                vNodeCur.has_subServLoaded = true; 
+
+                if ( hToCheck.containsKey( ""+dkey) ) {
+                   newnode.checked = true; 
+                }
+
+                vNodeCur.add(newnode); 
+                
+        
+            }
+        }
+        vNodeCur.insertHTMLBeforeEnd();
+    }
+    return;
+ }
+
+
+      // LOAD CHILDS NODES AND OBJECTS //
+function getNodeChilds(vNodeCur) {
+			
+	var vUrl = "GetRecords?DBName=${sd.ArchiveDatabase}&TableName=SERVICE&command=select SER_KEY, SER_SER_KEY, SER_LIBELLE, SER_HAS_SUB  from SERVICE where SER_SER_KEY = "+ vNodeCur.dkey + "  order by SER_LIBELLE";
+        var tmpXMLDoc = OpenXmlHttpSync(vUrl);
+        if (tmpXMLDoc.documentElement != null) {
+          displayOneLevel(tmpXMLDoc.documentElement,vNodeCur);
+        }
+}
+
+
+      
+
+  ///////////////////////
+ //     XMLHTTP       //
+///////////////////////
+  function OpenXmlHttpSync(urlToOpen) {
+        var xmlHttp = XmlHttp.create();
+        var async = false;
+        xmlHttp.open("POST", urlToOpen, async);
+        xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xmlHttp.setRequestHeader('charset', 'UTF-8');
+        xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+        xmlHttp.send(null);
+        var fctXMLDoc = XmlDocument.create();
+        fctXMLDoc.async=false;
+        fctXMLDoc.loadXML(xmlHttp.responseText);
+
+        return fctXMLDoc;
+      }
+
+	 
+      // TOGGLE //
+	function beforeToggleOpen(vNodeCur) {
+    if (vNodeCur.has_subServ && !vNodeCur.has_subServLoaded) {
+     	getNodeChilds(vNodeCur);
+    } 
+	}
+
+	function beforeToggleClose(vNodeCur) {
+	}
+
+	function afterToggleOpen(vNodeCur) {
+	}
+
+	function afterToggleClose(vNodeCur) {
+	}
+
+	// BEFORE TOOGLE //
+	function doBeforeToggle(vNodeCur) {          
+          if (!vNodeCur.open) {
+            vNodeCur.focus();
+            beforeToggleOpen(vNodeCur);
+          }
+          else {
+            beforeToggleClose(vNodeCur);
+          }
+        if (lastNode != null) {
+            lastNode.select();
+            lastNode.focus();
+        }  
+  }
+
+  // AFTER TOGGLE //
+  function doAfterToggle(vNodeCur) {
+      if (vNodeCur.open) {
+        afterToggleOpen(vNodeCur);
+      }
+      else {
+        afterToggleClose(vNodeCur);
+      }
+  }
+
+
+
+
+
+  </script>
+
+  </HEAD>
+<!--
+<params>
+  <param>
+	  <DBName>${sd.ArchiveDatabase}</DBName>
+	  <TableName>SERVICE</TableName>
+    <ContentType>text/html</ContentType>
+    <dcharset>UTF-8</dcharset>
+		<Action>export</Action>
+		<DbgTemplateName>no</DbgTemplateName>
+		<multi>${multi}</multi>
+		<KeysSelected>${KeysSelected}</KeysSelected>
+    <Archive>no</Archive>
+    <Command><![CDATA[<?xml version="1.0" encoding="UTF-8"?>
+    <export><output><FORMAT>XML-ONE-FILE-FLAT</FORMAT><XSLT>/apps/ARCHIVES/Templates/core_ui/Service/treeService/sortService.xsl</XSLT><XML_NO_LABEL>YES</XML_NO_LABEL></output>
+
+${inc#ShowPage?UseFM=yes;Template=/apps/ARCHIVES/Templates/core_ui/Service/inc_treeServiceParam2.htm;Max=${Max};TypoKey=${TypoKey};#}  
+
+    </export>]]>
+    </Command>
+  </param>
+</params>
+-->
+
+
+<BODY>
+    <div style="height:100%overflow:auto; ">
+<center><caption style="font-size: 120%"><b>${tr.Departments}</b></caption></center>
+  <form id="FormServices" name="FormServices">
+    <table border="0" width="100%"><tr><td colspan="0" rowspan="0" width="100%" class="fontAdjust">
+      <script type="text/javascript" language="JavaScript">
+var hToCheck = new Hashtable();
+
+   <foreach record in multiclient.export.TYPO_SERV_HAUT.record>
+    hToCheck.put( "${record.SER_KEY._text}", "${record.SER_KEY._text}");
+   </foreach>
+
+    <if multiclient>
+      <if multiclient.export>
+        <foreach serv in multiclient.export.SERVICE>
+        ${inc#ShowPage?UseFM=yes;Template=/apps/ARCHIVES/Templates/core_ui/Service/inc_treeService2.htm;Max=${Max};#}  
+        </foreach>
+      </if>
+    </if>
+      webFXTreeHandler.onSelect = fnodeSelect;	 
+    	document.write(d0);
+    	d0.expand();
+    	d0.focus();	
+    <if TypoKey>
+      d0.expandAll();
+    </if>  
+      </script>
+    </td></tr></table>
+  </form>
+    </div>
+</BODY>
+</html>
+

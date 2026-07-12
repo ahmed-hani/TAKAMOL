@@ -1,0 +1,231 @@
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version  : $Revision: 1.78 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - Toolbar Data Objects</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script>
+    var menusLibrairy = {
+            openMenu : function(url, target) {
+                window.open(url, target);
+            }
+    }
+    var lastvType = null
+    function redo() {
+        if ((lastvType != null) && (lastvType != 'add')) {
+            gest_elem(lastvType);
+        } else {
+            gest_elem('modif');
+        }
+    }
+    function fOpenWindow(p_sUrl, p_sTarget) {
+        var fra = window.top.frames["sub"];
+        if (fra) {
+            var foMemo = fra.document.forms.Memo;
+            if (foMemo) {
+                foMemo.LastUrl.value = p_sUrl;
+                foMemo.LastTarget.value = p_sTarget;
+            }
+        }
+        var Wnd = menusLibrairy.openMenu(p_sUrl, p_sTarget);
+        Wnd = null;
+    }
+    function gest_elem(vType) {
+        lastvType = vType;
+        var strtablename = '', sDBTable = '';
+        var strname = '';
+        var strkey = '';
+        var strFT = '';
+        var elt;
+        var vForm = document.forms.work;
+        for (var i = 0; i < vForm.elements.length; i++) {
+            elt = vForm.elements[i];
+            if (elt.tagName == 'INPUT' && elt.type == 'radio' && elt.getAttribute('csAction') == 'select' && elt.checked) {
+                strname = elt.value;
+                strkey = elt.getAttribute('cskey');
+                strtablename = elt.getAttribute('csTableName');
+                sDBTable = elt.getAttribute('csDBTable');
+                strFT = elt.getAttribute('csFT');
+                break;
+            }
+        }
+        if (strname != "" || vType == 'add') {
+            if (vType == 'add') {
+            	menusLibrairy.openMenu('GetRecords?Template=DataBases', '_self');
+                return;
+            }
+
+            if (vType == 'export') {
+            	menusLibrairy.openMenu('ShowPage?Template=Records/impexp/export&UseFM=yes&DBName=' + strname + '&TableName=' + strtablename,'_blank', 'width=400,height=300');
+                return;
+            }
+
+            if (vType == 'import') {
+            	menusLibrairy.openMenu('ShowPage?Template=Records/impexp/import&UseFM=yes&DBName=' + strname + '&TableName=' + strtablename,'_blank', 'width=450,height=500');
+                return;
+            }
+            if (vType == 'declarePrf') {
+                var sDescr = "";
+                var objDescr = document.getElementById("TdDescr" + strkey);
+                if (objDescr) {
+                    sDescr = objDescr.innerHTML;
+                }
+                var sURL = "PRFMngProfiles?"
+                        + "PRFService=MngProfiles"
+                        + "&Command=getProfilesView"
+                        + "&StdView=yes"
+                        + "&TableKey="
+                        + strkey
+                        + "&TableDescription="
+                        + sDescr
+                        + "&DBName="
+                        + strname
+                        + "&TBName="
+                        + strtablename
+                        + "&Template=/apps/prf/templates/autoinit/DeclareProfile.htm";
+                menusLibrairy.openMenu(sURL, '_self');
+                return;
+            }
+            if (vType == 'modif') {
+                menusLibrairy.openMenu('UpdateSqlTableDesc?DBName=' + strname + '&DBTable=' + sDBTable + '&TableName=' + strtablename,'_self');
+            }
+            if (vType == 'supp') {
+                if (confirm("${tr.SureYouWantToDeleteThisTable}")) {
+                    executeDelete(strname, strtablename, elt);
+                }
+            }
+            if (vType == 'rech') {
+                fOpenWindow('ShowPage?UseFM=yes&Template=Search/frmSearchAndRecords.htm&DBName=' + strname + '&TableName=' + strtablename + '&DBTable=' + sDBTable + '&Mode=search','_self');
+            }
+            if (vType == 'role') {
+                fAccessRights(strname, strtablename);
+            }
+            if (vType == 'indtable') {
+                if (strFT != 'no') {
+                    menusLibrairy.openMenu('SisManager?Action=StartIndexation&DBName=' + strname + '&TablesName=' + strtablename + '&Template=messageSis', '_popup','width=800 height=600 scrollbars=yes');
+                } else {
+                    alert("${tr.NoFullTextAvailableForTheSelectedDataObject}");
+                }
+            }
+            if (vType == 'desindtable') {
+                if (strFT != 'no') {
+                    menusLibrairy.openMenu('SisManager?Action=UnindexTables&DBName=' + strname + '&TablesName=' + strtablename + '&Template=messageSis', '_popup','width=800 height=600 scrollbars=yes');
+                } else {
+                    alert("${tr.NoFullTextAvailableForTheSelectedDataObject}");
+                }
+            }
+            if (vType == 'publish') {
+                menusLibrairy.openMenu('GetRecords?Template=Publish/PublishSearch.htm&DBName=' + strname + '&TBName=' + strtablename, '_self');
+            }
+        } else {
+            alert("${tr.PleaseSelectADataObjectFirst}");
+        }
+    }
+
+    function fAccessRights(vDBName, vTableName) {
+        var vURI = 'esdb://' + vDBName + '/' + vTableName;
+        var vService = 'core-record';
+        var vUrl = 'Exec?Template=AccessRights&DataFlow=security/ObjAccess.dfl&Service=' + vService + '&URI=' + vURI;
+        menusLibrairy.openMenu(vUrl, '_blank', 'width=800, height=500, left=' + (screen.width - 800) / 2 + ', top=' + (screen.height - 600) / 2);
+    }
+
+    function executeDelete(strname, strtablename, elt) {
+        var url = 'CoreMng?Action=delete&Category=Table&TableDBName=' + strname + '&TableTableName=' + strtablename;
+        var retemp = SendXmlHttp(url);
+        var xmlDoc = XmlDocument.create();
+        try {
+            xmlDoc.loadXML(retemp);
+            var error = xmlDoc.getElementsByTagName('ERROR')[0];
+            if (error) {
+                throw error.firstChild.nodeValue;
+            } else {
+                $.ajax( {
+                    type : 'POST',
+                    url : "UserTables?Template=TableList",
+                    success : function(result) {
+                      $("#mainTable").html(result);
+                    },
+                    dataType : "html"
+                });
+            }
+        } catch (e) {
+            e = e.message ? e.message : e;
+            alert("${tr.Error} : " + e);
+        }
+    }
+
+    function SendXmlHttp(sURL, sData, bAsync) //it works with FIREFOX and IE
+    {
+        var rtVal = "";
+        if (bAsync == null)
+            bAsync = false;
+        var xmlHttp = XmlHttp.create();
+        xmlHttp.open("POST", sURL, bAsync);
+        var LikeNetScape = /Netscape/i;
+        if (LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) {
+            xmlHttp.setRequestHeader('Content-Type','application/x-www-form-urlencoded'); // Netscape Browser
+            xmlHttp.setRequestHeader('charset', 'UTF8');
+            xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+            xmlHttp.send(sData);
+        } else {
+            xmlHttp.setRequestHeader('charset', 'UTF-8');
+            xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+            xmlHttp.send();
+        }
+        if (!bAsync)
+            rtVal = xmlHttp.responseText;
+        return rtVal;
+    }
+</script>
+</head>
+<body>
+<form name="tlbwork" id="tlbwork" method="POST" action="">
+    <div id='cssmenu'>
+        <ul style="color:#333333;">
+            <li class='active has-sub'><a href='#'><span>${tr.DataBase}</span></a>
+                <ul>
+                    <if "${hasRight(SEARCH.%,ihm,user,${se.usercode})}"  =="yes" >
+                    <li class='last'><a id="rech" href="#" onclick="gest_elem('rech');"><span><img src="icons/icon16/icon_search.png">&nbsp;${tr.Search}</span></a></li>
+                    </if>
+                    <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.dPortalDBName},CSTABLES)}" =="yes" >
+                    <li class='last'><a id="add" href="#" onclick="gest_elem('add');"><span><img src="icons/icon16/icon_plus.png">&nbsp;${tr.Add}</span></a></li>
+                    </if>
+                    <if "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${sd.dPortalDBName},CSTABLES)}" =="yes" >
+                    <li class='last'><a id="modif" href="#" onclick="gest_elem('modif');"><span><img src="icons/icon16/icon_pencil.png">&nbsp;${tr.Modify}</span></a></li>
+                    </if>
+                    <if "${hasRight(DO_DELETEPERM,core,user,${se.usercode},${sd.dPortalDBName},CSTABLES)}" =="yes" >
+                    <li class='last'><a id="supp" href="#" onclick="gest_elem('supp');"><span><img src="icons/icon16/icon_bin.png">&nbsp;${tr.Delete}</span></a></li>
+                    </if>
+                </ul>
+            </li>
+            <li class='active has-sub'><a href='#'><span>${tr.Parameters}</span></a>
+                <ul>
+                    <if "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${sd.dPortalDBName},CSTABLES)}" =="yes" >
+                    <li class='last'><a id="declarePrf" href="#" onclick="gest_elem('declarePrf');"><span><img src="icons/icon16/icon_version.png">&nbsp;${tr.DeclareProfile}</span></a></li>
+                    </if>
+                    <if "${hasRight(BUILDALL,sis,user,${se.usercode})}"  =="yes" >
+                    <li class='last'><a id="indtable" href="#" onclick="gest_elem('indtable');"><span><img src="icons/icon16/icon_param.png">&nbsp;${tr.IndexDataObject}</span></a></li>
+                    </if>
+                    <if "${hasRight(INITALL,sis,user,${se.usercode})}"  =="yes" >
+                    <li class='last'><a id="desindtable" href="#" onclick="gest_elem('desindtable');"><span><img src="icons/icon16/icon_param.png">&nbsp;${tr.DeindexDataObject}</span></a></li>
+                    </if>
+                </ul>
+            </li>
+            <li class='active has-sub'><a href='#'><span>${tr.ImportExport}</span></a>
+                <ul>
+                    <if "${hasRight(RECORD.LIST.EXPORT_DOCS,ihm,user,${se.usercode})}"  =="yes" >
+                    <li class='last'><a id="export" href="#" onclick="gest_elem('export');"><span><img src="icons/icon16/icon_export.png">&nbsp;${tr.Export}</span></a></li>
+                    </if>
+                    <if "${hasRight(RECORD.LIST.IMPORT_DOCS,ihm,user,${se.usercode})}"  =="yes">
+                    <li class='last'><a id="import" href="#" onclick="gest_elem('import');"><span><img src="icons/icon16/icon_import.png">&nbsp;${tr.Importer}</span></a></li>
+                    </if>
+                </ul>
+            </li>
+        </ul>
+    </div>
+</form>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+</body>
+</html>

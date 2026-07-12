@@ -1,0 +1,344 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+<head>
+<!-- Version : $Revision: 1.10 $ -->
+<title>${tr.EverSuite} - ${tr.XMLInput}</title>
+<style>
+.gris { border: 1px solid silver }
+.grisd { border: 3px double silver }
+table { border-width:1; border-style:solid; font-family:Arial; font-size:10 pt; }
+caption { font-family:Ms Sans Serif;font-size:8 pt; }
+td.symb { font-family: Wingdings 3 }
+span.CITATION  { color: red }
+span.DIPLOME   { color: blue }
+span.B         { font-weight: bold }
+span.EXP       { vertical-align: 1 }
+span.GLOSSAIRE { font-style: italic }
+span.GUIL { }
+span.IND { }
+span.OUTILS { }
+span.SIGLE { }
+
+</style>
+
+<script>
+
+var vPopup=window.createPopup();
+var vPBody = vPopup.document.body;
+var vRange;
+var vDocSel;
+var vSel;
+var vITab = 0;
+
+function doInit()
+{
+  vPBody.style.overflow = 'auto';
+  vPBody.style.overflowX = 'hidden';
+  document.onmousedown = doMouseDown;
+  document.onmouseover = doMouseOver;
+  document.onmouseout = doMouseOut;
+  document.onkeyup = doKeyUp;
+  document.all['MenuDiv'].innerHTML = menutable.outerHTML;
+  document.body.csType = 'main';
+  vPBody.innerHTML = document.all['Menu'].innerHTML;
+}
+
+
+function doMouseDown()
+{
+    var vElem = event.srcElement;
+    if (event.button != 2) { return; }
+    if (vElem.csXML == undefined) { return; }
+
+    vRange = document.selection.createRange();
+    vSel = vElem;
+    var vStr = ',' + document.all[vElem.csXML].value + ',';
+    var vMenuTbl = vPopup.document.all['menutable'];
+    for (var i = 0; i < vMenuTbl.rows.length; i++) {
+      var vRow = vMenuTbl.rows[i];
+      if (vRow.csXML == undefined) break;
+      if (vStr.indexOf(',' + vRow.csXML + ',') == -1) {
+        vRow.style.display = 'none';
+      } else {
+        vRow.style.display = 'block';
+      }
+    }
+    vPopup.show(window.screenLeft + event.x, window.screenTop + event.y, 400, 300);
+}
+
+
+function doMouseOver()
+{
+    vElem = event.srcElement;
+    if (vElem.csXML == undefined || vElem.csType == 'tool') return;
+    var vStr = ',' + root.value + ',';
+    if (vStr.indexOf(',' + vElem.csXML + ',') != -1) {
+      vElem.className = 'grisd';
+    } else {
+      vElem.className = 'gris';
+    }
+}
+
+function doMouseOut()
+{
+    vElem = event.srcElement;
+    if (vElem.csXML == undefined || vElem.csType == 'tool') return;
+    vElem.className = '';
+    vElem.removeAttribute('className');
+}
+
+function doMenuMouseOver(vElem)
+{
+  if (vElem.csAction == undefined && vElem.style.cursor != 'pointer' && vElem.csXML == undefined) { return; }
+  if (vElem.csAction != undefined) {
+    vElem.title = vElem.csAction;
+  }
+  vElem.parentElement.style.filter='progid:DXImageTransform.Microsoft.Gradient(GradientType=0, StartColorStr=#99ccff, EndColorStr=#FFFFFF)';
+  vElem.parentElement.style.border='1px solid blue';
+}
+
+function doMenuMouseOut(vElem)
+{
+  if (vElem.csAction == undefined && vElem.style.cursor != 'pointer' && vElem.csXML == undefined) { return; }
+  vElem.parentElement.style.filter='';
+  vElem.parentElement.style.border='1px solid #E0E0E0';
+}
+
+
+function doMenuClick(vElem)
+{
+  if (vElem.csAction != 'insert' && vElem.csAction != 'append' && vElem.csAction != 'replace') {
+    return;
+  }
+  var vRow = vElem.parentElement;
+  var vHtml = '';
+  var vNew;
+
+  if (vElem.csAction == 'replace') {
+    vSel.csXML = vRow.csXML;
+    vTab = vSel.tabIndex;
+    vVal = vSel.innerText;
+    if (vRow.csTag != undefined && vRow.csTag != '') {
+      vHtml = '<' + vRow.csTag + ' csXML="' + vRow.csXML + '" tabindex="' + vTab + '">' + vVal + '</' + vRow.csTag + '>';
+    } else {
+      vHtml = '<div csXML="' + vRow.csXML + '" tabindex="' + vTab + '">' + vVal + '</div>';
+    }
+    vSel.outerHTML = vHtml;
+    vPopup.hide();
+    return;
+  }
+
+  var vCreated = null;
+  vITab++;
+  if (vElem.csAction != 'delete') {
+    if (vRow.csTag != undefined && vRow.csTag != '') {
+      vHtml = '<' + vRow.csTag + ' csXML="' + vRow.csXML + '" tabindex="' + vITab + '">' + vRow.csText + '</' + vRow.csTag + '>';
+    } else {
+      vHtml = '<div csXML="' + vRow.csXML + '" tabindex="' + vITab + '">' + vRow.csText + '</div>';
+    }
+  }
+  vNew = document.createElement(vHtml);
+  if (vElem.csAction == 'insert') {
+    vRange.pasteHTML(vHtml);
+  } else if (vElem.csAction == 'append') {
+    vCreated = vSel.appendChild(vNew);
+    vCreated.innerText = vRow.csXML;
+  }
+  vPopup.hide();
+  if (vCreated != null) {
+    vCreated.focus();
+  }
+}
+
+function doFocus(){
+	event.srcElement.style.backgroundColor="#CFCFCF";
+}
+function doBlur(){
+	event.srcElement.style.backgroundColor="#FFFFFF";
+}
+
+function doKeyUp() {
+  if (event.keyCode == 113) {
+    alert(event.srcElement.innerText);
+  }
+  if (event.keyCode == 118) {
+    alert(rootdiv.innerHTML);
+  }
+  if (event.keyCode == 119) {
+    alert(getXMLString(rootdiv));
+  }
+  if (event.keyCode == 13) {
+    for (var i = 0; i < rootdiv.all.length; i++) {
+      var vElt = rootdiv.all[i];
+      if (vElt.tagName == 'P') {
+        if (vElt.csXML != 'Par' && vElt.csXML != 'ParEnr') {
+          vElt.csXML = 'Par';
+        }
+      }
+    }
+  }
+}
+
+function doSetTool(obj) {
+  var vRng = document.selection.createRange();
+  var vText = vRng.htmlText;
+  vText = '<span class="' + obj.value + '" csXML="' + obj.value + '">' + vText + '</span>';
+  vRng.pasteHTML(vText);
+}
+
+function doToolClick(obj) {
+  var vRng = document.selection.createRange();
+  var vText = vRng.htmlText;
+  vText = '<span class="' + obj.csXML + '" csXML="' + obj.csXML + '">' + vText + '</span>';
+  vRng.pasteHTML(vText);
+}
+
+function doRange() {
+  if (document.body.csType == 'main') {
+    vDocSel = document.selection;
+//    document.getElementById('footer').innerText = vDocSel.createRange().text;
+  }
+}
+
+var vXMLString = '';
+function getXMLString(vRoot) {
+  var vXML = '';
+  if (vRoot.children.length > 0) {
+    for (var i = 0; i < vRoot.children.length; i++) {
+      var vElem = vRoot.children[i];
+      if (vElem.csXML == undefined) continue;
+      if (vElem.children.length > 0) {
+        var vTemp = getXMLString(vElem);
+        vXML += '<' + vElem.csXML + '>' + vTemp + '</' + vElem.csXML + '>';
+      } else {
+        vXML += '<' + vElem.csXML + '>' + vElem.innerText + '</' + vElem.csXML + '>';
+      }
+    } // for
+//    vXML = '<' + vRoot.csXML + '>' + vXML + '</' + vRoot.csXML + '>';
+  } else {
+    vXML += '<' + vRoot.csXML + '>' + vRoot.innerText + '</' + vRoot.csXML + '>';
+  }
+//  alert('vXML = ' + vXML);
+  return vXML;
+}
+
+</script>
+
+</head>
+
+<body csType="main" onload="doInit();">
+
+
+<div id="Menu" Style="display:none;">
+  <div id="MenuDiv" style="position:absolute; top:0; left:0; border:1px solid gray; overflow:auto; overflow-x:hidden; width:300; font-family:verdana;" >
+  </div>
+</div>
+
+<div id="Menu2" Style="display:none">
+<table width="390" id="menutable" style="border-collapse: collapse; font-size: 12" border="1"
+       onclick="parent.doMenuClick(event.srcElement)"
+       onmouseover="parent.doMenuMouseOver(event.srcElement)"
+       onmouseout="parent.doMenuMouseOut(event.srcElement)">
+  <colgroup span="3" class="MenuElt" width="30" align="center"
+    style="font-family: Wingdings 3; color: blue; cursor: pointer; border: 1px solid silver" />
+  <colgroup />
+
+  <tr csXML="CI" csTag="div" csText="Carte d'Identit&eacute;">
+    <td csAction="insert">J</td><td csAction="append">K</td><td csAction="replace">D</td><td>${tr.IdentityCard}</td>
+  </tr>
+  <tr csXML="ACTIVITE" csTag="div" csText="Activit&eacute;">
+    <td csAction="insert">J</td><td csAction="append">K</td><td csAction="replace">D</td><td>${tr.Activity}</td>
+  </tr>
+  <tr csXML="DEBOUCHE" csTag="div" csText="D&eacute;bouch&eacute;">
+    <td csAction="insert">J</td><td csAction="append">K</td><td csAction="replace">D</td><td>${tr.Opening}</td>
+  </tr>
+  <tr csXML="H1" csTag="H1" csText="Intertitre 1">
+    <td csAction="insert">J</td><td csAction="append">K</td><td csAction="replace">D</td><td>${tr.Heading1}</td>
+  </tr>
+  <tr csXML="H2" csTag="H2" csText="Intertitre 2">
+    <td csAction="insert">J</td><td csAction="append">K</td><td csAction="replace">D</td><td>${tr.Heading2}</td>
+  </tr>
+  <tr csXML="H3" csTag="H3" csText="Intertitre 3">
+    <td csAction="insert">J</td><td csAction="append">K</td><td csAction="replace">D</td><td>${tr.Heading3}</td>
+  </tr>
+  <tr csXML="Par" csTag="P" csText="Paragraphe">
+    <td csAction="insert">J</td><td csAction="append">K</td><td csAction="replace">D</td><td>${tr.Paragraph}</td>
+  </tr>
+  <tr csXML="ParEnr" csTag="P" csText="Paragraphe Enrichi">
+    <td csAction="insert">J</td><td csAction="append">K</td><td csAction="replace">D</td><td>${tr.EnhancedParagraph}</td>
+  </tr>
+  <tr csXML="LIST" csTag="UL" csText="Liste">
+    <td csAction="insert">J</td><td csAction="append">K</td><td csAction="replace">D</td><td>${tr.List}</td>
+  </tr>
+  <tr csXML="TETE" csTag="div" csText="Tête">
+    <td csAction="insert">J</td><td csAction="append">K</td><td csAction="replace">D</td><td>${tr.Header}</td>
+  </tr>
+  <tr csXML="ITSIMP" csTag="LI" csText="Item simple">
+    <td csAction="insert">J</td><td csAction="append">K</td><td csAction="replace">D</td><td>${tr.SimpleItem}</td>
+  </tr>
+  <tr csXML="ITPLEX" csTag="LI" csText="Item complexe">
+    <td csAction="insert">J</td><td csAction="append">K</td><td csAction="replace">D</td><td>${tr.ComplexItem}</td>
+  </tr>
+
+  <tr>
+    <td csAction="show" colspan="3" align="center" style="font-family: verdana"
+    onclick="alert(parent.rootdiv.innerHTML)">${tr.Display}</td>
+  </tr>
+  <tr>
+    <td csAction="show" colspan="3" align="center" style="font-family: verdana"
+    onclick="alert(parent.document.selection.createRange().htmlText)">${tr.Range}</td>
+  </tr>
+</table>
+</div>
+
+<input type="hidden" id="root" value="CI,ACTIVITE" />
+<input type="hidden" id="ACTIVITE" value="DEBOUCHE,TI,H1,H2,H3,Par,ParEnr,LIST" />
+<input type="hidden" id="LIST" value="TETE,ITSIMP,ITPLEX" />
+<input type="hidden" id="ParEnr" value="Par,LIST" />
+<input type="hidden" id="H1" value="H2,H3,Par,ParEnr" />
+<input type="hidden" id="H2" value="H1,H3,Par,ParEnr" />
+<input type="hidden" id="H3" value="H1,H2,Par,ParEnr" />
+<input type="hidden" id="ITSIMP" value="ITSIMP,ITPLEX" />
+<input type="hidden" id="ITPLEX" value="ITSIMP,ITPLEX" />
+<input type="hidden" id="Par" value="Par,ParEnr" />
+
+
+<table summary="" width="100%" style="height: 100%">
+  <tr>
+    <td colspan="2">
+      <div id="header" style="height:100%"></div>
+    </td>
+  </tr>
+  <tr>
+  </tr>
+    <td style="height:80%; width=90%">
+      <div id="rootdiv" csXML="root" contenteditable="true" style="height:100%"
+      onmouseup="doRange();"></div>
+    </td>
+    <td valign="top" style="height:80%; width=10%">
+      <table onclick="doToolClick(event.srcElement)"
+       onmouseover="doMenuMouseOver(event.srcElement)"
+       onmouseout="doMenuMouseOut(event.srcElement)"
+       style="border-collapse: collapse;" border="1" >
+        <colgroup span="1" style="cursor: pointer; border: 1px solid silver">
+        </colgroup>
+        <tr><td><span unselectable="on" class="CITATION" csType="tool" csXML="CITATION">${tr.Quotation}</span></td></tr>
+        <tr><td><span unselectable="on" class="DIPLOME" csType="tool" csXML="DIPLOME">${tr.Diploma}</span></td></tr>
+        <tr><td><span unselectable="on" class="B" csType="tool" csXML="B">${tr.Emphasis}</span></td></tr>
+        <tr><td><span unselectable="on" class="EXP" csType="tool" csXML="EXP">${tr.Exhibitor}</span></td></tr>
+        <tr><td><span unselectable="on" class="GLOSSAIRE" csType="tool" csXML="GLOSSAIRE">${tr.Glossary}</span></td></tr>
+        <tr><td><span unselectable="on" class="GUIL" csType="tool" csXML="GUIL">${tr.QuotationMarks}</span></td></tr>
+        <tr><td><span unselectable="on" class="IND" csType="tool" csXML="IND">${tr.Index}</span></td></tr>
+        <tr><td><span unselectable="on" class="OUTILS" csType="tool" csXML="OUTILS">${tr.Tools}</span></td></tr>
+        <tr><td><span unselectable="on" class="SIGLE" csType="tool" csXML="SIGLE">${tr.Logo}</span></td></tr>
+      </table>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" id="footer" style="height:10%;">
+      <div id="footer" style="height:100%"></div>
+    </td>
+  </tr>
+</body>
+</html>

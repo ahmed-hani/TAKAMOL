@@ -1,0 +1,222 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+  <HEAD>
+    <!-- Version : $Revision: 1.15 $ -->
+    <!-- Template : ${Template} -->
+    
+    <TITLE>${tr.ES-Capture}</TITLE>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=/scripts/date.js&UseFM=yes"></SCRIPT>
+    
+    <script>    
+    function fGetDate(nbrDays){
+      var ladate=new Date();
+      var duration = 24*60*60*1000;
+      var milli = ladate.getTime();
+      var dateMilli = milli - (duration * nbrDays);
+      var vDate = new Date(dateMilli);
+      return vDate;
+    }   
+    
+    function fGetDateString(nbrDays){
+      var vDate = fGetDate(nbrDays);
+      vDate = vDate.toString();
+      var vDay = vDate.substring(0,3);      
+      vDate = fTranslateDay(vDay)+vDate.substring(3,vDate.length);
+      return vDate;
+    }   
+    
+    function fTranslateDay(enDay){
+    var frDay;
+      if(enDay == "Mon"){frDay = "${tr.Monday_Abbr}";}
+      if(enDay == "Tue"){frDay = "${tr.Tuesday_Abbr}";}
+      if(enDay == "Wed"){frDay = "${tr.Wednesday_Abbr}";}
+      if(enDay == "Thu"){frDay = "${tr.Thursday_Abbr}";}
+      if(enDay == "Fri"){frDay = "${tr.Friday_Abbr}";}
+      if(enDay == "Sat"){frDay = "${tr.Saturday_Abbr}";}
+      if(enDay == "Sun"){frDay = "${tr.Sunday_Abbr}";}
+      return frDay;
+    } 
+    
+    function fGetWeekDay(){
+      var dateO = fGetDateString(0);
+      document.getElementById("td_today").innerHTML = "&nbsp;&nbsp;&nbsp;&nbsp;<b>${tr.Today}</b> <i>("+dateO+")</i>";
+      var date1 = fGetDateString(1);
+      document.getElementById("td_yesterday").innerHTML = "&nbsp;&nbsp;&nbsp;&nbsp;<b>${tr.Yesterday}</b> <i>("+date1+")</i>";
+      var date2 = fGetDateString(2);
+      document.getElementById("td_2days").innerHTML = "&nbsp;&nbsp;&nbsp;&nbsp;<b>${tr.2Days}</b> <i>("+date2+")</i>";
+      var date3 = fGetDateString(3);
+      document.getElementById("td_3days").innerHTML = "&nbsp;&nbsp;&nbsp;&nbsp;<b>${tr.3Days}</b> <i>("+date3+")</i>";
+      var date4 = fGetDateString(4);
+      document.getElementById("td_4days").innerHTML = "&nbsp;&nbsp;&nbsp;&nbsp;<b>${tr.4Days}</b> <i>("+date4+")</i>";
+      var date5 = fGetDateString(5);
+      document.getElementById("td_5days").innerHTML = "&nbsp;&nbsp;&nbsp;&nbsp;<b>${tr.5Days}</b> <i>("+date5+")</i>";
+      var date6 = fGetDateString(6);
+      document.getElementById("td_6days").innerHTML = "&nbsp;&nbsp;&nbsp;&nbsp;<b>${tr.6Days}</b> <i>("+date6+")</i>";
+      
+    }
+    
+    var actualIframeopened = "";
+    var actualTropened = "";
+    var actualTdopened = "";
+    
+    function fOpenIframe( iframe, pastday ) {
+
+        var ifrId = "ifr_"+iframe;
+        var trId = "tr_"+iframe;
+        var tdId = "td_"+iframe;
+        var ifrToOpen = document.getElementById(ifrId);
+        var trToAdjust = document.getElementById(trId);
+        var tdToAdjust = document.getElementById(tdId);
+
+        if (ifrId != actualIframeopened) {
+            if (actualIframeopened.length > 0) {
+                document.getElementById(actualIframeopened).style.height = '0';
+                document.getElementById(actualTropened).style.height = '0';
+                document.getElementById(actualTdopened).className = 'td_closed';
+                document.getElementById(actualIframeopened).src = "";
+            }           
+            
+            if (ifrId == "ifr_rest") {
+        		var url = "ShowPage?Template=Records/frmRecords.htm&DBName=dPortal&TableName=CSDTS_RUN&UseFM=yes&Where=DTSUBMIT<";        
+            }
+            else {
+        		var url = "Capture?Action=Run&Cmd=ListEndQueue&PastDay=" + pastday + "&Template=/apps/capture/templates/jobexecution.htm&UseFM=yes";
+            }
+            
+            if (pastday) {
+                if (pastday > 0 && pastday != 7) {
+                   url += "&AxisDisplay=none";
+                }
+                if (pastday == 7) {
+                   var d = fGetDate('6');
+                   var iso_date = formatDate(d,"yyyy-MM-dd");
+                   url += "{d '" + iso_date + "'}";
+                }
+            }
+            
+            checkAddSecurityToken();
+            ifrToOpen.src = window.__ESSecurity.addSecurityToken(url); 
+            
+
+            ifrToOpen.style.height = '100%';
+            trToAdjust.style.height = '100%';
+            tdToAdjust.className = 'td_opened';
+
+            actualIframeopened = ifrId;
+            actualTropened = trId;
+            actualTdopened = tdId;
+        }
+    }
+    
+    function checkAddSecurityToken() {
+         if (!window.__ESSecurity){
+             window.__ESSecurity = {};
+         }
+        if (!window.__ESSecurity.addSecurityToken) {
+            window.__ESSecurity.addSecurityToken = donothing;
+        }
+      }
+      function donothing(url) {
+         return url;
+      }
+    </script>
+    
+    <style>
+      .td_opened{
+        font-family : Verdana, Sans Serif;
+        color : #2E2E2E;
+        font-size : 14px;
+        background-image : url('apps/capture/images/jobpanel/td_opened.gif');
+        background-repeat : no-repeat;
+        background-position : left;
+        height : 26px;
+      }
+      .td_closed{
+        font-family : Verdana, Sans Serif;
+        color : #8C8C8C;
+        font-size : 14px;
+        background-image : url('apps/capture/images/jobpanel/td_closed.gif');
+        background-repeat : no-repeat;
+        background-position : left;
+        height : 26px;
+      }
+    </style>
+  </HEAD>
+  
+  <BODY onload="fOpenIframe('today','0');fGetWeekDay();">
+    <table height="100%" border="0" cellpadding="3" cellspacing="0" width="100%">
+      
+      <tr>
+        <td onclick="fOpenIframe('today','0');" style="cursor:pointer;" class="td_opened" id="td_today"></td>
+      </tr>
+      <tr height="100%" id="tr_today">
+        <td>
+          <iframe id="ifr_today" style="height:100%;width:100%;" scrolling="auto" src=""></iframe>
+        </td>
+      </tr>
+      
+      <tr>
+        <td onclick="fOpenIframe('yesterday','1');" style="cursor:pointer;" class="td_closed" id="td_yesterday"></td>
+      </tr>
+      <tr height="0" id="tr_yesterday">
+        <td>
+          <iframe id="ifr_yesterday" style="height:0px;width:100%;" scrolling="auto" src=""></iframe>
+        </td>
+      </tr>
+      
+      <tr>
+        <td onclick="fOpenIframe('2days','2');" style="cursor:pointer;" class="td_closed" id="td_2days"></td>
+      </tr>
+      <tr height="0" id="tr_2days">
+        <td>
+          <iframe id="ifr_2days" style="height:0px;width:100%;" scrolling="auto" src=""></iframe>
+        </td>
+      </tr>
+      
+      <tr>
+        <td onclick="fOpenIframe('3days','3');" style="cursor:pointer;" class="td_closed" id="td_3days"></td>
+      </tr>
+      <tr height="0" id="tr_3days">
+        <td>
+          <iframe id="ifr_3days" style="height:0px;width:100%;" scrolling="auto" src=""></iframe>
+        </td>
+      </tr>
+      
+      <tr>
+        <td onclick="fOpenIframe('4days','4');" style="cursor:pointer;" class="td_closed" id="td_4days"></td>
+      </tr>
+      <tr height="0" id="tr_4days">
+        <td>
+          <iframe id="ifr_4days" style="height:0px;width:100%;" scrolling="auto" src=""></iframe>
+        </td>
+      </tr>
+      
+      <tr>
+        <td onclick="fOpenIframe('5days','5');" style="cursor:pointer;" class="td_closed" id="td_5days"></td>
+      </tr>
+      <tr height="0" id="tr_5days">
+        <td>
+          <iframe id="ifr_5days" style="height:0px;width:100%;" scrolling="auto" src=""></iframe>
+        </td>
+      </tr>
+      
+      <tr>
+        <td onclick="fOpenIframe('6days','6');" style="cursor:pointer;" class="td_closed" id="td_6days"></td>
+      </tr>
+      <tr height="0" id="tr_6days">
+        <td>
+          <iframe id="ifr_6days" style="height:0px;width:100%;" scrolling="auto" src=""></iframe>
+        </td>
+      </tr>
+      
+      <tr>
+        <td onclick="fOpenIframe('rest','7');" style="cursor:pointer;" class="td_closed" id="td_rest">&nbsp;&nbsp;&nbsp;&nbsp;<b>${tr.olderJobs}</b></td>
+      </tr>
+      <tr height="0" id="tr_rest">
+        <td>
+          <iframe id="ifr_rest" style="height:0px;width:100%;" scrolling="auto" src=""></iframe>
+        </td>
+      </tr>
+    </table>
+  </BODY>
+</HTML>

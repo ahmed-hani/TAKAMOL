@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+	<!DOCTYPE version SYSTEM "version.dtd">
+<version id="5.1.0">
+	<prerequisites />
+	    <action type="es.cls.core.mig.action.impl.SQL" stopOnError="false">
+        <description>mig_SQL_remove_deprecated_menus</description>
+        <database>sysdb</database>
+        <sql>
+            <oracle>DELETE FROM CSMENU WHERE NAME like 'ES-ARCHIVES RM' OR NAME like 'Consultation ARCHIVES' OR NAME like 'ES-ARCHIVE' OR NAME like 'Parameter';</oracle>
+            <hsqldb>DELETE FROM CSMENU WHERE NAME like 'ES-ARCHIVES RM' OR NAME like 'Consultation ARCHIVES' OR NAME like 'ES-ARCHIVE' OR NAME like 'Parameter';</hsqldb>
+            <sqlserver>DELETE FROM CSMENU WHERE NAME like 'ES-ARCHIVES RM' OR NAME like 'Consultation ARCHIVES' OR NAME like 'ES-ARCHIVE' OR NAME like 'Parameter';</sqlserver>
+            <sybase></sybase>
+            <mysql>DELETE FROM CSMENU WHERE NAME like 'ES-ARCHIVES RM' OR NAME like 'Consultation ARCHIVES' OR NAME like 'ES-ARCHIVE' OR NAME like 'Parameter';</mysql>
+            <informix>DELETE FROM CSMENU WHERE NAME like 'ES-ARCHIVES RM' OR NAME like 'Consultation ARCHIVES' OR NAME like 'ES-ARCHIVE' OR NAME like 'Parameter';</informix>
+            <postgresql>DELETE FROM CSMENU WHERE NAME like 'ES-ARCHIVES RM' OR NAME like 'Consultation ARCHIVES' OR NAME like 'ES-ARCHIVE' OR NAME like 'Parameter';</postgresql>
+        </sql>
+    </action>
+    <action type="es.cls.core.mig.action.impl.SYNC">
+        <description>mig_SYNC_synchronize_menus</description>
+        <service>ARCHIVES</service>
+        <container>menu</container>
+    </action>
+	<action type="es.cls.archives.migration.MCDUpgrade">
+		<description>mig_MCDUpgrade_archives_510_add_missing_tables_and_columns</description>
+	</action>
+	<action type="es.cls.archives.migration.DatasUpgrade">
+		<description>mig_DatasUpgrade_archives_510_fill_newly_created_tables_fields_with_default_parameters</description>
+		<sqlBatch db="sys">
+			<cmd><![CDATA[update CSLISTS set LISTITEMS = '<?xml version="1.0" ?><LIST><ITEM><VALUE>0</VALUE><VIEW>En cours de saisie</VIEW></ITEM><ITEM><VALUE>5</VALUE><VIEW>En cours de validation</VIEW></ITEM><ITEM><VALUE>10</VALUE><VIEW>Validé</VIEW></ITEM><ITEM><VALUE>30</VALUE><VIEW>Sortie définitive</VIEW></ITEM></LIST>' where LISTNAME = 'ARCH_ELEM_STATUS']]></cmd>
+			<cmd><![CDATA[update CSUSER set APPNAME = 'ARCHIVES', STYLESHEET='' where STYLESHEET like '%ARCHIVES%']]></cmd>
+			<cmd><![CDATA[insert into CSLISTS(LISTNAME,DESCRIPTION,LISTTYPE,LISTITEMS,APPLIC) values ('ARCH_SUPPORT','Support des éléments','closed','<?xml version=\"1.0\" ?><LIST><ITEM><VALUE>P</VALUE><VIEW>Physique</VIEW></ITEM><ITEM><VALUE>E</VALUE><VIEW>Electronique</VIEW></ITEM><ITEM><VALUE>M</VALUE><VIEW>Mixte</VIEW></ITEM></LIST>','es')]]></cmd>
+			<cmd><![CDATA[insert into CSLISTS(LISTNAME,DESCRIPTION,LISTTYPE,LISTITEMS,APPLIC) values ('ARCH_OK','oui','closed','<?xml version=\"1.0\" ?><LIST><ITEM><VALUE>1</VALUE><VIEW>Oui</VIEW></ITEM></LIST>','es')]]></cmd>
+		</sqlBatch>
+		<!-- default db is ${sd.ArchiveDatabase} -->
+		<sqlBatch>
+		    <!-- sort final -->
+			<cmd><![CDATA[Update TYPOLOGIE set TY_LEVEL = 1, TY_SORTFINAL = 'ELIM', TY_EXTERNALISABLE = 1, TY_COMMUNICABLE = 1, TY_ELIMINABLE = 1]]></cmd>
+			<cmd><![CDATA[insert into SORT_FINAL (SF_CODE,SF_LIBELLE,SF_DELOCALISE,SF_ELIMINE,SF_COMM_TERMINE,SF_CHANGE_FIELDS) values ('ELIM', 'Elimination', 'true', 'true', 'true', '')]]></cmd>
+			<cmd><![CDATA[insert into SORT_FINAL (SF_CODE,SF_LIBELLE,SF_DELOCALISE,SF_ELIMINE,SF_COMM_TERMINE,SF_CHANGE_FIELDS) values ('SORTIE_DEF', 'Sortie définitive', 'true', 'false', 'true', '<CHANGE><BOITE><BT_STATUS>30</BT_STATUS></BOITE><DOCUMENT><DC_STATUS>30</DC_STATUS></DOCUMENT></CHANGE>')]]></cmd>
+			<cmd><![CDATA[Update BOITE set BT_SORTFINAL = 'ELIM' where BT_SORTFINAL is NULL]]></cmd>
+			<cmd><![CDATA[Update DOCUMENT set DC_SORTFINAL = 'ELIM' where DC_SORTFINAL is NULL]]></cmd>
+			<cmd><![CDATA[Update SORT_FINAL set SF_SORTIE_DEF = 'false']]></cmd>
+			<cmd><![CDATA[Update SORT_FINAL set SF_DELOCALISE = 'false', SF_SORTIE_DEF = 'true', SF_COMM_TERMINE = 'false', SF_CHANGE_FIELDS='' where SF_CODE = 'SORTIE_DEF']]></cmd>
+		    <!-- labels -->
+			<cmd><![CDATA[insert into PEL_ETAT_LABEL (PLL_ETAT,PLL_LABEL) values ('-10','LIStateDefinitiveExit')]]></cmd>
+			<cmd><![CDATA[insert into PEL_ETAT_LABEL (PLL_ETAT,PLL_LABEL) values ('-11','LIStateNonCommunicable')]]></cmd>
+			<cmd><![CDATA[insert into ELIM_ETAT_LABEL (EEL_ETAT,EEL_LABEL) values ('0','ELStateRefusedOrNotAsked')]]></cmd>
+			<cmd><![CDATA[insert into ELIM_ETAT_LABEL (EEL_ETAT,EEL_LABEL) values ('5','ELStateQueried')]]></cmd>
+			<cmd><![CDATA[insert into ELIM_ETAT_LABEL (EEL_ETAT,EEL_LABEL) values ('7','ELStateDateNotReached')]]></cmd>
+			<cmd><![CDATA[insert into ELIM_ETAT_LABEL (EEL_ETAT,EEL_LABEL) values ('9','ELStateTypoFrozen')]]></cmd>
+			<cmd><![CDATA[insert into ELIM_ETAT_LABEL (EEL_ETAT,EEL_LABEL) values ('10','ELStateAccepted')]]></cmd>
+		    <!-- real execution date of externalisation -->
+			<cmd><![CDATA[update BOITE set BT_EXTERNE_DATER = BT_EXTERNE_DATE]]></cmd>
+			<cmd><![CDATA[update DOCUMENT set DC_EXTERNE_DATER = DC_EXTERNE_DATE]]></cmd>
+			<!--  tiers archiveur -->
+			<cmd><![CDATA[update PRET_ETAPE set PTA_PREST_CMD = 'PRET' where PTA_CODE like 'EN_MAGASIN_3']]></cmd>
+            <cmd><![CDATA[update PRET_ETAPE set PTA_PREST_CMD = 'RETOUR' where PTA_CODE like '3 5 PREST']]></cmd>
+            <cmd><![CDATA[insert into ELIM_ETAT_LABEL (EEL_ETAT,EEL_LABEL) values ('8','ELStateQueriedToProvider')]]></cmd>
+            <cmd><![CDATA[insert into ELIM_ETAT_LABEL (EEL_ETAT,EEL_LABEL) values ('15','ELStateContainerDestroyedAutomatically')]]></cmd>
+            <cmd><![CDATA[insert into ELIM_ETAT_LABEL (EEL_ETAT,EEL_LABEL) values ('20','ELStateDestroyedByPrest')]]></cmd>
+		</sqlBatch>
+	</action>
+</version>

@@ -1,0 +1,249 @@
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+
+<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+ 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script>  
+    <script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/tools.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/tools.js"></script>
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="scripts/XMLFunctions.js"></script>    
+<script type="text/javascript" src="apps/everlinked/scripts/chat/chatSession.js"></script> 
+	
+<style>
+html, body {
+        font:normal 12px verdana;
+        margin:0;
+        padding:0;
+        border:0 none;       
+        height:100%;
+      scrollbar-face-color: #73A1E0;
+	scrollbar-shadow-color: #D3E1F1;
+	scrollbar-highlight-color: #D3E1F1;
+	scrollbar-3dlight-color: #D3E1F1;
+	scrollbar-darkshadow-color: #D3E1F1;
+	scrollbar-track-color: #D3E1F1;
+	scrollbar-arrow-color: #D3E1F1;}
+    }
+.tr_Record{
+ background-color:#E6E6E6
+}
+ol,ul{list-style:none;}
+html,body,div,dl,dt,dd,ul,ol,li,h1,h2,h3,h4,h5,h6,pre,form,fieldset,input,p,blockquote,th,td{margin:0;padding:0;}
+img,body,html{border:0;}
+.icon_users {
+	background-image:url(apps/everlinked/images/user_add.gif)!important;
+}
+.icon_folder {
+	background-image:url(apps/everlinked/images/folder_go.png)!important;
+}
+
+.user_Connected {
+	background-image:url(apps/everlinked/images/user_green.gif)!important;
+}
+.user_Disconnected {
+	background-image:url(apps/everlinked/images/user_gray.png)!important;
+}.user_notInvited {
+	background-image:url(apps/everlinked/images/user.gif)!important;
+}
+.icon_refresh {
+	background-image:url(apps/everlinked/images/table_refresh.png)!important;
+}
+.icon_history {
+	background-image:url(apps/everlinked/images/history.gif)!important;
+}
+.icon_close {
+		background-image: url(apps/everlinked/images/cross.gif) !important;
+	}
+.icon_Emoticons{  
+    background-image:url(apps/everlinked/images/msn/regular_smile.gif) !important;
+	}
+.icon_font{  
+    background-image:url(apps/everlinked/images/Font.gif) !important;
+	}
+</style>
+
+
+
+<script>
+if ((typeof Range !== 'undefined') && !Range.prototype.createContextualFragment) {
+    Range.prototype.createContextualFragment = function(html) {
+        var frag = document.createDocumentFragment(); 
+        var div = document.createElement('div');
+        frag.appendChild(div);
+        div.outerHTML = html;
+        return frag;
+    };
+} 
+
+var tree, root,viewport,cipWin,onlineNode,offlineNode,spaceUsersNode;
+var Tree = Ext.tree;
+var sessionid="${fmroot.el.ChatSessionImpl.id._text}";
+var tr_says="${tr.Says}";
+var tr_inviting="${tr.Inviting}";
+Ext.BLANK_IMAGE_URL = "apps/core/scripts/lib/ext-3.4.0/resources/images/default/s.gif";
+    Ext.onReady(function(){
+		Ext.QuickTips.init();    
+	tree=new Tree.TreePanel( {
+				region:'east',
+				id:'chatTree',
+				title:"${tr.Users}",
+				split:true,
+				width: 175,
+				minSize: 175,
+				maxSize: 175,
+				collapsible: true,
+				margins:'0 0 0 5',	             
+				// these are the config options for the tree itself				
+				autoScroll:true,
+				
+				enableDD:true, // Allow tree nodes to be moved (dragged and dropped)
+				containerScroll: true, 
+				root: new Tree.TreeNode({
+					text:"${tr.Users}",
+					draggable:false,
+					 iconCls: 'icon_users',
+					expanded:true
+					
+				 })	
+				 
+				
+			});
+			   
+    
+     
+    onlineNode = new Tree.TreeNode({
+				        text: '${tr.Online}', 
+				        draggable: false, 
+				       iconCls: 'icon_folder',
+						id: 'onlineUsers',
+						expanded:true
+				    });
+	offlineNode = new Tree.TreeNode({
+				        text: '${tr.Offline}', 
+				        draggable: false, 
+				         iconCls: 'icon_folder',
+				       expanded:true,
+						id: 'offlineUsers'
+				    });	
+	spaceUsersNode = new Tree.TreeNode({
+				        text: "${tr.SpaceUsers}", 
+				        draggable: false, 
+				         iconCls: 'icon_folder',
+				       expanded:true,
+						id: 'spaceUsers'
+				    });		
+    tree.root.appendChild(onlineNode) ;						
+	tree.root.appendChild(offlineNode) ;
+	tree.root.appendChild(spaceUsersNode) ;		
+	
+        viewport = new Ext.Viewport({
+            layout:'border',
+            items:[
+                new Ext.Toolbar({ // raw
+                    id:'tbr',
+                    region:'north',
+                    height:30,
+                    items:[
+						new Ext.Toolbar.Button({  text: '${tr.Refresh}',id:'btn_refresh',handler: function(){document.location.reload()},tooltip: {text:'${tr.Refresh}', autoHide:true}, iconCls: 'icon_refresh'}),
+					    new Ext.Toolbar.Button({text: "${tr.Close}", iconCls :'icon_close',handler:closeChat})
+					        ]
+                }),				
+                new Ext.Panel({
+                id:'chatpanel',
+                    	region:'center',
+                    	deferredRender:false,
+                    	autoScroll:true,
+                    	html:"<i>${tr.Note:} ${tr.YouCanInviteUsersbyDoubleClickingTheirNamesInTheSpaceUsersList}</i><br><hr><table id='Messages' width='100%' border=0><tbody></tbody></table>"
+                   		
+				}),
+				tree,				 
+				new Ext.Panel({
+                id:'writingPanel',
+                    	region:'south',
+                    	split:true,
+						width: 100,
+						minSize: 100,
+						maxSize: 200,
+                    	deferredRender:false,
+                    	enableTabScroll:true,
+                    	tbar : [
+								{id:"btn_em", tooltip: {text: "${tr.Emoticons}", autoHide:true}, iconCls :'icon_Emoticons',handler:function(){ showPopup('cip',"${tr.Emoticons}",'btn_em')}},
+								{id:"btn_his", tooltip: {text: "${tr.ViewHistory}", autoHide:true}, iconCls :'icon_history',handler:function(){ openHistory() }},
+								{iconCls: 'icon_font', 	menu : {items: [new Ext.ColorPalette({selectHandler:setColor})]}}								
+					        	],
+                    	html:document.getElementById("writingDIV").innerHTML                   		
+				})				
+             ]
+        });
+       
+updaterid=window.setInterval("try{updateMessages();}catch(e){window.clearInterval(updaterid);alert(\"connection lost\");$('div_write').disabled=true}",5000);
+updateMessages();     
+		
+})
+ function openHistory(){
+	parent.openNewWindow('${tr.History}',"ELUtilities?Service=Chat&action=getSessionMessages&Id="+sessionid+"&Template=apps/everlinked/templates/chat/sessionHistory.htm",false,'icon_chat');
+}
+</script>
+
+
+</head>
+<body scroll="true"  onunload="disconnect();">
+
+<div id="writingDIV" style="display:none;">
+	<table width="100%" height="100%">
+		<tr>
+			<td width="*">
+				<!--  input  type="text" id='div_write' style=" height:69px; width:100%;font-size:16;color:${fmroot.el.ChatSessionImpl.@chatcolor._text}" ondblclick=" showPopup('cip','${tr.Emoticons}','btn_em')" onkeypress="return doAdd(event)"/-->
+				<textarea id='div_write' style="font-family:Verdana, Arial, Helvetica, sans-serif;height:100%; width:100%;font-size:12;color:${fmroot.el.ChatSessionImpl.@chatcolor._text}" ondblclick=" showPopup('cip','${tr.Emoticons}','btn_em')" onkeypress="return doAdd(event)"></textarea>
+			</td>
+			<td valign="center" width="55">
+				<input type="button" id="sendMessageButton" value="${tr.Send}" onclick="addMessage();"/><br><br>
+   				 <input type="button" id="clearMessageButton" value="${tr.Clear}" onclick="clearMessage();"/>
+			</td>
+		</tr>
+	</table>
+</div>
+<div id ="cip" style="display:none">
+<table align="center" bordercolor=" #99bbe8" border="1px">
+	<tr>
+	<td><img title=":)"  style="cursor:pointer" onClick=setWink(":)")  src='apps/everlinked/images/msn/regular_smile.gif'/></td>
+	<td><img title="(H)" style="cursor:pointer" onClick=setWink("(H)")  src='apps/everlinked/images/msn/shades_smile.gif'/> </td>
+	<td><img title=":D"  style="cursor:pointer" onClick=setWink(":D")  src='apps/everlinked/images/msn/teeth_smile.gif'/>  </td>
+	<td><img title="<:o)" style="cursor:pointer" onClick=setWink("<:o)")  src='apps/everlinked/images/msn/74_74.gif'/>        </td>
+	<td><img title=":o"  style="cursor:pointer" onClick=setWink(":o")  src='apps/everlinked/images/msn/omg_smile.gif'/>    </td>
+	</tr><tr>
+	<td><img title=";)"  style="cursor:pointer" onClick=setWink(";)")  src='apps/everlinked/images/msn/wink_smile.gif'/>   </td>
+	<td><img title=":s"  style="cursor:pointer" onClick=setWink(":s")  src='apps/everlinked/images/msn/confused_smile.gif'/></td> 
+	<td><img title=":')" style="cursor:pointer" onClick=setWink(":')")  src='apps/everlinked/images/msn/cry_smile.gif'/>    </td>
+	<td><img title=":("  style="cursor:pointer" onClick=setWink(":(")  src='apps/everlinked/images/msn/sad_smile.gif'/>    </td>	
+	<td><img title="(A)" style="cursor:pointer" onClick=setWink("(A)")  src='apps/everlinked/images/msn/angel_smile.gif'/>  </td>   	
+	</tr><tr>
+	<td><img title=":-#" style="cursor:pointer" onClick=setWink(":-#")  src='apps/everlinked/images/msn/47_47.gif'/>   	   </td>
+	<td><img title=":-*" style="cursor:pointer" onClick=setWink(":-*")  src='apps/everlinked/images/msn/51_51.gif'/>        </td>
+	<td><img title=":^)" style="cursor:pointer" onClick=setWink(":^)")  src='apps/everlinked/images/msn/71_71.gif'/>        </td>
+	<td><img title="|-)" style="cursor:pointer" onClick=setWink("|-)")  src='apps/everlinked/images/msn/77_77.gif'/>        </td>
+	<td><img title=":-P" style="cursor:pointer" onClick=setWink(":-P")  src='apps/everlinked/images/msn/tongue_smile.gif'/> </td>   	
+	</tr><tr>
+	<td><img title=":-|" style="cursor:pointer" onClick=setWink(":-|")  src='apps/everlinked/images/msn/what_smile.gif'/>   </td>
+	<td><img title=":$"  style="cursor:pointer" onClick=setWink(":$")  src='apps/everlinked/images/msn/red_smile.gif'/>    </td>
+	<td><img title=":@"  style="cursor:pointer" onClick=setWink(":@")  src='apps/everlinked/images/msn/angry_smile.gif'/>  </td>
+	<td><img title="(6)" style="cursor:pointer" onClick=setWink("(6)")  src='apps/everlinked/images/msn/devil_smile.gif'/>  </td>
+	<td><img title="8o|" style="cursor:pointer" onClick=setWink("8o|")  src='apps/everlinked/images/msn/48_48.gif'/>        </td>
+	</tr><tr>
+	<td><img title="^o)" style="cursor:pointer" onClick=setWink("^o)")  src='apps/everlinked/images/msn/50_50.gif'/>        </td>
+	<td><img title="*-)" style="cursor:pointer" onClick=setWink("*-)")  src='apps/everlinked/images/msn/72_72.gif'/>        </td>
+	<td><img title="(@)" style="cursor:pointer" onClick=setWink("(@)")  src='apps/everlinked/images/msn/cat.gif'/>          </td>
+	<td><img title="(&)" style="cursor:pointer" onClick=setWink("(&)")  src='apps/everlinked/images/msn/dog.gif'/>          </td>
+	<td><img title="8-|" style="cursor:pointer" onClick=setWink("8-|")  src='apps/everlinked/images/msn/49_49.gif'/>        </td>  
+	</tr>
+</table>
+</div>
+ </body>
+</html>

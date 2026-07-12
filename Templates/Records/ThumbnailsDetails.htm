@@ -1,0 +1,95 @@
+<!-- Version  : $Revision: 1.4.2.1 $ -->
+<!-- Template : ${Template} -->
+
+<script type="text/javascript" src="ShowPage?UseFM=yes&Template=scripts/Records/documentViewers.js"></script>
+<script type="text/javascript" src="ShowPage?UseFM=yes&Template=scripts/Records/Thumbnails.js"></script>
+<style>
+.big{
+    width:95px;
+    height:95px;
+    text-align:center;
+    vertical-align:middle;
+}
+.thumbnail_on, .thumbnail_off{
+    background:#ffffff;
+    border:0px;
+    padding:0px;
+    
+}
+#total_thumb{
+    position: absolute;
+    right: 0px;
+    width: 100px;
+    display: table;
+    background-color: #99999a;
+    bottom: 0px;
+    height: 130px;
+    color: #ffffff;
+    font-weight: bold;
+    margin-bottom: 10px;
+    font-size:1.1em;
+    display:none;
+    cursor:pointer;
+}
+</style>
+<assign L_FirstDoc="${decode(ContextParams, R.DOC.FirstDoc, FirstDoc)}">
+    <form>
+        <table id="DocSet.DS1" csDBName="${DBName}"
+               csTableName="${TableName}" csCode="${Code}"
+               csCount="<if Documents>${Documents.Documents.Document?size}<else>0</if>"
+               csATTRIBUTE_MaxFileSize="${sd.UploadMaxSize}"
+               csATTRIBUTE_AutoLoad="${sd.DocAutoLoad}"
+               csATTRIBUTE_Autoview="true" csParams="${ContextParams}"
+               cellpadding="0" cellspacing="5" style="margin-right:100px;">
+            <tr>
+                <td>
+                <if Documents>
+                <assign doccount = 0>
+                <list Documents.Documents.Document as Document>
+                <assign doccount = doccount+1>
+                <if L_FirstDoc !="yes" ||  Document_index==0>
+                    <assign lastestRevision=Document.Revisions.Revision[0]>
+                    <if "${sd.ThumbnailsSmall}" !="yes">
+                        <assign FileDescription=lastestRevision.File.Description._plaintext>
+                            <div class="thumb-container big" style="text-align:center;" id="DocSet.DS1.D${Document_index+1}"
+                                 csURI="${lastestRevision.URI._text}"
+                                 csKey="${lastestRevision.ID._text}"
+                                 csExt="${lastestRevision.File.Extension._text}"
+                                 csRaster="${lastestRevision.@isRaster._text}"
+                                 csStatus="${lastestRevision.Status._text}"
+                                 csFileName="${lastestRevision.File.Name._text}"
+                                 csRight_DELETE="${lastestRevision.Rights.Delete._text}"
+                                 csRight_UPDATE="${lastestRevision.Rights.Update._text}"
+                                 csIndex="${Document_index+1}"
+                                 csParams="${ContextParams}">
+                                ${inc#ShowPage?Template=Records/incThumbnails.htm#} 
+                                <img title="${lastestRevision.File.Name._text}" src="${ImgSrc}" onclick="showDoc(event, '${Document_index+1}', '${sd.DocOpenWay}');" style="cursor:pointer;"/>
+                                <br/>
+                            </div>
+                    </if>
+                </if>
+                </list>
+                </if>
+                <div id="total_thumb" onclick="showRecordFromIndex('${RecIndex}');$('#record_detail').css('right','-100%');manageView(VM.VIEW_NOLIST);"></div>
+                </td>
+            </tr>
+        </table>
+    </form>
+    <script>
+    function verifyThumbNbr(){
+        var rdfWidth = ( $(window).width() / 2 ) - 120;
+        var visible_thumbNbr = Math.floor( rdfWidth / 160);
+        var total_thumbNbr = ${doccount};
+        if( visible_thumbNbr < total_thumbNbr){
+            var msg_ThumbNbr = total_thumbNbr - visible_thumbNbr;
+            $("#total_thumb").html( " + " + msg_ThumbNbr + " ${tr.ResultDocument}" )
+            $("#total_thumb").show();
+        }else{
+            $("#total_thumb").hide();
+        }
+    }
+    verifyThumbNbr();
+    $( window ).resize(function() {
+        verifyThumbNbr();
+    });
+    </script>

@@ -1,0 +1,384 @@
+<assign frame_cb = "${decode(ContextParams, A.Archive_cb_frame, "")}">
+<#--The following lines are requested to refresh workflow screen after elimination chrono update-->
+<assign wkfRefresh="${decode(ContextParams, A.Archives.wkf.refresh,"")}">
+<if wkfRefresh == "yes">
+<script type="text/javascript" >
+   //hide this button. In this context we change only one field value. 
+   //So when field is modified, there's no interest to stay in the update form.
+   var buttonSubmitMod=document.getElementById('submitMod');
+   if (buttonSubmitMod) {
+      buttonSubmitMod.style.display = "none";
+   }
+   
+   //send modification, reload workflow data and close popup
+   function sendAndConfirmOK() {
+      send();
+      window.opener.location.reload();
+      window.close();
+   }
+</script>
+</if>
+
+
+<if ! frame_cb >
+<assign frame_cb = "${decode(ContextParams, A.Archive_cb_frame, "")}">
+</if>
+
+
+
+<if frame_cb != "">
+<script type="text/javascript" >
+
+/**
+ * this is a copy from Records
+ *
+ * @private
+ */
+Record.prototype.getXMLModify = function() {
+  var xml='';
+  var key = "";
+  var fields;
+  if (this.getMode() == Record.MODE_UPDATE) {
+    key =  this.getCleanKey();
+    fields =  this.getModifiedFields(true);
+  }
+  else {
+    fields =  this.getNonEmptyFields(true);
+  }
+
+  if(self.record_onSave) {
+    record_onSave(this);
+  }
+
+
+  xml += this.getXmlPrcHeader(this.getMode()+ "DATA")
+  xml += '  <record UniqueKeyValue="' + key + '">\n';
+  for (var i=0; i<fields.length; i++) {
+    var field =  fields[i];
+    xml+= '    <' + field.getName() + '>' + field.getXMLValue() + '</' + field.getName() + '>\n';
+  }
+
+  try {
+	  xml += findFrame("${frame_cb}").pluginAddFieldOnGenericInsertOrUpdate();
+  }
+  catch(e) {}
+  xml += '   </record>'
+  xml += this.getXmlPrcFooter();
+  return xml;
+}
+
+/**
+ * this is a copy from Records
+ *
+ * @private
+ */
+Record.prototype.sendModify = function(doAfterOK, doAfterKO) {
+  var useXmlHttp = this.getAttribute('useXmlHttpForUpdate');
+  if (useXmlHttp == 'no') {
+    return this.sendModifyUsingPost(doAfterOK, doAfterKO);
+  }
+
+  var bRet = false;
+  var key = null;
+
+  var bContinue=true
+  try {
+      var xmlModify = this.getXMLModify();
+  }
+  catch(e) {
+      if (this.alertError) {
+          bContinue =  false;
+          alert(e);
+      }
+      else {
+          throw e;
+      }
+  }
+
+  if (bContinue) {
+      var doBeforeSendModify = "${sd.doBeforeSendModify}";
+      if (doBeforeSendModify == "yes") {
+          bContinue = record_beforeSendModify(this);
+      }
+  }
+
+  var checkUnicity = true;
+  while (bContinue) {
+
+
+
+      var xmlHttp = XmlHttp.create();
+
+      var url = "Modify?" + 'DBName='+ this.getDBName() + '&Mode=' + this.getMode() +'&TableName=' + this.getTableName()+'&VersionType=' + this.getVersion();
+      url += "&CheckUnicity=" + (checkUnicity?"yes":"no");
+      xmlHttp.open('POST', url, false);
+
+      xmlHttp.setRequestHeader('charset', 'UTF-8');
+      xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+      xmlHttp.send(xmlModify);
+
+      var responseText = xmlHttp.responseText;
+      if (responseText.substr(0, 2) == 'OK' || responseText.substr(0, 6) == 'NewKey') {
+        bContinue = false;
+
+        if (responseText.substr(0, 6) == 'NewKey') {
+          key = responseText.substr(7);
+          this.setKey(trim(key));
+        }
+        try {
+          bRet = true;
+          doAfterOK(this);
+        }
+        catch (e) {}
+        try {
+        	  findFrame("${frame_cb}").pluginCallBackRecord(this);
+        	  showOK();
+          }
+          catch(e) {}
+
+
+      }
+
+      else if (responseText.indexOf("RecordUnicityException") >0) {
+          bContinue =  doAfterKO(responseText, "RECORD_UNICITY");
+          checkUnicity = !bContinue;
+      }
+      else if (responseText.indexOf("ProfileObjectException") >0) {
+          bContinue = false;
+          bRet = true;
+          var iNewKeyPos = responseText.indexOf("NewKey=");
+          if (iNewKeyPos > 0) {
+            responseText = trim(responseText.substr(0,iNewKeyPos));
+          }
+          doAfterKO(responseText, "PROFILE_ERROR");
+      }
+      else
+      {
+        try {
+            bContinue = doAfterKO(responseText);
+        }
+        catch (e) {}
+      }
+  }
+  return bRet;
+}
+
+function showOK() {
+  try {
+	var frm = findFrame("${frame_cb}");
+	frm.parent.showOKandClose();
+  }
+  catch(e) {}
+}
+<if TableName == "SERVICE">
+function confirmOK() {
+    alert("${tr.SaveSuccessfull}");
+}
+</if>
+</script>
+</if>
+
+
+
+
+<assign arch_obj = "${decode(ContextParams, A.Archive_Obj, "")}">
+<if arch_obj=="VERSEMENT" || arch_obj == "DOCUMENT" || arch_obj == "DOSSIER" || arch_obj=="BOITE" >
+<script type="text/javascript" >
+
+/*<!--
+<params>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>${TableName}</TableName>
+    <Mode>query</Mode>
+    <FieldList>min</FieldList>
+    <generic>yes</generic>
+    <rs>natures</rs>
+    <Count>no</Count>
+    <MaxRows>200</MaxRows>
+<assign arch_obj = "${decode(ContextParams, A.Archive_Obj, "")}">
+<if arch_obj == "BOITE" || arch_obj == "DOCUMENT" || arch_obj == "DOSSIER">
+		<if arch_obj == "VERSEMENT">
+		    <command>select VE_STATUS as ETATO FROM VERSEMENT WHERE VE_KEY = '${Code}'</command>
+		<else><if arch_obj == "BOITE">
+		    <command>select BT_STATUS as ETATO FROM BOITE WHERE BT_KEY = '${Code}'</command>
+		<else>
+		    <command>select DC_STATUS as ETATO FROM DOCUMENT WHERE DC_KEY = '${Code}'</command>
+		</if></if>
+</if>
+  </param>
+</params>
+-->*/
+<list natures as  record>
+<assign Etat = record.ETATO >
+<assign Support=record.SUPP>
+</list>
+
+
+<if ( Etat=="10" &&
+        ((arch_obj=="VERSEMENT" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESVALID.VERSEMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes") ||
+    	(arch_obj=="BOITE" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESVALID.BOITE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes") ||
+    	(arch_obj=="DOSSIER" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESVALID.DOSSIER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes") ||
+    	(arch_obj=="DOCUMENT" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESVALID.DOCUMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes")) ) ||
+    ( Etat=="5" &&
+    ((arch_obj=="VERSEMENT" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESPREVALID.VERSEMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes") ||
+    (arch_obj=="BOITE" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESPREVALID.BOITE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes") ||
+    (arch_obj=="DOSSIER" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESPREVALID.DOSSIER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes") ||
+    (arch_obj=="DOCUMENT" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESPREVALID.DOCUMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes")) )>
+
+	function hizzzdeModif() {
+		
+		if (document.getElementById("Record.R1.TB5")) { 
+	        document.getElementById("Record.R1.TB5").style.display = "none"; 
+	        }
+	}
+
+	hizzzdeModif();
+
+</if>
+
+function showArbo() {
+    // for security check :
+    var sec1 = "${DBName}" + '${DBName}';
+    var sec2 = "${TableName}" + '${TableName}';
+    var sec3 = "${Code}" + '${Code}';
+
+    <assign tb = TableName>
+    <if  arch_obj=="BOITE_CAND_ELIM" >
+        <assign tb = "BOITE">
+    </if>
+    var url="GetRecords?Template=apps/ARCHIVES/Templates/core_ui/consultation/arboDescr&DBName=${DBName}&TableName=${tb}&Code=${Code}";
+    window.open(url,"frmDoc");
+    var VM = getViewManager();
+    if (VM) {
+        var frmDocCols = "";
+        DS= getDocSet();
+        // if there is no document attached, just left 310 px to display the container tree
+        if (DS==null || DS.count==0) {
+            VM.getFrame('frmView').cols = "*,310px";
+            frmDocCols = "0,*";
+        }
+        // if there is documents, we take 560px for displaying thumbnails and the container tree
+        else {
+            VM.getFrame('frmView').cols = "*,560px";
+            frmDocCols = "250px,*";
+        }
+        var frmDocs = findFrame("frmDocs");
+        frmDocs.cols = frmDocCols;
+    }
+}
+if (findFrame('frmDoc')) {
+    setTimeout(function(){showArbo()},1200);
+}
+
+
+</script>
+
+</if>
+
+
+
+
+		<if arch_obj=="SERVICE">
+		<script language="JavaScript"type="text/javascript">
+
+
+
+		function hideButtons() {
+			//hide Button Add
+            if (document.getElementById('tdAdd')) {
+    			document.getElementById('tdAdd').style.width = "0px";
+    		}
+			//hide Button submit + modif
+            if (document.getElementById('submitMod')) {
+    			document.getElementById('submitMod').style.width = "0px";
+            }
+
+		}
+
+		hideButtons();
+            function checkAddSecurityToken() {
+              if (!window.__ESSecurity){
+                  window.__ESSecurity = {};
+              }
+              if (!window.__ESSecurity.addSecurityToken) {
+                  window.__ESSecurity.addSecurityToken = donothing;
+              }
+            }
+            function donothing(url) {
+               return url;
+            }
+            
+        //redefine function ADD
+        function addRecord() {
+            checkAddSecurityToken();
+            document.location = window.__ESSecurity.addSecurityToken("GetRecords?Template=Records/frmInsert.htm&Mode=&DBName=${sd.ArchiveDatabase}&TableName=SERVICE&Code=&ContextParams=A.Archive_Obj=SERVICE;R.ServicesList=ARCHIVES;");
+        }
+        //redefine function UPDATE
+        function setModeUpdate() {
+        	checkAddSecurityToken();
+        	document.location = window.__ESSecurity.addSecurityToken("GetRecords?Template=Records/frmOneRecord.htm&Mode=&DBName=${sd.ArchiveDatabase}&TableName=SERVICE&Code=${Code}&ContextParams=A.Archive_Obj=SERVICE;R.ServicesList=ARCHIVES;");
+        }
+        </script>
+
+
+
+</if>
+
+<if TableName="CHRONO_UPDATE_WKF">
+<script>
+        /*
+         * In wkf, user can select a user or a role for chrono validation.
+         * It must be only able to update chrono. Nothing more.
+         */
+		function hideButtons() {
+			//hide ALL Buttons except validation bouton
+            var tab = document.getElementById('Record.R1.TB1');
+			if(tab!=null)
+			    tab.style.display = "none";
+			tab = document.getElementById('Record.R1.TB2');
+			if(tab!=null)
+			    tab.style.display = "none";
+			tab = document.getElementById('Record.R1.TB3');
+			if(tab!=null)
+			    tab.style.display = "none";
+			tab = document.getElementById('Record.R1.TB4');
+			if(tab!=null)
+			    tab.style.display = "none";
+			tab = document.getElementById('Record.R1.TB7');
+			if(tab!=null)
+			    tab.style.display = "none";
+			tab = document.getElementById('Record.R1.TB8');
+			if(tab!=null)
+			    tab.style.display = "none";
+			tab = document.getElementById('Record.R1.TB11');
+			if(tab!=null)
+			    tab.style.display = "none";
+		}
+
+		hideButtons();
+
+		function sendAndConfirmOK() {
+			try {
+				if(RECORD.update(confirmOK, viewError)) {
+				    opener.location.reload();
+					window.close();
+				}
+			}
+			catch(e){
+				alert(e);
+			}
+		}
+		function reset () {
+			try {
+		       RECORD.reset();
+			}
+			catch(e){
+			   alert(e);
+			}
+			window.close();
+		}
+
+		</script>
+</if>
+

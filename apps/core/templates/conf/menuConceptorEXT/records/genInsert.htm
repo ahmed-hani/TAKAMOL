@@ -1,0 +1,218 @@
+<html>
+  <head>
+  <!-- Version : $Revision: 1.10.2.1 $ -->
+  <!-- Template : ${Template} -->
+  <title>${tr.EverSuite} - ${tr.RecordAdd}</title>
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+  <link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+  <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+  <script type="text/javascript" src="scripts/jquery-ui/js/jquery-1.6.2.min.js"></script>
+  <script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+  <script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script> 
+
+<!-- From genInsert -->
+  <script type="text/javascript" src="ShowPage?Template=scripts/xmlextras.js"></script>
+
+  <script type="text/javascript" src="scripts/Records/genInsert_tlb.js"></script>
+  <script type="text/javascript" src="ShowPage?Template=scripts/Records/genInsert.js"></script>
+
+  <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+  <script type="text/javascript" src="scripts/Records/Context.js"></script>
+  <script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+
+  <script type="text/javascript" src="scripts/assistants/showHelp.js"></script>
+  <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/tabs.js"></script>
+  
+  <script type="text/javascript" src="ShowPage?Template=scripts/assistants/Assistants.js"></script>
+  <script type="text/javascript" src="ShowPage?Template=scripts/assistants/genUtils.js"></script>
+
+  <style>
+  
+    .icon_copy{
+        background-image:url(icons/icon16/doc_paste.gif) !important;
+    }
+    
+    .icon_paste {
+        background-image:url(icons/icon16/clipboard.gif) !important;
+    }
+    
+    .icon_insert{
+        background-image:url(icons/icon16/doc_go.gif) !important;
+    }
+    
+    .icon_reset {
+        background-image:url(icons/icon16/doc_cancel.gif) !important;
+    }
+    
+    .icon_help {
+        background-image:url(icons/icon16/help.gif) !important;
+    }
+      
+    #div_genInsert_tlb{
+      width:100%;
+      height:38px;
+    }
+    
+    #div_genInsert{
+      width:100%;
+      height:expression(document.body.clientHeight);
+      float:left;
+    }
+    
+    #maindiv_record{
+      float:left;
+      width: 100% !important;
+      width:expression(document.body.clientWidth-20);
+      height:expression(document.body.clientHeight-105);
+      position:relative;
+    }
+    
+    #IS_ifrm{
+        position:absolute;
+        top:25px;
+        left:0px !important;
+        right:0px !important;
+        bottom:0px !important;
+        width:100% !important;
+        height:100% !important;
+        height:100%;
+        width:expression(document.body.clientWidth);
+        height:expression(document.body.clientHeight-70);
+    }
+    .x-panel-body{
+        overflow-y:auto;
+    }
+  </style>
+  <script>
+  
+  function sendForm(){
+      $.ajax( {
+          type : 'POST',
+          url : $('#send').attr('Action'),
+          data : $('#send').serialize(),
+          success : function(result) {
+              $("#div_genInsert").html(result);
+              checkAction();
+          },
+          dataType : "html"
+      });
+	}
+  
+  var _ACTION = unescape("${action}");
+ 
+  Ext.onReady(function(){
+    Ext.QuickTips.init();
+    
+    var tb = new Ext.Toolbar({
+                    id:'toolbar',
+                    region:'north',
+                    height : 25,
+                    items:[
+                    new Ext.Toolbar.Button({
+                                id:'id_copy',
+                                handler: copy,
+                                tooltip: {text:'${tr.Copy}', autoHide:true},
+                                iconCls: 'icon_copy'                               
+                            }),
+                    new Ext.Toolbar.Button({
+                                id:'id_paste',
+                                handler: paste,
+                                tooltip: {text:'${tr.Paste}', autoHide:true},
+                                iconCls: 'icon_paste'                              
+                            }),
+                    "-",
+                    new Ext.Toolbar.Button({
+                                id:'id_submit',
+                                handler: submitAndConfirm,
+                                tooltip: {text:'${tr.Submit}', autoHide:true},
+                                iconCls: 'icon_insert'                             
+                            }),                 
+                    new Ext.Toolbar.Button({
+                                id:'id_reset',
+                                handler: function(){document.location.reload()},
+                                tooltip: {text:'${tr.Reset}', autoHide:true},
+                                iconCls: 'icon_reset'                              
+                            })
+                        ]
+    }); 
+    
+   var panel = new Ext.Panel({ // panel to contain geninsert template
+                id:'panel',
+                region:'center',                
+                items:[{                            
+                            html: document.getElementById('div_genInsert_tlb').innerHTML,
+                            autoScroll:true
+                        }
+                ]
+    });
+    
+    viewport = new Ext.Viewport({
+            layout:'border',
+            items:[tb,panel]
+            });
+   });
+    
+    function submitAndConfirm() {
+        sendAndConfirmOK();
+        reloadTree();
+    }
+    
+    function buttShowHelp(){
+        showHelp('R1');
+    }
+    
+    
+    
+    function reloadTree(){
+        try{
+            var tree=parent.tree;
+            var parentMenu = "${parentmenu}";
+            var parentnode=tree.getNodeById(parentMenu);
+            if(parentnode.reload){
+                parentnode.reload();
+            }else{
+                parentnode.parentNode.reload();
+            }
+        }catch(e)
+        {
+            alert(e.message)
+        }
+    }
+    
+    $(function() {    	
+    	sendForm();
+    })
+    
+    function checkAction(){
+        doAfterLoad_Container('R1');
+	    var txtArea = document.getElementById("ACTION"); 
+	
+	    if(txtArea){
+	        txtArea.value = txtArea.value + _ACTION;
+	    }
+  }
+
+    
+    
+    
+  </script>
+  </head>
+
+  <body>
+  
+   <!--Div Error message -->
+    <div id="MsgDiv"  onclick="this.style.display='none'" style="display: none"></div>
+    <div id="div_genInsert_tlb" />
+    <div id="div_genInsert"/>
+    <div id="assist_title" style="display:none"></div>
+    
+<form id="send" method="post" action="GlobalMenu">
+  <input id="srvAction" name ="srvAction" type="hidden" value="addMenu" />
+  <input id="parentmenu" name="parentmenu" type="hidden" value="${parentmenu}" />
+  <input type="hidden" name="Template" value="Templates/Records/genInsert.htm" />
+  <input type="hidden" name="DBName" value="dPortal" />
+  <input type="hidden" name="TableName" value="CSMENU" />
+  <input type="hidden" name="IsInclude" value="true" />
+</form>
+  </body>
+</html>

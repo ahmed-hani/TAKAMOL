@@ -1,0 +1,595 @@
+<html>
+<!-- <template SqlQBE.htm> -->
+<head>
+<!-- Version : $Revision: 1.64 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.QBESearch}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<!--
+<assign sThereIsAMulti="false">
+<assign sAllControls="">
+<foreach fld in fields><if fld.multi=="checked"><assign sThereIsAMulti="true"></if><assign sAllControls=sAllControls+fld.control+"¤"></foreach>
+-->
+<script>
+var s_sQM="${QueryMode}";
+var s_sSep="${Separator}";
+function sendSpec() {
+  fRechercher();
+}
+function fRechercher() {
+  var foSd, foWk;
+  var sSql = null;
+  foSd=document.forms.sqlQBESend;
+  foWk=document.forms.Work;
+  foWkTB=document.forms.SqlToolBarWork;
+  if("FullText"==s_sQM) {
+    foSd.action="FTSearch";
+    foSd.TableName.value=foSd.DBTable.value;
+  }
+  var elTab=document.getElementById("fieldsTable");
+  var elTA=document.getElementById("sqlQBETextArea");
+  var sFlds = "";
+  if(window.fGetFieldList)
+    sFlds = fGetFieldList();
+  if(!(elTab.getAttribute("disabled"))) {
+    sSql = fBuildRequest(null);
+  } else {
+    sSql=elTA.value;
+    if("FullText" != s_sQM && sFlds && "" != sFlds)
+      foSd.Indicator.value = "CompleteQuery";
+  }
+  //if(!confirm(sSql)) sSql=''; //!debug!
+  if(sSql && ""!=sSql) {
+    if(foWkTB) if(foWkTB.selForm) {
+      foSd.TargetTemplate.value=foWkTB.selForm.value;
+      foSd.Template.value      =foWkTB.selForm.value;
+      //alert(sSql); //!debug!
+      foSd.Query.value=sSql;
+      if("" == foSd.Indicator.value && sFlds && "" != sFlds) {
+        foSd.FieldList.value = sFlds;
+        foSd.Indicator.value = "FieldList";
+      }
+      if(window.fGetOrderBy) {
+        var sOrdr = fGetOrderBy();
+        if(sOrdr && ""!=sOrdr) {
+          foSd.OrderBy.value = sOrdr;
+        }
+      }
+      //if(confirm(fDumpForm(foSd))) //-debug
+      if ((parent.parent != undefined) && (parent.parent.header != undefined) && (parent.parent.header.DMSApplication != undefined)&& (self.parent.parent.header.DMSApplication!='')) {
+        var basketType = '';
+        if (foWkTB.selForm.value == 'gThumbnailsIdents') {
+          basketType = 'ESPhoto';
+        }
+        else {
+          basketType = 'classic';
+        }
+        checkAddSecurityToken();
+        self.parent.header.location=window.__ESSecurity.addSecurityToken('ShowPage?Template=ToolBar&DBName=${DBName}&TableName=${TableName}&BasketType=' + basketType);
+      }
+      foSd.submit();
+    }
+  } else
+    alert("${tr.IncorrectQuerySyntax}");
+}
+function checkAddSecurityToken() {
+     if (!window.__ESSecurity){
+        window.__ESSecurity = {};
+     }
+    if (!window.__ESSecurity.addSecurityToken) {
+        window.__ESSecurity.addSecurityToken = donothing;
+    }
+  }
+  function donothing(url) {
+     return url;
+  }
+function fToString(p_el) {
+  var sRet = null;
+  if(p_el) {
+    sRet = '<' + p_el.tagName + '\n';
+    var atts = p_el.attributes;
+    if(atts) for(var ix = 0; ix < atts.length; ix++) {
+      if(atts[ix].value && atts[ix].value != 'null')
+        sRet += '  ' + atts[ix].name + ' = ' + atts[ix].value + '\n';
+    }
+  }
+  return sRet;
+}
+
+function fBuildRequest(p_Ele) {
+  var foWk = document.forms.Work;
+  var ix=0, cnt=0;
+  var sSql='', sSql2='', sTyp='', sFld='', sVal='', sOp2='AND', sOp2Pre='', sFTType='', sMulti='', sSep='',
+    sMultiOper='OR', sOp1='', sFlds='', sFunc='', sControl='', sLabelFieldUsedWith='', sKeyFieldUsedWith='';
+  var elMOC = document.getElementById('MultiOperChoice');
+    if(s_sQM == 'FullText') sOp1 = ':';
+    var isFieldToQuery = false;
+    var fieldIsKey = false;
+    //dans le cas du fullText, les labels sont traités à la place des champs clés
+    //cette table de hash sert a empecher d'interroger sur le même champ 2 fois
+    var fieldsDone = new Array();
+
+    if(elMOC) sMultiOper = elMOC.value;
+    for(ix=0; ix<foWk.length; ix++) {
+        isFieldToQuery = false;
+        fieldIsKey = false;
+        sVal = null;
+        el = foWk.elements[ix];
+        if(el.getAttribute('csType') && el.getAttribute('csType') == 'oper') {
+            sOp2Pre = sOp2;
+            sOp2 = el.value;
+            if(!sOp2 || sOp2=='') sOp2 = 'AND';
+        }
+        else if (el.getAttribute('csFieldName') && el.getAttribute('csFieldName') != '') {
+            sFld    = el.getAttribute('csFieldName');
+            sVal    = el.value;
+            sTyp    = el.getAttribute('csType');
+            sFTType = el.getAttribute('csFTType');
+            sMulti  = el.getAttribute('csMulti');
+            sSep    = el.getAttribute('csSep');
+            sControl= el.getAttribute('csControl');
+
+            if (isLabel(el)) {
+                var elkey = getAssociatedKeyField( document, el);
+                if(elkey && (s_sQM == 'FullText')) {
+//alert ("champ label  "+elkey.id);
+                    isFieldToQuery = true;
+                    sFld    = elkey.getAttribute('csFieldName');
+                    //sVal    = elkey.value;
+                    if (sTyp == undefined) {
+                        sTyp    = elkey.getAttribute('csType');
+                    }
+                    if (sFTType == undefined) {
+                        sFTType = elkey.getAttribute('csFTType');
+                    }
+                    if (sMulti == undefined) {
+                        sMulti  = elkey.getAttribute('csMulti');
+                    }
+                    if (sSep == undefined) {
+                        sSep    = elkey.getAttribute('csSep');
+                    }
+                    if (sControl == undefined) {
+                        sControl= elkey.getAttribute('csControl');
+                    }
+                }
+            }
+            else {
+                // champ simple ou cle
+                var ellabel = getAssociatedLabelField( document, el);
+                if (ellabel) {
+                    // champ clé
+//alert ("champ cle  "+el.id);
+                    if( s_sQM != 'FullText') {
+                        fieldIsKey = true;
+                        isFieldToQuery = true;
+                     }
+                    else {
+                        isFieldToQuery = true;
+                        sVal = ellabel.value;
+                        if (sTyp == undefined) {
+                            sTyp    = ellabel.getAttribute('csTyp');
+                        }
+                        if (sFTType == undefined) {
+                            sFTType = ellabel.getAttribute('csFTType');
+                        }
+                        if (sMulti == undefined) {
+                            sMulti  = ellabel.getAttribute('csMulti');
+                        }
+                        if (sSep == undefined) {
+                            sSep    = ellabel.getAttribute('csSep');
+                        }
+                        if (sControl == undefined) {
+                            sControl= ellabel.getAttribute('csControl');
+                        }
+                    }
+                }
+                else {
+//alert ("champ simple "+el.id);
+                    // champ simple
+                     isFieldToQuery = true;
+                }
+            }
+        }
+
+        if( isFieldToQuery && (fieldsDone[sFld] == undefined)) {
+            fieldsDone[sFld] = "DONE";
+
+            if(s_sQM != 'FullText') {
+                if(sTyp == 'String') sOp1 = 'LIKE';
+                else                 sOp1 = '=';
+            }
+
+            var sOneField = '';
+
+            if(sVal && sVal != '') {
+                sOneField = fComposeVal(sFld, sFlds, sOp1, sVal, sTyp, sFTType, sMulti, sSep, sMultiOper, sFunc, sControl, s_sQM, fieldIsKey);
+            }
+
+             if (sOneField.length > 0) {
+                 if (sSql.length > 0) {
+                    sSql = sSql + ' ' + sOp2Pre + ' ' + sOneField ;
+                }
+                else {
+                    sSql =  sOneField ;
+                }
+             }
+        }
+//alert("oneFfield : " + sOneField + "\r\nsSQL" + sSql); //debug
+        if(sVal && sVal != '') {
+            if(0<cnt) sSql2+=s_sSep+sOp2Pre+s_sSep;
+            sSql2+= el.getAttribute('csFieldName') +s_sSep+sOp1+s_sSep+ el.value;
+            cnt++;
+        }
+    }//for
+//if(!confirm(sSql+'\n'+sSql2)) sSql = ''; //!debug!
+  if(p_Ele) p_Ele.value = sSql2;
+  return sSql;
+}
+
+
+function fGetElementBycsFieldName(p_sVal) {
+  var foWk=document.forms.Work, vEl=null;
+  var ix=0;
+  for(ix=0; null==vEl && ix<foWk.elements.length; ix++) {
+    vEl=foWk.elements[ix];
+    if(p_sVal!=vEl.getAttribute('csFieldName'))
+      vEl=null;
+  }
+  return vEl;
+}
+function fRestore(p_sQueryKey, p_sQueryName, p_sSql) {
+  var ssSql=null, vEl, s;
+
+  if(p_sQueryKey && p_sQueryName && p_sSql) {
+    var i;
+
+    s_sQueryName=p_sQueryName;
+    s_sQueryKey=p_sQueryKey;
+    ssSql=p_sSql.split(s_sSep);
+    i            = 0;
+    while (i < ssSql.length) { // +3 car le dernier groupe ne contient pas d'operateur
+       var field_name;
+
+       field_name  = ssSql [i];
+       vEl         = fGetElementBycsFieldName(field_name);
+
+       if (vEl != null) {
+         var separator   = ssSql [i+1]; // caractere de suppression ':'
+         var field_value = ssSql [i+2];
+         var operator    = ssSql [i+3];
+
+         // Supression des cotes entourant la valeur du terme
+         if (field_value.charAt (0) == "'" && field_value.charAt (s.length-1) == "'") {
+            field_value = field_value.substring (1, field_value.length-1);
+         }
+         vEl.value = field_value;
+
+         vEl=fGetElementBycsFieldName (field_name + "_oper");
+           if (operator && vEl != null) {
+              vEl.value = operator;
+           }
+       }
+       i = i + 4;
+    }
+  }
+}
+function fSetMaxLengths() {
+  var el = document.forms.Work;
+  var ar = new Array();
+  for(; (el = fGetNextElem(el, ar)) != null; ) {
+    if(el.tagName == 'INPUT') {
+      el.setAttribute("maxLength", "999");
+    }
+  }
+}
+function fOnLoadSqlQbe() {
+  var foWk = document.forms.Work;
+  for(var ix=0; ix<foWk.elements.length; ix++) {
+    var el = foWk.elements[ix];
+    if(el.getAttribute('csType') != 'oper') el.value = "";
+  } //For
+  fOnLoad();
+  var sCtrl = "${sAllControls}";
+  fDesactivateExpansion(document, sCtrl, "¤", "TopicMapExpansion");
+  fSetMaxLengths();
+  if("${sd.FT_SQLQBEResetOnLoad}" == "yes") {
+    fReset();
+  } else {
+    var fra = window.top.frames["sub"];
+    if(fra) {
+      var foMemo = fra.document.forms.Memo;
+      if(foMemo) {
+        if(foMemo.LastQueryID.value == 'SQLQBE_'+s_sQM) {
+          fRestore('0', 'default', foMemo.LastQuery.value);
+        }
+      }
+    }
+  }
+}
+function fOnUnloadSqlQbe() {
+  var foSd = document.forms.sqlQBESend;
+  var fra = window.top.frames["sub"];
+  if(fra) {
+    var foMemo = fra.document.forms.Memo;
+    if(foMemo) {
+      fBuildRequest(foSd.Query);
+      foMemo.LastQuery.value = foSd.Query.value;
+      foMemo.LastQueryID.value = 'SQLQBE_'+s_sQM;
+    }
+  }
+}
+function fSeeRequest() {
+  //confirm("fSeeRequest"); //-debug
+  var vEl=document.getElementById("sqlQBETextArea");
+  var sReq="";
+  if(vEl && fBuildRequest) {
+    sReq=fBuildRequest(null);
+    if(sReq && "" != sReq) {
+      var sFlds = "", sOrdr = "";
+      if(window.fGetFieldList)
+        sFlds = fGetFieldList();
+      if(window.fGetOrderBy)
+        sOrdr = fGetOrderBy();
+      vEl.style.display = "block";
+      if(sFlds && "" != sFlds && "FullText" != s_sQM) {
+        sReq = "select "+sFlds+" from ${DBTable} where "+sReq;
+        if(sOrdr && "" != sOrdr)
+          sReq += " order by "+sOrdr;
+      }
+      vEl.value=sReq;
+    }
+  }
+}
+function fsqlQBEOnKeyUp() {
+  var bRet=false;
+  var elSrc=event.srcElement;
+  if("sqlQBETextArea"==elSrc.id) {
+    fEnableDisableTable(document.getElementById("fieldsTable"), true);
+    bRet=true;
+  } else if(event.keyCode == 13) {
+    fRechercher();
+    bRet=true;
+  }
+  return bRet;
+}
+function fReset() {
+  var foWk=document.forms.Work;
+  var ix=0;
+  for(ix=0; ix<foWk.elements.length; ix++) {
+    var el = foWk.elements[ix];
+    if(el.getAttribute('csType') != 'oper')
+      el.value = "";
+  }//for
+  var vTA=document.getElementById("sqlQBETextArea");
+  if(vTA) vTA.style.display = "none";
+  fEnableDisableTable(document.getElementById("fieldsTable"), false);
+}
+
+function fControlXml(desc,control) {
+  if (document.getElementById(desc)) {
+    if (control.substring(0,3) && control.substring(0,3) == "xml") {
+      document.getElementById(desc).style.display="none";
+    }
+  }
+}
+function fExecuter() {
+  sendSpec();
+}
+</script>
+
+
+    <script type="text/javascript" src="scripts/Records/tabs.js"></script>
+
+
+  </head>
+<!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <Mode>search</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+  </param>
+</params>
+<assign sHelpKey="${sd.HelpKey}">
+<if !sHelpKey || sHelpKey=="">
+  <assign sHelpKey="F2">
+</if>
+-->
+
+<body csTableName="${TableName}" csDBTable="${DBTable}" csDBName="${DBName}" csTemplate="SQLQBE"
+      onload="fOnLoadSqlQbe();" onunload="javascript:fOnUnloadSqlQbe();" csKeyCode="${sHelpKey}"
+      csQueryMode="${QueryMode}" csAutoFunc="${sd.AutoFunction}"
+      csTermCount="10" csWork="Work" csCallMode="search">
+  <div id="sqlQBEDIV01" style="height:10%; xxoverflow: scroll">
+    <p align="left">
+      ${inc#ShowPage?UseFM=yes;Template=webcomp/SqlToolBar;QueryMode=${QueryMode};SearchType=${SearchType};GroupQuery=${GroupQuery};Separator=${Separator};Function1=window.fSeeRequest;DBName=${DBName};TableName=${TableName};DBTable=${DBTable}#}
+    </p>
+  </div>
+      <table width="100%" border="0" cellspacing="0" cellpadding="0">
+      <tr valign="top">
+        <td class="rechexemple_haut" align="center">&nbsp;</td>
+        <td class="rech_hautdroite">&nbsp;</td>
+      </tr>
+      <tr class="bgrech">
+        <td colspan="2">
+  <table width="100%" class="bgrech_title">
+    <tr>
+      <td>
+        <b>
+          ${tr.QBESearch}
+        </b>
+        <script>
+          if("FullText" == "${QueryMode}")
+            document.write("(${tr.FullText})");
+        </script>
+        table&nbsp;:&nbsp;&ldquo;&nbsp;${TableDesc}&nbsp;&rdquo;
+        <br/>
+        <!-- <b>${tr.Press} ${sHelpKey} ${tr.ToGetHelp}</b> -->
+        <!-- <b>${tr.HelpAvailableOnKey:}${sHelpKey}</b> -->
+        <i>${tr.PressHelpKeyToGetHelp} ${sHelpKey}</i>
+      </td>
+    </tr>
+    </table>
+    <div id="sqlQBEDIV02">
+
+      <table class="sqlsimple_table" width="100%">
+        <tr>
+          <td>
+            <if QueryMode=="FullText" || sThereIsAMulti=="true">
+              <table align="left" width="100%">
+                <tr>
+                  <if QueryMode=="FullText" >
+                    <td id="TopicMapExpansion" >
+                      ${inc#GetRecords?Template=webcomp/TM_Expansion#}
+                    </td>
+                  </if>
+                  <if sThereIsAMulti=="true">
+                    <td>
+                      ${inc#ShowPage?UseFM=yes;Template=webcomp/combo3;ID=MultiOperChoice#}
+                    </td>
+                  </if>
+                </tr>
+              </table>
+            </if>
+
+          <td>
+        </tr>
+        <tr>
+          <td>
+
+            <form id="Work" method="POST" action="">
+
+            <!-- tabulations display -->
+            <if "${sd.UseTabs}" != "no">
+            <table id="tabs" style="cursor: pointer; border-collapse: collapse;" cellpadding="5" cellspacing="2" width="100%">
+                <tr id="rowtabs">
+                  <assign count =0>
+                  <td id="tab_${count}" class="seltab" onclick="selectFieldsGroup('${count}');"
+                    onMouseOver="rollOver('${count}');" onMouseOut="rollOut('${count}');"
+                    align="center">**</td>
+                  <assign count=count+1>
+                  <assign group = "">
+                    <foreach field in fields>
+                        <if field.group != group>
+                          <td id="tab_${count}" class="unseltab" onclick="selectFieldsGroup('${count}');"
+                           onMouseOver="rollOver('${count}');" onMouseOut="rollOut('${count}');">${field.group}</td>
+                          <assign group = field.group>
+                          <assign count = count+1>
+                        </if>
+                    </foreach>
+                </tr>
+              </table>
+            </if>
+
+
+              <table id="fieldsTable" align="center"  border="0" width="100%" class="defaulttab">
+                <assign group = "">
+                <assign count =1>
+                <foreach field in fields>
+
+                  <if field.group != group>
+                    <if count &gt; 1></tbody></if>
+                    <tbody id="fieldsGroup_${count}">
+                    <th colspan="2" align="right"><b>${field.group}</b></th>
+
+                    <assign group = field.group>
+                    <assign count = count+1>
+                  </if>
+
+                  <tr id="tr_${field.desc}">
+                  <script>fControlXml("tr_${field.desc}","${field.control}");</script>
+                    <td class="tdgrey">${field.desc}</td>
+                    <td>
+                      <if "${sd.SqlQbeHtmlElement}" != "no">
+                        ${field.htmlElement}
+                      <else>
+                        <input name="${field.name}" id="" type="text" size="80"
+                               csFieldName="${field.name}" csMandatory="${field.mandatory}"
+                               csMulti="${field.multi}" csType="${field.type}"
+                               csControl="${field.control}" csSep="${field.separ}"
+                               csFTType="${field.fttype}" />
+                        <input name="oper" csFieldName="${field.name}_oper" csType="oper"
+                               type="hidden" value="AND" />
+                      </if>
+                    </td>
+                  </tr>
+                </foreach>
+                <if QueryMode=="FullText">
+                  <foreach ix in INDEXES>
+                    <tr>
+                      <td class="tdgrey">${ix.label}</td>
+                      <td>
+                        <input id="${ix.name}" size="100" class="tbmunchecked"
+                               name="$[DBName}.${DBTable}.${ix.name}" csFieldName="${ix.name}"
+                               csMandatory="unchecked" csMulti="unchecked" csType="String" csControl=""
+                               value="" csSep="" csFTType="m" type="text" />
+                        <select style="display: none" value=""  csType="oper" name="${ix.name}_oper"
+                                csFieldName="${ix.name}_oper" />
+                          <option value="and">and</option>
+                          <option value="or">or</option>
+                        </select>
+                      </td>
+                    </tr>
+                  </foreach>
+                </if>
+              </table>
+              <table align="left">
+                <tr>
+                  <td>
+                    ${inc#ShowPage?UseFM=yes;Template=webcomp/textarea;Function2=window.fsqlQBEOnKeyUp;Id=sqlQBETextArea;Rows=10;Cols=80#}
+                  </td>
+                </tr>
+              </table>
+            </form>
+
+          </td>
+        </tr>
+      </table>
+
+    </div>
+    <p align="center"><input type="button" value="${tr.ExecuteTheQuery}" onclick="javascript: fExecuter();" class="CommandButton"></p>
+
+      </td>
+    </tr>
+    <tr>
+        <td class="rech_bas">&nbsp;</td>
+        <td class="rech_basdroite">&nbsp;</td>
+      </tr>
+  </table>
+
+    <form id="sqlQBESend" method="POST" action="Search" target="main">
+      <!--<input id="redirect" name ="redirect" type="hidden" value="ShowPage?Template=gFrmResult&DBName=${DBName}&TableName=${TableName}" />-->
+      <input name="SearchType"     type="hidden" value="qbe"            ></input>
+      <input name="TargetTemplate" type="hidden" value="${DefaultForm}" ></input>
+      <input name="Template"       type="hidden" value="${DefaultForm}" ></input>
+      <input name="Query"          type="hidden" value=""               ></input>
+      <input name="DBName"         type="hidden" value="${DBName}"      ></input>
+      <input name="TableName"      type="hidden" value="${TableName}"   ></input>
+      <input name="ViewTableName" type="hidden" value="${TableName}"    ></input>
+      <input name="DBTable"        type="hidden" value="${DBTable}"     ></input>
+      <input name="FieldList"      type="hidden" value="min"            ></input>
+      <input name="QueryName"      type="hidden" value="${QueryName}"   ></input>
+      <input name="QueryValues"    type="hidden" value=""               ></input>
+      <input name="Indicator"      type="hidden" value=""               ></input>
+      <input name="OrderBy"        type="hidden" value=""               ></input>
+      <!--
+      <input name="QueryMode"      type="hidden" value="keyword"        ></input>
+      -->
+    </form>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+    <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+    <SCRIPT LANGUAGE=javascript>
+      if ((parent.parent != undefined) && (parent.parent.header != undefined) && (parent.parent.header.DMSApplication != undefined)&& (self.parent.parent.header.DMSApplication!='')) {
+        document.forms.sqlQBESend.target ="_self"
+      }
+    </SCRIPT>
+
+  </body>
+</html>
+                             <!-- </template SqlQBE.htm> -->

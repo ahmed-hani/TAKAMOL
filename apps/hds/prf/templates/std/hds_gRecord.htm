@@ -1,0 +1,621 @@
+<html XMLNS:ecs>
+  <!-- Version  : $Revision$ -->
+  <!-- Template : ${Template} -->
+  <head>
+  <META http-equiv="PRAGMA" content="NO-CACHE"/>
+  
+  <title>${tr.EverSuite} - ${tr.RecordDisplay}</title>
+	<if "${se.stylesheet}" == "blue.css">
+	  <assign CSS = "default.css">
+	<else>
+	  <assign CSS = "${se.stylesheet}">
+	</if>  
+  <link rel="stylesheet"  id="csslink" type="text/css" href="css/${CSS}" /> 
+  <link rel="stylesheet" type="text/css" href="apps/core/css/frameset/toolbar_${CSS}" />
+  <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=apps/core/scripts/frameset/toolbar.js&CSS=${CSS}"></script>
+  
+  <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+  <script type="text/javascript" src="scripts/Records/Context.js"></script>
+  <script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+  <script type="text/javascript" src="ShowPage?Template=scripts/Records/gRecord_tlb.js"></script>
+  <script type="text/javascript" src="scripts/Records/gRecord.js"></script>
+  <script type="text/javascript" src="scripts/Records/tabs.js"></script>
+  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+  <script type="text/javascript" src="scripts/dynamic.js"></script>
+  <script type="text/javascript" src="scripts/assistants/showHelp.js"></script>
+  <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/ihm.js"></script>
+  <if "${sd.AppScript}" != "">
+    <script type="text/javascript" src="${sd.AppScript}"></script>
+  </if>
+  </head>
+
+  <!--
+  <params>
+    <param>
+      <DBName>${DBName}</DBName>
+      <TableName>${TableName}</TableName>
+      <ProfileURI>${decode(ContextParams, R.ProfileURI)}</ProfileURI>
+      <ProfileContext>${decode(ContextParams, R.ProfileContext)}</ProfileContext>
+      <Mode>show</Mode>
+      <FieldList>all</FieldList>
+      <generic>yes</generic>
+      <rs>records</rs>
+      <Keys>${Code}</Keys>
+      <CharSet></CharSet>
+      <LinkType>both</LinkType>
+      <ProcessLF>yes</ProcessLF>
+      <VersionNbr>${Version}</VersionNbr>
+      <Annot>yes</Annot>
+      <Display>controlled</Display>
+      <Verified>yes</Verified>
+      <VerifProfileURI>${decode(ContextParams, R.VerifProfileURI)}</VerifProfileURI>
+    </param>
+
+    <if "${sd.${DBName}-${TableName}-Roots}" != "">
+      <param>
+        <DBName>${sd.dPortalDBName}</DBName>
+        <TableName>CSXMLELT</TableName>
+        <command>Select * From CSXMLELT Where EL_ROOT in (${sd.${DBName}-${TableName}-Roots}, 'all') Order By EL_ORDER</command>
+        <rs>CSXMLELT</rs>
+      </param>
+      <if IsUKFieldAlpha != "true">
+        <param>
+          <DBName>${sd.XMLContentDB}</DBName>
+          <TableName>XMLCONTENT</TableName>
+          <command>Select XC_XML From XMLCONTENT Where XC_TABLENAME = '${TableName}' and XC_RECKEY = '${Code}' ORDER BY XC_KEY</command>
+          <rs>XMLCONTENT</rs>
+          <XMLEdit>yes</XMLEdit>
+        </param>
+      </if>
+    </if>
+  </params>
+  -->
+
+  <style>
+    <if CSXMLELT>
+      @media all {
+        ecs\:LINK       { font-weight: bold; color: blue }
+        <foreach elt in CSXMLELT>
+          ${elt.EL_XMLNS}\:${elt.EL_NAME}  { ${elt.EL_STYLE} }
+        </foreach>
+      }
+    </if>		
+</style>
+
+<if records> <assign record = records[0]>
+
+
+<body onLoad="doOnload();ManageScreen();" onResize="divHeightManage();SetupInfoSysFrame();" id="Record.R1" csTableName="${TableName}" csDBName="${DBName}"
+ csDBTable="${records_DBTable}" csCode="${record.UniqueKeyValue}"
+ csParams="${ContextParams}"
+ csProfileURI="${records_ProfileURI}"
+ csATTRIBUTE_FirstTabLoaded="${sd.FirstTabLoaded}"
+ csATTRIBUTE_ViewThumbnails="${sd.ViewThumbnails}"
+ csATTRIBUTE_UpdatePerm="${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${DBName},${TableName})}"
+ csATTRIBUTE_VersionControl="${VersionCtrl}">
+ 
+${inc#ShowPage?UseFM=yes;Template=webcomp/inc_assistants.htm;#}
+<!-- Toolbars START -->
+<assign dtlb="display:none">
+<if DisplayToolbar == "true" >
+    <assign dtlb="">
+</if> 
+	 
+<!-- Toolbars START -->
+<div class="toolbar_main" style="${dtlb};height:40px;overflow:hidden">
+
+<if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" ||
+ "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" ||
+ "${hasRight(RECORD.VIEW.ANNOT,ihm,user,${se.usercode})}" == "yes" >
+
+    <div class="toolbar_container" id="TB2">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">			
+				<!-- Insertion -->
+        <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" >
+				  <div style="float:left;">
+          <img src="icons/icon22/add.gif" title="${tr.Add}" class="out" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+          onclick="addRecord();" id="btnAdd"/>
+					</div>
+        </if>
+				<!-- Update -->
+        <if "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" >
+				  <div style="float:left;">
+          <img src="icons/icon22/edit.gif" class="out" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+          onclick="setModeUpdate();" style="cursor:pointer;" title="${tr.Update}" id="btnUpdate"/>
+					</div>
+        </if>
+				<!-- Annotations -->
+        <if "${hasRight(RECORD.VIEW.ANNOT,ihm,user,${se.usercode})}" == "yes" >
+				  <div style="float:left;">
+            <img style="cursor:pointer;" class="out" src="icons/icon22/annot.gif" title="${tr.Annotate}" onMouseOver="this.className='over';" 
+  					onMouseOut="this.className='out';" onclick="annot();" id="tdAnnot"/>
+  					<div id="annotCount" onMouseOver="document.getElementById('tdAnnot').className='over';" onMouseOut="document.getElementById('tdAnnot').className='out';" onclick="annot();"></div>
+					</div>
+        </if>
+			</div>
+      <div class="toolbar_right"></div>
+    </div>
+		
+</if>
+
+<if "${hasRight(RECORD.VIEW.PRINT_PDF_READONLY,ihm,user,${se.usercode})}" == "yes"  ||
+   "${hasRight(RECORD.VIEW.PRINT_PDF,ihm,user,${se.usercode})}" == "yes" ||
+   "${hasRight(RECORD.VIEW.PRINT,ihm,user,${se.usercode})}" == "yes">
+
+    <div class="toolbar_container" id="TB3">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+    				<!-- Print PDF -->
+            <if "${hasRight(RECORD.VIEW.PRINT_PDF_READONLY,ihm,user,${se.usercode})}" == "yes"  ||
+            "${hasRight(RECORD.VIEW.PRINT_PDF,ihm,user,${se.usercode})}" == "yes" >
+              <img style="cursor:pointer;" class="out" src="icons/icon22/printPDF.gif" title="${tr.PrintPDF}" id="btnPrintPDF" 
+              onclick="printPDF( '${hasRight(RECORD.VIEW.PRINT_PDF,ihm,user,${se.usercode})}', '${hasRight(RECORD.VIEW.PRINT_PDF_ANNOT,ihm,user,${se.usercode})}');"
+              onMouseOver="this.className='over';" onMouseOut="this.className='out';" />
+            </if>
+    				<!-- Print -->
+            <if "${hasRight(RECORD.VIEW.PRINT,ihm,user,${se.usercode})}" == "yes" >
+              <img style="cursor:pointer;" class="out" src="icons/icon22/printer2.gif" title="${tr.BatchPrintRecordsAndDocuments}" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+              onclick="docReport();" id="btnDocReport"/>
+            </if>
+    	</div>
+      <div class="toolbar_right"></div>
+    </div>
+
+</if>
+
+<if "${hasRight(RECORD.VIEW.PUBLISH,ihm,user,${se.usercode})}" == "yes" ||
+   "${hasRight(RECORD.VIEW.MAIL,ihm,user,${se.usercode})}" == "yes" ||
+   "${hasRight(RECORD.VIEW.VERSION,ihm,user,${se.usercode})}" == "yes">
+
+    <div class="toolbar_container" id="TB4">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+    				<!-- Publish -->
+            <if "${hasRight(RECORD.VIEW.PUBLISH,ihm,user,${se.usercode})}" == "yes" >
+                <img style="cursor:pointer;" class="out" src="icons/icon22/publish.gif" title="${tr.Publication}" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+                 onclick="publish();" id="btnPublish" />
+            </if>
+    				<!-- Send Mail -->
+            <if "${hasRight(RECORD.VIEW.MAIL,ihm,user,${se.usercode})}" == "yes" >
+                <img style="cursor:pointer;" class="out" src="icons/icon22/mailSend.gif" title="${tr.SendByMail}" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+                 onclick="sendMail();" id="btnMail" />
+            </if>
+    				<!-- Versions -->
+            <if "${hasRight(RECORD.VIEW.VERSION,ihm,user,${se.usercode})}" == "yes" >
+                <img style="cursor:pointer;" class="out" src="icons/icon22/version.gif" title="${tr.Versions}" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+                 onclick="showVersion();" id="tdVersion" />
+            </if>
+    	</div>
+      <div class="toolbar_right"></div>
+    </div>
+
+</if>
+	 
+<if "${hasRight(RECORD.VIEW.BASKET,ihm,user,${se.usercode})}" == "yes">
+
+    <div class="toolbar_container" id="TB5">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+            <!-- Basket -->
+    				<table>
+    				  <tr>
+            <if "${hasRight(RECORD.VIEW.BASKET,ihm,user,${se.usercode})}" == "yes" >
+              <if "${BasketType}" == "classic" || "${BasketType}" == "" >
+                  <td id="selectBasket" class="btnBasket">
+              </if>
+                  ${inc#BSKUtilities?BSKService=MngBasket&Command=GetTrsfToBskList&BskTypesCodes=STATICOBJLSTTYPE&Template=${sd.bskPath}/templates/view/incBskUserStaticList.htm&DbgTemplateName=no#}
+                  </td>
+                  <td width="30px" id="btnBasket" class="btnBasket">
+                    <img style="cursor:pointer;" class="out" src="icons/icon22/addBasket.gif" title="${tr.AddToBasket}"
+              <if "${BasketType}" == "classic" || "${BasketType}" == "" >
+                  onclick="addToBasket();"
+              </if>
+                  onMouseOver="this.className='over';"
+                  onMouseOut="this.className='out';"/>
+                  </td>
+            </if>
+    				  </tr>
+    				</table>
+    	</div>
+      <div class="toolbar_right"></div>
+    </div>
+											
+</if>
+
+    <div class="toolbar_container" id="TB6" style="display:none">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+${inc#ESAUtilities?Template=Records/include/workflow.htm;ESAService=InfoSystem;Command=getRecServices;DBName=${DBName};TableName=${TableName};ProfileURI=${ProfileURI};RecordKey=${Code};FormType=VIEW#}
+      </div>
+      <div class="toolbar_right"></div>
+		</div>
+		
+<if "${decode(ContextParams, R.VIEW_TLB.ADDON)}" != "">
+    <div class="toolbar_container" id="TB7">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+${inc#test=${decode(ContextParams, R.VIEW_TLB.ADDON)}#${decode(ContextParams, R.VIEW_TLB.ADDON)};DBName=${DBName};TBName=${TableName};#}
+    	</div>
+      <div class="toolbar_right"></div>
+    </div>
+</if>
+
+    <div class="toolbar_container" id="TB8" style="display:none">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+<if "${hasRight(RECORD.VIEW.USERFORMS,ihm,user,${se.usercode})}" == "yes" >
+${inc#GetRecords?Template=Records/include/userForms.htm;DBName=${DBName};TBName=${TableName};StdTemplate=Records/gRecord.htm;FormType=VIEW#}
+</if>
+<if "${hasRight(RECORD.VIEW.ALLVIEWS,ihm,user,${se.usercode})}" == "yes" >
+${inc#ESAUtilities?Template=Records/include/allViews.htm;ESAService=Views;Command=ESViews;ServiceName=ihm;DBName=${DBName};StdTemplate=Records/gRecord.htm;TBName=${TableName};FormType=VIEW#}
+</if>
+      </div>
+      <div class="toolbar_right"></div>
+		</div>
+
+${inc#test=${decode(ContextParams, R.HIDE_TLB.ADDON)}#${decode(ContextParams, R.HIDE_TLB.ADDON)};DBName=${DBName};TBName=${TableName};#}
+
+<if "${se.ARCH_ENV_USER_SERVICE}" != "">
+    <div class="toolbar_container" id="TB9">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+${inc#test=${se.ARCH_ENV_USER_SERVICE}#GetRecords?Template=${sd.UseSpecificToolbar_Path}/inc_gRecord.htm;DBName=${DBName};TBName=${TableName};Code=${Code}#}
+    	</div>
+      <div class="toolbar_right"></div>
+    </div>
+</if>
+
+
+<if "${hasRight(RECORD.VIEW.ARCHIVELOG,ihm,user,${se.usercode})}" == "yes">
+    <div class="toolbar_container" id="TB10">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+            <!-- journal d'archive -->
+            <img style="cursor:pointer;" id="btnAttest" class="out" src="icons/icon22/info.gif" title="${tr.ArchiveLog}" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+             onclick="archiveLog();"/>
+            <script>
+             function archiveLog() {
+               window.open( "ShowPage?Template=apps/sae/Templates/RM/attestation&UseFM=yes&uri=esdb:///${DBName}/${TableName}/${Code}", "_blank");
+             }
+            </script> 
+    	</div>
+      <div class="toolbar_right"></div>
+    </div>
+</if>
+
+   <if TableName == "CSWEBCRAWL">
+    <div class="toolbar_container" id="TB9">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+                <!-- infos sur le webcrawler-->
+            <img class="out" style="cursor:pointer;margin-top:10px"  src="icons/icon22/system.gif" title="${tr.CrawlerInfos}" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+             onclick="crawlerInfo();"/>
+            <script>
+            function crawlerInfo() {
+                window.open( "GetRecords?Template=apps/esci/templates/webcrawl/crawlerInfos&DBName=${DBName}&TableName=${TableName}&Code=${Code}", "_self");
+              }
+            </script> 
+      </div>
+      <div class="toolbar_right"></div>
+    </div>
+   </if>
+
+
+
+
+
+
+    <div class="toolbar_container">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+            <!-- Contextual Help -->
+          	<img src="icons/icon16/help.gif" class="out" style="cursor:pointer;margin-top:10px" onClick="showHelp();" onMouseOver="this.className='over'" onMouseOut="this.className='out';">
+    	</div>
+      <div class="toolbar_right"></div>
+    </div>
+
+</div>
+
+<assign helptext = "${tr.${DBName}_${TableName}_VIEW_contexthelp}">
+<div id="helpDiv" style="display:none" onClick="javascript:hideHelp();">
+  <img src="icons/icon16/cancel2.gif" style="position:relative;float:right;cursor:pointer;" title="${tr.Close}">
+  <p>${tr.ContextualHelp}</p>
+<if helptext != "${DBName}_${TableName}_VIEW_contexthelp">
+  ${helptext}
+  <br />
+    <if "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},dPortal,CSNEWDICO)}" == "yes" >
+      <a href="GetRecords?Template=Search/AddTableContextHelp.htm&DBName=${DBName}&TableName=${TableName}&Mode=VIEW&editMode=UPDATE" target="main"><img src="icons/icon16/add.gif" border="0" style="margin-right:5px;position:relative;top:4px;">${tr.Edit}</a>
+    </if>
+  <else>
+  ${tr.NoHelpAvailable}
+  <br />
+    <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},dPortal,CSNEWDICO)}" == "yes" >
+      <a href="GetRecords?Template=Search/AddTableContextHelp.htm&DBName=${DBName}&TableName=${TableName}&Mode=VIEW&editMode=INSERT" target="main"><img src="icons/icon16/add.gif" border="0" style="margin-right:5px;position:relative;top:4px;">${tr.ClickHereToAddAContextHelp}</a>
+    </if>
+</if>
+</div>
+
+<!-- Toolbars END --> 	 
+	 
+   <form id="work" method="POST" action="">
+      
+      <if record.verified == "VERIFIED_FALSE">
+          <assign imgVerified = "<img   src=\"images/Records/exclam.gif\"
+          onMouseOver=\"tooltipShow();\" onMouseOut=\"tooltipHide();\"/>"> 
+        
+      <elseif record.verified == "VERIFIED_TRUE">
+          <assign imgVerified = "<img title=\"${tr.RecordIsVerified}\"  src=\"icons/icon16/ok01.gif\"/>"> 
+      </if>
+    
+      <div id="curseur" class="infobulle_big">
+        <b>${tr.RecordIsNotVerified}</b></br></br>
+        <list record.verifiedErrors as error>
+        ${error.message}</br>
+        </list>
+      </div>
+      
+    
+<!-- Tabulations START -->
+      <div id="divTabs" style="display:block;height:26px;overflow:hidden" class="tabs_container">
+			
+    <if "${sd.UseTabs}" != "no">
+    <assign count =0>
+    <if imgVerified><div width="10">${imgVerified}</div></if>
+
+      <div id="tab_${count}" class="tabs_active" onclick="selectFieldsGroupInfoSystem('${count}');" align="center">&nbsp;&nbsp;&nbsp;&nbsp;<a href="#" class="tab_link_active" id="tab_link_${count}">**</a>&nbsp;&nbsp;&nbsp;&nbsp;</div>
+      <assign count=count+1>
+      <assign ref = "null">
+              <list record.fields as field>
+                <if field.value || Version || field.Details>
+                  <if field.group != ref>
+                    <div <if count == 1>class="tabs_corner_on_off"<else>class="tabs_corner_off_off"</if> id="tab_corner_${count}"></div>
+                    <div id="tab_${count}" class="tabs_center" onclick="selectFieldsGroupInfoSystem('${count}');">
+                     <if field.group != "">
+                       <a href="#" class="tab_link_inactive" id="tab_link_${count}">${field.group}</a>
+                     <else>
+                       <a href="#" class="tab_link_inactive" id="tab_link_${count}">${tr.FieldsWithNoGroup}</a>
+                     </if>
+                     </div>
+                    <assign ref = field.group>
+                    <assign count = count+1>
+                  </if>
+                </if>
+              </list>
+        			<div class="tabs_corner_off_off" id="tab_corner_${count}"></div>
+              <div id="tab_${count}" class="tabs_center" onclick="selectFieldsGroupInfoSystem('${count}');showInfoSystem();"><a href="#" class="tab_link_inactive" id="tab_link_${count}">${tr.SystemInformations}</a></div>
+              <assign count = count+1>
+							<div class="tabs_corner_off_off" id="tab_corner_${count}"></div>
+	
+    <else>
+      ${imgVerified}
+    </if>
+		
+      </div>
+			
+		
+			
+
+<!-- Tabulations END -->
+
+<!-- Record START -->
+
+<div id="maindiv_record" style="height:;overflow-y:auto">
+      <input id="csUKValue" name="csUKValue" type="hidden"
+       csUKValue="${record.UniqueKeyValue}" value="${record.UniqueKeyValue}" />
+      <table id="fieldsTable" style="border-collapse: collapse;" cellpadding="3" cellspacing="0"
+        csUKValue="${record.UniqueKeyValue}" width="100%" border="0">
+
+      <assign ref = "null">
+      <assign count =1>
+      <assign index =1>
+      
+      <assign padding  = "0">
+      <if record.fields?size &lt; 5>
+        <assign padding  = "10">
+      <elseif record.fields?size &lt; 12>
+        <assign padding  = "5">
+      </if>
+      
+      <foreach field in record.fields>
+        <if field.value || Version || field.Details>
+       
+        
+          <if field.group != ref>
+            <if count &gt; 1></tbody></if>
+            <tbody id="fieldsGroup_${count}">
+               
+               <if field.group != "">
+                  
+							   <assign csFieldGroupLabel = field.group>
+								<else>
+								 <assign csFieldGroupLabel="${tr.FieldsWithNoGroup}">
+              </if>
+            <tr>
+              <th colspan="2" align="left" csFieldGroupLabel="${csFieldGroupLabel}">
+                ${csFieldGroupLabel}
+              </th>
+              <assign ref = field.group>
+            </tr>
+            <assign count = count+1>
+          </if>
+          <tr>
+              <td width="20%">
+                <div style="height:100%;" class="div_lib_${DBName}_${TableName}_${field.name}" id="div_lib_${DBName}_${TableName}_${field.name}" style="padding:${padding}pt">
+                  <b>${field.desc}</b>&nbsp;:&nbsp;
+                </div>
+              </td>
+              <td width="80%">
+              <div class = "div_${DBName}_${TableName}_${field.name}"
+                      id = "div_${DBName}_${TableName}_${field.name}" style="padding:${padding}pt">
+              <span id="Record.R1.F${index}"
+                   csOrder     = "${field.order}"
+                   csName      = "${field.name}"
+                   csDesc      = "${field.desc}"
+                   csGroup     = "${field.group}"
+                   csControl   = "${field.control}"
+                   csType      = "${field.type}"
+                   csMulti     = "${field.multi}"
+                   csSep       = "${field.separ}"
+                   csMandatory = "${field.mandatory}"
+                   csSqlType   = "${field.sqlType}"
+                   csSqlSize   = "${field.rsize}">
+
+                   <div style="display:none" id="${field.name}">${field.value}</div>
+                   <if field.label> 
+                     <div style="display:none" id="${field.name}_lbl">${field.label}</div>
+                   </if>
+
+                <if field.links && !Version>
+                  <foreach lnk in field.links>
+                    <a id="Record.R1.F${index}.L${lnk_index+1}"
+                       csDBName="${lnk.DBName}"
+                       csTableName="${lnk.TableName}"
+                       csCode="${lnk.RealValue}"
+                       csParentControl="${field.control}"
+                       csATTRIBUTE_ViewThumbnails="${sd.ViewThumbnails}"
+                       href="javascript:viewLink('R1.F${index}.L${lnk_index+1}','${decode(ContextParams, R.ProfileURI)}','${decode(ContextParams, R.SERVICENAME)}')">
+                      ${lnk.VisibleValue}
+                    </a>
+                    <br/>
+                  </foreach>
+                <else>
+                  <if field.xmlToXsl>
+                    <if field.xmlToXsl.Display != "hyperlien">
+                      ${field.xmlToXsl.VisibleValue}
+                    <else>
+                      <a href="#" onclick="window.open('GetRecords?XmlString=${field.xmlToXsl.RealValue}&Template=${field.xmlToXsl.Template}', 'blank');">${tr.DataDisplay}</a>
+                    </if>
+                  <elseif field.xmlToPdf>
+                    <a href="#" onclick="window.open('GetRecords?DBName=${DBName}&TableName=${TableName}&Template=${field.xmlToPdf.Template}&Where=${field.xmlToPdf.UKFieldName}=${Code}&Indicator=FieldList&FieldList=${field.xmlToPdf.Name}', 'blank');">${tr.DataDisplay}</a>
+                  <elseif field.control && field.control?length&gt;3 && field.control[0..3] == "url:">
+                     <a href="${field.value}" target="_blank">${field.value}</a>
+                 <else>
+                     ${field.value}
+                     ${inc#ShowPage?Template=Records/details/include/details.htm;Root=field.Details#}
+                  </if>
+                </if>
+              </span>
+            </td>
+          </tr>
+          <assign index = index+1>
+        </if>
+      </foreach>
+      </tbody>
+</div>
+      <tbody id="fieldsGroup_${count}" name="SystemInformations" style="display:none;" height="100%">
+        <tr>
+          <th colspan="2" align="left" csFieldGroupLabel="*.  ${tr.SystemInformations}">
+            *.  ${tr.SystemInformations}
+          </th>
+        </tr>
+        <tr height="100%">
+          <td colspan="2">
+            <iframe id="IS_ifrm" name="IS_ifrm" src =""  width="100%" style="position:relative;float:left;height:10px" scrolling="auto" frameborder="0" marginwidth="0px" marginheight="0px">
+                <p>Your browser does not support iframes.</p>
+            </iframe>
+          </td>
+        </tr>
+      </tbody>
+      <assign count = count+1>
+      <!-- Annotations -->
+      <if record.Annotations.Annotations.Annotation>
+      <tr>
+        <td colspan="2">
+				  <table id="annotationContainer" width="100%">
+					  <tr>
+						  <td width="20%">
+                <b>${tr.Annotations}</b>
+							</td>
+              <td>
+                <ol>
+                 <assign counter = 0>
+                  <foreach annot in record.Annotations.Annotations.Annotation>
+                    <assign counter = counter + 1>
+                    <li>
+                      <div style="display:none;"><xmp id="AnnotDiv_${counter}">${annot.AN_TEXT._text}</xmp></div>
+                      <table><tr><td>
+                      <i>${annot.AN_DATEMOD._text}</i> :
+                      </td><td>
+                      <b id="Annot_${counter}">
+                        <script Language="JavaScript">											
+                          var sAnnot = document.getElementById("AnnotDiv_${counter}").innerHTML;
+                          sAnnot = unescape(sAnnot)
+                          var tabAnnot = sAnnot.split(new RegExp("\n", "g"));
+                          var id         = "Annot_${counter}";
+                          for (var i=0; i<tabAnnot.length; i++) {
+                            var sAnnotText = document.createTextNode(tabAnnot[i]);
+                            document.getElementById(id).appendChild(sAnnotText);
+                            document.getElementById(id).appendChild(document.createElement("br"));
+                          }
+                        </script>
+                      </b>
+                      </td></tr></table>
+                    </li>
+                  </foreach>
+                </ol>
+							</td>
+            </tr>
+					</table>
+        </td>
+      </tr>
+      </if>
+      <script>
+        var annotCount = document.getElementById("annotCount");
+        if(annotCount){
+          if("${counter}" != ""){
+            annotCount.innerHTML = "${counter}";
+          }else{
+            annotCount.innerHTML = "0";
+          }
+        }
+      </script>
+
+      <!-- Fin Annotations -->
+      </table>
+    </if>
+<!-- Record END -->
+				
+  </form>
+	
+    <form id="send"  name="send" method="POST" action="GetRecords" target="frmRecord_container">
+      <input type="hidden" id="Template" name="Template" value="Records/gRecord.htm" />
+      <input type="hidden" id="DBName" name="DBName" value="${DBName}" />
+      <input type="hidden" id="TableName" name="TableName" value="${TableName}" />
+      <input type="hidden" id="Code" name="Code" value="${Code}" />
+      <input type="hidden" name="IsUKFieldAlpha" value="${IsUKFieldAlpha}" />
+      <input type="hidden" name="ContextParams" value="${ContextParams}" />
+    </form>
+	
+	<form id="esview"  name="esview" method="POST" action="ShowPage" target="frmRecord_tlb">
+      <input type="hidden" id="Template" name="Template" value="Records/gRecord_tlb.htm" />
+      <input type="hidden" id="DBName" name="DBName" value="${DBName}" />
+      <input type="hidden" id="TableName" name="TableName" value="${TableName}" />
+      <input type="hidden" id="Code" name="Code" value="${Code}" />
+      <input type="hidden" name="IsUKFieldAlpha" value="${IsUKFieldAlpha}" />
+      <input type="hidden" name="ContextParams" value="${ContextParams}" />
+      <input type="hidden" name="UseFM" value="yes" />
+  </form>
+
+	<form  id="IS_frm"  name="IS_frm" method="POST" action="ESAUtilities" target="IS_ifrm">
+		<input type="hidden" name="ESAService" value="InfoSystem" />
+		<input type="hidden" name="Command"    value="getRecServices" />
+		<input type="hidden" name="Template"   value="Records/InfoSystem.htm" />
+		<input type="hidden" name="ProfileURI" value="${decode(ContextParams, R.ProfileURI)}" />
+		<input type="hidden" name="DBName"     value="${DBName}" />
+		<input type="hidden" name="TableName"  value="${TableName}" />
+		<input type="hidden" name="RecordKey"  value="${record.UniqueKeyValue}" />
+	</form>
+	
+  <form id="send"  name="send" method="POST" action="GetRecords" target="_self">
+    <input type="hidden" name="Template" value="${Template}" />
+    <input type="hidden" name="DBName" value="" />
+    <input type="hidden" name="TableName" value="" />
+    <input type="hidden" name="Code" value="" />
+    <input type="hidden" name="ContextParams" value="${ContextParams}" />
+  </form>
+
+  ${inc#Exec?DataFlow=core/db/ReverseLinks.dfl;Template=Records/reverseLinks;DBName=${DBName};TableName=${TableName};Code=${Code};Active=${hasRight(RECORD.VIEW.REVERSELINKS,ihm,user,${se.usercode})}#}
+</body>
+</html>
+

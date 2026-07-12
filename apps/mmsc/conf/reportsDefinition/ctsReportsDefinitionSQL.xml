@@ -1,0 +1,1168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+ <REPORTS>
+	<REPORT>
+		<CODE>correspondByStatusBar</CODE>
+		<TYPE>es.cls.coreext.reports.Bar</TYPE>
+		<X>TRANSFER_STATUS</X>
+		<Y>cnt</Y>
+		<Z>TRANSFER_STATUS</Z>
+		<SQL><![CDATA[
+							select count(1) cnt, transfer_status
+							from CTS_FOLDER_TRANSFER
+							where TRANSFER_STATUS = 'Inbox' 
+							and ( TRANSFER_TO = '${se.ctsActiveUser}' or  TRANSFER_TO_DEPT in (${se.ctsDepartments})  )
+							
+							and TYPE in (${INBOXTYPES})
+							group by transfer_status
+							
+							union
+							
+							select count(1) cnt, 'Sent' transfer_status 
+							from CTS_FOLDER_TRANSFER
+							
+							where TRANSFER_FROM = '${se.ctsActiveUser}' 
+							and TRANSFER_FROM_DEPT = '${se.ctsDepartment}' 
+							and (TRANSFER_TO not in ('${se.ctsActiveUser}') 
+							or TRANSFER_TO is null)
+							
+							and TYPE in (${INBOXTYPES})
+							group by transfer_status
+							
+							union
+							
+							select count(1) cnt, transfer_status 
+							from CTS_FOLDER_TRANSFER
+							where TRANSFER_STATUS = 'Created' and TRANSFER_FROM = '${se.ctsActiveUser}'
+							and TRANSFER_FROM_DEPT = '${se.ctsDepartment}'
+							
+							and TYPE in (${INBOXTYPES})
+							group by transfer_status
+							
+							union
+							
+							select count(1) cnt, transfer_status 
+							from CTS_FOLDER_TRANSFER
+							where TRANSFER_STATUS = 'Closed' 
+							and (TRANSFER_TO = '${se.ctsActiveUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments}))
+							/*and TRANSFER_TO = '${se.ctsActiveUser}'
+							and TRANSFER_FROM_DEPT = '${se.ctsDepartment}'*/
+							and TYPE in (${INBOXTYPES})
+							group by transfer_status
+							
+							union
+							
+							select count(1) cnt, transfer_status 
+							from CTS_FOLDER_TRANSFER
+							where  TRANSFER_STATUS = 'Hold' 
+							and (TRANSFER_TO = '${se.ctsActiveUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments}))
+							and TYPE in (${INBOXTYPES})
+							group by transfer_status
+							
+							union 
+							
+							select count(1) cnt, transfer_status 
+							from CTS_FOLDER_TRANSFER
+							
+							where TRANSFER_STATUS = 'Received' 
+							and (TRANSFER_TO = '${se.ctsActiveUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments}))							
+							and TYPE in (${INBOXTYPES})
+							group by transfer_status
+		             ]]></SQL>
+		<DBNAME>CTS</DBNAME>
+	</REPORT>
+	<REPORT>
+		<CODE>correspondByStatusPie</CODE>
+		<TYPE>es.cls.coreext.reports.Pie</TYPE>
+		<X>TRANSFER_STATUS</X>
+		<Y>cnt</Y>
+		<Z>TRANSFER_STATUS</Z>
+		<SQL><![CDATA[
+							select count(1) cnt, transfer_status
+							from CTS_FOLDER_TRANSFER
+							where TRANSFER_STATUS = 'Inbox' 
+							and ( TRANSFER_TO = '${se.ctsActiveUser}' or  TRANSFER_TO_DEPT in (${se.ctsDepartments})  )
+							and PRIVACY <= '${se.ctsUserPrivacyLevel}'
+							and TYPE in (${INBOXTYPES})
+							group by transfer_status
+							
+							union
+							
+							select count(1) cnt, 'Sent' transfer_status 
+							from CTS_FOLDER_TRANSFER
+							where TRANSFER_FROM = '${se.ctsActiveUser}' 
+							and TRANSFER_FROM_DEPT = '${se.ctsDepartment}' 
+							and (TRANSFER_TO not in ('${se.ctsActiveUser}') or TRANSFER_TO is null)
+							and TYPE in (${INBOXTYPES})
+							group by transfer_status
+							
+							union
+							
+							select count(1) cnt, transfer_status 
+							from CTS_FOLDER_TRANSFER
+							where TRANSFER_STATUS = 'Created' and TRANSFER_FROM = '${se.ctsActiveUser}'
+							and TRANSFER_FROM_DEPT = '${se.ctsDepartment}'
+							and TYPE in (${INBOXTYPES})
+							group by transfer_status
+							
+							union
+							
+							select count(1) cnt, transfer_status 
+							from CTS_FOLDER_TRANSFER
+							where TRANSFER_STATUS = 'Closed' 
+							and (TRANSFER_TO = '${se.ctsActiveUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments}))
+							and TYPE in (${INBOXTYPES})
+							group by transfer_status
+							
+							union
+							
+							select count(1) cnt, transfer_status 
+							from CTS_FOLDER_TRANSFER
+							where  TRANSFER_STATUS = 'Hold' 
+							and (TRANSFER_TO = '${se.ctsActiveUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments}))
+							and TYPE in (${INBOXTYPES})
+							group by transfer_status
+							
+							union 
+							
+							select count(1) cnt, transfer_status 
+							from CTS_FOLDER_TRANSFER
+							
+							where TRANSFER_STATUS = 'Received' 
+							and (TRANSFER_TO = '${se.ctsActiveUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments})) 
+							and TYPE in (${INBOXTYPES})
+							group by transfer_status
+		             ]]></SQL>
+		<DBNAME>CTS</DBNAME>
+	</REPORT>
+	<REPORT>
+		<CODE>correspondByCategBar</CODE>
+		<TYPE>es.cls.coreext.reports.Bar</TYPE>
+		<X>Type</X>
+		<Y>cnt</Y>
+		<Z></Z>
+		<SQL><![CDATA[
+						 select sum(cnt) cnt, Type from 
+				         (
+				              select count(1) cnt, type
+				              from CTS_FOLDER_TRANSFER
+				              where TRANSFER_STATUS = 'Inbox' 
+				              and ( TRANSFER_TO = '${se.ctsActiveUser}' or  TRANSFER_TO_DEPT in (${se.ctsDepartments})  )
+							
+							  and TYPE in (${INBOXTYPES})
+				              group by type
+				              
+				              union all
+				              
+				              select count(1) cnt, type
+				              from CTS_FOLDER_TRANSFER
+							  
+							  where TRANSFER_FROM = '${se.ctsActiveUser}' and TRANSFER_FROM_DEPT = '${se.ctsDepartment}' 
+							  and (TRANSFER_TO not in ('${se.ctsActiveUser}') or TRANSFER_TO is null)
+							  and TYPE in (${INBOXTYPES})
+				              group by type
+				              
+				              union all
+				              
+				              select count(1) cnt, type
+				              from CTS_FOLDER_TRANSFER
+				              where TRANSFER_STATUS = 'Created' 
+				              and TRANSFER_FROM = '${se.ctsActiveUser}'
+				              and TRANSFER_FROM_DEPT = '${se.ctsDepartment}'
+				              and TYPE in (${INBOXTYPES})
+				              group by type
+				              
+				              union all
+				              
+				              select count(1) cnt, type
+				              from CTS_FOLDER_TRANSFER
+				              where TRANSFER_STATUS = 'Closed' 
+				              and (TRANSFER_TO = '${se.ctsActiveUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments}))
+				              and TYPE in (${INBOXTYPES})
+				              group by type
+				              
+				              union all
+				              
+				              select count(1) cnt, type 
+				              from CTS_FOLDER_TRANSFER
+				              where  TRANSFER_STATUS = 'Hold' 
+				              and (TRANSFER_TO = '${se.ctsActiveUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments}))
+				              and TYPE in (${INBOXTYPES})
+				              group by type
+				              
+				              union all
+							
+							  select count(1) cnt, type 
+							  from CTS_FOLDER_TRANSFER
+							  
+							  where TRANSFER_STATUS = 'Received' 
+							  and (TRANSFER_TO = '${se.ctsActiveUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments})) 
+							  and TYPE in (${INBOXTYPES})
+							  group by type
+				        ) as a
+				        group by type
+		                
+		                ]]></SQL>
+		<DBNAME>CTS</DBNAME>
+	</REPORT>
+	<REPORT>
+		<CODE>correspDueDateBar</CODE>
+		<TYPE>es.cls.coreext.reports.Bar</TYPE>
+		<X>Type</X>
+		<Y>cnt</Y>
+		<Z></Z>
+		<SQL><![CDATA[
+					select count(1) cnt, type
+					from CTS_FOLDER_TRANSFER
+					where TRANSFER_STATUS in( 'Inbox','Received' ) 
+					and ( TRANSFER_TO = '${se.ctsActiveUser}' or  TRANSFER_TO_DEPT in (${se.ctsDepartments})  )
+					and TYPE in (${INBOXTYPES})
+					and DUEDATE < GETDATE()
+					and PRIVACY <= '${se.ctsUserPrivacyLevel}'
+					group by type
+		                
+		                ]]></SQL>
+		<DBNAME>CTS</DBNAME>
+	</REPORT>
+	<REPORT>
+		<CODE>correspondByCategPie</CODE>
+		<TYPE>es.cls.coreext.reports.Pie</TYPE>
+		<X>Type</X>
+		<Y>cnt</Y>
+		<Z></Z>
+		<SQL><![CDATA[
+		                select sum(cnt) cnt, Type from 
+				         (
+				              select count(1) cnt, type
+				              from CTS_FOLDER_TRANSFER
+				              where TRANSFER_STATUS = 'Inbox' 
+				              and ( TRANSFER_TO = '${se.ctsActiveUser}' or  TRANSFER_TO_DEPT in (${se.ctsDepartments})  )
+							  and PRIVACY <= '${se.ctsUserPrivacyLevel}'
+							  and TYPE in (${INBOXTYPES})
+				              group by type
+				              
+				              union all
+				              
+				              select count(1) cnt, type
+				              from CTS_FOLDER_TRANSFER
+							  
+							  where TRANSFER_FROM = '${se.ctsActiveUser}' 
+							  and TRANSFER_FROM_DEPT = '${se.ctsDepartment}' 
+							  and PRIVACY <= '${se.ctsUserPrivacyLevel}'
+							  and (TRANSFER_TO not in ('${se.ctsActiveUser}') or TRANSFER_TO is null)
+				              group by type
+				              
+				              union all
+				              
+				              select count(1) cnt, type
+				              from CTS_FOLDER_TRANSFER
+				              where TRANSFER_STATUS = 'Created' 
+				              and TRANSFER_FROM = '${se.ctsActiveUser}'
+				              and TRANSFER_FROM_DEPT = '${se.ctsDepartment}'
+				              and PRIVACY <= '${se.ctsUserPrivacyLevel}'
+				              and TYPE in (${INBOXTYPES})
+				              group by type
+				              
+				              union all
+				              
+				              select count(1) cnt, type
+				              from CTS_FOLDER_TRANSFER
+				              where TRANSFER_STATUS = 'Closed' 
+				              and (TRANSFER_TO = '${se.ctsActiveUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments}))
+				              and PRIVACY <= '${se.ctsUserPrivacyLevel}'
+				              and TYPE in (${INBOXTYPES})
+				              group by type
+				              
+				              union all
+				              
+				              select count(1) cnt, type 
+				              from CTS_FOLDER_TRANSFER
+				              where  TRANSFER_STATUS = 'Hold' 
+				              and (TRANSFER_TO = '${se.ctsActiveUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments}))
+				              and PRIVACY <= '${se.ctsUserPrivacyLevel}'
+				              and TYPE in (${INBOXTYPES})
+				              group by type
+				              
+				              union all
+							
+							  select count(1) cnt, type 
+							  from CTS_FOLDER_TRANSFER
+							  
+							  where TRANSFER_STATUS = 'Received' 
+							  and (TRANSFER_TO = '${se.ctsActiveUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments})) 
+							  and PRIVACY <= '${se.ctsUserPrivacyLevel}'
+							  and TYPE in (${INBOXTYPES})
+							  group by type
+				        ) as a
+				        group by type
+		             ]]></SQL>
+		<DBNAME>CTS</DBNAME>
+	</REPORT>
+	<REPORT>
+	<CODE>CategoryFilteredChart</CODE>
+		<TYPE>es.cls.coreext.reports.Pie</TYPE>
+		<X>Type</X>
+		<Y>cnt</Y>
+		<Z></Z>
+		<SQL><![CDATA[
+		
+					select sum(cnt) cnt, Type from 
+					   (
+					        select count(1) cnt, type
+					        from CTS_FOLDER_TRANSFER
+					        where TRANSFER_STATUS = 'Inbox' 
+					        and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments}))
+					        /*and ( TRANSFER_TO = '${rawcomboUser}'   or  TRANSFER_TO_DEPT in (${CTSUSERROLES})  )
+					        and TRANSFER_FROM_DEPT = '${role}'*/
+					        and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+					        and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+					        group by type
+					                      
+					        union all
+					                      
+					        select count(1) cnt, type
+					        from CTS_FOLDER_TRANSFER
+					        where 1 = 1
+					        and TRANSFER_FROM = '${rawcomboUser}' and TRANSFER_FROM_DEPT = '${role}' and (TRANSFER_TO not in ('${rawcomboUser}') or TRANSFER_TO is null)
+					        /*and TRANSFER_FROM = '${rawcomboUser}' and TRANSFER_TO not in ('${rawcomboUser}')
+					        and TRANSFER_FROM_DEPT = '${role}'*/
+					        and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+					        and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+					        group by type
+					                      
+					        union all
+					                      
+					        select count(1) cnt, type
+					        from CTS_FOLDER_TRANSFER
+					        where TRANSFER_STATUS = 'Created' 
+					        and TRANSFER_FROM_DEPT = '${role}' and TRANSFER_FROM = '${rawcomboUser}'
+					        /*and TRANSFER_FROM = '${rawcomboUser}'
+					        and TRANSFER_FROM_DEPT = '${role}'*/
+					        and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+					        and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+					        group by type
+					                      
+					        union all
+					                      
+					        select count(1) cnt, type
+					        from CTS_FOLDER_TRANSFER
+					        where TRANSFER_STATUS = 'Closed' 
+					        and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments}))
+					        and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+					        and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+					        group by type
+					                      
+					        union all
+					                      
+					        select count(1) cnt, type 
+					        from CTS_FOLDER_TRANSFER
+					        where  TRANSFER_STATUS = 'Hold'
+					        and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments}))
+					        and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+					        and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+					        group by type
+					        
+					        union all
+					                      
+					        select count(1) cnt, type 
+					        from CTS_FOLDER_TRANSFER
+					        where  TRANSFER_STATUS = 'Received' 
+					        and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments}))
+					        /*and TRANSFER_TO = '${rawcomboUser}'
+					        and TRANSFER_FROM_DEPT = '${role}'*/
+					        and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+					        and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+					        group by type
+					  ) as a
+					  group by type
+		
+		             ]]></SQL>
+		<DBNAME>CTS</DBNAME>
+	</REPORT>
+	<REPORT>
+	<CODE>StatusFilteredChart</CODE>
+		<TYPE>es.cls.coreext.reports.Bar</TYPE>
+		<X>transfer_status</X>
+		<Y>cnt</Y>
+		<Z></Z>
+		<SQL><![CDATA[
+		
+				              select count(1) cnt, transfer_status
+				              from CTS_FOLDER_TRANSFER
+				              where TRANSFER_STATUS = 'Inbox' 
+				              and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments}))
+				              /*and ( TRANSFER_TO = '${rawcomboUser}' or  TRANSFER_TO_DEPT in (${CTSUSERROLES})  )
+				              and TRANSFER_FROM_DEPT = '${role}'*/
+				              and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+				              and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+					          group by transfer_status
+				              
+				              union
+				              
+				              select count(1) cnt, 'Sent' transfer_status 
+				              from CTS_FOLDER_TRANSFER
+				              where 1 = 1
+				              and TRANSFER_FROM = '${rawcomboUser}' and TRANSFER_FROM_DEPT = '${role}' and (TRANSFER_TO not in ('${rawcomboUser}') or TRANSFER_TO is null)
+				              /*and TRANSFER_FROM = '${rawcomboUser}' and TRANSFER_TO not in ('${rawcomboUser}')
+				              and TRANSFER_FROM_DEPT = '${role}'*/
+				              and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+				              and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+					          group by transfer_status
+				              
+				              union
+				              
+				              select count(1) cnt, transfer_status 
+				              from CTS_FOLDER_TRANSFER
+				              where TRANSFER_STATUS = 'Created' 
+				              and TRANSFER_FROM_DEPT = '${role}' and TRANSFER_FROM = '${rawcomboUser}'
+				              /*and TRANSFER_FROM = '${rawcomboUser}'
+				              and TRANSFER_FROM_DEPT = '${role}'*/
+				              and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+				              and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+					          group by transfer_status
+				              
+				              union
+				              
+				              select count(1) cnt, transfer_status 
+				              from CTS_FOLDER_TRANSFER
+				              where TRANSFER_STATUS = 'Closed' 
+				              and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in ('${role}'))
+				              /*and TRANSFER_TO = '${rawcomboUser}'
+				              and TRANSFER_FROM_DEPT = '${role}'*/
+				              and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+				              and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+					          group by transfer_status
+				              
+				              union
+				              
+				              select count(1) cnt, transfer_status 
+				              from CTS_FOLDER_TRANSFER
+				              where  TRANSFER_STATUS = 'Hold' 
+				              and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in ('${role}'))
+				              /*and TRANSFER_TO = '${rawcomboUser}'
+				              and TRANSFER_FROM_DEPT = '${role}'*/
+				              and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+				              and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+					          group by transfer_status
+				              
+				              
+				              union
+					                      
+					          select count(1) cnt, transfer_status 
+					          from CTS_FOLDER_TRANSFER
+					          where  TRANSFER_STATUS = 'Received'
+					          and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments}))  
+					          /*and TRANSFER_TO = '${rawcomboUser}'
+					          and TRANSFER_FROM_DEPT = '${role}'*/
+					          and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+					          and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+					          group by transfer_status
+						
+		             ]]></SQL>
+		<DBNAME>CTS</DBNAME>
+	</REPORT>
+	<REPORT>
+	<CODE>StatusFilteredChartPie</CODE>
+		<TYPE>es.cls.coreext.reports.Pie</TYPE>
+		<X>transfer_status</X>
+		<Y>cnt</Y>
+		<Z></Z>
+		<SQL><![CDATA[
+		
+				select count(1) cnt, transfer_status
+				              from CTS_FOLDER_TRANSFER
+				              where TRANSFER_STATUS = 'Inbox' 
+				              and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments}))
+				              /*and ( TRANSFER_TO = '${rawcomboUser}' or  TRANSFER_TO_DEPT in (${CTSUSERROLES})  )
+				              and TRANSFER_FROM_DEPT = '${role}'*/
+				              and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+				              and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+					          group by transfer_status
+				              
+				              union
+				              
+				              select count(1) cnt, 'Sent' transfer_status 
+				              from CTS_FOLDER_TRANSFER
+				              where 1 = 1
+				              and TRANSFER_FROM = '${rawcomboUser}' and TRANSFER_FROM_DEPT = '${role}' and (TRANSFER_TO not in ('${rawcomboUser}') or TRANSFER_TO is null)
+				              /*and TRANSFER_FROM = '${rawcomboUser}' and TRANSFER_TO not in ('${rawcomboUser}')
+				              and TRANSFER_FROM_DEPT = '${role}'*/
+				              and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+				              and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+					          group by transfer_status
+				              
+				              union
+				              
+				              select count(1) cnt, transfer_status 
+				              from CTS_FOLDER_TRANSFER
+				              where TRANSFER_STATUS = 'Created' 
+				              and TRANSFER_FROM_DEPT = '${role}' and TRANSFER_FROM = '${rawcomboUser}'
+				              /*and TRANSFER_FROM = '${rawcomboUser}'
+				              and TRANSFER_FROM_DEPT = '${role}'*/
+				              and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+				              and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+					          group by transfer_status
+				              
+				              union
+				              
+				              select count(1) cnt, transfer_status 
+				              from CTS_FOLDER_TRANSFER
+				              where TRANSFER_STATUS = 'Closed' 
+				              and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments})) 
+				              /*and TRANSFER_TO = '${rawcomboUser}'
+				              and TRANSFER_FROM_DEPT = '${role}'*/
+				              and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+				              and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+					          group by transfer_status
+				              
+				              union
+				              
+				              select count(1) cnt, transfer_status 
+				              from CTS_FOLDER_TRANSFER
+				              where  TRANSFER_STATUS = 'Hold' 
+				              and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments})) 
+				              /*and TRANSFER_TO = '${rawcomboUser}'
+				              and TRANSFER_FROM_DEPT = '${role}'*/
+				              and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+				              and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+					          group by transfer_status
+				              
+				              
+				              union
+					                      
+					          select count(1) cnt, transfer_status 
+					          from CTS_FOLDER_TRANSFER
+					          where  TRANSFER_STATUS = 'Received'
+					          and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in (${se.ctsDepartments})) 
+					          /*and TRANSFER_TO = '${rawcomboUser}'
+					          and TRANSFER_FROM_DEPT = '${role}'*/
+					          and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+					          and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+					          group by transfer_status
+						
+		             ]]></SQL>
+		<DBNAME>CTS</DBNAME>
+	</REPORT>
+	<REPORT>
+	<CODE>MonthFilteredChartBar</CODE>
+		<TYPE>es.cls.coreext.reports.Bar</TYPE>
+		<X>month</X>
+		<Y>cnt</Y>
+		<Z></Z>
+		<SQL><![CDATA[
+		
+				select sum(cnt) cnt, month 
+						from 
+				   		(
+				        select count(1) cnt, decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December') as month
+				        from CTS_FOLDER_TRANSFER
+				        where TRANSFER_STATUS = 'Inbox' 
+				        and ( TRANSFER_TO = '${rawcomboUser}'  or  TRANSFER_TO_DEPT in ('${role}')  )
+				        /*and TRANSFER_FROM_DEPT = '${role}'*/
+				        and to_char(TRANSFER_DATE,'yyyy') = '${rawYear}'
+				        and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+			            group by decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December')
+				                      
+				        union all
+				                      
+				        select count(1) cnt, decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December') as month
+				        from CTS_FOLDER_TRANSFER
+				        where TRANSFER_FROM = '${rawcomboUser}' and TRANSFER_FROM_DEPT = '${role}' and (TRANSFER_TO not in ('${rawcomboUser}') or TRANSFER_TO is null)
+				        /*where TRANSFER_FROM = '${rawcomboUser}' and TRANSFER_TO not in ('${rawcomboUser}')
+				        and TRANSFER_FROM_DEPT = '${role}'*/
+				        and to_char(TRANSFER_DATE,'yyyy') = '${rawYear}'
+				        and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+			            group by decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December')
+				                      
+				        union all
+				                      
+				        select count(1) cnt, decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December') as month
+				        from CTS_FOLDER_TRANSFER
+				        where TRANSFER_STATUS = 'Created' 
+				        and TRANSFER_FROM_DEPT = '${role}' and TRANSFER_FROM = '${rawcomboUser}'
+				        /*and TRANSFER_FROM = '${rawcomboUser}'
+				        and TRANSFER_FROM_DEPT = '${role}'*/
+				        and to_char(TRANSFER_DATE,'yyyy') = '${rawYear}'
+				        and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+			            group by decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December')
+				                      
+				        union all
+				                      
+				        select count(1) cnt, decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December') as month
+				        from CTS_FOLDER_TRANSFER
+				        where TRANSFER_STATUS = 'Closed' 
+				        and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in ('${role}'))
+				        /*and TRANSFER_TO = '${rawcomboUser}'
+				        and TRANSFER_FROM_DEPT = '${role}'*/
+				        and to_char(TRANSFER_DATE,'yyyy') = '${rawYear}'
+				        and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+			            group by decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December')
+				                      
+				        union all
+				                      
+				        select count(1) cnt, decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December') as month
+				        from CTS_FOLDER_TRANSFER
+				        where  TRANSFER_STATUS = 'Hold' 
+				        and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in ('${role}'))
+				        /*and TRANSFER_TO = '${rawcomboUser}'
+				        and TRANSFER_FROM_DEPT = '${role}'*/
+				        and to_char(TRANSFER_DATE,'yyyy') = '${rawYear}'
+				        and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+			            group by decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December') 
+				        
+				        union all
+				                      
+				        select count(1) cnt, decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December') as month
+				        from CTS_FOLDER_TRANSFER
+				        where  TRANSFER_STATUS = 'Received' 
+				        and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in ('${role}'))
+				        /*and TRANSFER_TO = '${rawcomboUser}'
+				        and TRANSFER_FROM_DEPT = '${role}'*/
+				        and to_char(TRANSFER_DATE,'yyyy') = '${rawYear}'
+				        and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+			            group by decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December')
+				  ) as a
+				group by month
+
+						
+		             ]]></SQL>
+		<DBNAME>CTS</DBNAME>
+	</REPORT>
+	<REPORT>
+	<CODE>MonthFilteredChartPie</CODE>
+		<TYPE>es.cls.coreext.reports.Pie</TYPE>
+		<X>month</X>
+		<Y>cnt</Y>
+		<Z></Z>
+		<SQL><![CDATA[
+		
+				select sum(cnt) cnt, month 
+						from 
+				   		(
+				        select count(1) cnt, decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December') as month
+				        from CTS_FOLDER_TRANSFER
+				        where TRANSFER_STATUS = 'Inbox' 
+				        and ( TRANSFER_TO = '${rawcomboUser}'  or  TRANSFER_TO_DEPT in ('${role}')  )
+				        /*and TRANSFER_FROM_DEPT = '${role}'*/
+				        and to_char(TRANSFER_DATE,'yyyy') = '${rawYear}'
+				        and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+			            group by decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December')
+				                      
+				        union all
+				                      
+				        select count(1) cnt, decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December') as month
+				        from CTS_FOLDER_TRANSFER
+				        where TRANSFER_FROM = '${rawcomboUser}' and TRANSFER_FROM_DEPT = '${role}' and (TRANSFER_TO not in ('${rawcomboUser}') or TRANSFER_TO is null)
+				        /*where TRANSFER_FROM = '${rawcomboUser}' and TRANSFER_TO not in ('${rawcomboUser}')
+				        and TRANSFER_FROM_DEPT = '${role}'*/
+				        and to_char(TRANSFER_DATE,'yyyy') = '${rawYear}'
+				        and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+			            group by decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December')
+				                      
+				        union all
+				                      
+				        select count(1) cnt, decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December') as month
+				        from CTS_FOLDER_TRANSFER
+				        where TRANSFER_STATUS = 'Created' 
+				        and TRANSFER_FROM_DEPT = '${role}' and TRANSFER_FROM = '${rawcomboUser}'
+				        /*and TRANSFER_FROM = '${rawcomboUser}'
+				        and TRANSFER_FROM_DEPT = '${role}'*/
+				        and to_char(TRANSFER_DATE,'yyyy') = '${rawYear}'
+				        and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+			            group by decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December')
+				                      
+				        union all
+				                      
+				        select count(1) cnt, decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December') as month
+				        from CTS_FOLDER_TRANSFER
+				        where TRANSFER_STATUS = 'Closed' 
+				        and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in ('${role}'))
+				        /*and TRANSFER_TO = '${rawcomboUser}'
+				        and TRANSFER_FROM_DEPT = '${role}'*/
+				        and to_char(TRANSFER_DATE,'yyyy') = '${rawYear}'
+				        and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+			            group by decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December')
+				                      
+				        union all
+				                      
+				        select count(1) cnt, decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December') as month
+				        from CTS_FOLDER_TRANSFER
+				        where  TRANSFER_STATUS = 'Hold' 
+				        and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in ('${role}'))
+				        /*and TRANSFER_TO = '${rawcomboUser}'
+				        and TRANSFER_FROM_DEPT = '${role}'*/
+				        and to_char(TRANSFER_DATE,'yyyy') = '${rawYear}'
+				        and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+			            group by decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December') 
+				        
+				        union all
+				                      
+				        select count(1) cnt, decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December') as month
+				        from CTS_FOLDER_TRANSFER
+				        where  TRANSFER_STATUS = 'Received' 
+				        and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in ('${role}'))
+				        /*and TRANSFER_TO = '${rawcomboUser}'
+				        and TRANSFER_FROM_DEPT = '${role}'*/
+				        and to_char(TRANSFER_DATE,'yyyy') = '${rawYear}'
+				        and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+			            group by decode(to_char(TRANSFER_DATE,'mm'),1,'January',2,'February',3,'March',4,'April',5,'May',6,'June',7,'July',8,'August',9,'September',10,'October',11,'November',12,'December')
+				  ) as a
+				group by month
+
+						
+		             ]]></SQL>
+		<DBNAME>CTS</DBNAME>
+	</REPORT>
+	<REPORT>
+	<CODE>StructureFilteredChart</CODE>
+		<TYPE>es.cls.coreext.reports.Bar</TYPE>
+		<X>Type</X>
+		<Y>cnt</Y>
+		<Z></Z>
+		<SQL><![CDATA[
+		
+					select sum(cnt) cnt, Type from 
+             (
+                  select count(1) cnt, type
+                  from CTS_FOLDER_TRANSFER
+                  where 1 = 1
+                  and TRANSFER_STATUS = 'Inbox'
+                  and TRANSFER_TO_DEPT in ('${role}')  
+                  /*and TRANSFER_FROM_DEPT = '${role}'*/
+                  and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+                  group by type
+                  
+                  union 
+                  
+                  select count(1) cnt, type
+			      from CTS_FOLDER_TRANSFER
+			      where 1 = 1
+			      and TRANSFER_FROM_DEPT = '${role}' and TRANSFER_TO is null
+			      /*and TRANSFER_FROM = '${rawcomboUser}' and TRANSFER_TO not in ('${rawcomboUser}')
+			      and TRANSFER_FROM_DEPT = '${role}'*/
+			      and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+			      group by type
+                
+                                
+                  union 
+                                
+                  select count(1) cnt, type
+                  from CTS_FOLDER_TRANSFER
+                  where TRANSFER_STATUS = 'Created' 
+                  and TRANSFER_FROM_DEPT = '${role}'
+                  and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+                  group by type
+                                
+                  union 
+                                
+                  select count(1) cnt, type
+                  from CTS_FOLDER_TRANSFER
+                  where TRANSFER_STATUS = 'Closed' 
+                  and TRANSFER_TO_DEPT in ('${role}')
+                  and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+                  group by type
+                                
+                  union 
+                                
+                  select count(1) cnt, type 
+                  from CTS_FOLDER_TRANSFER
+                  where  TRANSFER_STATUS = 'Hold' 
+                  and TRANSFER_TO_DEPT in ('${role}')
+                  and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+                  group by type
+                  
+                  union 
+                                
+                  select count(1) cnt, type 
+                  from CTS_FOLDER_TRANSFER
+                  where  TRANSFER_STATUS = 'Received' 
+                  and TRANSFER_TO_DEPT in ('${role}')
+                  and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+                  group by type
+            ) as a
+            group by type
+						
+		             ]]></SQL>
+		<DBNAME>CTS</DBNAME>
+	</REPORT>
+	<REPORT>
+	<CODE>StructureFilteredChartPie</CODE>
+		<TYPE>es.cls.coreext.reports.Pie</TYPE>
+		<X>Type</X>
+		<Y>cnt</Y>
+		<Z></Z>
+		<SQL><![CDATA[
+				select sum(cnt) cnt, Type from 
+             (
+                  select count(1) cnt, type
+                  from CTS_FOLDER_TRANSFER
+                  where 1 = 1
+                  and TRANSFER_STATUS = 'Inbox'
+                  and TRANSFER_TO_DEPT in ('${role}')  
+                  /*and TRANSFER_FROM_DEPT = '${role}'*/
+                  and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+                  group by type
+                  
+                  union 
+                  
+                  select count(1) cnt, type
+			      from CTS_FOLDER_TRANSFER
+			      where 1 = 1
+			      and TRANSFER_FROM_DEPT = '${role}' and TRANSFER_TO is null
+			      /*and TRANSFER_FROM = '${rawcomboUser}' and TRANSFER_TO not in ('${rawcomboUser}')
+			      and TRANSFER_FROM_DEPT = '${role}'*/
+			      and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+			      group by type
+                
+                                
+                  union 
+                                
+                  select count(1) cnt, type
+                  from CTS_FOLDER_TRANSFER
+                  where TRANSFER_STATUS = 'Created' 
+                  and TRANSFER_FROM_DEPT = '${role}'
+                  and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+                  group by type
+                                
+                  union 
+                                
+                  select count(1) cnt, type
+                  from CTS_FOLDER_TRANSFER
+                  where TRANSFER_STATUS = 'Closed' 
+                  and TRANSFER_TO_DEPT in ('${role}')
+                  and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+                  group by type
+                                
+                  union 
+                                
+                  select count(1) cnt, type 
+                  from CTS_FOLDER_TRANSFER
+                  where  TRANSFER_STATUS = 'Hold' 
+                  and TRANSFER_TO_DEPT in ('${role}')
+                  and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+                  group by type
+                  
+                  union 
+                                
+                  select count(1) cnt, type 
+                  from CTS_FOLDER_TRANSFER
+                  where  TRANSFER_STATUS = 'Received' 
+                  and TRANSFER_TO_DEPT in ('${role}')
+                  and to_date(CREATION_DATE,'dd/mm/yyyy') between to_date('${dateFromValue}','mm/dd/yyyy') and to_date('${dateToValue}','mm/dd/yyyy')
+                  group by type
+            ) as a
+            group by type
+						
+		             ]]></SQL>
+		<DBNAME>CTS</DBNAME>
+	</REPORT>
+	<REPORT>
+	<CODE>OverDuetPie</CODE>
+		<TYPE>es.cls.coreext.reports.Pie</TYPE>
+		<X>state</X>
+		<Y>cnt</Y>
+		<Z></Z>
+		<SQL><![CDATA[
+	select COALESCE(sum(cnt),0) cnt, 'onDate' as state from 
+    (           
+            select count(1) cnt, transfer_status
+            from CTS_FOLDER_TRANSFER
+            where TRANSFER_STATUS = 'Inbox' 
+            and ( TRANSFER_TO = '${rawcomboUser}' or  TRANSFER_TO_DEPT in ('${role}')  )
+            and DUEDATE >= GETDATE()
+            /*and TRANSFER_FROM_DEPT = '${role}'*/
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+                      
+            union
+                      
+            select count(1) cnt, 'Sent' transfer_status 
+            from CTS_FOLDER_TRANSFER
+            where 1 = 1 
+            and TRANSFER_FROM = '${rawcomboUser}' and TRANSFER_FROM_DEPT = '${role}' and (TRANSFER_TO not in ('${rawcomboUser}') or TRANSFER_TO is null)
+            /*and TRANSFER_FROM = '${rawcomboUser}' and TRANSFER_TO not in ('${rawcomboUser}')
+            and TRANSFER_FROM_DEPT = '${role}'*/
+            and DUEDATE >= GETDATE()
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+                      
+            union
+                      
+            select count(1) cnt, transfer_status 
+            from CTS_FOLDER_TRANSFER
+            where TRANSFER_STATUS = 'Created' 
+            and TRANSFER_FROM_DEPT = '${role}' and TRANSFER_FROM = '${rawcomboUser}'
+            and DUEDATE >= GETDATE()
+            /*and TRANSFER_FROM = '${rawcomboUser}'
+            and TRANSFER_FROM_DEPT = '${role}'*/
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+                      
+            union
+                      
+            select count(1) cnt, transfer_status 
+            from CTS_FOLDER_TRANSFER
+            where TRANSFER_STATUS = 'Closed' 
+            and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in ('${role}')) 
+            and DUEDATE >= GETDATE()
+            /*and TRANSFER_TO = '${rawcomboUser}'            
+            and TRANSFER_FROM_DEPT = '${role}'*/
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+                      
+            union
+                      
+            select count(1) cnt, transfer_status 
+            from CTS_FOLDER_TRANSFER
+            where  TRANSFER_STATUS = 'Hold'
+            and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in ('${role}')) 
+            and DUEDATE >= GETDATE()
+            /*and TRANSFER_TO = '${rawcomboUser}'
+            and TRANSFER_FROM_DEPT = '${role}'*/
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+                      
+            union
+                                
+            select count(1) cnt, transfer_status 
+            from CTS_FOLDER_TRANSFER
+            where  TRANSFER_STATUS = 'Received' 
+            and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in ('${role}')) 
+            and DUEDATE >= GETDATE() 
+            /*and TRANSFER_TO = '${rawcomboUser}'
+            and TRANSFER_FROM_DEPT = '${role}'*/
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+)
+
+union
+
+select COALESCE(sum(cnt),0) cnt, 'overdue' as state from 
+(           
+ select count(1) cnt, transfer_status
+            from CTS_FOLDER_TRANSFER
+            where TRANSFER_STATUS = 'Inbox' 
+            and ( TRANSFER_TO = '${rawcomboUser}' or  TRANSFER_TO_DEPT in ('${role}')  )
+            and DUEDATE < GETDATE()
+            /*and TRANSFER_FROM_DEPT = '${role}'*/
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+                      
+            union
+                      
+            select count(1) cnt, 'Sent' transfer_status 
+            from CTS_FOLDER_TRANSFER
+            where 1 = 1 
+            and TRANSFER_FROM = '${rawcomboUser}' and TRANSFER_FROM_DEPT = '${role}' and (TRANSFER_TO not in ('${rawcomboUser}') or TRANSFER_TO is null)
+            /*and TRANSFER_FROM = '${rawcomboUser}' and TRANSFER_TO not in ('${rawcomboUser}')
+            and TRANSFER_FROM_DEPT = '${role}'*/
+            and DUEDATE < GETDATE()
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+                      
+            union
+                      
+            select count(1) cnt, transfer_status 
+            from CTS_FOLDER_TRANSFER
+            where TRANSFER_STATUS = 'Created' 
+            and TRANSFER_FROM_DEPT = '${role}' and TRANSFER_FROM = '${rawcomboUser}'
+            and DUEDATE < GETDATE()
+            /*and TRANSFER_FROM = '${rawcomboUser}'
+            and TRANSFER_FROM_DEPT = '${role}'*/
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+                      
+            union
+                      
+            select count(1) cnt, transfer_status 
+            from CTS_FOLDER_TRANSFER
+            where TRANSFER_STATUS = 'Closed' 
+            and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in ('${role}')) 
+            and DUEDATE < GETDATE()
+            /*and TRANSFER_TO = '${rawcomboUser}'            
+            and TRANSFER_FROM_DEPT = '${role}'*/
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+                      
+            union
+                      
+            select count(1) cnt, transfer_status 
+            from CTS_FOLDER_TRANSFER
+            where  TRANSFER_STATUS = 'Hold'
+            and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in ('${role}')) 
+            and DUEDATE < GETDATE()
+            /*and TRANSFER_TO = '${rawcomboUser}'
+            and TRANSFER_FROM_DEPT = '${role}'*/
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+                      
+            union
+                                
+            select count(1) cnt, transfer_status 
+            from CTS_FOLDER_TRANSFER
+            where  TRANSFER_STATUS = 'Received' 
+            and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in ('${role}')) 
+            and DUEDATE < GETDATE() 
+            /*and TRANSFER_TO = '${rawcomboUser}'
+            and TRANSFER_FROM_DEPT = '${role}'*/
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+)
+						  ]]></SQL>
+		<DBNAME>CTS</DBNAME>
+	</REPORT>
+	<REPORT>
+	<CODE>OverDuetBar</CODE>
+		<TYPE>es.cls.coreext.reports.Bar</TYPE>
+		<X>state</X>
+		<Y>cnt</Y>
+		<Z></Z>
+		<SQL><![CDATA[
+	select COALESCE(sum(cnt),0) cnt, 'onDate' as state from 
+    (           
+            select count(1) cnt, transfer_status
+            from CTS_FOLDER_TRANSFER
+            where TRANSFER_STATUS = 'Inbox' 
+            and ( TRANSFER_TO = '${rawcomboUser}' or  TRANSFER_TO_DEPT in ('${role}')  )
+            and DUEDATE >= GETDATE()
+            /*and TRANSFER_FROM_DEPT = '${role}'*/
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+                      
+            union
+                      
+            select count(1) cnt, 'Sent' transfer_status 
+            from CTS_FOLDER_TRANSFER
+            where 1 = 1 
+            and TRANSFER_FROM = '${rawcomboUser}' and TRANSFER_FROM_DEPT = '${role}' and (TRANSFER_TO not in ('${rawcomboUser}') or TRANSFER_TO is null)
+            /*and TRANSFER_FROM = '${rawcomboUser}' and TRANSFER_TO not in ('${rawcomboUser}')
+            and TRANSFER_FROM_DEPT = '${role}'*/
+            and DUEDATE >= GETDATE()
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+                      
+            union
+                      
+            select count(1) cnt, transfer_status 
+            from CTS_FOLDER_TRANSFER
+            where TRANSFER_STATUS = 'Created' 
+            and TRANSFER_FROM_DEPT = '${role}' and TRANSFER_FROM = '${rawcomboUser}'
+            and DUEDATE >= GETDATE()
+            /*and TRANSFER_FROM = '${rawcomboUser}'
+            and TRANSFER_FROM_DEPT = '${role}'*/
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+                      
+            union
+                      
+            select count(1) cnt, transfer_status 
+            from CTS_FOLDER_TRANSFER
+            where TRANSFER_STATUS = 'Closed' 
+            and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in ('${role}')) 
+            and DUEDATE >= GETDATE()
+            /*and TRANSFER_TO = '${rawcomboUser}'            
+            and TRANSFER_FROM_DEPT = '${role}'*/
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+                      
+            union
+                      
+            select count(1) cnt, transfer_status 
+            from CTS_FOLDER_TRANSFER
+            where  TRANSFER_STATUS = 'Hold'
+            and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in ('${role}'))  
+            and DUEDATE >= GETDATE()
+            /*and TRANSFER_TO = '${rawcomboUser}'
+            and TRANSFER_FROM_DEPT = '${role}'*/
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+                      
+            union
+                                
+            select count(1) cnt, transfer_status 
+            from CTS_FOLDER_TRANSFER
+            where  TRANSFER_STATUS = 'Received' 
+            and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in ('${role}')) 
+            and DUEDATE >= GETDATE() 
+            /*and TRANSFER_TO = '${rawcomboUser}'
+            and TRANSFER_FROM_DEPT = '${role}'*/
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+)
+
+union
+
+select COALESCE(sum(cnt),0) cnt, 'overdue' as state from 
+(           
+ select count(1) cnt, transfer_status
+            from CTS_FOLDER_TRANSFER
+            where TRANSFER_STATUS = 'Inbox' 
+            and ( TRANSFER_TO = '${rawcomboUser}' or  TRANSFER_TO_DEPT in ('${role}')  )
+            and DUEDATE < GETDATE()
+            /*and TRANSFER_FROM_DEPT = '${role}'*/
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+                      
+            union
+                      
+            select count(1) cnt, 'Sent' transfer_status 
+            from CTS_FOLDER_TRANSFER
+            where 1 = 1 
+            and TRANSFER_FROM = '${rawcomboUser}' and TRANSFER_FROM_DEPT = '${role}' and (TRANSFER_TO not in ('${rawcomboUser}') or TRANSFER_TO is null)
+            /*and TRANSFER_FROM = '${rawcomboUser}' and TRANSFER_TO not in ('${rawcomboUser}')
+            and TRANSFER_FROM_DEPT = '${role}'*/
+            and DUEDATE < GETDATE()
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+                      
+            union
+                      
+            select count(1) cnt, transfer_status 
+            from CTS_FOLDER_TRANSFER
+            where TRANSFER_STATUS = 'Created' 
+            and TRANSFER_FROM_DEPT = '${role}' and TRANSFER_FROM = '${rawcomboUser}'
+            and DUEDATE < GETDATE()
+            /*and TRANSFER_FROM = '${rawcomboUser}'
+            and TRANSFER_FROM_DEPT = '${role}'*/
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+                      
+            union
+                      
+            select count(1) cnt, transfer_status 
+            from CTS_FOLDER_TRANSFER
+            where TRANSFER_STATUS = 'Closed' 
+            and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in ('${role}')) 
+            and DUEDATE < GETDATE()
+            /*and TRANSFER_TO = '${rawcomboUser}'            
+            and TRANSFER_FROM_DEPT = '${role}'*/
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+                      
+            union
+                      
+            select count(1) cnt, transfer_status 
+            from CTS_FOLDER_TRANSFER
+            where  TRANSFER_STATUS = 'Hold'
+            and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in ('${role}')) 
+            and DUEDATE < GETDATE()
+            /*and TRANSFER_TO = '${rawcomboUser}'
+            and TRANSFER_FROM_DEPT = '${role}'*/
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+                      
+            union
+                                
+            select count(1) cnt, transfer_status 
+            from CTS_FOLDER_TRANSFER
+            where  TRANSFER_STATUS = 'Received' 
+            and (TRANSFER_TO = '${rawcomboUser}' or TRANSFER_TO_DEPT in ('${role}')) 
+            and DUEDATE < GETDATE() 
+            /*and TRANSFER_TO = '${rawcomboUser}'
+            and TRANSFER_FROM_DEPT = '${role}'*/
+            and PRIVACY <= (COALESCE((select PRIVACY_LEVEL from CTS_USER_PRIVACY where USER_CODE = '${rawcomboUser}'),3))
+            group by transfer_status
+)
+						  ]]></SQL>
+		<DBNAME>CTS</DBNAME>
+	</REPORT>
+</REPORTS>

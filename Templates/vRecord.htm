@@ -1,0 +1,220 @@
+<HTML>
+  <!-- template vRecord.htm -->
+  <head>
+<!-- Version : $Revision: 1.27 $ -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+    <title>${tr.EverSuite} - ${tr.Versions}</title>
+    <link rel="stylesheet" type="text/css" href="css/default.css" />
+    <script type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></script>
+
+    <script>
+    function sendXmlHttp() {
+      var xmlHttp = XmlHttp.create();
+      var bAsync = false;
+
+      var vMsgDiv;
+      if (document.getElementById('MsgDiv') == null) {
+        var vNew = document.createElement('<div id="MsgDiv" />');
+        document.body.appendChild(vNew);
+      }
+      vMsgDiv = document.getElementById('MsgDiv');
+      vMsgDiv.innerHTML = '';
+      vMsgDiv.style.display = 'none';
+	  var versionType="";
+      try{
+      	 versionType=window.parent.parent.frames[0].document.getElementById("allVersions").value
+      }catch(e){}
+     if(versionType != null && versionType != ""){
+        xmlHttp.open('POST', 'Modify?VersionType='+versionType, bAsync);
+     }else{
+        xmlHttp.open('POST', 'Modify', bAsync);
+     }
+      
+      xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+      xmlHttp.setRequestHeader('charset', 'UTF-8');
+      xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+      xmlHttp.send(document.forms.send.xmldata.value);
+      var vStr = xmlHttp.responseText;
+      if (vStr.substr(0, 2) == 'OK' || vStr.substr(0, 6) == 'NewKey') {
+        vChangesSaved = true;
+       
+      } else {
+        if (vIE) {
+          vMsgBody.innerHTML = vStr;
+          vMsgPopup.show((screen.width - 600) / 2, (screen.height - 400) / 2, 600, 400);
+        } else {
+    
+          vMsgDiv.innerHTML = vStr;
+          vMsgDiv.style.display = 'block';
+        }
+      }
+    }
+
+
+	function creDate(dat){
+		if(dat!=null){
+			dat = dat.substr(0, 4) + "/" + dat.substr(4);
+			dat = dat.substr(0, 7) + "/" + dat.substr(7);
+			dat = dat.split("/").reverse().join("/");
+			if(document.getElementById("datt")){
+				document.getElementById("datt").innerHTML = dat;
+			}
+		}
+	}
+
+    </script>
+<!--
+
+<params>
+	<if Version_Min && Version_Mdf>
+		<assign RVersion=Version+"."+Version_Min+"."+Version_Mdf>
+ 	<else>
+ 		<assign RVersion=Version+".0.0">
+ 	</if>
+<param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <Mode>show</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <rs>records</rs>
+    <Keys>'${Code}'</Keys>
+    <CharSet></CharSet>
+    <LinkType>both</LinkType>
+    <ProcessLF>yes</ProcessLF>
+    <RVersion>${RVersion}</RVersion>
+    <Annot>yes</Annot>
+  </param>
+</params>
+
+-->
+  </head>
+  <BODY class="record" csTableName="${TableName}" csDBName="${DBName}"  onload = "creDate('${Credate}')">
+    <form name="work" id="work" >
+      <input id="csUKValue" name="csUKValue" type="hidden" csUKValue="${Code}" value="${Code}" />
+      <TABLE WIDTH="100%" BORDER="0" CELLSPACING="1" CELLPADDING="1">
+ 		<TR>
+  			<TD width="100%" valign="top">
+  		 		<if Usercode && Credate>
+  		 		<TABLE >
+  		 			<TR>
+		 				<TD><b>${tr.UserCode}:</b></TD>
+		 				<TD>${Usercode}</TD>
+		 			</TR>
+		 			</TR>
+						<TD><b>${tr.CreationDate}:</b></TD>
+						<TD id ="datt" ></TD>
+					</TR>
+				</TABLE>
+				</if>
+	  		</TD>
+	  </TR>
+	  <TR>
+	  <TD width="100%" valign="top" align="center">
+      <assign iCount=0>
+       <foreach record in records>
+        <assign iCount=iCount+1>
+		  <input id="csUKValue" name="csUKValue" type="hidden" csUKValue="${record.UniqueKeyValue}" value="${record.UniqueKeyValue}" />    
+		<center><b>${tr.Version}:</b> 
+		<if Version_Min && Version_Mdf>
+			<assign RVersionOnload=Version+"."+Version_Min+"."+Version_Mdf>
+ 		<else>
+ 			<assign RVersionOnload=Version+".0.0">
+ 		</if> 
+ 		${RVersionOnload}</center>
+          <table border="1" style="border-color:#dddddd;border-collapse:collapse;" csUKValue="${record.UniqueKeyValue}"  width="100%" cellpadding="2" >
+		    
+		    <assign ref = undefined>
+		    
+		    <foreach field in record.fields>
+		    
+		        <if field.group != ref>
+		        <tr>
+		          <td colspan="2" class="grecord_th"><b>${field.group}</b></td>
+		          <assign ref = field.group>
+		        </tr>
+		        </if>
+		        <tr <if field.csDiff>class="${field.csDiff}"</if> >
+		          <td <if field.csDiff>class="${field.csDiff}"</if> width="25%" ><b>${field.desc}</b></td>
+		          <td <if field.csDiff>class="${field.csDiff}"</if> >
+		          <if field.links> 
+		            <foreach lnk in field.links>
+		              <a href="GetRecords?Template=gRecord&DBName=${lnk.DBName}&TableName=${lnk.TableName}&Code=${lnk.RealValue}&dtlb=display:none" target="_self">
+		                ${lnk.VisibleValue}
+		              </a>
+		              <br/>
+		            </foreach>
+		          <else>
+		            <if field.control && field.control?length&gt;3 && field.control[0..3] == "url:">
+		               <a href="${field.value}">${field.value}</a>
+		            <else>
+		               ${field.value}
+		            </if>
+		          </if>
+		        </td>
+		      </tr>
+		      
+		      
+		      
+            <comment>**************  Recup�ration des champs ***************</comment>
+                  <input type="hidden" name="${field.desc}" csFieldName="${field.name}" value="${field.value}" csChanged="true" />
+            <comment>************** /Modif ***************</comment>
+		    </foreach>
+		    </table>
+		    <if iCount&lt;=0>
+		        ${tr.Table_}&nbsp;<foreach desc in TABLEDESC>${desc.DESCRIPTION}</foreach><br/>
+		        ${tr.Key_}&nbsp;${Code}
+		        <br/>
+		        ${tr.NoOldVersion}
+		
+		      <else>
+		
+		      <comment>**************  Bouton Make New Version & Reload  ***************</comment>
+		      <if DisplayMode != "VIEW">
+		        <if "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" >
+		          <input type="button" value="${tr.MakeCurrentVersion}" name="submit" class="CommandButton" onclick="sendData('UpdateData', document, 'XmlHttp'); sendXmlHttp(); redirectFrame();">
+		        </if>
+		      </if>
+		      <input type="hidden" name="Action" value="UpdateData" />
+		     <input type="hidden" id="redirect" name ="redirect" value="GetRecords?Template=vRecordFrm&DBName=dPortal&TableName=CSAREA&Code=${Code}&Version=1" />
+		        <script>
+		        function redirectFrame()
+		        {
+		        parent.location.reload();
+		        }
+		        </script>
+		
+		      <comment>************** / Bouton Make New Version ***************</comment>
+		
+		      </if>
+	</foreach>
+  </td>
+  </tr> 
+</TABLE>
+      <input type="hidden" name="hdVers" id="hdVers" value="${Version}" />
+
+
+    </form>
+        <div id="MsgDiv"></div>
+        <form id="send" method="post" action="Modify">
+          <input id="redirect" name ="redirect" type="hidden" value="" />
+          <input id="xmldata" name="xmlrpc" type="hidden" value="">
+          <input id="VersionType" name="VersionType" type="hidden" value="">
+        </form>
+
+        <form id="save" method="post" action="SetAttribute" target="hframe">
+          <input id="Template" name="Template" type="hidden" value="AutoClose" />
+          <input id="AttName" name="Name" type="hidden" value="" />
+          <input id="AttValue" name="Value" type="hidden" value="" />
+        </form>
+
+        <form id="control" method="post" action="" target="_blank">
+        </form>
+
+      <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language="JavaScript" src="scripts/XMLFunctions.js"></SCRIPT>
+      <SCRIPT LANGUAGE="JavaScript" SRC=""></SCRIPT>
+
+  </BODY>
+</HTML>
+

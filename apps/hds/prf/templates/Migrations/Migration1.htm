@@ -1,0 +1,214 @@
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+	
+    <title>${tr.Migration1}</title>
+
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+
+    <script>
+      function doOnLoad() {
+      }
+      function onSelChangeDB() {
+        var sHDSDBName = document.forms.formMigr1.DBSelect.value;
+        var vURL = "GetRecords?Template=${sd.hdsPrfPath}/templates/Migrations/Migration1.htm";
+        if (sHDSDBName != "") {
+          vURL += "&HDSDBName=" + sHDSDBName;
+        }
+        window.open(vURL,'_self');
+      }
+      function onSelChangeTB() {
+        var selValue = document.forms.formMigr1.TBSelect.value;
+        var sListTbName = document.forms.formMigr1.TBSelect[selValue].getAttribute("csTbList");
+        var vTd = document.getElementById('TbNames');
+        vTd.innerText = sListTbName;
+      }
+      function createHDSRulesTb() {
+        <if HDSDBName>
+          var sUrl = "HDSUtilities?HDSDBName=${HDSDBName}"
+                   + "&HDSService=HDSMigration"
+                   + "&Command=CreateTable"
+                   + "&TableName=HDSRULESOBJ"
+                   + "&Erase=false"
+                   + "&Version=0";
+          var doAction = false;
+          doAction = confirm("${tr.CreateSQLHDSRULES}");
+          if (doAction == true) {
+            window.open(sUrl,"doAction");
+          }
+        <else>
+          alert("${tr.SelectHDSDB}");
+        </if>
+      }
+      function createHDSRightsTb() {
+        <if HDSDBName>
+          var sUrl = "HDSUtilities?HDSDBName=${HDSDBName}"
+                   + "&HDSService=HDSMigration"
+                   + "&Command=CreateTables"
+                   + "&Erase=false"
+                   + "&Version=1";
+          var doAction = false;
+          doAction = confirm("${tr.CreateSQLHDSRIGHTS}");
+          if (doAction == true) {
+            window.open(sUrl,"doAction");
+          }
+        <else>
+          alert("${tr.SelectHDSDB}");
+        </if>
+      }
+      function HDSRightsMigration() {
+        <if HDSDBName>
+          var selValue = document.forms.formMigr1.TBSelect.value;
+          var sDbTbName = document.forms.formMigr1.TBSelect[selValue].getAttribute("csDbTbName");
+          if (sDbTbName != "") {
+            var sUrl = "HDSUtilities?HDSDBName=${HDSDBName}"
+                     + "&HDSService=HDSMigration"
+                     + "&Command=Migration"
+                     + "&TableName="+sDbTbName
+                     + "&Version=1";
+            var doAction = false;
+            doAction = confirm("${tr.TBMigration}"+sDbTbName+"${tr.LgOpContinu}");
+            if (doAction == true) {
+              window.open(sUrl,"doAction");
+            }
+          }
+          else {
+            alert("${tr.SelectDataTable}");
+          }
+        <else>
+          alert("${tr.SelectHDSDB}");
+        </if>
+      }
+    </script>
+  </head>
+
+  <assign vHide="true">
+  <if vHide=="false">
+    <!--
+    <params>
+      <param>
+        <DBName>${sd.dPortalDBName}</DBName>
+        <TableName>CSDATABASES</TableName>
+        <command>SELECT DBNAME FROM CSDATABASES</command>
+        <rs>dbnames</rs>
+      </param>
+      <if HDSDBName>
+        <param>
+          <DBName>${sd.dPortalDBName}</DBName>
+          <TableName>CSTABLES</TableName>
+          <command>
+            SELECT DBTABLE, TABLENAME
+            FROM CSTABLES
+            WHERE (
+                   DBTABLE not like 'CS%'
+               AND DBTABLE not like 'HDS%'
+               AND DBTABLE not like 'SCN%'
+               AND DBTABLE not like 'MMS%'
+               AND DBTABLE not like 'CLD%'
+               AND DBTABLE not like 'OSS%'
+               AND DBTABLE <> 'Z3950_PARAMS'
+               AND DBTABLE <> 'XMLCONTENT'
+               AND DBTABLE <> 'THESAURUS'
+               OR DBTABLE = 'HDSNODE'
+                  )
+               AND DBNAME = '${HDSDBName}'
+            ORDER BY DBTABLE
+          </command>
+          <rs>tbnames</rs>
+          <MaxRows>100</MaxRows>
+        </param>
+      </if>
+    </params>
+    -->
+  </if>
+
+  <body class="insert">
+    <form id="formMigr1">
+      <table width="80%" align="center" border="0" cellpadding="5" cellspacing="2" style="border: 1px solid #C3C3C3;">
+        <tr>
+          <th colspan="4">
+            &nbsp;&nbsp;&nbsp;${tr.MigrHDS1}
+          </th>
+        </tr>
+        <tr>
+          <td colspan="4" align="center" >${tr.HDSDB}&nbsp;&nbsp;
+            <select id="DBSelect" name="DBSelect" onChange="javascript:onSelChangeDB();">
+              <option value="" ></option>
+              <foreach dbname in dbnames>
+                <option value="${dbname.DBNAME}" <if "${HDSDBName}" == dbname.DBNAME>selected</if>>
+                  ${dbname.DBNAME}
+                </option>
+              </foreach>
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <td align="right" width="45%">${tr.HDSRulesCreation}&nbsp;</td>
+          <td align="center" width="5%">
+            <img src="icons/icon16/icn_accept.png"
+                 class="ImgButton"
+                 title="${tr.HDSRulesCreation}"
+                 name="submit"
+                 onclick="javascript:createHDSRulesTb();">
+          </td>
+          <td align="left"></td>
+          <td align="left"></td>
+        </tr>
+        <tr>
+          <td align="right" width="45%">${tr.HDSRightsCreation}&nbsp;</td>
+          <td align="center" width="5%">
+            <img src="icons/icon16/icn_accept.png"
+                 class="ImgButton"
+                 title="${tr.HDSRightsCreation}"
+                 name="submit"
+                 onclick="javascript:createHDSRightsTb();">
+          </td>
+          <td align="left"></td>
+          <td align="left"></td>
+        </tr>
+        <tr align="center" style="vertical-align:top;">
+          <td align="right" width="45%">${tr.MigrThElt}&nbsp;</td>
+          <td align="center" width="5%">
+            <img src="icons/icon16/icn_accept.png"
+                 class="ImgButton"
+                 title="${tr.MigrThElt}"
+                 name="submit"
+                 onclick="javascript:HDSRightsMigration();">
+          </td>
+          <td align="left">
+            <select id="TBSelect" name="TBSelect" onChange="javascript:onSelChangeTB();" <if !HDSDBName>DISABLED</if>>
+              <assign lastDbTbName = "">
+              <assign listTbName = "">
+              <assign i = 0>
+              <foreach tbname in tbnames>
+                <if lastDbTbName != tbname.DBTABLE>
+                  <if lastDbTbName == "HDSNODE">
+                    <option value="${i}" csDbTbName="${lastDbTbName}" csTbList="${tr.Folders}" >${lastDbTbName}</option>
+                  <else>
+                    <option value="${i}" csDbTbName="${lastDbTbName}" csTbList="${listTbName}" >${lastDbTbName}</option>
+                  </if>
+                  <assign i = i + 1>
+                  <assign lastDbTbName = tbname.DBTABLE>
+                  <assign listTbName = tbname.TABLENAME>
+                <else>
+                  <assign listTbName = listTbName + ", " + tbname.TABLENAME>
+                </if>
+              </foreach>
+              <if lastDbTbName != "">
+                <if lastDbTbName == "HDSNODE">
+                  <option value="${i}" csDbTbName="${lastDbTbName}" csTbList="${tr.Folders}" >${lastDbTbName}</option>
+                <else>
+                  <option value="${i}" csDbTbName="${lastDbTbName}" csTbList="${listTbName}" >${lastDbTbName}</option>
+                </if>
+              </if>
+            </select>
+          </td>
+          <td align="right" id="TbNames"></td>
+        </tr>
+      </table>
+    </form>
+  </body>
+</html>
+

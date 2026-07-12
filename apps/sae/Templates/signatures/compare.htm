@@ -1,0 +1,293 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.7.2.1 $ -->
+<!-- Template : ${Template} -->
+<meta HTTP-EQUIV="PRAGMA" CONTENT="NO-CACHE" />
+
+<link rel="stylesheet"
+    href="scripts/jquery-ui/development-bundle/themes/base/jquery.ui.all.css">
+<link rel="stylesheet" id="csslink" type="text/css"
+    href="css/${se.stylesheet}" />
+<if "${sd.AppCSS}" !="">
+<link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<TITLE>${tr.ES-SAE}</TITLE>
+
+
+<script src="scripts/jquery-ui/js/jquery-1.6.2.min.js"
+    type="text/javascript"></script>
+<script src="scripts/jquery-ui/js/jquery-ui-1.8.16.custom.min.js"
+    type="text/javascript"></script>
+<script>
+    $(function() {
+        $( "#tabs" ).tabs({
+            cache: true
+        });
+    });
+
+    function displayReport(obj) {
+        var uri = obj.getAttribute("csReportURI");
+        url = "SAEManager?Action=EventLogManagerReport&getFile=true&Format=html&ObjectURI="
+                + uri;
+        window.open(url);
+    }
+
+    function checkAllSignatures(obj) {
+        var ids = [];
+
+        $(obj).parent().find("div.event-block").each(function() {
+            ids.push($(this).attr("eventid"));
+            if( ids.length == 50) {
+                checkSignature(obj, ids);
+                ids = [];
+            }
+
+        });
+        checkSignature(obj, ids);
+
+
+    }
+
+    function checkOneSignature(obj) {
+        var id = $(obj).parents("div.event-block").attr("eventid");
+        checkSignature(obj, id);
+    }
+
+
+    function checkSignature(obj, ids) {
+        var events = $(obj).parents("div.events")
+        var docuri = $(events).attr("docuri");
+
+        $(ids).each(function(index, value) {
+            $(events).find('div[eventid="' + value  + '"]').find("img.eventStatus").attr("src" , "icons/icon32/ajax_loader.gif");
+        });
+
+
+
+        $.ajax({
+            url : 'SAEManager',
+            data : {
+                "Action" : "EventLogManagerReportCompareSignatures",
+                "ObjectURI" : docuri,
+                "EventsId" : ids.toString()
+            },
+            dataType : "xml",
+            success : function(data, textStatus, jqXHR) {
+                $(data).find("Compare").each(function(index) {
+                    var eventId = $(this).find("Event").attr("id");
+                    var eltVerify = $(this).find("Verify");
+                    var isVerified = eltVerify.attr("value") == "true";
+                    var img = $(events).find('div[eventid="' + eventId  + '"]').find("img.eventStatus");
+                    if (isVerified) {
+                        img.attr("src" , "icons/icon24/valid2.gif");
+                    }
+                    else {
+                        img.attr("src" , "icons/icon24/cancel.gif");
+                    }
+
+                    var error = eltVerify.text();
+                    $(events).find('div[eventid="' + eventId  + '"]').find("span[name='result']").html(error);
+
+               });
+            },
+            error : function(jqXHR, textStatus, errorThrown) {
+            }
+        })
+    }
+
+
+    function checkPrevious(uri) {
+        var events = $("div.events[docuri='" + uri + "']");
+        var imgPreviousStatus = events.find("img.previousStatus");
+        imgPreviousStatus.attr("src", "icons/icon32/ajax_loader.gif");
+
+        $.ajax({
+            url : 'SAEManager',
+            data : {
+                "Action" : "EventLogManagerReportCompareSignatures",
+                "ObjectURI" : uri,
+                "VerifyPrevious" : "true"
+            },
+            dataType : "xml",
+            success : function(data, textStatus, jqXHR) {
+                var returnUri = $(data).find("CheckPrevious").attr("uri");
+
+                var events = $("div.events[docuri='" + returnUri + "']");
+
+
+                var verify = $(data).find("Verify");
+                var isVerified = verify.attr("value");
+                if (isVerified == "true") {
+                    imgPreviousStatus.attr("src" , "icons/icon24/valid2.gif");
+                }
+                else {
+                    imgPreviousStatus.attr("src" , "icons/icon24/cancel.gif");
+                    var spanResult = events.find("span.previousResult");
+                    spanResult.html(verify.text());
+                }
+            },
+            error : function(jqXHR, textStatus, errorThrown) {
+            }
+        })
+
+    }
+
+</script>
+
+
+</script>
+<style>
+    *{
+        font-family:Segoe UI, Arial, Sans Serif;
+        font-size:12px;
+    }
+
+
+    h2 {
+        font-size:15px;
+        padding:5px;
+        margin-left:20px;
+    }
+
+    .title {
+        border:1px solid #a1a1a1;
+        padding:10px;
+        margin:5px;
+        background-color:#F8F8F8;
+        border-radius:15px;
+        -moz-border-radius:15px; /* Old Firefox */
+        width:97%;
+        height:75px;
+        overflow:hidden;
+    }
+
+    .event-block{
+        border:1px solid
+        #a1a1a1;
+        padding:10px;
+        margin:5px;
+        background-color:#F8F8F8;
+        border-radius:12px;
+        -moz-border-radius:12px; /* Old Firefox */
+        width:97%;
+        overflow:hidden;
+        cursor:pointer;
+        display:table;
+    }
+    .event-entete {
+        width:350px;
+    }
+    .event-smallDetails {
+
+    }
+    .event-largeDetails {
+
+    }
+    .operation{
+        font-weight:bold;
+        font-size:115%;
+    }
+    .key{
+        font-size:105%;
+        color:#ff0000;
+    }
+    .userid{
+        font-weight:bold;
+    }
+    .session{
+        font-size:80%;
+    }
+
+</style>
+
+</head>
+<body>
+    <if SAE.SAEManager.JournalsXML>
+        <div id="tabs">
+            <ul>
+                <list SAE.SAEManager.JournalsXML.JournalXML as journal>
+                    <assign lastestRevision=journal.Document.Revisions.Revision[0] />
+                    <li>
+                        <a href="SAEManager?Action=EventLogManagerReportCompareSignatures&getFile=true&Template=apps/sae/Templates/signatures/compare.htm&ObjectURI=${lastestRevision.URI._text}">${lastestRevision.File.Name._text}</a>
+                    </li>
+                </list>
+            </ul>
+        </div>
+
+    <else>
+        <div class="events" docuri="${ObjectURI}">
+
+            <list SAE.SAEManager.CompareResult.Compare as compare>
+                <assign lastestRevision=compare.Revision />
+                <div class="event-block" eventid="key" >
+
+                    ${inc#ShowPage?Template=Records/incThumbnails.htm#}
+
+                    <span class="key">${compare.Event.@id._text}</span>
+                    <if compare.Event.XMLFileURI._text != "">
+                    <img csReportURI="${compare.Event.XMLFileURI._text}"
+                                        src="icons/icon16/address.gif" onclick="displayReport(this)"/>
+                    <br/>
+                    </if>
+
+                    <table>
+                        <tbody>
+
+                            <tr>
+                                <td>
+                                    ${tr.KeyStoreName} :
+                                </td>
+                                <td>
+                                    ${compare.Event.SignInfo.KeyStoreName._text}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    ${tr.UsedAlgorithm} :
+                                </td>
+                                <td>
+                                    ${compare.Event.SignInfo.Algorithm._text}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td></td>
+                                <td>
+                                    <img title="${lastestRevision.File.Name._text}" src="${ImgSrc}" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    ${tr.DocUri} :
+                                </td>
+                                <td>
+                                    <input readonly size="70" value="${lastestRevision.URI._text}"/>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <td>
+                                    ${tr.Signature} :
+                                </td>
+                                <td>
+                                    <textarea cols="70" border="0" readonly="readonly">${compare.Event.SignInfo.Signature._text}</textarea>
+
+
+                                    <if compare.Verify.@value._text=="true">
+                                        <img src="icons/icon24/valid2.gif">
+                                    <else>
+                                        <img src="icons/icon24/cancel.gif">
+                                    </if>
+                                    <br />
+
+                                    <span name="result" cols="70" border="0">${compare.Verify._text}</span>
+
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </list>
+        </div>
+    </if>
+</body>
+</html>

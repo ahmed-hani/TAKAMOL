@@ -1,0 +1,348 @@
+ <!--
+ <params>
+    <param>
+      <DBName>${sd.ArchiveDatabase}</DBName>
+      <TableName>CHRONO_ELIMINATION</TableName>
+      <Mode>show</Mode>
+      <FieldList>min</FieldList>
+      <generic>yes</generic>
+      <Annot>yes</Annot>
+      <FieldDescType>FieldDesc2</FieldDescType>
+      <command>select CE_CREUSER,CE_LIBELLE,CE_NOTE,CE_DATE_ELIM,CE_VALIDUSER,CE_VALIDROLE,CE_ETAT,CE_KEY from CHRONO_ELIMINATION where CE_KEY = ${KEY}</command>
+      <rs>chronos</rs>
+    </param>
+    <param>
+      <DBName>${sd.ArchiveDatabase}</DBName>
+      <TableName>SORT_FINAL</TableName>
+      <Mode>query</Mode>
+      <command>select SF_CODE,SF_LIBELLE from SORT_FINAL order by SF_CODE</command>
+      <OrderBy>${OrderBy}</OrderBy>
+      <generic>yes</generic>
+      <rs>sortfinals</rs>
+      <Count>yes</Count>
+      <MaxRows>1000</MaxRows>
+      <FieldDescType>FieldDesc2</FieldDescType>
+      <LinkType>both</LinkType>
+    </param>
+</params>
+ -->
+ <!--
+
+
+ -->
+
+<html<if "${se.language}"=="AR"> dir="rtl" <else> dir="ltr" </if>>
+<!-- always validated in wrkspace -->
+       <list chronos as rec>
+          <assign specialcolscript = "apps/ARCHIVES/Templates/core_ui/elim/btn_etat"+rec.CE_ETAT+".js"/>
+          <assign record = rec/>
+       </list>
+
+      <!-- Annotations -->
+      <if record.Annotations.Annotations.Annotation>
+         <assign counter = 0>
+         <foreach annot in record.Annotations.Annotations.Annotation>
+            <assign counter = counter + 1>
+         </foreach>
+      </if>
+    <head>
+        <title>${tr.EverSuite}</title>
+        <style type="text/css">
+          #elim_container{
+        overflow-y:auto;
+    }
+        #elim_element{
+                overflow:hidden;
+              }
+
+
+        </style>
+        <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+        <script src="scripts/jquery-ui/js/jquery-1.6.2.min.js" type="text/javascript"></script>
+        <script src="apps/ihm/scripts/uiManager.js" type="text/javascript"></script>
+        <script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+        <script type="text/javascript" src="ShowPage?Template=scripts/TTFunctions.js"></script>
+        <script type="text/javascript">
+
+         $(function() {
+             showHide("elim", "box");
+             SetIframeSize();
+             <#--Request to initialise archive session user for filter-->
+             $.ajax( {
+                  type : 'POST',
+                  url : "Archives?Action=UserInitialise&xml=yes",
+                  success : function(result) {
+                    $("#elemstype").attr("src","GetRecords?CSRFId=${se.CSRFId}&DBName=${sd.ArchiveDatabase}&TableName=CHRONO_ELIMINATION&ContextParams=R.SPECIALCOLSCRIPT=${specialcolscript};&ceKey=${KEY}&Template=apps/ARCHIVES/Templates/core_ui/elim/chronoElemType");
+                  },
+                  dataType : "html"
+              });
+
+
+         });
+        <#--
+         resize frame according to available size
+        -->
+        function SetIframeSize(){
+            document.getElementById("gIdent_container").style.height = (screenHeight-60)*1 + "px";
+            document.getElementById("gIdent_container").style.width = (screenWidth-10)*1 + "px";
+            document.getElementById("chrono_elems").style.height = (screenHeight-185)*1 + "px";
+            document.getElementById("chrono_elems").style.width = (screenWidth-20)*1 + "px";
+        }
+        <#--
+          tabs management
+        -->
+        function showHide(show, hide) {
+            var divS = $("#" + show + "Div");
+            divS.show(1, function() {
+                // empty callback declaration to avoid extjs bug on CSS.overflow : hidden 
+            });
+            $("#tab_" + show).removeClass("tabs_center");
+            $("#tab_" + show).addClass("tabs_active");
+            $("#" + hide + "Div").hide();
+            $("#tab_" + hide).addClass("tabs_center");
+            $("#tab_" + hide).removeClass("tabs_active");
+        }
+
+        <#--
+           overload method declared in frame when frame is loaded
+           showRecordFromIndex: method called when item is selected
+        -->
+        function overloadMethods() {
+            var ctWin = document.getElementById("chrono_elems").contentWindow;
+            ctWin.showBoxRecord = new Function(
+                    "return  function showRecordFromIndex(relIndex, viewCode) { showBox(relIndex)}"
+            )();
+        }
+        <#--
+           retrieve record from frame listing elements
+        -->
+        function showBox(relIndex) {
+            ctWin = document.getElementById("chrono_elems").contentWindow;
+            var record =  ctWin.getRecordSet().getRecord(relIndex);
+            document.getElementById("gIdent_container").src = "ShowPage?UseFM=yes&Template=Records/frmRecords.htm&DBName="+record.dbName+"&TableName="+getObjectType()+"&ServiceName=&BasketType=&MemorySelectedKeys=&ContextParams=A.Archive_Obj="+getObjectType()+";R.LIST.Keys="+record.key+";R.LIST.MaxRows=5;R.LIST.OpenInsert=false;R.ServicesList=ARCHIVES;A.hideArchToolBar=true&SaveQuery=&Origin=&Query="
+            showHide('box','elim');
+        }
+
+        <#--
+          Check element type from elementType frame (BOITE|DOSSIER)
+        -->
+        function getObjectType() {
+            return document.getElementById("elemstype").contentWindow.elemType;
+        }
+
+        function localAnnot() {
+              var url = 'Exec?Template=Records/annotations&DataFlow=ras/List.dfl&URI=esdb:///${sd.ArchiveDatabase}/CHRONO_ELIMINATION/${KEY}';
+              /*
+               * Fix for ES-1025 No ergonomy to put annotations 
+               * in elimination workflow in everteam.archivz
+               */
+              var features = 'width=900, height=500';
+              window.open(url, '_blank', features);
+        }
+
+        function updateChrono() {
+            var url = 'ShowPage?UseFM=yes&DBName=${sd.ArchiveDatabase}&TableName=CHRONO_UPDATE_WKF&Code=${KEY}&Template=Records/frmUpdate.htm&ContextParams=R.ServicesList=ARCHIVES;A.Archives.wkf.refresh=yes';
+            var features = 'width=800, height=500, left=' + (screen.width - 800)/2;
+            features += ', top=' + (screen.height - 500)/2 + ',resizable=1,scrollbars=1';
+            window.open(url, '_blank', features);
+        }
+
+        function printElimElem() {
+            var url = 'GetRecords?Template=/apps/ARCHIVES/Templates/core_ui/impression/elementsForElimination.xsl&ceKey=${KEY}';
+            openPopup(url, 'chronoUpdate');
+        }
+        
+        //tool bar validation
+        function localValideElem(key) {
+            var frmp = findFrame("chrono_elems");
+            var docp = frmp.document;
+            var keys = getSelectedKeys(docp);
+            if (keys.length > 0) {
+                findFrame("elimheader").valideElem(keys);
+            }
+        }
+        
+        //tool bar cancelation
+        function localCancelElem(key) {
+            var frmp = findFrame("chrono_elems");
+            var docp = frmp.document;
+            var keys = getSelectedKeys(docp);
+            if (keys.length > 0) {
+                findFrame("elimheader").cancelElem(keys);
+            }
+        }
+        
+        function localRemoveElem() {
+            var frmp = findFrame("chrono_elems");
+            var docp = frmp.document;
+            var keys = getSelectedKeys(docp);
+            if (keys.length > 0) {
+                findFrame("elimheader").removeElem(keys);
+            }
+        }
+        
+        
+        //toolbar override
+        function localPasseDroitElem(key) {
+            var frmp = findFrame("chrono_elems");
+            var docp = frmp.document;
+            var keys = getSelectedKeys(docp);
+            if ((keys.length > 0) || (key != undefined)) {
+                var vUrl = "ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/elim/byPassElim&UseFM=yes&frmDocName=chrono_elems"+
+                "&frmForClose=elimheader"+
+                "&fctForClose=hideElimAction"+
+                "&TableName=" + findFrame("elimheader").ELEMTYPE;
+                if (key != undefined) {
+                    vUrl += "&key=" + key;
+                }
+                vUrl += "&redirect=ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=chrono_elems;UseFM=yes";
+                showElimAction(vUrl, 'elimaction',"650px");
+            }
+        }
+        
+        //toolbar changeFinalDestination
+        function localChangeSortFinal() {
+            var frmp = findFrame("chrono_elems");
+            var docp = frmp.document;
+            var keys = getSelectedKeys(docp);
+            var sor = document.getElementById("SFCHANGE").value;
+            if ((keys.length > 0) && (sor != "")) {
+                findFrame("elimheader").changeSort(keys, sor);
+            }
+        }
+        
+        //toolbar changeEliminationDate
+        function localChangeDateElim() {
+            var vUrl = "ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/elim/changeDateElim&UseFM=yes&frmDocName=chrono_elems";
+            vUrl += "&frmForClose=elimheader";
+            vUrl += "&fctForClose=hideElimAction";
+            vUrl += "&TableName=" + findFrame("elimheader").ELEMTYPE;
+            showElimAction(vUrl, 'elimaction',"650px");
+        }
+        
+        //toolbar changeService
+        function localChangeService() {
+            var vUrl = "ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/Service/changeService&UseFM=yes&frmDocName=chrono_elems";
+            vUrl += "&frmForClose=elimheader";
+            vUrl += "&fctForClose=hideElimAction";
+            vUrl += "&TableName=" + findFrame("elimheader").ELEMTYPE;
+            showElimAction(vUrl, 'elimaction', (screenWidth-10)*1 + "px");
+        }
+
+        //toolbar vendor
+        function localExterneDemandeElimine() {
+            var frmp = findFrame("chrono_elems");
+            var docp = frmp.document;
+            var keys = getSelectedKeys(docp);
+            if (keys.length > 0)  {
+                findFrame("elimheader").externeDemandeElimine(keys);
+            }
+        }
+        //display frame for elim action
+        function showElimAction(vUrl, dest,width) {
+            var frrm = document.getElementById('elimaction');
+            $("#elimaction").attr("src",vUrl);
+            window.open(vUrl, dest);
+            frrm.style.height = "240px";
+            frrm.style.width = width;
+        }
+        
+        //hide frame for elim action
+        function hideElimAction() {
+            var frrm = document.getElementById('elimaction');
+            frrm.style.height = "0px";
+            frrm.style.width = "0px";
+        }
+        </script>
+    </head>
+    <body onResize="doResize();SetIframeSize();">
+     <list chronos as rec>
+          <assign record = rec/>
+       </list>
+
+    <div class="tabs_container"   >
+        <div  align="center" onclick="showHide('elim','box');" class="tabs_active" id="tab_elim" >${tr.ELIM}</div>
+        <div  onclick="showHide('box', 'elim');" class="tabs_center" id="tab_box">${tr.Detail}</div>
+    </div>
+      <div id="elimDiv">
+          <div class="toolbar_main" style="margin:0px;">
+              <div id="TB1" class="toolbar_container">
+                <div class="toolbar_left"></div>
+                <div class="toolbar_center">
+                   <div style="float:left;">
+                <if "${hasRight(RECORD.VIEW.ANNOT,ihm,user,${se.usercode})}" == "yes" >
+                      <img style="cursor:pointer;" class="out" src="icons/icon16/icon_postit.png" title="${tr.Annotations}" onclick="localAnnot();" id="tdAnnot"/>
+                           <div id="<if "${se.language}"=="AR">annotCount_rtl<else>annotCount</if>"  onMouseOver="document.getElementById('tdAnnot').className='over';" onMouseOut="document.getElementById('tdAnnot').className='out';" onclick="localAnnot();">${counter}</div>
+                        </div>
+                     </if>
+                        <div style="float:left;">
+                     <if "${hasRight(DO_UPDATEPERM,core,user,${se.usercode})}" == "yes" >
+                      <img style="cursor:pointer;vertical-align: middle;" class="out" src="icons/icon16/icon_pencil.png" title="${tr.DefineValidator}" onclick="updateChrono();" id="tdEdit"/>
+                  </if>
+                  <if "${hasRight(RECORD.VIEW.PRINT_PDF_READONLY,ihm,user,${se.usercode})}" == "yes"  ||
+                                       "${hasRight(RECORD.VIEW.PRINT_PDF,ihm,user,${se.usercode})}" == "yes" ||
+                                       "${hasRight(RECORD.VIEW.PRINT,ihm,user,${se.usercode})}" == "yes">
+                      <img style="cursor:pointer;vertical-align: middle;" class="out" src="icons/icon16/icon_printer.png" title="${tr.ImprimerDemandesElim}" onclick="printElimElem();" id="tdPrint"/>
+                  </if>
+                  <if "${hasRight(ELIMINATION.ADMINISTRATION.ELEMENTS.SUIVI.VALIDER.,ARCHIVES,user,${se.usercode})}" == "yes" >
+                      <img style="cursor:pointer;vertical-align: middle;" class="out" src="icons/icon16/icon_check.png" title="${tr.AcceptElim}" onclick="localValideElem();" id="tdValid"/>
+                  </if>
+                <if "${hasRight(ELIMINATION.ADMINISTRATION.ELEMENTS.SUIVI.REFUSER.,ARCHIVES,user,${se.usercode})}" == "yes" >
+                      <img style="cursor:pointer;vertical-align: middle;" class="out" src="icons/icon16/icon_cancel.png" title="${tr.RejectElim}" onclick="localCancelElem();" id="tdCancel"/>
+                  </if>  
+                <if "${hasRight(ELIMINATION.ADMINISTRATION.ELEMENTS.SUIVI.CHANGE_SERVICE.,ARCHIVES,user,${se.usercode})}" == "yes" >
+                      <img style="cursor:pointer;vertical-align: middle;" class="out" src="icons/icon16/icon_users.png" title="${tr.changeServiceVersant}" onclick="localChangeService();" id="tdChgService"/>
+                  </if>
+                <if "${hasRight(ELIMINATION.ADMINISTRATION.ELEMENTS.SUIVI.CHANGE_DATE.,ARCHIVES,user,${se.usercode})}" == "yes" >
+                      <img style="cursor:pointer;vertical-align: middle;" class="out" src="icons/icon16/icon_signatureNotVerified.png" title="${tr.byPassElim}" onclick="localPasseDroitElem();" id="tdOverride"/>
+                </if>
+                <if "${hasRight(ELIMINATION.ADMINISTRATION.ELEMENTS.SUIVI.CHANGE_DATE.,ARCHIVES,user,${se.usercode})}" == "yes" >
+                      <img style="cursor:pointer;vertical-align: middle;" class="out" src="icons/icon16/icon_calendar.png" title="${tr.changeDateElim}" onclick="localChangeDateElim();" id="tdChgDate"/>
+                  </if>
+                <if "${hasRight(ELIMINATION.ADMINISTRATION.ELEMENTS.SUIVI.ENLEVEELEM.,ARCHIVES,user,${se.usercode})}" == "yes" >
+                      <img style="cursor:pointer;vertical-align: middle;" class="out" src="icons/icon16/icon_bin.png" title="${tr.Remove}" onclick="localRemoveElem();" id="tdRemove"/>
+                  </if>
+                    
+                      </div>
+                </div>
+                <div id="endTLB" class="toolbar_right"></div>
+            </div>
+        </div>
+          <table>
+              <tr>
+                <td width="10%">${record.fields[0].desc}</td>
+                <td width="40%">${record.fields[0].value}</td>
+                <td width="10%">${record.fields[3].desc}</td>
+                <td width="40%">${record.fields[3].value}</td>
+              </tr>
+              <tr>
+                <td width="10%">${record.fields[1].desc}</td>
+                <td width="40%">${record.fields[1].value}</td>
+                <td width="10%">${record.fields[4].desc}</td>
+                <td width="40%">${record.fields[4].value}</td>
+              </tr>
+              <tr>
+                <td width="10%">${record.fields[2].desc}</td>
+                <td width="40%">${record.fields[2].value}</td>
+                <td width="10%">${record.fields[5].desc}</td>
+                <td width="40%">${record.fields[5].value}</td>
+              </tr>
+
+          </table>
+          <iframe id="elimaction" NAME="elimaction" MARGINWIDTH="0" MARGINHEIGHT="0" SCROLLING="no" FRAMEBORDER="no" width="0" height="0" SRC="" /></iframe>
+            <iframe style="display: none;visibility: hidden;" id="elimheader" name="elimheader" width="0" height="0"  frameborder="0" src="GetRecords?Template=apps/ARCHIVES/Templates/core_ui/elim/wkf_elim_function.htm&KEY=${KEY}">
+            </iframe>
+         <div id="elim_element">
+            <iframe id="elemstype"  name="elemstype" width="100%" height="30px" frameborder="0" marginwidth="0px" marginheight="0px" style="overflow:hidden;"
+               src="">
+            </iframe>
+             <iframe  id="chrono_elems" name="chrono_elems" width="100%" frameborder="0" marginwidth="0px" marginheight="0px"
+                src="" onload="overloadMethods()">
+             </iframe>
+         </div>
+      </div>
+      <div id="boxDiv">
+         <iframe name="gIdent_container" id="gIdent_container" csWhere="" scrolling="no" frameborder="0" src=""></iframe>
+       </div>
+    </body>
+</html>

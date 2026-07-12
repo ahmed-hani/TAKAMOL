@@ -1,0 +1,246 @@
+<html>
+    <head>
+    <!-- Version  : $Revision: 1.11 $ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Configurations}</title>
+    
+    <meta http-equiv="pragma" content="no-cache">
+		<if "${se.stylesheet}" == "blue.css">
+		  <assign CSS = "default.css">
+		<else>
+		  <assign CSS = "${se.stylesheet}">
+		</if>
+    <link rel="stylesheet" id="csslink" type="text/css"   href="css/${CSS}" />
+    <link rel="stylesheet" type="text/css" href="apps/core/css/frameset/toolbar_${CSS}" />
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=apps/core/scripts/frameset/toolbar.js&CSS=${CSS}"></script>
+    <script type="text/javascript" src="scripts/ajax/prototype.js"></script>
+		<style type="text/css">
+		  div#server-content{background-color:#FFFFFF;}
+			.glasspane {
+       z-index: 32766; 
+    	 position: absolute;
+       opacity : 0.75;
+       filter : alpha(opacity=75); 
+    	 background-color: #FFFFFF; 
+    	 top: 0; 
+    	 left: 0; 
+    	 display: none;
+    	 width:100%;
+    	 height:100%;
+			}
+      .modalewindow {
+			  z-index: 32767; 
+				position: absolute; 
+				background-color: white;
+				top:10%;
+				left:50%;
+				margin-left:-250px; 
+				border: 1px solid black; 
+				padding: 10px;
+				display: none;
+				-moz-border-radius:5px;
+		  }
+			img{
+			  cursor:pointer;
+			}
+  		h3{
+  			background-color:#E3E3E3;
+				padding:7px;
+  		}
+			table#servers-table{
+			  width:600px;
+				margin-top:10px;				 
+			  border:1px solid #333333;
+				margin-left:15%;				
+			}
+			div#server-toolbar{
+			}
+		</style>
+
+    <script>
+    
+    function ajaxR(url, onSuccess) {
+        url += getContextParams(true);
+        var ajax = new Ajax.Request(url, {
+            method: "post", 
+            onSuccess: function (resp) {
+                if (resp.responseText.indexOf("<error>") > -1) {
+                    displayError(resp)
+                }
+                else {
+                    onSuccess(resp);
+                }
+            },
+             
+            onFailure: displayError
+        });
+    }
+
+    function displayError (resp) {
+        alert("${tr.Error} : " + resp.responseText);
+    }
+    
+     
+    function ajax(servlet, params, container, onSuccess) {
+        params += getContextParams(false);
+        params +="&TemplateError=apps/dfs/templates/TplError.htm";
+        new Ajax.Updater($(container), servlet, {method: 'post', evalScripts: true, parameters: params, onSuccess : onSuccess});
+    } 
+
+    function getContextParams(xmlMode) {
+        var cp = "";
+        if (!xmlMode)  {
+            cp +="&TemplateError=apps/dfs/templates/TplError.htm";
+        }
+        if ($("Server")) {
+            cp +="&Server=" + $F("Server");
+        }
+        return cp;
+    }
+
+    function showServer(server,servIdx) {
+        $("Server").value = server;
+        showClients();
+				showActiveServer(servIdx);
+    }
+    
+    function showClients() {
+        ajax("EMSManager", "Action=GetClients&Template=apps/ems/templates/clients.htm" ,"server-content");
+    }
+
+    function showDestinations() {
+        ajax("EMSManager", "Action=GetDestinations&Template=apps/ems/templates/destinations.htm" ,"server-content");
+    }
+
+    function showConfigurations() {
+        ajax("EMSManager", "Action=GetConfigurations&Template=apps/ems/templates/configurations.htm" ,"server-content");
+    }
+
+    function showServers() {
+        ajax("EMSManager", "Action=GetServers&Template=apps/ems/templates/serverlist.htm" ,"servers", showClients);
+    }
+		
+    function showModaleWind() {
+       document.getElementById('glasspane').style.display = 'block'; 
+       document.getElementById('modalewindow').style.display = 'table'; 
+    }
+
+    function hideModaleWind() {
+       document.getElementById('glasspane').style.display = 'none'; 
+       document.getElementById('modalewindow').style.display = 'none'; 
+    }
+		
+		var activeServer = "";
+		function showActiveServer(servIdx){
+			if(activeServer != ""){
+  				document.getElementById("row_server_" + activeServer).style.backgroundColor = "#FFFFFF";
+			}		  
+			if(servIdx){
+  				document.getElementById("row_server_" + servIdx).style.backgroundColor = "#DFDFDF";
+					activeServer = servIdx;
+			}
+		}
+			
+    function resetTabs() {
+      bgcolor = "#C5C5C5";
+      txtColor = "#333333";
+      suffix = "_off";
+  
+      document.getElementById('tab_clients_left').src = "images/search_tab_left" + suffix + ".gif";
+      document.getElementById('tab_clients_right').src = "images/search_tab_right" + suffix + ".gif";
+      document.getElementById('tab_clients_center').style.backgroundImage = "url('images/search_tab_center" + suffix + ".gif')";
+      document.getElementById('tab_clients_txt').style.color = txtColor;
+
+      document.getElementById('tab_destinations_left').src = "images/search_tab_left" + suffix + ".gif";
+      document.getElementById('tab_destinations_right').src = "images/search_tab_right" + suffix + ".gif";
+      document.getElementById('tab_destinations_center').style.backgroundImage = "url('images/search_tab_center" + suffix + ".gif')";
+      document.getElementById('tab_destinations_txt').style.color = txtColor;  
+
+      document.getElementById('tab_configurations_left').src = "images/search_tab_left" + suffix + ".gif";
+      document.getElementById('tab_configurations_right').src = "images/search_tab_right" + suffix + ".gif";
+      document.getElementById('tab_configurations_center').style.backgroundImage = "url('images/search_tab_center" + suffix + ".gif')";
+      document.getElementById('tab_configurations_txt').style.color = txtColor;   
+
+    }
+
+    function displayTab(tabId) {
+		  resetTabs();
+      var bgcolor;
+      var suffix;
+  
+      bgcolor = "#7C7C7C";
+      txtColor = "#FFFFFF";
+      suffix = "_on";
+  
+      var tabLeft = document.getElementById('tab_' + tabId +'_left');
+      var tabCenter = document.getElementById('tab_' + tabId +'_center');
+      var tabRight = document.getElementById('tab_' + tabId +'_right');
+  
+      if (tabLeft) {
+  
+        document.getElementById('tab_' + tabId + '_left').src = "images/search_tab_left" + suffix + ".gif";
+        document.getElementById('tab_' + tabId + '_right').src = "images/search_tab_right" + suffix + ".gif";
+        document.getElementById('tab_' + tabId + '_center').style.backgroundImage = "url('images/search_tab_center" + suffix + ".gif')";
+        document.getElementById('tab_' + tabId + '_txt').style.color = txtColor;  
+      }
+    }
+
+    </script>
+    </head> 
+    <body onload="showServers();displayTab('clients');">
+
+    <div  id="servers"></div>
+        
+    <div  id="server-toolbar">
+    
+		<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px;">
+		  <tr>
+			  <td width="236px">		
+        		<table onclick="showClients();displayTab('clients');" style="cursor: pointer;" border="0" cellpadding="0" cellspacing="0">
+              <tr>
+                <td><img src="images/search_tab_left_on.gif" id="tab_clients_left"></td>
+                <td width="200px" id="tab_clients_center" style="background-image: url(&quot;images/search_tab_center_on.gif&quot;); background-repeat: repeat-x; color: #FFFFFF;">
+                  <font id="tab_clients_txt" style="color: #FFFFFF;"><b>&nbsp;&nbsp;${tr.Clients}&nbsp;&nbsp;</b></font>
+                </td>
+                <td><img src="images/search_tab_right_on.gif" id="tab_clients_right"></td>
+              </tr>
+            </table>
+				</td>
+			  <td width="236px">		
+        		<table onclick="showDestinations();displayTab('destinations');" style="cursor: pointer;" border="0" cellpadding="0" cellspacing="0">
+              <tr>
+                <td><img src="images/search_tab_left_off.gif" id="tab_destinations_left"></td>
+                <td width="200px" id="tab_destinations_center" style="background-image: url(&quot;images/search_tab_center_off.gif&quot;); background-repeat: repeat-x;">
+                  <font id="tab_destinations_txt"><b>&nbsp;&nbsp;${tr.MessageQueue}&nbsp;&nbsp;</b></font>
+                </td>
+                <td><img src="images/search_tab_right_off.gif" id="tab_destinations_right"></td>
+              </tr>
+            </table>
+				</td>
+			  <td width="236px">		
+        		<table onclick="showConfigurations();displayTab('configurations');" style="cursor: pointer;" border="0" cellpadding="0" cellspacing="0">
+              <tr>
+                <td><img src="images/search_tab_left_off.gif" id="tab_configurations_left"></td>
+                <td width="200px" id="tab_configurations_center" style="background-image: url(&quot;images/search_tab_center_off.gif&quot;); background-repeat: repeat-x;">
+                  <font id="tab_configurations_txt"><b>&nbsp;&nbsp;${tr.Configurations}&nbsp;&nbsp;</b></font>
+                </td>
+                <td><img src="images/search_tab_right_off.gif" id="tab_configurations_right"></td>
+              </tr>
+            </table>
+				</td>
+				<td>&nbsp;</td>
+			</tr>
+		</table>
+
+    </div>
+    
+    <div id="server-content"></div>
+    
+    <div class="glasspane" id="glasspane"></div>
+
+		<div class="modalewindow" style="width:600px;margin-top:-50px;" id="modalewindow"></div>
+		
+    <div id="curseur" class="infobulle"><i></i></div>    
+
+    </body>
+</htm>

@@ -1,0 +1,128 @@
+<html>
+<head>
+  <!-- Version : $Revision: 1.7 $ -->
+  <!-- Template : ${Template} -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.ListServicesToBeMigrated}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/>
+<link rel="stylesheet" type="text/css" href="apps/core/css/mig/mig.css" />
+
+<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script>
+<link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+<script type="text/javascript" src="apps/core/scripts/mig/messageBox.js"></script>
+<script language="JavaScript" src="apps/core/scripts/mig/mig.js"></script> 
+<style>    
+    html, body {
+      height:100%;
+    }
+    
+    #divServices {
+        height: 100%;
+        width:30%;
+        float:left;
+        overflow-y: auto;
+    }
+    #divLog {
+        height: 100%;
+        overflow-y: auto;
+    }
+</style> 
+<script type="text/javascript" language="JavaScript" >
+var msg = '${tr.ClickOnStartToStartMigration}';
+Ext.BLANK_IMAGE_URL = "apps/core/scripts/lib/ext-3.4.0/resources/images/default/s.gif";
+Ext.onReady(function(){
+	Ext.QuickTips.init();
+	
+	msg = msg + '<br/><br/><img src="icons/icon16/alert.gif"><b> ${tr.CautionNoRollbackCanBeDone}</b>';
+	
+	Ext.example.msg('${tr.Help}', msg);
+});	
+function callMigration(actionId,servicename){
+	var frmMig = parent.frames.frmMigration_tlb;
+	if(!frmMig.isChecking){
+		frmMig.actId = actionId;
+        frmMig.srvname = servicename;
+		frmMig.startMigration();
+	}
+}
+function viewInfoText(serviceName,actionId,actionText){
+    var url = 'ShowPage?Template=apps/core/templates/mig/viewInfoText.htm&actionText='+actionText+'&actionId='+actionId+'&serviceName='+serviceName;
+    var left = (screen.width - 500)/2;
+    var top =  (screen.height - 500)/2;
+    var width = '600';
+    var height = '400';
+    if (window.__ESSecurity.isInternetExplorer()) {
+        modalWin(url,'InfoOfService', left, top, width, height);
+    }
+    else {
+        window.open(url, 'InfoOfService', 'left='+left+'px,top='+top+'px,width='+width+'px,height='+height+'px');
+    }
+    
+}
+</script>
+</head>
+<body>
+<div id="divServices">
+<table align="left" width="100%" cellpadding="4"  cellspacing="0">
+	<list root.Migration.Services as services>
+	<if services.Service.Action>
+	<tr><td>&nbsp;</td></tr>
+	<tr>
+		<td align="left" ><b><font style="font-size:14px;">${tr.MigrationToVersion} ${services.@toVersion._text}</font></b></td>
+	</tr>
+	<tr>
+		<td>&nbsp;</td>
+	</tr>
+	<tr>
+		<td>
+            <table width="100%" cellpadding="0" cellspacing="0">
+                <list services.Service as service>
+				<if service.Action>
+				<tr>
+					<td align="left" style="background-color:#EDEDED;padding:5px;padding-left:20px;"><b> ${tr.Service} ${service.@name._text}</b>
+				</tr>
+				<tr>
+					<td>
+					<div id="div_${service.@name._text}">
+					<table id="table_${service.@name._text}" width="100%">
+						<list service.Action as action>
+						<tr>		
+							<td width="30px" align="left">&nbsp;<if action.@status._text != "Terminated"><img src="icons/icon16/forward2.gif" style="cursor:pointer" id = "img_${action.@id._text}" onclick ="callMigration('${action.@id._text}','${service.@name._text}')"><else><img src="icons/icon16/forward2_off.gif" ></if></td>
+							<td id="text_${action.@id._text}" <if action.@status._text == "Terminated">code="true"</if>>
+							<if action.@status._text == "Terminated"> <font style='text-decoration: line-through;'>${action.@type._text}</font>
+							<else>${action.@type._text}</if>
+						   </td>	
+                            <td id="${action.@id._text}" align="left" att="status" width="5%">
+							<if action.@status._text == "Terminated"><img src='icons/icon16/index_cancel.gif' title='${tr.AlreadyDone}'></if>
+							</td>	
+							<td id="info_${action.@id._text}" align="left" att="status" width="5%">
+                            <if action.@infoText._text != ""><img src='icons/icon16/icn_info.png' title='${tr.InfoText}' onclick='viewInfoText("${service.@name._text}","${action.@id._text}","${action.@type._text}")'; style="cursor:pointer"></if>                             
+                            </td>
+                            <div id="info_${action.@id._text}" style="display:none">${action.@infoText._text}</div>						
+						</tr>
+						</list>						
+					</table>
+					</div>
+					</td>
+                </tr>
+				</if>
+				</list>
+            </table>
+        </td>
+	</tr>
+	</if>
+	</list>	
+</table>
+</div>
+<div id="divLog">
+<table align="left" border="0"  width="97%" cellpadding="0"  cellspacing="0" id="logTable" style="margin-left : 10px;">	
+	<tbody id="t_tbody">
+   	<tr align="center" colspan="2">
+		<td><font style="font-size:16px;color:#333333"><b><div id="divTitle" style="display:none">${tr.MigrationLog}</div></b></font></td>
+	</tr>
+	</tbody>
+</table>
+</div>
+</body>
+</html>

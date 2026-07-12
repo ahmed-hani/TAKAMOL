@@ -1,0 +1,237 @@
+<html>
+<!-- template ${Template} -->
+  <head>
+<!-- Version : $Revision: 1.18 $ -->
+    <title>${tr.EverSuite} - ${tr.PartitionList} </title>
+    
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+	<if "${sd.AppCSS}" != "">
+	  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+	</if>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/DragDrop.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=/apps/oss/scripts/common.js"></SCRIPT>
+
+	<script>
+
+function fDeleteRecord( dkey )
+{
+	if (confirm( "${tr.OSSConfirmPartitionDeletion}" ))
+	{
+		fSendCommand_Form( "Exec?TransferToServer="+"${TransferToServer}"+"&MainDBName="+"${MainDBName}"+"&Action=OSSAdmin&Cmd=LocalSiteDeletePart&DBName="+"${DBName}"+"&SiteId="+"${SiteId}"+"&PartId=" + dkey, document.forms.PartitionsList );
+	}
+}
+
+function fBackToActiveSitesList()
+{
+    window.open( "Exec?Action=OSSMain&Cmd=GetSites&MainDBName="+"${MainDBName}"+"&DBName="+"${MainDBName}"+"&Template=/apps/oss/templates/ActiveSitesList.htm&UseFM=yes", "_parent" );
+}
+
+function fUpdateRecord( dkey, isactive )
+{
+	document.forms.UpdateRecord.PartId.value = dkey;
+	document.forms.UpdateRecord.IsActive.value = isactive;
+	document.forms.UpdateRecord.submit();
+}
+
+function fInsertRecord()
+{
+	document.forms.InsertRecord.submit();
+}
+
+function fChangeActiveState( dkey, state )
+{
+	fSendCommand_Form( "Exec?TransferToServer="+"${TransferToServer}"+"&MainDBName="+"${MainDBName}"+"&Action=OSSAdmin&Cmd=LocalSiteUpdatePart&DBName="+"${DBName}"+"&SiteId="+"${SiteId}"+"&PartId=" + dkey + "&PAIsActive=" + state, document.forms.PartitionsList );
+}
+
+function fShowMedia( partid )
+{
+	document.forms.MediaList.PartId.value = partid;
+	document.forms.MediaList.submit();
+}
+
+
+	</script>
+  </head>
+
+  <body class="insert">
+
+    <form id="work">
+<if results.OSSCMD_RESPONSEHEADER.ResultCode._text != "0">
+	  <div align="center" class="fontred">${results.OSSCMD_RESPONSEHEADER.ResultMsg._text}</div>
+<else>
+
+	  <table width="100%" border="0" cellspacing="0" cellpadding="0">
+		<tr>
+		  <td align="center" colspan="2">
+
+  <if !results.OSSCMD_RESPONSEHEADER.Partition>
+		  <div align="center" class="fontred">${tr.EmptyResultSet}</div>
+  <else>
+
+      <table width="80%" id="worktable" border="0" cellspacing="2" onkeyup="doKeyUp()">
+        <caption style="font-size: 120%"><b>${tr.PartitionList}</b></caption>
+        <col span="8"/>
+        <col id="dropCol" style="display:none" span="1"/>
+        <thead>
+
+          <tr>
+            <th width=20>${tr.ID}</th>
+            <th width=20>${tr.Modification_Abbr}</th>
+            <th width=20>${tr.Delete_Abbr}</th>
+
+    <assign fields = [
+      {"tr":"${tr.PartitionName}"	},
+      {"tr":"${tr.IsActive}"		}]>
+    <foreach field in fields>
+            <th>
+              <table width="100%" cellpadding="0" cellspacing="0" >
+                <tr >
+                  <th >${field.tr}</th>
+                </tr>
+              </table >
+            </th>
+    </foreach>
+            <th width=20></th>
+          </tr>
+        </thead>
+
+        <tbody>
+    <foreach part in results.OSSCMD_RESPONSEHEADER.Partition>
+      <if part.PAIsActive._text != "3">
+				<tr <if part_index % 2 == 0> class="alternation" <else> bgcolor="#FFFFFF" </if> >
+
+				  <td align="center" width="20">
+					${part.dKey._text}
+				  </td>
+
+				  <td width=20 class="GridContentCenter">
+					<a href="javascript:fUpdateRecord(${part.dKey._text},${part.PAIsActive._text});" target="_self"><img title="${tr.Edit}" border="0" src="icons/icon16/pencil.gif"></a>
+				  </td>
+
+				  <td width=20 class="GridContentCenter">
+					<a href="javascript:fDeleteRecord(${part.dKey._text});" ><img src="icons/icon16/delete1.gif" title="${tr.Delete}" border="0" ></a>
+				  </td>
+
+				  <td>
+					  ${part.PAPartName._text}
+				  </td>
+          
+				  <td align="center">
+					<if part.PAIsActive._text == "1">
+					  <img class="dim" src="icons/icon16/stop.gif" title="${tr.DisablePartition}" onclick="fChangeActiveState(${part.dKey._text},'0')"/>
+					<else>
+					  <if part.PAIsActive._text == "0">
+						<img class="dim" src="icons/icon16/next.gif" title="${tr.EnablePartition}" onclick="fChangeActiveState(${part.dKey._text},'1')"/>
+					  </if>
+					</if>
+				  </td>
+          
+				  <td align="center">
+					<a href="javascript:fShowMedia(${part.dKey._text});" title="${tr.SeeDevice}"><img src="icons/icon16/folder.gif" border="0"></a>
+				  </td>
+          
+				</tr>
+	  </if>
+    </foreach>
+        </tbody>
+      </table>
+  </if>
+
+      <table cellpadding="5">
+        <tr>
+          <td align="center">
+            <a class="button" border="0" href="#" onclick="javascript:fBackToActiveSitesList();"><span><img src="icons/icon16/back.gif" border="0" class="icon">${tr.BackToActiveSitesList}</span></a>
+          </td>
+          <td align="center">
+            <a class="button" border="0" href="#" onclick="javascript:fInsertRecord();"><span><img src="icons/icon16/add.gif" border="0" class="icon">${tr.Add}</span></a>					
+          </td>
+		  <tr>
+      </table>
+
+</if>
+
+			</td>
+		  </tr>
+		</table>
+
+    </form>
+
+
+	<!-- =============================================================================  -->
+	<!--                Form to reload itself                                           -->
+	<!-- =============================================================================  -->
+	<form id="PartitionsList" name="PartitionsList" method="POST" action="Exec" target="_self">
+	  <input id="TransferToServer" name="TransferToServer" type="hidden" value="${TransferToServer}" />
+      <input id="MainDBName" name="MainDBName" type="hidden" value="${MainDBName}" />
+	  <input id="Action" name="Action" type="hidden" value="OSSLocal" />
+	  <input id="Cmd" name="Cmd" type="hidden" value="ReportParts" />
+	  <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+	  <input id="SiteId" name="SiteId" type="hidden" value="${SiteId}" />
+	  <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/PartitionsList" />
+	</form>
+
+	<!-- =============================================================================  -->
+	<!--                Form to Update a record                                         -->
+	<!-- =============================================================================  -->
+	<form id="UpdateRecord" name="UpdateRecord" method="POST" action="Exec" target="MEDIA">
+	  <input id="TransferToServer" name="TransferToServer" type="hidden" value="${TransferToServer}" />
+      <input id="MainDBName" name="MainDBName" type="hidden" value="${MainDBName}" />
+	  <input id="Action" name="Action" type="hidden" value="OSSLocal" />
+	  <input id="Cmd" name="Cmd" type="hidden" value="ReportParts" />
+	  <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+	  <input id="SiteId" name="SiteId" type="hidden" value="${SiteId}" />
+	  <input id="PartId" name="PartId" type="hidden" value="" />
+	  <input id="IsActive" name="IsActive" type="hidden" value="" />
+	  <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/InsertPartition" />
+	</form>
+
+	<!-- =============================================================================  -->
+	<!--                Form to Insert a record                                         -->
+	<!-- =============================================================================  -->
+	<form id="InsertRecord" name="InsertRecord" method="POST" action="ShowPage" target="MEDIA">
+	  <input id="TransferToServer" name="TransferToServer" type="hidden" value="${TransferToServer}" />
+      <input id="MainDBName" name="MainDBName" type="hidden" value="${MainDBName}" />
+	  <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+	  <input id="SiteId" name="SiteId" type="hidden" value="${SiteId}" />
+	  <input id="PartId" name="PartId" type="hidden" value="" />
+	  <input id="IsActive" name="IsActive" type="hidden" value="0" />
+	  <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/InsertPartition" />
+	  <input id="UseFM" name="UseFM" type="hidden" value="yes" />
+	</form>
+
+    <!-- =============================================================================  -->
+    <!--                Form to Insert a record                                         -->
+    <!-- =============================================================================  -->
+    <form id="DeleteRecord" name="DeleteRecord" method="POST" action="ShowPage" target="MEDIA">
+      <input id="TransferToServer" name="TransferToServer" type="hidden" value="${TransferToServer}" />
+      <input id="MainDBName" name="MainDBName" type="hidden" value="${MainDBName}" />
+      <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+      <input id="SiteId" name="SiteId" type="hidden" value="${SiteId}" />
+      <input id="PartId" name="PartId" type="hidden" value="" />
+      <input id="IsActive" name="IsActive" type="hidden" value="0" />
+      <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/InsertPartition" />
+      <input id="UseFM" name="UseFM" type="hidden" value="yes" />
+    </form>
+
+	<!-- =============================================================================  -->
+	<!--                Form to list media                                              -->
+	<!-- =============================================================================  -->
+	<form id="MediaList" name="MediaList" method="POST" action="Exec" target="MEDIA">
+	  <input id="TransferToServer" name="TransferToServer" type="hidden" value="${TransferToServer}" />
+      <input id="MainDBName" name="MainDBName" type="hidden" value="${MainDBName}" />
+	  <input id="Action" name="Action"  type="hidden" value="OSSLocal" />
+	  <input id="Cmd" 	 name="Cmd" 	type="hidden" value="ReportMedia" />
+	  <input id="DBName" name="DBName"  type="hidden" value="${DBName}" />
+	  <input id="SiteId" name="SiteId"  type="hidden" value="${SiteId}" />
+	  <input id="PartId" name="PartId"  type="hidden" value="" />
+	  <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/MediaList" />
+	</form>
+
+
+	<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+	<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+  </body>
+</html>

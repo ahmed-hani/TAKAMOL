@@ -1,0 +1,121 @@
+<html>
+<head>
+<title>${tr.Decision Table}</title>
+<link id=csslink rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<link rel="stylesheet" type="text/css" href="apps/rules/css/ext-all.css">
+<style>
+  .cnt table {border-collapse: collapse; margin-top: 10px;}
+  .x-tabs-item-body {height: 100%; padding: 5px; padding-top: 5px;}
+  .x-btn button {background-repeat: no-repeat; width: 40px; text-align: right;}
+  .cnt {position: relative;}
+  th, thead td {padding: 0 5px 0 5px; text-align: center;}
+  thead td {font-weight: bold;}
+  td {padding: 0 5px 0 5px; -moz-user-select: none;}
+  .x-tabs-item-body {overflow: auto;}
+  .const-true {color: olive;}
+  .const-false {color: blue;}
+  .neg-true {text-decoration: line-through;}
+  .et-multiSel {background-color: silver;}
+</style>
+
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="apps/rules/scripts/prototype-150.js"></script>
+<script type="text/javascript" src="apps/rules/scripts/EditTable.js"></script>
+<script type="text/javascript" src="scripts/scriptaculous/scriptaculous.js"></script>
+<script type="text/javascript" src="apps/rules/scripts/ext-prototype-adapter.js"></script>
+<script type="text/javascript" src="apps/rules/scripts/ext-all.js"></script>
+
+<script type="text/javascript" src="apps/rules/scripts/decTable.js"></script>
+
+<script type="text/javascript">
+
+var et;
+function startEditing() {
+  et = new es.EditTable("tbl", {onRowChange: showRowEvent, allowColOper: true});
+}
+function stopEditing() {
+  et.stopEditing();
+}
+
+function showRowEvent(from, to) {
+  $("fromRow").value = from;
+  $("toRow").value = to;
+}
+
+function getXmlData() {
+  alert(et.getXmlData());
+}
+
+function loadXmlData() {
+  et.loadXmlData('<xml><header><row><col name="code" /><col name="desc" /></row></header><data><row><col>aaa</col><col>desc aaa</col></row><row><col>bbb</col><col>desc bbb</col></row></data></xml>');
+}
+
+  var trFilesSaved = "${tr.The Files are Saved}";
+  var trNewLabel = "${tr.New Label}";
+</script>
+
+</head>
+<body onload="initDecTable()">
+
+<input type="hidden" id="kbPath" value="${[${sd.dPortalDBName}.CSKBASE]Select KB_PATH from CSKBASE Where KB_NAME='${KBName}'}"/>
+<input type="hidden" id="kbName" value="${KBName}" />
+
+<div id="toolbar">
+</div>
+
+<!-- toolbar -->
+<div id="header" style="background-color: #F0F0F0; margin-top:0; cursor: pointer;">
+  &nbsp;
+  <img src="icons/icon16/icon_save.png" class="tlb" unselectable="on" align="absmiddle" title="${tr.Save}" onclick="save();" />
+  &nbsp;
+  ${inc#Exec?DataFlow=rules/getPredicates.dfl&KBName=${KBName}&UseLibrary=yes&Template=apps/rules/templates/predicateCombo#}
+  <img src="icons/icon16/icon_plus.png" class="tlb" unselectable="on" align="absmiddle" title="${tr.AddPrerequisit}" onclick="addPrerequisit();" />
+  <img src="icons/icon16/icon_bin.png" class="tlb" unselectable="on" align="absmiddle" title="${tr.DelPrerequisit}" onclick="deletePrerequisit();" />
+  <img src="icons/icon16/icon_report.png" class="tlb" unselectable="on" align="absmiddle" title="${tr.SetConclusion}" onclick="setConclusion();" />
+  <img src="images/rules/Vbreak.gif" class="tlb" unselectable="on" align="absmiddle" style="margin: 0 3px 0 3px" />
+  <img src="icons/icon16/icon_tab.png" class="tlb" unselectable="on" align="absmiddle" title="${tr.Add Tab}" onclick="addTab();" />
+  <img src="images/rules/Vbreak.gif" class="tlb" unselectable="on" align="absmiddle" style="margin: 0 3px 0 3px" />
+  <img src="icons/icon16/icon_arrowTop.png" class="tlb" unselectable="on" align="absmiddle" title="${tr.MoveUp}" onclick="moveUp();" />
+  <img src="icons/icon16/icon_arrowBottom.png" class="tlb" unselectable="on" align="absmiddle" title="${tr.MoveDown}" onclick="moveDown();" />
+  <img src="images/rules/Vbreak.gif" class="tlb" unselectable="on" align="absmiddle" style="margin: 0 3px 0 3px" />
+  <img src="icons/icon16/icon_rowInsert.png" class="tlb" unselectable="on" align="absmiddle" title="${tr.InsertRow}" onclick="insertRow();" />
+  <img src="icons/icon16/icon_rowRemove.png" class="tlb" unselectable="on" align="absmiddle" title="${tr.DeleteRow}" onclick="deleteRow();" />
+  <img src="icons/icon16/icon_copy.png" class="tlb" unselectable="on" align="absmiddle" title="${tr.DuplicateRow}" onclick="duplicate();" />
+  <img src="images/rules/Vbreak.gif" class="tlb" unselectable="on" align="absmiddle" style="margin: 0 3px 0 3px" />
+  <img src="icons/icon16/icon_secu.png" class="tlb" unselectable="on" align="absmiddle" title="${tr.MakeConstant}" onclick="makeConstant();" />
+  <img src="icons/icon16/icon_storm.png" class="tlb" unselectable="on" align="absmiddle" title="${tr.MakeVariable}" onclick="makeVariable();" />
+</div>
+<!-- toolbar end -->
+
+<div id="tab-panel" style="position: relative; width: 100%; height: 55%">
+</div>
+
+<div id="tables">
+</div>
+
+
+<div style="display: none">
+  <table id="hid-rules" border="1">
+  <list results.clauses.clause as clause>
+    <if clause.@type._text == "rule">
+      <tr csType="${clause.@type._text}" csName="${clause.@name._text}">
+        <list clause.prerequisit as pr>
+          <list pr.terms.term as term>
+            <td csPR="${pr.name._text}" csKey="${pr.key._text}" csNeg="${pr.negated._text}" csType="pr" class="neg-${pr.negated._text} const-${term.@const._text}" csSlot="${term.slot._text}" csConst="${term.@const._text}">${term.value._text}</td>
+          </list>
+        </list>
+        <list clause.conclusion as conc>
+          <list conc.terms.term as term>
+            <td csPR="${conc.name._text}" csKey="${conc.key._text}" csNeg="${conc.negated._text}" csType="conc" class="neg-${conc.negated._text} const-${term.@const._text}" csSlot="${term.slot._text}" csConst="${term.@const._text}">${term.value._text}</td>
+          </list>
+        </list>
+      </tr>
+    </if>
+  </list>
+  </table>
+</div>
+<div style="position:fixed;bottom:5px;width:100%;text-align:center;">
+    <input type="button" value="${tr.BackToPreviousPage}" class="CommandButton" onClick="window.open('Exec?DataFlow=rules/kbaseList.dfl&Template=rules/kbaseList.htm','_self');"/>
+</div>
+</body>
+</html>

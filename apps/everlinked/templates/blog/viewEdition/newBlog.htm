@@ -1,0 +1,461 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.14 $ -->
+<title>${tr.${action}}</title>
+
+<link id="page-skin-1" rel="stylesheet" type="text/css" href="${css}" />
+
+<title>${tr.PostEdition}</title>
+<link id="page-skin-1" rel="stylesheet" type="text/css" href="apps/everlinked/css/space_modules_css/default/blog.css" />
+
+<script type="text/javascript" src="scripts/ckeditor/ckeditor.js"></script>
+
+<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/blog/blogPosts.js&SpaceId=${SpaceId}"></script>
+<script type="text/javascript" src="apps/everlinked/scripts/document/doc.js"></script>
+<script type="text/javascript" src="apps/everlinked/scripts/blog/viewEdition/viewEditon.js"></script>
+
+<script language="javascript" type="text/javascript">
+
+var SPACE_ID="${SpaceId}";
+var comb;
+var categoryArray = new Array();
+var docwin;
+var docswin;
+var users;
+var userwin;
+function ESdecode(text){
+	return decodeURIComponent(text);
+}
+
+var plainContent ="";
+<if fmroot && fmroot.el>
+    plainContent = ESdecode('${fmroot.el.BlogPostImpls.BlogPostImpl.tagedContent._text}');
+</if>
+
+function underline(id)
+	{
+	   var style = document.getElementById(id).style;
+	   style.color = "White";
+	}
+
+function underlineOff(id)
+	{
+		   var style = document.getElementById(id).style;
+		   style.color = "black";
+		   style.textDecoration = "none";
+	}
+
+function getMailUsers(){
+		var URL = "ELUtilities?Service=Space&action=getUsers&SpaceId=${SpaceId}&Template=apps/everlinked/templates/blog/viewEdition/blogMailUsers.htm"
+		 newPost(URL,'MailUsers',350,280);
+	}
+
+function setUsers(user){
+
+users=user;
+}
+
+function AddBlog() {
+	var title = document.getElementById('txt_subject').value;
+	var plainContent =  CKEDITOR.instances.textTmp.getData();
+	
+	if(title.replace(/^\s+|\s+$/g, '') == "" /*|| category.replace(/^\s+|\s+$/g, '') == "" */|| plainContent.replace(/\<br>/g, '').replace(/\&nbsp;/g, '').replace(/^\s+|\s+$/g, '') == ""){
+		alert("${tr.AllFieldsAreMandatory}")
+		return;
+	}
+	
+	var catIds = "";
+	
+	var Categories = document.getElementById('cat_body').getElementsByTagName('INPUT');
+	for (var i = 0 ; i < Categories.length ; i++){
+		var catInput = Categories[i];
+		if(catInput.checked == true){
+			catIds +=catInput.id +"/";
+		}
+	}
+	
+	if(catIds.length == 0){
+		alert("${tr.PleaseChooseACategory}")
+		return;
+	}
+	
+	var frm = document.forms.work;
+	frm.action.value = "addBlog";
+	frm.CATEGORIES_ID.value = catIds;
+	frm.TITLE.value = title;
+	frm.PLAIN_CONTENT.value = plainContent;
+	frm.TAGED_CONTENT.value = plainContent;
+	frm.DOCUMENTS.value = getDocs();
+	if(users){
+		frm.NOTIFY_USERS.value = users;
+	}
+	frm.submit();
+
+}
+
+function EditBlog() {
+	var title = document.getElementById('txt_subject').value;
+	var plainContent =  CKEDITOR.instances.textTmp.getData();
+	if(title.replace(/^\s+|\s+$/g, '') == "" || plainContent.replace(/\<br>/g, '').replace(/\<P>/g, '').replace(/\<\/P>/g, '').replace(/\&nbsp;/g, '').replace(/^\s+|\s+$/g, '') == ""){
+		alert("${tr.AllFieldsAreMandatory}")
+		return;
+	}
+	
+	var catIds = "";
+	
+	var Categories = document.getElementById('cat_body').getElementsByTagName('INPUT');
+	for (var i = 0 ; i < Categories.length ; i++){
+		var catInput = Categories[i];
+		if(catInput.checked == true){
+			catIds +=catInput.id +"/";
+		}
+	}
+	
+	if(catIds.length == 0){
+		alert("${tr.PleaseChooseACategory}")
+		return;
+	}
+
+	var frm = document.forms.work;
+	frm.action.value = "updateBlog";
+	frm.BlogId.value = '${BlogId}';
+	frm.CATEGORIES_ID.value = catIds;
+	frm.TITLE.value = title;
+	frm.PLAIN_CONTENT.value = plainContent;
+	frm.TAGED_CONTENT.value = plainContent;
+	frm.DOCUMENTS.value = getDocs();
+	if(users){
+		frm.NOTIFY_USERS.value = users;
+	}
+	
+	frm.submit();
+
+}
+
+function addComment(){
+    var title = document.getElementById('txt_subject').value;
+	
+	var content =  CKEDITOR.instances.textTmp.getData();
+	if(title.replace(/^\s+|\s+$/g, '') == "" || content.replace(/\<br>/g, '').replace(/\<P>/g, '').replace(/\<\/P>/g, '').replace(/\&nbsp;/g, '').replace(/^\s+|\s+$/g, '') == ""){
+		alert("${tr.AllFieldsAreMandatory}")
+		return;
+	}
+	var frm = document.forms["frm_comment"];
+	frm.action.value = "addComment";
+	frm.POST_ID.value = "${blogId}";
+	frm.TITLE.value=title;
+	frm.CONTENT.value=content;
+	frm.DOCUMENTS.value = getDocs();
+	
+	<if isSubComment == "true">
+	 frm.COMMENT_ID.value="${parentId}"
+	</if>
+	frm.submit();
+}
+
+function attachDocument(){
+
+		var URL = "ELUtilities?Service=Category&action=list&Template=apps/everlinked/templates/blog/viewEdition/bloginsertdocument.htm&SpaceId=${SpaceId}&selectedCat=";
+		 newPost(URL,'AddDoc',500,325);
+		
+	}
+
+	
+function addDocs(docs){
+	if(docswin){
+		docswin.close();
+	}
+	if(docs){
+		for(var i=0;i<docs.length;i++){
+			var adocument=docs[i];
+			addCell(createCell(adocument.getName(),adocument.getId(),adocument.getGetDocs()))
+		}
+	}
+}
+
+function AddDoc(docId,docName,getDocs){
+	if(docwin){
+			docwin.close();
+	}
+	
+	addCell(createCell(docName,docId,getDocs))
+}
+
+function createCell(message,id,getDocs){
+	var cell;
+	var aid="doc_"+id;
+	if(!document.getElementById(aid)){
+	if(navigator.appName.indexOf("Microsoft")!=-1){
+		cell=document.createElement("<td class='doc-cell' id=doc_"+id+" csGetDocs='"+getDocs+"'>");
+	}else{
+	    cell=document.createElement("td");
+	    var aid="doc_"+id;
+     	cell.setAttribute('id',aid);
+		cell.setAttribute('csGetDocs',getDocs);
+	}
+	cell.innerHTML="<input height='10' type='image' src='apps/everlinked/images/cross.gif' title='${tr.removeDocument}' onclick='removeDoc("+id+")'/>"+message;
+	}
+	return cell;
+
+}
+
+function removeDoc(id){
+	var aid="doc_"+id;
+	getTableBody().removeChild(document.getElementById(aid));	
+}
+
+function getTableBody(){
+	var table=document.getElementById("documents");
+	if(table){
+		var body=table.getElementsByTagName("tr")[0];
+		if(body){
+			return body;
+		}
+	}
+}
+
+function addCell(cell){
+if(cell){
+	if(getTableBody()){
+		getTableBody().appendChild(cell);
+	} else {
+		document.getElementById("documents").getElementsByTagName('tr')[0].appendChild(cell);
+	}
+}
+
+}
+
+
+function btnSave_click(isComment,isModify){
+
+	if(isComment){
+		if(isModify){
+		//modify a comment
+		
+		}else{
+			addComment();
+		}
+	}else{
+		if(isModify){
+			EditBlog();
+		}else{
+			AddBlog();
+		}
+	}
+}
+
+
+
+function getSpaceDocs(){
+		var URL = "ELUtilities?Service=Documents&action=getDocuments&SpaceId=${SpaceId}&Template=apps/everlinked/templates/blog/viewEdition/blogDocumentsList.htm&uploadDoc=false&Category=";
+		
+		 newPost(URL,'ChooseDoc',640,400);
+	}
+
+
+function splitdocId(id){
+	arr=id.split("_");
+	return arr[1];
+}
+
+function getDocs(){
+	var keys=""; 
+	if(getTableBody()){
+	 var theTD = getTableBody().getElementsByTagName("TD");
+	
+		if(theTD){
+			for(var i=0;i<theTD.length;i++){
+				var getDocs=theTD[i].getAttribute("csGetDocs");
+				keys+=getDocs+",";
+			}
+		}
+	}
+	return keys;
+}
+
+function reset(){
+   document.location=location;
+}
+function init(){
+	CKEDITOR.replace( 'textTmp', {
+			toolbar : 'wiki',
+			uiColor : '#CEDFF2',
+			skin:'kama',
+			SPACE_ID:'${SpaceId}',
+			filebrowserBrowseUrl:'${sd.core-contexturl}/ELUtilities?Service=Documents&action=getDocuments&Template=apps/everlinked/templates/blog/viewEdition/blogDocumentsList.htm&SpaceId=${SpaceId}',
+			language : '${se.language}',
+			baseHref : '${sd.core-contexturl}',
+			on:
+			{
+			  instanceReady: function(ev)
+			  {
+				resizeEditor();
+			  }
+			}
+			 } );
+		
+	if(plainContent!=""){
+	document.getElementById("textTmp").value=plainContent;
+	}
+   
+   <if !isComment>
+   $('txt_subject').value = ESdecode('${fmroot.el.BlogPostImpls.BlogPostImpl.title._text}');
+   <else>
+   $('txt_subject').value = ESdecode('${subject}');
+   </if>
+					
+}
+function resizeEditor() {
+  var newHeight = document.documentElement.clientHeight-75; 
+  CKEDITOR.instances.textTmp.resize('100%',newHeight);
+}
+window.onresize = function() {
+  resizeEditor();
+}
+</script>
+</head>
+<body onload="init();" style="background: #eee;" >
+<div id="toolbar" class="bar-div" align="left">
+<table cellspacing=0 border=0>
+	<tr>
+		<td style="cursor:pointer" id="Save" onmouseover="underline('Save')" onmouseout="underlineOff('Save')" onclick="btnSave_click(${isComment},${isModify})" ><img src="apps/everlinked/images/save.gif" border="0" id="saveCt"   /></a>${tr.Save}</td>
+		<td>&nbsp;&nbsp;</td>
+		<td style="cursor:pointer" id="Reset" onmouseover="underline('Reset')" onmouseout="underlineOff('Reset')" onclick="reset()"><img src="apps/everlinked/images/table_refresh.png" border="0" id="resetCt"  /></a>${tr.Reset}</td>
+		<td>&nbsp;&nbsp;</td>
+		<td style="cursor:pointer" id="AttachDocument" onmouseover="underline('AttachDocument')" onmouseout="underlineOff('AttachDocument')" onclick="attachDocument()"><img src="apps/everlinked/images/attach.gif" border="0" id="attachCt"  /></a>${tr.AttachDocument}</td>
+		<td>&nbsp;&nbsp;</td>
+		<td style="cursor:pointer" id="SelectDocument" onmouseover="underline('SelectDocument')" onmouseout="underlineOff('SelectDocument')" onclick="getSpaceDocs()"><img src="apps/everlinked/images/doc_view.gif" border="0" id="SelectDocumentCt"  /></a>${tr.SelectDocument}</td>
+		<td>&nbsp;&nbsp;</td>
+		<if !isComment><td style="cursor:pointer" id="addNotificationusers" onmouseover="underline('addNotificationusers')" onmouseout="underlineOff('addNotificationusers')" onclick="getMailUsers()"><img src="apps/everlinked/images/user.gif" border="0" id="notifyCt"  /></a>${tr.addNotificationusers}</td></if>
+		
+	</tr>
+</table>
+</div>
+
+<table id="tab" width="100%" border="0" cellspacing="0" cellpadding="0">	
+	<tr style="background: #eee;">
+		<td align="left"><b>${tr.Subject}</b></td>
+		<td><input type="text" style="width:85%;" id="txt_subject" value="${subject}" name="txt_subject" maxlength="255"/></td>
+	</tr>
+	<tr style="background: #eee;"><td colspan="2" height="4px"></td></tr>
+	<tr style="background: #eee;"> 
+		<td width="10%" align="left" valign="top"><b>${tr.Attachements}</b></td>
+		<td  valign="top">
+						<div id="div_documents" style=" width: 100%; overflow: auto;">
+							<table id="documents" align="left">
+								<tr align="left">
+								<if fmroot && fmroot.el>
+									<list fmroot.el.BlogPostImpls.BlogPostImpl.Documents.DocFile as doc>
+										<td id="doc_${doc.id._text}"  class="doc-cell" csGetDocs="${doc.getDocs._text}">
+											<img height="10" style="cursor:pointer" src="apps/everlinked/images/cross.gif" title="${tr.removeDocument}" onclick="removeDoc('${doc.id._text}')"/>
+											${doc.name._text}
+										</td>
+									</list>	
+									</if>
+								</tr>	
+							</table>															
+						</div>
+					</td>
+	</tr>
+	<tr>
+		<td colspan="2">
+			<table width="100%">
+				<tr >
+					<td width="70%">
+						<!--<div id="div_details" style="width: 100%; height: 305px;  overflow: auto;"></div> -->
+						<textarea id="textTmp" style="width:100%;height:100%;background-color:white;" border="0"></textarea>
+						
+					</td>
+					<td valign="top" >
+						<table width="100%">
+						<tbody id = "cat_body" align="left">
+						<if !isComment>
+							<tr class="bar-div">
+								<td >
+									<img src="apps/everlinked/images/folder_wrench.png"><b>${tr.Categories}</b>
+								</td>
+							</tr>
+							<!-- the categories on edit blog -->
+							<list fmroot.el.BlogPostImpls.BlogPostImpl.TAGS.TAGGED.TAG as tag>
+								<if tag.SYSTEM._text == "">
+									<if tag.@HASRIGHT._text=="true">
+										<tr class="post-footer">
+											<td>
+												<input checked id="${tag.DKEY._text}" type="checkbox" name="categories" value="${tag.DKEY._text}">
+													<assign catName = tag.LABEL._text + " "><if catName?length &gt; 12 ><span title="${catName}">${catName[0..11]}...</span><else>${catName}</if>
+												</input>
+											</td>
+										</tr>
+									</if>
+								</if>
+							</list>
+							<list fmroot.el.BlogPostImpls.BlogPostImpl.TAGS.UNTAGGED.TAG as tag>
+								<if tag.SYSTEM._text == "">
+									<if tag.@HASRIGHT._text=="true">
+										<tr class="post-footer">
+											<td>
+												<input id="${tag.DKEY._text}" type="checkbox" name="categories" value="${tag.DKEY._text}">
+													<assign catName = tag.LABEL._text + " "><if catName?length &gt; 12 ><span title="${catName}">${catName[0..11]}...</span><else>${catName}</if>
+												</input>
+											</td>
+										</tr>
+									</if>
+								</if>
+							</list>
+							<!-- the categories on add blog -->
+							<list fmroot.el.TAGS.TAGGED.TAG as tag>
+								<if tag.SYSTEM._text == "">
+									<if tag.@HASRIGHT._text=="true">
+										<tr class="post-footer">
+											<td>
+												<input id="${tag.DKEY._text}" type="checkbox" name="categories" value="${tag.DKEY._text}">
+													<assign catName = tag.LABEL._text + " "><if catName?length &gt; 12 ><span title="${catName}">${catName[0..11]}...</span><else>${catName}</if>
+												</input>
+											</td>
+										</tr>
+									</if>
+								</if>
+							</list>
+						</if>
+						</tbody>
+						</table>
+					</td>
+				</tr>
+			</table>
+		</td>
+	</tr>	
+</table>
+
+<form name="work" action="ELUtilities" method="post">
+   
+	<input type="hidden" name="Service" value="Blog"/>
+	<input type="hidden" name="action" value=""/>	
+	<input type="hidden" name="SpaceId" value="${SpaceId}"/>
+	<input type="hidden" name="TITLE" value=""/>
+	<input type="hidden" name="CATEGORIES_ID" value=""/>
+	<input type="hidden" name="CATEGORY_ID" value=""/>
+	<input type="hidden" name="PLAIN_CONTENT" value=""/>
+	<input type="hidden" name="TAGED_CONTENT" value=""/>
+	<input type="hidden" name="DOCUMENTS" value=""/>
+	<input type="hidden" name="BlogId" value=""/>
+	<input type="hidden" name="NOTIFY_USERS" value=""/>
+	<input type="hidden" name="doReload" value="${doReload}"/>
+	<input type="hidden" name="Template" value="apps/everlinked/templates/blog/viewEdition/done.htm"/>
+</form>
+
+<form name="frm_comment" action="ELUtilities" method="post">
+	<input type="hidden" name="Service" value="Blog"/>
+	<input type="hidden" name="action" value=""/>	
+	<input type="hidden" name="POST_ID" value=""/>
+	<input type="hidden" name="COMMENT_ID" value=""/>
+	<input type="hidden" name="TYPE" value=""/>
+	<input type="hidden" name="TITLE" value=""/>
+	<input type="hidden" name="CONTENT" value=""/>
+	<input type="hidden" name="DOCUMENTS" value=""/>
+	<input type="hidden" name="doReload" value="${doReload}"/>
+	<input type="hidden" name="Template" value="apps/everlinked/templates/blog/viewEdition/done.htm"/>
+</form>
+</body>
+</html>

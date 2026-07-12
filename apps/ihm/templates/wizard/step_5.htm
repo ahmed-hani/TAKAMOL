@@ -1,0 +1,206 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+<head>
+<title>Untitled</title>
+<link rel="stylesheet" type="text/css" href="css/default.css">
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script>
+    function findFrameRec(parentFrame, frameName) {
+        if (parentFrame) {
+            if (parentFrame.frames) {
+                if (parentFrame.frames[frameName]) {
+                    return parentFrame.frames[frameName];
+                } else {
+                    for (var i = 0; i < parentFrame.frames.length; i++) {
+                        var frame = findFrameRec(parentFrame.frames[i],frameName);
+                        if (frame) {
+                            return frame;
+                        }
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    // recherche une frame par son nom
+    function findFrame(fn) {
+        // cherche d'abord dans tous les enfants du parent
+        var ret = findFrameRec(parent, fn);
+        // si ne trouve pas, recherche &agrave; partir de top
+        if (!ret) {
+            ret = findFrameRec(top, fn);
+        }
+        // si ne trouve pas, recherche &agrave; partir d'opener
+        if (!ret) {
+            ret = findFrameRec(opener, fn);
+        }
+        return ret;
+    }
+
+    var state = "closed";
+
+    function createMenu() {
+        var homeaction = document.getElementById("mainMenuAction").value;
+        homeaction = homeaction.replace(/\s/g, '');
+        /* Creation du menu principal pour accéder au frameset */
+        document.getElementById("mainMenuName").value = "${AppName}_START";
+        document.getElementById("mainMenuCaption").value = "${AppName}_START";
+        document.getElementById("mainMenuTitle").value = "${AppName}";
+        document.getElementById("mainMenuTarget").value = "content";
+        document.forms.mainMenuCreate.Template.value = "apps/ihm/templates/wizard/step_5.htm";
+        document.forms.mainMenuCreate.submit();
+    }
+
+    function showDiv(div) {
+        if (state == "opened") {
+            document.getElementById(div).style.display = "none";
+            state = "closed";
+        } else {
+            document.getElementById(div).style.display = "block";
+            state = "opened";
+        }
+    }
+
+    function fAnim(state, img, obj) {
+        if (state == "over") {
+            obj.className = img + "_on";
+        } else {
+            obj.className = img + "_off";
+        }
+    }
+</script>
+<style>
+.helpTxt {
+    font-size: 11px;
+    color: #3E3E3E;
+    font-style: italic;
+}
+
+.end_off {
+    background-image: url('apps/ihm/images/img_menuEnd.gif');
+    background-repeat: no-repeat;
+    width: 232px;
+    height: 49px;
+    cursor: pointer;
+}
+
+.end_on {
+    background-image: url('apps/ihm/images/img_menuEnd_on.gif');
+    background-repeat: no-repeat;
+    width: 232px;
+    height: 49px;
+    cursor: pointer;
+}
+
+.txtPos {
+    font-family: Trebuchet MS, Sans Serif;
+    color: #3879D7;
+    font-size: 18px;
+    font-weight: bold;
+    position: relative;
+    top: 10px;
+    left: 0px;
+}
+</style>
+</head>
+<!--
+<params>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <TableName>CSMENU</TableName>
+    <command>SELECT * FROM CSMENU WHERE NAME = '${AppName}_START'</command>
+    <ProfileURI></ProfileURI>
+    <ProfileContext></ProfileContext>
+    <Mode>query</Mode>
+    <Where></Where>
+    <OrderBy></OrderBy>
+    <SortType></SortType>
+    <FieldList>min</FieldList>
+    <generic>yes</generic>
+    <Keys></Keys>
+    <rs>records</rs>
+    <Count>yes</Count>
+    <MaxRows></MaxRows>
+    <DocCount>no</DocCount>
+  </param>
+</params>
+-->
+<body>
+    <if FunctionCallBack=="yes">
+        <script>
+            window.open("GetRecords?Template=apps/ihm/templates/wizard/step_6.htm&AppName="+ "${AppName}" + "&Mode=" + "${Mode}"+ "&UseFM=yes", "_self");
+        </script>
+    <else>
+    <center>
+        <FORM NAME="mainMenuCreate" ACTION="CoreMng" method="post">
+            <table style="margin-top: 50px;" cellpadding="10" border="0" width="90%">
+                <tr>
+                    <td align="center" class="title">
+                        ${tr.CreateAStartPage} ...
+                    </td>
+                </tr>
+                <if records> <assign record=records[0]></if>
+                <tr>
+                    <td align="center">
+                        <table style="background-color: #f9f9f9" border="0" cellpadding="20" width="100%">
+                            <tr>
+                                <td>${tr.LinkToStartPage}</td>
+                                <td>
+                                    <textarea id="mainMenuAction" name="MenuAction" value="" cols="70" rows="2"><if records>${records[0].ACTION}</if></textarea>
+                                </td>
+                                <td>
+                                    <font class="helpTxt">
+                                         * ${tr.mustBeESURL}<br /> 
+                                         * ${tr.EmptyFieldWillMakeFirstToolbarMenuAsStartPage}<br />
+                                         * ${tr.AllAppUsersHaveRightOnStartPage}
+                                    </font>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="subtitle" colspan="3"
+                                    onClick="window.open('GetRecords?Template=/apps/core/templates/conf/menuConceptor/frmMenu.htm', '_blank');"
+                                    style="cursor: pointer">&nbsp;
+                                    <img src="icons/icon16/icon_arrowRight.png" style="position: relative; top: 3px;">&nbsp;&nbsp;${tr.ClickHereToGoToMenuConceptor}<br />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="subtitle" colspan="3" onClick="showDiv('existing');" style="cursor: pointer">&nbsp;
+                                    <img src="icons/icon16/icon_arrowRight.png" style="position: relative; top: 3px;">&nbsp;&nbsp;${tr.ClickHereToChooseAnExistingMenu}<br />
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td align="center">
+                        <div style="display: none" id="existing">
+                            <iframe frameborder="0" style="width: 100%; height: 325px" src="GetRecords?Template=apps/ihm/templates/wizard/step_5_frmMenus.htm"></iframe>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td align="center">
+                        <input type="button" onclick="createMenu();" value="${tr.Save}" style="border:0;padding:10px;font-size:1.3em;">
+                    </td>
+                </tr>
+            </table>
+            <input type="hidden" id="TemplateRed" name="Template" value="">
+            <input type="hidden" id="FunctionCallBack" name="FunctionCallBack" value="yes">
+            <input type="hidden" id="mainCategory" name="Category" value="Menu">
+            <input type="hidden" id="mainAction" name="Action" <if records>value="Update"<else>value="Create"</if> >
+            <input type="hidden" id="mainMenuName" name="MenuName" value="">
+            <input type="hidden" id="mainMenuRank" name="MenuRank" value="0">
+            <input type="hidden" id="mainMenuCaption" name="MenuCaption" value="">
+            <input type="hidden" id="mainMenuTitle" name="MenuTitle" value="">
+            <input type="hidden" id="mainMenuParentMenu" name="MenuParentMenu" value="${AppName}_TLB">
+            <input type="hidden" id="mainMenuTarget" name="MenuTarget" value="">
+            <input type="hidden" id="mainMenuApplic" name="MenuApplic" value="${AppName}">
+            <input type="hidden" id="AppName" name="AppName" value="${AppName}">
+            <input type="hidden" id="ToolbarIcon" name="MenuIcon" value="${ToolbarIconAction}">
+        </FORM>
+    </center>
+    </if>
+</body>
+</html>

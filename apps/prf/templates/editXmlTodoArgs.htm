@@ -1,0 +1,289 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+	
+    <title>${tr.editXmlTodoArgs}</title>
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <script>
+        var _XMLDocTodoArgs;
+        var _tabArgsNb = new Array();
+        var _iCptClasses;
+        function doOnLoad() {
+          _iCptClasses = 0;
+          try {
+            _XMLDocTodoArgs = XmlDocument.create();
+            _XMLDocTodoArgs.async=false;
+            var sXml = window.opener.getXmlTodoArgs();
+            _XMLDocTodoArgs.loadXML(sXml);
+            if (_XMLDocTodoArgs.documentElement != null) {
+              initPsParams(_XMLDocTodoArgs.documentElement);
+            }
+          } catch (e) {
+            alert(e);
+          }
+        }
+
+        function initPsParams(objRootElt) {
+          // Children of ROOTTODO
+          for(var i=0; i < objRootElt.childNodes.length; i++) {
+            if (objRootElt.childNodes[i].nodeName == "TODO") {
+              var eltTodo = objRootElt.childNodes[i];
+              // Children of TODO
+              addTodo();
+              for(var iTodo=0; iTodo < eltTodo.childNodes.length; iTodo++) {
+                if (eltTodo.childNodes[iTodo].nodeName == "ARGS") {
+                  var eltArgs = eltTodo.childNodes[iTodo];
+                  // Children of ARGS
+                  for(var iArgs=0; iArgs < eltArgs.childNodes.length; iArgs++) {
+                    if (eltArgs.childNodes[iArgs].nodeName == "ARG") {
+                      var eltArg = eltArgs.childNodes[iArgs];
+                      var sArgValue = eltArg.firstChild.nodeValue;
+                      addArgTodoLoad(sArgValue);
+                    }
+                  }
+                } else if (eltTodo.childNodes[iTodo].nodeName == "CLASSNAME") {
+                  var eltClassName = eltTodo.childNodes[iTodo];
+                  var sClassName = eltClassName.firstChild.nodeValue;
+                  setClassNameTodoLoad(sClassName);
+                }
+              }
+            }
+          }
+        }
+        function addTodo() {
+          _iCptClasses++;
+          _tabArgsNb[_iCptClasses] = 0;
+
+          var objTBody = document.getElementById('tblXmlTodo');
+          var objRowClass = objTBody.insertRow(objTBody.rows.length);
+          objRowClass.setAttribute("id","Class"+_iCptClasses);
+          objRowClass.setAttribute("bgcolor","#F2F2F2",0);
+
+          var objTrToAddClass = document.getElementById('TrToAddClass');
+          for (var i = 0; i < objTrToAddClass.cells.length; i++) {
+            var objCell = objRowClass.insertCell(objRowClass.cells.length);
+            objCell.innerHTML = objTrToAddClass.cells[i].innerHTML;
+            if (i==1) {
+              var objInputArgValue = objCell.getElementsByTagName('INPUT')[0];
+              if(objInputArgValue) {
+                objInputArgValue.setAttribute("id","ClassName_"+_iCptClasses);
+              }
+            }
+
+          }
+          var objRowTh = objTBody.insertRow(objTBody.rows.length);
+          var objTrToAddTh = document.getElementById('TrToAddTh');
+          objRowTh.setAttribute("id",_iCptClasses);
+          objRowTh.setAttribute("bgcolor","#F2F2F2",0);
+          for (var i = 0; i < objTrToAddTh.cells.length; i++) {
+            var objCell = objRowTh.insertCell(objRowTh.cells.length);
+            objCell.innerHTML = objTrToAddTh.cells[i].innerHTML;
+          }
+        }
+        function setClassNameTodoLoad(sClassName) {
+            var objImputClassName = document.getElementById("ClassName_"+_iCptClasses);
+            if (objImputClassName) {
+              objImputClassName.value = sClassName;
+            }
+
+        }
+        function addArgTodoLoad(sArgValue) {
+          var objTBody = document.getElementById('tblXmlTodo');
+          var objRowArg;
+          _tabArgsNb[_iCptClasses] = _tabArgsNb[_iCptClasses] + 1;
+
+          objRowArg = objTBody.insertRow(objTBody.rows.length);
+
+          var objTrToAddArg = document.getElementById('TrToAddArg');
+          for (var i = 0; i < objTrToAddArg.cells.length; i++) {
+            var objCell = objRowArg.insertCell(objRowArg.cells.length);
+            objCell.innerHTML = objTrToAddArg.cells[i].innerHTML;
+            if (i==1) {
+              var objInputArgValue = objCell.getElementsByTagName('INPUT')[0];
+              if(objInputArgValue) {
+                objInputArgValue.setAttribute("id","Arg_"+_iCptClasses+"_"+_tabArgsNb[_iCptClasses]);
+                objInputArgValue.value = sArgValue;
+              }
+            }
+          }
+        }
+        function addArgTodo(objTR, sArgValue) {
+          var objTBody = document.getElementById('tblXmlTodo');
+          var objRowArg;
+          var num = Number(objTR.getAttribute("id"));
+          _tabArgsNb[num] = _tabArgsNb[num] + 1;
+
+          var objNextTR = document.getElementById("Class"+String(num+1));
+          if (objNextTR) {
+            objRowArg = document.createElement("tr");
+            objRowArg = objTBody.insertBefore(objRowArg,objNextTR);
+          } else {
+            objRowArg = objTBody.insertRow(objTBody.rows.length);
+          }
+
+          var objTrToAddArg = document.getElementById('TrToAddArg');
+          for (var i = 0; i < objTrToAddArg.cells.length; i++) {
+            var objCell = objRowArg.insertCell(objRowArg.cells.length);
+            objCell.innerHTML = objTrToAddArg.cells[i].innerHTML;
+            if (i==1) {
+              var objInputArgValue = objCell.getElementsByTagName('INPUT')[0];
+              if(objInputArgValue) {
+                objInputArgValue.setAttribute("id","Arg_"+num+"_"+_tabArgsNb[num]);
+              }
+            }
+          }
+        }
+
+        function trimStr(str){
+           var sReturn;
+           sReturn = str;
+           sReturn = sReturn.replace(/^\s*|\s*$/g,"");
+           sReturn = sReturn.replace(/\r*|\n*$/g,"");
+           return sReturn;
+        }
+        function doDelete(objImgDel) {
+          var objRow = objImgDel.parentNode.parentNode;
+          fRemoveNode(objRow, true);
+        }
+      function fRemoveNode(oObj, bChildren) {
+        var oParent = oObj.parentNode;
+        var lChildren = oObj.childNodes;
+        for(var i=lChildren.length-1; i>=0 ; i--) {
+          if (bChildren) {
+            fRemoveNode(lChildren[i],true);
+          } else {
+            var oTmp = oObj.removeChild(lChildren[i]);
+            oParent.appendChild(oTmp);
+          }
+        }
+        oParent.removeChild(oObj);
+      }
+
+        function reload() {
+          clear();
+          doOnLoad();
+        }
+        function clear() {
+          _iCptClasses = 0;
+          var vTableBody = document.getElementById('tblXmlTodo');
+          for (var i = vTableBody.rows.length - 1; i >= 0; i--) {
+            vTableBody.deleteRow(i);
+          }
+        }
+        function validXmlParameters() {
+          var sXml = "<ROOTTODO>\n";
+          for (var i = 1;i <= _iCptClasses; i++) {
+            var objImputClassName = document.getElementById("ClassName_"+i);
+            if (objImputClassName && objImputClassName.value != "") {
+              sXml += "  <TODO>\n";
+              sXml += "    <CLASSNAME>"+objImputClassName.value+"</CLASSNAME>\n";
+              sXml += "    <ARGS>\n";
+              for (var j = 1;j <= _tabArgsNb[i]; j++) {
+                var objImputArgValue = document.getElementById("Arg_"+i+"_"+j);
+                if (objImputArgValue) {
+                  sXml += "      <ARG>"+objImputArgValue.value+"</ARG>\n";
+                }
+              }
+              sXml += "    </ARGS>\n";
+              sXml += "  </TODO>\n";
+            }
+          }
+          sXml += "</ROOTTODO>";
+
+          window.opener.setXmlTodoArgs(sXml);
+          window.close();
+        }
+    </script>
+  </head>
+<!--
+<ROOTTODO>
+  <TODO>
+    <CLASSNAME></CLASSNAME>
+    <ARGS>
+      <ARG></ARG>
+      ...
+    </ARGS>
+  </TODO>
+  ...
+</ROOTTODO>
+-->
+  <body onload="javascript:doOnLoad();">
+    <form id="formXmlTodoArgs">
+      <table width="50%" align="center" border="0">
+        <tbody id="tblXml">
+          <tr>
+            <td align="left">
+              <img src     = "icons/icon16/add1.gif"
+                   class   = "ImgButton"
+                   alt     = "${tr.Add}"
+                   name    = "submit"
+                   onclick = "javascript:addTodo();"/>${tr.AddXmlTodo}
+            </td>
+          </tr>
+          <tr>
+            <td align="center">
+              <table border="0">
+                <tbody id="tblXmlTodo">
+                </tbody>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td align = "center">
+              <br/><br/>
+              <img src="icons/icon16/valid.gif"  class="ImgButton" title="${tr.SubmitAdd}" onclick="validXmlParameters();" />&nbsp;&nbsp;
+              <img src="icons/icon16/cancel.gif" class="ImgButton" title="${tr.Reset}"     onclick="reload();" />
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+
+      <div id="DivToAdd" style="display:none;">
+        <table>
+          <tr id="TrToAddClass">
+            <td width="10">
+            </td>
+            <td>
+              ${tr.TodoClassName}</br>
+              <input id    = ""
+                     type  = "text"
+                     size  = "35"
+                     value = ""/>
+            </td>
+          </tr>
+          <tr id="TrToAddTh">
+            <td width="10">
+              <img src     = "icons/icon16/add.gif"
+                   class   = "ImgButton"
+                   alt     = "${tr.Add}"
+                   name    = "submit"
+                   onclick = "javascript:addArgTodo(this.parentNode.parentNode,'');"/>
+            </td>
+            <td align="left">${tr.ArgsValue}</td>
+          </tr>
+          <tr id="TrToAddArg">
+            <td width="10">
+              <img src     = "icons/icon16/delete.gif"
+                   class   = "ImgButton"
+                   alt     = "${tr.Delete}"
+                   name    = "submit"
+                   onclick = "javascript:doDelete(this);"/>
+            </td>
+            <td>
+              <input id    = ""
+                     type  = "text"
+                     size  = "35"
+                     value = ""/>
+            </td>
+          </tr>
+        </table>
+      </div>
+    </form>
+  </body>
+</html>
+

@@ -1,0 +1,364 @@
+<!doctype html>
+<html ng-app="es">
+<head>
+<title>${tr.Security}</title>
+<meta name="description" content="">
+<meta name="viewport" content="initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="./bower_components/angular-material/angular-material.css" />
+
+<!-- Angular Material Dependencies -->
+<script src="./bower_components/angular/angular.min.js"></script>
+<script src="./bower_components/angular-animate/angular-animate.min.js"></script>
+<script src="./bower_components/angular-aria/angular-aria.min.js"></script>
+
+<!-- Angular Material Javascript using RawGit to load directly from `bower-material/master` -->
+<script src="./bower_components/angular-material/angular-material.min.js"></script>
+
+</head>
+
+<body>
+
+        <div ng-controller="AppCtrl">
+
+            <div>
+                <div>
+                    <md-button class="md-raised md-warn" ng-click="createModel($event, 'COMPANY')">${tr.CreateCompanyModel}</md-button>
+                </div>
+            </div>
+
+            <div layout="row" >
+                <div>
+                <md-select ng-model="user" ng-change="userChange()"
+                    placeholder="${tr.SelectAnUser}"> <md-option
+                    ng-repeat="user in users" value={{user.id}}
+                    ng-selected="$first">{{user.fullName}} </md-option>
+                </md-select>
+                </div>
+    
+                <div>
+                    <md-select
+                        ng-model="companyRight.function.model"
+                        md-on-close="modelChangeAndSave(companyRight)"
+                        placeholder="${tr.SelectAModel}"> 
+                        <md-option ng-repeat="model in companiesModels" 
+                        ng-value="model" ng-selected="companyRight.function.model.id == model.id">{{model.label}}</md-option>
+                    </md-select>
+                </div>
+                
+                <div>
+                    <md-button class="md-fab md-mini es-icon" aria-label="${tr.ShowModel}"
+                    ng-click="editModel($event, companyRight.function.model)">
+                        <img class="png-icon" src="icons/icon16/icon_param.png" style="width: 16px; height: 16px;" title="${tr.EditModel}">
+                    </md-button>
+                </div>
+
+            </div>
+            
+            <div>
+                <md-button class="md-raised md-warn" ng-click="createModel($event, 'ORGAN')">${tr.CreateOrganModel}</md-button>
+            </div>
+
+            <div layout="row" ng-repeat="rightfunction in organsRights">
+
+                <md-input-container flex="10">
+                    <input ng-model="rightfunction.target.label" value="rightfunction.target.label" 
+                    ng-readonly="true" />
+                </md-input-container>
+
+                <div>
+                    <md-select
+                        ng-model="rightfunction.function.model"
+                        md-on-close="modelChange(rightfunction)"
+                        placeholder="${tr.SelectAModel}"> 
+                        <md-option  ng-repeat="model in organsModels" ng-value="model"
+                        ng-selected="rightfunction.function.model.id == model.id">{{model.label}}
+                        </md-option>
+                    </md-select>
+                </div>
+                
+                <div flex="5">
+                <md-button class="md-fab md-mini es-icon" aria-label="${tr.EditModel}"
+                    ng-click="editModel($event, rightfunction.function.model)"
+                    ng-if="rightfunction.function.model != null">
+                        <img class="png-icon" src="icons/icon16/icon_param.png" title="${tr.EditModel}">
+                </md-button>
+                </div>
+    
+                    <md-input-container ng-if="rightfunction.function.model != null"> <label>${tr.Label}</label>
+                        <input size="50"
+                            ng-readonly="functionToUpdate!=null && functionToUpdate!=rightfunction.function"
+                            ng-change="setFunctionToUpdate(rightfunction)"
+                            ng-model="rightfunction.function.label"
+                            value="{{rightfunction.function.label}}" /> 
+                    </md-input-container>
+                    
+                    <md-input-container ng-if="rightfunction.function.model != null"> <label>${tr.Begin} ( ${tr.SecurityDateFormat} )</label>
+                        <input  
+                            ng-readonly="functionToUpdate!=null && functionToUpdate!=rightfunction.function"
+                            ng-change="setFunctionToUpdate(rightfunction)"
+                            ng-model="rightfunction.function.beginDate"
+                            value="{{rightfunction.function.beginDate}}" /> 
+                    </md-input-container>
+    
+    
+                    <md-input-container ng-if="rightfunction.function.model != null"> <label>${tr.End} ( ${tr.SecurityDateFormat} )</label>
+                        <input 
+                            ng-readonly="functionToUpdate!=null && functionToUpdate!=rightfunction.function"
+                            ng-change="setFunctionToUpdate(rightfunction)"
+                            ng-model="rightfunction.function.endDate"
+                            value="{{rightfunction.function.endDate}}" /> 
+                    </md-input-container>
+    
+                    <div>
+                        <md-button class="md-raised md-warn"
+                            ng-if="functionToUpdate!=null && functionToUpdate==rightfunction.function"
+                            ng-click="save(rightfunction)">${tr.Save}</md-button>
+                    </div>
+                
+            </div>
+
+    <script>
+                    angular.module('es', [ 'ngMaterial'])
+                    .config(
+                            function($mdThemingProvider) {
+                                $mdThemingProvider.definePalette('esgrey', {
+                                    '50' : 'cdedc8',
+                                    '100' : 'cdedc8',
+                                    '200' : 'cdedc8',
+                                    '300' : 'cdedc8',
+                                    '400' : 'cdedc8',
+                                    '500' : '99999a',
+                                    '600' : 'd3d3d3',
+                                    '700' : 'd32f2f',
+                                    '800' : 'c62828',
+                                    '900' : 'b71c1c',
+                                    'A100' : 'ff8a80',
+                                    'A200' : 'ff5252',
+                                    'A400' : 'ff1744',
+                                    'A700' : 'd50000',
+                                    'contrastDefaultColor' : 'light', // whether, by default, text (contrast)
+                                    // on this palette should be dark or light
+                                    'contrastDarkColors' : [ '50', '100', //hues which contrast should be 'dark' by default
+                                    '200', '300', '400', 'A100' ],
+                                    'contrastLightColors' : undefined
+                                // could also specify this if default was 'dark'
+                                });
+
+                                $mdThemingProvider.definePalette('esorange', {
+                                    '50' : 'ffa500',
+                                    '100' : 'ffa500',
+                                    '200' : 'ffa500',
+                                    '300' : 'ffa500',
+                                    '400' : 'ffa500',
+                                    '500' : 'ffab4c',
+                                    '600' : 'ffa500',
+                                    '700' : 'ffa500',
+                                    '800' : 'ffa500',
+                                    '900' : 'ffa500',
+                                    'A100' : 'ffa500',
+                                    'A200' : 'ffa500',
+                                    'A400' : 'ffa500',
+                                    'A700' : 'ffa500',
+                                    'contrastDefaultColor' : 'light', // whether, by default, text (contrast)
+                                    // on this palette should be dark or light
+                                    'contrastDarkColors' : [ '50', '100', //hues which contrast should be 'dark' by default
+                                    '200', '300', '400', 'A100' ],
+                                    'contrastLightColors' : undefined
+                                // could also specify this if default was 'dark'
+                                });
+
+                                $mdThemingProvider.definePalette('esgreen', {
+                                    '50' : '00ae8d',
+                                    '100' : '00ae8d',
+                                    '200' : '00ae8d',
+                                    '300' : '00ae8d',
+                                    '400' : '00ae8d',
+                                    '500' : '00ae8d',
+                                    '600' : '00ae8d',
+                                    '700' : '00ae8d',
+                                    '800' : '00ae8d',
+                                    '900' : '00ae8d',
+                                    'A100' : '00ae8d',
+                                    'A200' : '00ae8d',
+                                    'A400' : '00ae8d',
+                                    'A700' : '00ae8d',
+                                    'contrastDefaultColor' : 'light', // whether, by default, text (contrast)
+                                    // on this palette should be dark or light
+                                    'contrastDarkColors' : [ '50', '100', //hues which contrast should be 'dark' by default
+                                    '200', '300', '400', 'A100' ],
+                                    'contrastLightColors' : undefined
+                                // could also specify this if default was 'dark'
+                                });
+
+                                $mdThemingProvider.theme('default')
+                                        .primaryPalette('esgrey')
+                                        .accentPalette('esgreen').warnPalette(
+                                                'esorange')
+
+                            })
+
+                    .controller('AppCtrl', function($scope, $log, $http, $filter, $mdDialog) {
+                                $scope.functionToUpdate;
+                                $scope.user;
+                                $scope.companyId;
+                        
+                                $scope.loadCompanyModels = function () {
+                                    $http.get('./rest/board/models?type=COMPANY').success(
+                                            function(data, status) {
+                                                var lis =[];
+                                                $scope.companiesModels = data;
+                                            }
+                                    );
+                                }
+
+                                $scope.loadOrganModels = function () {
+                                    $http.get('./rest/board/models?type=ORGAN').success(
+                                            function(data, status) {
+                                                var lis =[];
+                                                $scope.organsModels = data;
+                                            }
+                                    );
+                                }
+
+                                $http.get('./rest/board/companies').success(
+                                        function(data, status) {
+                                            var lis =[];
+                                            $scope.companyId = data[0].id;
+                                            
+                                            $http.get('./rest/board/users').success(
+                                                    function(data, status) {
+                                                        $scope.users = data;
+                                                    }
+                                            );
+                                        }
+                                );
+
+                                $scope.loadCompanyModels();
+                                $scope.loadOrganModels();
+
+                                $scope.modelChange = function (rightfunction) {
+                                    rightfunction.function.label = rightfunction.function.model.label;
+                                    rightfunction.function.permissions = rightfunction.function.model.permissions;
+                                    rightfunction.function.targetId = rightfunction.target.id;
+                                    rightfunction.function.type = rightfunction.target.type;
+                                    rightfunction.function.userId = $scope.user;
+                                    
+                                    delete rightfunction.function.beginDate;
+                                    delete rightfunction.function.endDate;
+                                    $scope.setFunctionToUpdate(rightfunction);
+                                }
+
+                                $scope.save = function (rightfunction) {
+                                    if (rightfunction.function.id) {
+                                        $http.put('./rest/board/functions/' + rightfunction.function.id, 
+                                                rightfunction.function
+                                                
+                                                ).success(
+                                                function(data, status) {
+                                                    $scope.functionToUpdate = null;
+                                                }
+                                        )
+                                    }
+                                    else {
+                                        $http.post('./rest/board/functions', 
+                                                rightfunction.function
+                                                
+                                                ).success(
+                                                function(data, status) {
+                                                    $scope.functionToUpdate = null;
+                                                    rightfunction.function.id = data.id;
+                                                }
+                                        ) 
+                                    }
+                                }
+                                
+                                $scope.modelChangeAndSave = function (rightfunction) {
+                                    $scope.modelChange(rightfunction);
+                                    $scope.save(rightfunction);
+                                }
+                                
+                                $scope.userChange = function () {
+                                    $http.get('./rest/board/companies/functions?userId=' + $scope.user).success(
+                                            function(data, status) {
+                                                var lis =[];
+                                                $scope.companyRight = data;
+                                                $scope.companiesModels = $scope.companiesModels
+                                                //whhy, I don't undestand
+                                                $scope.loadCompanyModels();
+                                            }
+                                    );
+                                    
+                                    $http.get('./rest/board/companies/organs/functions?userId=' + $scope.user).success(
+                                            function(data, status) {
+                                                var lis =[];
+                                                $scope.organsRights = data;
+                                            }
+                                    );
+                                }
+                                
+                                $scope.setFunctionToUpdate = function (rightfunction) {
+                                    $scope.functionToUpdate = rightfunction.function;
+                                }
+                                
+                                $scope.createModel = function(ev, type) {
+                                    $mdDialog.show({
+                                      controller: CreateModelController,
+                                      templateUrl: 'ShowPage?Template=apps/mobile/templates/security/editModel.html',
+                                      parent: angular.element(document.body),
+                                      targetEvent: ev,
+                                      locals : {
+                                          model : {id: null, type : type}
+                                      }
+                                      
+                                    })
+                                }
+                                
+                                $scope.editModel = function(ev, model) {
+                                    $mdDialog.show({
+                                      controller: CreateModelController,
+                                      templateUrl: 'ShowPage?Template=apps/mobile/templates/security/editModel.html',
+                                      parent: angular.element(document.body),
+                                      targetEvent: ev,
+                                      locals : {
+                                          model : model
+                                      }
+                                    })
+                                }
+                                
+                            });
+
+                    function CreateModelController($scope, $http, $mdDialog, model) {
+                        $scope.model = model;
+                        //create model
+                        if ($scope.model.id == null) {
+                            $http.get('./rest/board/models/template/' + $scope.model.type).success(
+                                function(data, status) {
+                                    $scope.model = data;
+                                }
+                            );  
+                            
+                        }
+                          
+                        $scope.cancel = function() {
+                          $mdDialog.cancel();
+                        };
+                        $scope.save = function() {
+                            if ($scope.model.id!= null) {
+                                $http.put('./rest/board/models/' + $scope.model.id, $scope.model).success(
+                                        function(data, status) {
+                                            $mdDialog.cancel();
+                                        }
+                                );
+                            }
+                            else {
+                                $http.post('./rest/board/models', $scope.model).success(
+                                        function(data, status) {
+                                            $mdDialog.cancel();
+                                        }
+                                );  
+                            }
+                        };
+                      }
+                    
+                </script>
+</body>

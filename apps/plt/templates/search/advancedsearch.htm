@@ -1,0 +1,372 @@
+<!-- Template : ${Template} -->
+  <script type="text/javascript" src="${esportlet.essearch.contextinfos.contextpath._text}scripts/dynamic.js"></script>
+  <script type="text/javascript" src="${esportlet.essearch.contextinfos.contextpath._text}scripts/window.js"></script>
+
+  <script type="text/javascript" src="${esportlet.essearch.contextinfos.contextpath._text}ShowPage?Template=apps/plt/scripts/rcd/record.js"></script>
+  <script type="text/javascript" src="${esportlet.essearch.contextinfos.contextpath._text}apps/plt/scripts/rcd/recordutils.js"></script>
+
+  <script type="text/javascript" src="${esportlet.essearch.contextinfos.contextpath._text}apps/plt/scripts/rcd/tabs.js"></script>
+  <script type="text/javascript" src="${esportlet.essearch.contextinfos.contextpath._text}scripts/date.js"></script>
+<script> 
+
+  function onChangeProfile() {
+    document.forms.workSearch.SELECTTables.value = 0;
+    var selValue = document.forms.workSearch.SELECTPrfURI.value;
+    var sDBName,sTBName;
+    sDBName = document.forms.workSearch.SELECTPrfURI[selValue].getAttribute("esDBName");
+    sTBName = document.forms.workSearch.SELECTPrfURI[selValue].getAttribute("esTBName");
+    document.forms.workSearch.PrfURI.value = document.forms.workSearch.SELECTPrfURI[selValue].getAttribute("esPrfURI");
+    changeTable(sDBName,sTBName);
+  }
+  function onChangeTable() {
+    document.forms.workSearch.SELECTPrfURI.value = 0;
+    document.forms.workSearch.PrfURI.value = "";
+    var selValue = document.forms.workSearch.SELECTTables.value;
+    var sDBName,sTBName;
+    sDBName = document.forms.workSearch.SELECTTables[selValue].getAttribute("esDBName");
+    sTBName = document.forms.workSearch.SELECTTables[selValue].getAttribute("esTBName");
+    changeTable(sDBName,sTBName);
+  }
+  function changeTable(sDBName,sTBName) {
+    var bSend = true;
+    if (document.forms.workSearch.DBName.value != sDBName || document.forms.workSearch.TBName.value != sTBName) {
+      bSend = true;
+    }
+    document.forms.workSearch.DBName.value = sDBName;
+    document.forms.workSearch.TBName.value = sTBName;
+    if (bSend) {
+      document.forms.reloadSearch.PrfURI.value     =document.forms.workSearch.PrfURI.value;
+      document.forms.reloadSearch.DBName.value     =document.forms.workSearch.DBName.value;
+      document.forms.reloadSearch.TBName.value     =document.forms.workSearch.TBName.value;
+      document.forms.reloadSearch.SearchMode.value =document.forms.workSearch.SearchMode.value;
+      document.forms.reloadSearch.MaxRows.value    =document.forms.workSearch.MaxRows.value;
+      document.forms.reloadSearch.Query.value      =document.forms.workSearch.Query.value;
+      document.forms.reloadSearch.submit();
+    }
+  }
+  function onChangeServiceName() {
+  }
+  var RCDSEARCH = null;
+  function getRecord() {
+    return RCDSEARCH;
+  }
+
+  function doOnload() {
+    RCDSEARCH = new Record();
+    <if esportlet.essearch.searchmode._text == "FT">
+    RCDSEARCH.init('RecordSearch','R1', Record.MODE_SEARCH_FT);
+    <else>
+    RCDSEARCH.init('RecordSearch','R1', Record.MODE_SEARCH_SQL);
+    </if>
+    selectFieldsGroup('1','Search');
+  }
+  function onChangeMode() {
+    if (document.forms.workSearch.SearchMode.value == "SQL") {
+      RCDSEARCH.init('RecordSearch','R1', Record.MODE_SEARCH_SQL);
+      document.getElementById("DivFT_Docs_Annots").style.display = "none";
+    }
+    if (document.forms.workSearch.SearchMode.value == "FT") {
+      RCDSEARCH.init('RecordSearch','R1', Record.MODE_SEARCH_FT);
+      document.getElementById("DivFT_Docs_Annots").style.display = "block";
+    }
+  }
+function getSearchQuery() {
+  var query = "";
+  var interOperator = document.getElementById('InterOperator').value;
+  var intraOperator = document.getElementById('IntraOperator').value;
+  var query = RCDSEARCH.getSearchQuery(interOperator, intraOperator);
+  if (RCDSEARCH.getMode() == Record.MODE_SEARCH_FT){
+    var docsSearchObj = document.getElementById("DocsSearch");
+    var docsSearchValue = docsSearchObj.value;
+    var docsAnnotsObj = document.getElementById("AnnotsSearch");
+    var docsAnnotsValue = docsAnnotsObj.value;
+    if (docsSearchValue) {
+      if (query) {
+        query = "(" + query + ") " + interOperator + " ";
+      }
+      query += "(cs_docs:(" + docsSearchValue + "))";
+    }
+    if(docsAnnotsValue){
+      if (query) {
+        query += " " + interOperator ;
+      }
+      query += " (cs_annots:(" + docsAnnotsValue + "))";
+    }
+  }
+  if (!query) {
+    alert("${tr.MandatoryCriterion}");
+  }
+  return query;
+}
+
+  function validAdvancedSearch() {
+    var sQuery = getSearchQuery();
+    if (sQuery && sQuery != "") {
+      document.forms.workSearch.Query.value = sQuery;
+      document.forms.workSearch.submit();
+    }
+  }
+</script>
+<table width="730px">
+  <tr>
+    <td align="left">
+      <a href="${esportlet.essearch.dispmodeurls.ident._text}">${tr.View}</a>
+    </td>
+    <td align="right">
+      <a href="${esportlet.essearch.dispmodeurls.simplesearch._text}">${tr.SimpleSearch}</a>
+      &nbsp;|&nbsp;<a href="${esportlet.essearch.dispmodeurls.advancedsearch._text}">${tr.AdvancedSearch}</a>
+      &nbsp;|&nbsp;<a href="${esportlet.essearch.dispmodeurls.expertsearch._text}">${tr.ExpertSearch}</a>
+      &nbsp;|&nbsp;<a href="${esportlet.essearch.dispmodeurls.search._text}">${tr.Search}</a>
+    </td>
+  </tr>
+  <tr>
+    <th align="right" colspan="2">
+      <font size="+1" color="navy">
+        <b>${tr.AdvancedSearch}</b>
+      </font>
+    </th>
+  </tr>
+</table>
+<form id="reloadSearch" name="reloadSearch" method="POST" action="${esportlet.essearch.dispmodeurls.advancedsearch._text}">
+  <input id="PrfURI"     name="PrfURI"     type="hidden" value="" />
+  <input id="DBName"     name="DBName"     type="hidden" value="" />
+  <input id="TBName"     name="TBName"     type="hidden" value="" />
+  <input id="SimpleMode" name="SimpleMode" type="hidden" value="false" />
+  <input id="SearchMode" name="SearchMode" type="hidden" value="" />
+  <input id="MaxRows"    name="MaxRows"    type="hidden" value="" />
+  <input id="Query"      name="Query"      type="hidden" value="" />
+</form>
+<table style="background-color: #FFFFFF; border-width:1px;border-style:solid;border-color:#000000;" width="100%">
+    <form id="workSearch" name="workSearch" method="POST" action="${esportlet.essearch.dispmodeurls.ident._text}">
+      <input id="SimpleMode" name="SimpleMode"  type="hidden" value="false" />
+      <tr>
+        <td valign="top">
+          <b>${tr.SearchMode}</b>
+        </td>
+        <td>
+          <select id="SearchMode" name="SearchMode"  onChange="onChangeMode();">
+            <option value = "SQL" <if esportlet.essearch.searchmode._text == "SQL">selected</if>>${tr.SQL}</option>
+            <option value = "FT"  <if esportlet.essearch.searchmode._text == "FT" >selected</if>>${tr.FT} </option>
+          </select>
+        </td>
+        <td valign="top">
+          <b>${tr.MaxRows}</b>
+        </td>
+        <td>
+          <input name="MaxRows" size="3" value="10" />
+        </td>
+      </tr>
+      <tr>
+        <td valign="top">
+          <b>${tr.ProfilCode}</b>
+        </td>
+        <td>
+          <select id="SELECTPrfURI" name="SELECTPrfURI"  onChange="onChangeProfile();">
+            <option esDBName="" esTBName="" esPrfURI="" value="0"></option>
+            <assign i = 0>
+            <list esportlet.essearch.ProfilesList.Profile as objProfile>
+              <if objProfile.ProfileDBName._text != "" && objProfile.ProfileDBTable._text != "">
+              <assign i = i + 1>
+              <option esDBName = "${objProfile.ProfileDBName._text}"
+                      esTBName = "${objProfile.ProfileDBTable._text}"
+                      esPrfURI = "${objProfile.ProfileURI._text}"
+                      value    = "${i}"
+                      <if esportlet.essearch.prfuri._text == objProfile.ProfileURI._text>selected</if>>
+                ${objProfile.ProfileLabel._text}
+              </option>
+              </if>
+            </list>
+          </select>
+          <input id="PrfURI" name="PrfURI"  type="hidden" value="${esportlet.essearch.prfuri._text}" />
+        </td>
+        <td cvalign="top">
+          <b>${tr.TablesList}</b>
+        </td>
+        <td>
+          <select id="SELECTTables" name="SELECTTables"  onChange="onChangeTable();">
+            <option esDBName="" esTBName="" value="0"></option>
+            <assign i = 0>
+            <list esportlet.essearch.DBs.DB as objDB>
+              <list objDB.Tables.TableName as objTB>
+                <assign i = i + 1>
+                <option esDBName = "${objDB.DBName._text}"
+                        esTBName = "${objTB._text}"
+                        value    = "${i}">
+                  ${objDB.DBName._text}.${objTB._text}
+                </option>
+              </list>
+            </list>
+          </select>
+        </td>
+      </tr>
+      <tr>
+        <td valign="top">
+          <b>${tr.DatabaseName}</b>
+        </td>
+        <td>
+          <input name="DBName" id="DBName" value="${esportlet.essearch.dbname._text}" />
+        </td>
+        <td valign="top">
+          <b>${tr.TableName}</b>
+        </td>
+        <td>
+          <input name="TBName" id="TBName" value="${esportlet.essearch.tbname._text}" />
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <b>${tr.IntraFieldOperMultiValue}</b>
+        </td>
+        <td>
+          <select id="IntraOperator">
+            <option value="AND"> ${tr.AND} </option>
+            <option value="OR" selected> ${tr.OR} </option>
+          </select>
+        </td>
+        <td>
+          <b>${tr.InterOperator}</b>
+        </td>
+        <td>
+          <select id="InterOperator">
+            <option value="AND" selected> ${tr.AND} </option>
+            <option value="OR"> ${tr.OR} </option>
+          </select>
+        </td>
+      </tr>
+      <tr>
+<if esportlet.essearch.tabledesc>
+        <input id="Query"      name="Query"      type="hidden" value="" />
+        <td align="center" colspan="4">
+          <div   style               = "background-color: #FFFFFF; border-width:1px;border-style:solid;border-color:#000000;"
+                 width               = "100%"
+                 id                  = "RecordSearch.R1"
+                 csTableName         = "${esportlet.essearch.tabledesc.tbname._text}"
+                 csDBName            = "${esportlet.essearch.tabledesc.dbname._text}"
+                 csDBTable           = "${esportlet.essearch.tabledesc.dbtable._text}"
+                 csInternalDateFormat="${sd.InternalDateFormat}"
+                 csVisibleDateFormat = "${sd.VisibleDateFormat}"
+                 csProfileURI        = "${esportlet.essearch.prfuri._text}"
+                 csProfileContext    = "${esportlet.essearch.servicename._text}"
+                 csATTRIBUTE_FirstTabLoaded="${sd.FirstTabLoaded}">
+              <assign tdesc = esportlet.essearch.tabledesc>
+
+                <!-- tabulations display -->
+                <div id="divTabsSearch" style="display:block;">
+                  <if "${sd.UseTabs}" != "no">
+                    <table id          = "tabsSearch"
+                           style       = "cursor: pointer; border-collapse: collapse;"
+                           cellpadding = "5"
+                           cellspacing = "2"
+                           width       = "100%">
+                      <tr id="rowtabsSearch">
+                        <assign count = 0>
+                        <td id          = "tab_${count}Search"
+                            class       = "seltab"
+                            onclick     = "selectFieldsGroup('${count}','Search');"
+                            onMouseOver = "rollOver('${count}','Search');"
+                            onMouseOut  = "rollOut('${count}','Search');"
+                            align       = "center">**</td>
+                          <assign count=count+1>
+                          <assign group = "">
+                          <list tdesc.fields.field as objField>
+                            <if objField.group._text != group>
+                                <td id          = "tab_${count}Search"
+                                    class       = "unseltab"
+                                    onclick     = "selectFieldsGroup('${count}','Search');"
+                                    onMouseOver = "rollOver('${count}','Search');"
+                                    onMouseOut  = "rollOut('${count}','Search');">${objField.group._text}</td>
+                                <assign group = objField.group._text>
+                                <assign count = count+1>
+                            </if>
+                          </list>
+                      </tr>
+                    </table>
+                  </if>
+                </div>
+
+                  <!-- record display -->
+                  <div>
+                    <table id="fieldsTableSearch" border="0" width="100%">
+                      <assign group = "">
+                      <assign count =1>
+                      <assign cpt = 0>
+                      <list tdesc.fields.field as objField>
+                        <assign cpt = cpt + 1>
+                        <if objField.group._text != group>
+                          <if count &gt; 1></tbody></if>
+                          <tbody id="fieldsGroup_${count}Search">
+                          <th align="right" colspan="2"><b>${objField.group._text}</b></th>
+
+                          <assign group = objField.group._text>
+                          <assign count = count+1>
+                        </if>
+                        <tr>
+                          <td id="divSearch_lib_${esportlet.essearch.tabledesc.dbname._text}_${esportlet.essearch.tabledesc.tbname._text}_${objField.name._text}_td">
+                               <div class="divSearch_lib_${esportlet.essearch.tabledesc.dbname._text}_${esportlet.essearch.tabledesc.tbname._text}_${objField.name._text}" id="divSearch_lib_${esportlet.essearch.tabledesc.dbname._text}_${esportlet.essearch.tabledesc.tbname._text}_${objField.name._text}">
+                                   <b>${objField.label._text}</b>&nbsp;:&nbsp;
+                               </div>
+                          </td>
+                          <td id          = "RecordSearch.R1.F${cpt}"
+                              csDesc      = "${objField.label._text}"
+                              csName      = "${objField.name._text}"
+                              csGroup     = "${objField.group._text}"
+                              csControl   = "${objField.control._text}"
+                              csType      = "${objField.estype._text}"
+                              csMulti     = "${objField.multi._text}"
+                              csSep       = "${objField.separator._text}"
+                              csSqlType   = "${objField.sqlType._text}"
+                              csSqlSize   = "${objField.sqlSize._text}"
+                              csMandatory = "${objField.mandatory._text}">
+                               <div class = "divSearch_${esportlet.essearch.tabledesc.dbname._text}_${esportlet.essearch.tabledesc.tbname._text}_${objField.name._text}"
+                                    id    = "divSearch_${esportlet.essearch.tabledesc.dbname._text}_${esportlet.essearch.tabledesc.tbname._text}_${objField.name._text}">
+                                   ${objField.htmlelement._plaintext}
+                               </div>
+                          </td>
+                        </tr>
+                      </list>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div id="DivFT_Docs_Annots" <if esportlet.essearch.searchmode._text == "SQL">style="display:none;"</if>>
+                    <table>
+                      <tr><td colspan="2">&nbsp;</td></tr>
+                      <tr>
+                        <td align="right"><i>${tr.SearchOnDocuments}</i></td>
+                        <td align="left">
+                          <input id="DocsSearch" size="50" value="" />
+                        </td>
+                      </tr>
+                      <tr><td>&nbsp;</td></tr>
+            		      <tr>
+                  		<td align="right"><i>${tr.SearchOnAnnots}</i></td>
+                  		<td align="left">
+                    			<input id="AnnotsSearch" size="50" value="" />
+                  		</td>
+                			</tr>
+                    </table>
+                  </div>
+
+                <script>
+                setPortalcontext("${esportlet.essearch.contextinfos.contextpath._text}");
+                doOnload();
+                </script>
+          </div>
+        </td>
+<else>
+        <td valign="top">
+          <b>${tr.Query}</b>
+        </td>
+        <td colspan="3">
+          <textarea name="Query" rows="2" cols="50">${esportlet.essearch.query._text}</textarea>
+        </td>
+</if>
+      </tr>
+      <tr>
+        <td align="center" colspan="4">
+          <input type="button" value="${tr.Submit}" onclick="validAdvancedSearch();">
+          <input type="reset">
+        </td>
+      </tr>
+    </form>
+</table>
+

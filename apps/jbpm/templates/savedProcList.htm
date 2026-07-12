@@ -1,0 +1,34 @@
+<div id="procList" class="x-box-mc" style="height: 200px">Loading...</div>
+<assign first = "true">
+<script>
+  var procs = [
+  <foreach proc in results.processes.process><if first != "true">,</if>
+    ["${proc.@cat._text}", "${proc.@name._text}", "${proc.@date._text}", ${proc.@key._text}]<assign first = "false">
+  </foreach>
+  ];
+  
+  var dsProcs = new Ext.data.Store({
+      proxy: new Ext.data.MemoryProxy(procs),
+      reader: new Ext.data.ArrayReader({}, [
+                 {name: 'cat'},
+                 {name: 'name'},
+                 {name: 'date', type: 'date', dateFormat: 'd/m/Y'},
+                 {name: 'key', type: 'int'}
+            ])
+  });
+  dsProcs.load();
+  
+  var cmProcs = new Ext.grid.ColumnModel([
+      {id:'cat', header: "${tr.Category}", width: 180, sortable: true, locked:false, dataIndex: 'cat'},
+      {header: "${tr.Name}", width: 150, sortable: true, dataIndex: 'name'},
+      {header: "${tr.Date}", width: 75, sortable: true, renderer: Ext.util.Format.dateRenderer('d/m/Y'), dataIndex: 'date'},
+      {header: "${tr.Key}", width: 50, sortable: true, dataIndex: 'key', hidden: true}
+    ]);
+    
+  var smProcs = new Ext.grid.RowSelectionModel({singleSelect:true});
+  smProcs.on("rowselect", function() {selRecord = smProcs.getSelected()});  
+    
+  var gridProcs = new Ext.grid.Grid('procList', {ds: dsProcs, cm: cmProcs, sm: smProcs});
+  gridProcs.on("rowdblclick", openSavedProc); 
+  gridProcs.render();      
+</script>

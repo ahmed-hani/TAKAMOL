@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" dir="rtl">
+	<head>
+		<title>&#x0625;&#x062F;&#x0627;&#x0631;&#x0629; &#x0627;&#x0644;&#x0645;&#x0639;&#x0627;&#x0645;&#x0644;&#x0627;&#x062A;</title>
+		<meta http-equiv="Content-Type" content="text/html; charset=UTF-8"> 
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		
+		<script src="apps/ctsc/scripts/jquery-2.1.1.min.js"></script>
+		<script src="apps/ctsc/scripts/popper.min.js"></script> 
+		<script src="apps/ctsc/scripts/bootstrap.min.js"></script>
+		<if "${se.language1}"== "AR">
+			<script src="apps/ctsc/scripts/Dictionary/DictionaryAr.js" ></script>
+		<else>
+			<script src="apps/ctsc/scripts/Dictionary/Dictionary.js" ></script>
+		</if> 
+		<script src="ShowPage?Template=apps/ctsc/scripts/Common.js&UseFM=yes" ></script>
+		
+		<link href="apps/ctsMob/css/style.css" rel="stylesheet" />
+		<link href="apps/ctsVIP/scripts/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+		<link href="apps/ctsc/css/jquery-ui-1.11.4.css" rel="stylesheet" />
+		
+			<link href="apps/ctsc/css/jquery.calendars.picker.css" rel="stylesheet" />
+    <link href="apps/ctsc/css/Reset.css" rel="stylesheet" />
+    <link href="apps/ctsc/css/select2.css" rel="stylesheet" />
+    <link href="apps/ctsc/css/Tree.css" rel="stylesheet" />
+    <link href="apps/ctsc/css/EverControls.css" rel="stylesheet" />
+    <link href="apps/ctsc/css/SweetAlert.css" rel="stylesheet" />
+    <link href="apps/ctsc/css/MailGrid.css" rel="stylesheet" />
+    <link href="apps/ctsc/css/legends.css" rel="stylesheet" />
+	<link href="apps/ctsc/css/BAMCharts.css" rel="stylesheet" />
+    <script src="apps/ctsc/scripts/Chart/Chart.min.js"></script>
+	<script src="apps/ctsc/scripts/Chart/numeral.min.js"></script>
+	<script src="apps/ctsc/scripts/Chart/legend.js"></script>
+	<script src="apps/ctsc/scripts/Chart/legend.legacy.js"></script>
+    <script src="apps/ctsc/scripts/sweetalert-dev.js"></script>
+	
+	<style>
+table {
+  border: 3px solid black;
+  font-family: arial, sans-serif;
+  border-collapse: collapse;
+  width: 70%;
+  margin-left:15%; 
+  margin-right:15%
+}
+
+td, th {
+  border: 3px solid black;
+  padding:15px;
+}
+
+tr:nth-child(even) {
+  background-color: #dddddd;
+}
+</style>
+		
+	</head>
+	<body class="bodyClassAR">
+	<div id="workspace_container">
+              <div class="pieChart">
+                    <div class="HeaderTitle">
+                       <div class="HeaderTitleContent">
+                            <h2 style="margin-top: 10px;margin-left:30px ;margin-right:30px;font-weight: bold;" >${tr.Correspondencesbystat}</h2>
+                        </div>
+                    </div>
+                    <canvas id="myChart4" style="margin-top:40px;margin-right:80px"></canvas>
+                    <div id="legend4"></div>
+                    
+                </div>
+       </div>         
+
+	<div id="divTable">
+    </div>         
+	
+        <input type="hidden"   id="TokenHidden" value="${se.ctsUserId}"/>
+        <input type="hidden"   id="UserCode" value="${se.ctsActiveUser}"/>
+        <input type="hidden"   id="ContactGcIdHidden" />
+        <input type="hidden"   id="StructureGcIdHidden" />
+        <input type="hidden"   id="AutheticationUrlHidden" />
+        <input type="hidden"   id="ActionsUrlHidden" 		value="CTSC?C="/>
+        <input type="hidden"   id="ContactsHidden" />
+        <input type="hidden"   id="DelegationIdHidden" />
+        <input type="hidden"   id="LanguageHidden" />
+        <input type="hidden"   id="FullNameHidden" 			value="${se.ctsUserFullName}"/>
+        <input type="hidden"   id="UserDepartments" 	 	value="${se.cts_user_departments}" />
+        <!-- mfd - issue m572 -->
+        <!-- <input type="hidden"   id="UserDefaultDepartment"	value="${se.ctsUserDefaultDepartment}" /> -->
+        <input type="hidden"   id="UserDefaultDepartment"	value="${se.ctsDepartment}" />
+		
+        
+		<script src="apps/ctsc/scripts/HighCharts/highcharts.js"></script>
+        <script src="apps/ctsc/scripts/HighCharts/modules/funnel.js"></script>
+        <script src="apps/ctsc/scripts/HighCharts/modules/no-data-to-display.src.js"></script>
+        <script src="ShowPage?Template=apps/ctsc/scripts/BAMHome.js&UseFM=yes"></script>
+	
+        <script type="text/javascript">
+		
+			$(document).ready(function () {
+				//alert(1);
+				//BuildInboxChart();
+				 drawPercentageByCategory();
+				//ShowOverdue();
+				//BuildAverageCharts();
+			});
+			
+			// Inbox Statistics
+			function BuildInboxChart() {
+				var ctsMaxUserPrivacy = '${se.ctsMaxUserPrivacy}';
+				var department='${se.ctsDepartment}';
+				var activeUser='${se.ctsActiveUser}';
+				
+				var urll=document.getElementById("ActionsUrlHidden").value + 'getCorrespondenceState&token=' 
+        		+ document.getElementById("TokenHidden").value + '&ctsMaxUserPrivacy=' + ctsMaxUserPrivacy
+        		+'&department=' + department +'&activeUser=' + activeUser;
+				debugger;
+				 $.ajax({
+			            url: urll,
+			            cache: false
+			        }).then(function (data) {
+			         var totalDraft=parseInt(data.IncomingDraftCount)+parseInt(data.InternalDraftCount)+parseInt(data.OutgoingDraftCount);
+			         var TotalInbox=parseInt(data.IncomingInboxCount)+parseInt(data.InternalInboxCount)+parseInt(data.OutgoingInboxCount);
+			         var TotalSent=parseInt(data.IncomingSentCount)+parseInt(data.InternalSentCount)+parseInt(data.OutgoingSentCount);
+			         var TotalClosed=parseInt(data.IncomingClosedCount)+parseInt(data.InternalClosedCount)+parseInt(data.OutgoingClosedCount);
+          
+			         $("#TotalDraftCount").text(totalDraft);
+			         $("#TotalInboxCount").text(TotalInbox);
+			         $("#TotalSentCount").text(TotalSent);
+			         $("#TotalClosedCount").text(TotalClosed);
+			         
+// IncomingDraftCount":"0","IncomingSentCount":"0","IncomingClosedCount":"0","IncomingInboxCount":"0"
+						var xAxisValues = [], seriesValues = [];
+						xAxisValues[0] = "${tr.Incoming}";
+						xAxisValues[1] = "${tr.Outgoing}";
+						xAxisValues[2] = "${tr.Internal}";
+						
+						seriesValues[0] = {};
+						seriesValues[0].type = "column";
+						seriesValues[0].name = "${tr.Created1}";
+						seriesValues[0].color = "#f49d5c";
+						seriesValues[0].data = [];
+						seriesValues[0].data[0] = {};
+						seriesValues[0].data[0].id = 1;
+						seriesValues[0].data[0].y = parseInt(data.IncomingDraftCount);
+						seriesValues[0].data[1] = {};
+						seriesValues[0].data[1].id = 28;
+						seriesValues[0].data[1].y = parseInt(data.InternalDraftCount);
+						seriesValues[0].data[2] = {};
+						seriesValues[0].data[2].id = 4;
+						seriesValues[0].data[2].y = parseInt(data.OutgoingDraftCount);
+
+						seriesValues[1] = {};
+						seriesValues[1].type = "column";
+						seriesValues[1].name = "${tr.New}";
+						seriesValues[1].color = "#99999a";
+						seriesValues[1].data = [];
+						seriesValues[1].data[0] = {};
+						seriesValues[1].data[0].id = 3;
+						seriesValues[1].data[0].y =  parseInt(data.IncomingInboxCount);
+						seriesValues[1].data[1] = {};
+						seriesValues[1].data[1].id = 28;
+						seriesValues[1].data[1].y = parseInt(data.InternalInboxCount);
+						seriesValues[1].data[2] = {};
+						seriesValues[1].data[2].id = 4;
+						seriesValues[1].data[2].y = parseInt(data.OutgoingInboxCount);
+
+						seriesValues[2] = {};
+						seriesValues[2].type = "column";
+						seriesValues[2].name = "${tr.Sent}";
+						seriesValues[2].color = "#00ae8d";
+						seriesValues[2].data = [];
+						seriesValues[2].data[0] = {};
+						seriesValues[2].data[0].id = 3;
+						seriesValues[2].data[0].y =  parseInt(data.IncomingSentCount);
+						seriesValues[2].data[1] = {};
+						seriesValues[2].data[1].id = 28;
+						seriesValues[2].data[1].y = parseInt(data.InternalSentCount);
+						seriesValues[2].data[2] = {};
+						seriesValues[2].data[2].id = 4;
+						seriesValues[2].data[2].y = parseInt(data.OutgoingSentCount);
+						
+						seriesValues[3] = {};
+						seriesValues[3].type = "column";
+						seriesValues[3].name = "${tr.Closed}";
+						seriesValues[3].color = "#ee2035";
+						seriesValues[3].data = [];
+						seriesValues[3].data[0] = {};
+						seriesValues[3].data[0].id = 3;
+						seriesValues[3].data[0].y =  parseInt(data.IncomingClosedCount);
+						seriesValues[3].data[1] = {};
+						seriesValues[3].data[1].id = 28;
+						seriesValues[3].data[1].y = parseInt(data.InternalClosedCount);
+						seriesValues[3].data[2] = {};
+						seriesValues[3].data[2].id = 4;
+						seriesValues[3].data[2].y = parseInt(data.OutgoingClosedCount);
+						
+						
+						BuildChart('statisticsChartId', xAxisValues, seriesValues);
+						
+			        });
+			}
+			
+			function BuildChart(controlId, xAxisValues, seriesValues) {
+				var language = 'ar';//$('#LanguageHidden').val();
+				Highcharts.chart(controlId, {
+					chart: {
+						style: {
+							fontFamily: 'Droid Arabic Kufi, Segoe UI',
+						},
+						options3d: {
+							enabled: false,
+							alpha: 45,
+							beta: 0
+						}
+					},
+					title: {
+						text: ''
+					},
+					credits: {
+						enabled: false
+					},
+					xAxis: {
+						categories: xAxisValues,
+						reversed: (language.toLowerCase() == 'ar' ? true : false)
+					},
+					yAxis: {
+						min: 0,
+						title: {
+							text: '${tr.Correspondences}'
+						},
+						opposite: (language.toLowerCase() == 'ar' ? true : false)
+					},
+					legend: {
+						layout: 'vertical',
+						align: (language.toLowerCase() == 'ar' ? 'left' : 'right'),
+						verticalAlign: 'middle',
+						borderWidth: 1,
+						backgroundColor: ((Highcharts.theme && Highcharts.theme.legendBackgroundColor) || '#FFFFFF'),
+						shadow: true,
+						useHTML: true,
+						rtl: (language.toLowerCase() == 'ar' ? true : false),
+						itemStyle: {
+							"fontWeight": "normal",
+							"lineHeight": "1.2"
+						},
+						itemMarginTop: 5,
+						itemMarginBottom: 5,
+					},
+					plotOptions: {
+						series: {
+							cursor: 'pointer',
+							point: {
+								events: {
+									click: function () {
+										var mainWindow = GetHomeParentWindow(window);
+										mainWindow.$('#jstreeInbox').jstree("deselect_all");
+										mainWindow.$('#jstreeInbox').jstree("select_node", this.id);
+									}
+								}
+							}
+						}
+					},
+					series: seriesValues,
+					tooltip: {
+						useHTML: true
+					}
+				});
+			}
+			
+			function drawPercentageByCategory(){
+				var ctx = document.getElementById("myChart4").getContext("2d");
+				var legend1 = document.getElementById("legend4");
+				$.ajax({
+			        url: document.getElementById("ActionsUrlHidden").value + 'GetCorrespondenceByStructure&token=' + document.getElementById('TokenHidden').value+'&Category='+GetQueryString('Category') 
+			    }).then(function (data) {
+			        drawDoughnutChart(ctx,legend1, data);
+			        
+			        var html = '<table>';
+			        
+			        for(var i =0;i<data.length; i++){
+			            	html += '<tr><td>' + data[i].label+ '</td><td>' + data[i].value + '</td></tr>';		        
+			        }
+			        
+			        html += '</table>';
+			        
+			        $("#divTable").append(html);
+			    });
+			}			
+	    </script>
+		<input type="hidden" id="DelegatedUserStcGtIdHidden" />
+		<input type="hidden"  id="TokenHidden" value="${se.ctsUserId}"/>
+	</body>
+</html>

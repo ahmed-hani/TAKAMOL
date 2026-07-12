@@ -1,0 +1,224 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.21.4.1 $ -->
+<!-- Template : ${Template}      -->
+<title>${tr.EverSuite} - ${tr.Control} ${Control?upper_case}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script type="text/javascript" src="ShowPage?Template=scripts/xmlextras.js"></script>
+<script>
+
+function fSendDB(obj)
+{
+  var vFormSend = document.forms.send;
+  var vFormWork = document.forms.work;
+  
+  var vDBName = vFormWork.DBName.value;
+  vFormSend.DBName.value= vDBName;
+  vFormSend.submit();
+}
+
+
+function fSendResult()
+{
+  var vForm = document.forms.work;
+  var vListName = vForm.ListName.value;
+  var dbName = vForm.DBName.value
+  var vResult = "${Control}:DBName="+dbName+";ListName=" + vListName + ";";
+
+  var templateInclude = getTemplateInclude(vForm);
+  if (templateInclude) {
+      vResult+="TemplateInclude=" + templateInclude + ";";
+  }
+  var checked = vForm.Check.checked;
+  if (!checked) {
+    vResult += "Check=no;";
+  }
+
+  var readonly = vForm.Readonly.checked;
+  if (readonly) {
+    vResult += "Readonly=yes;";
+  }
+  return vResult;
+}
+
+
+function checkListType() {
+    var vForm = document.forms.work;
+    var vListName = vForm.ListName.value;
+    var dbName = vForm.DBName.value
+
+    var url = "ControlManager?command=getList&ListName="+ vListName + "&DBName=" + dbName;
+    var xmlHttp = XmlHttp.create();
+    xmlHttp.open('POST', url , false);
+    xmlHttp.setRequestHeader('charset', 'UTF-8');
+    xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+    xmlHttp.send('');
+    var doc = xmlHttp.responseXML;
+    var rootElement = doc.documentElement
+    if (rootElement) {
+        //alert(rootElement.getAttribute("isCoded"));
+        var iscoded = (rootElement.getAttribute("isCoded") == "true");
+        vForm.Readonly.checked = iscoded;
+        
+    }
+}
+
+function getTemplateInclude(vForm) {
+    var templateInclude;
+    var ati = vForm.apparence;
+    for (var i=0; i<ati.length; i++) {
+        if (ati[i].checked) {
+            if (ati[i].getAttribute("csCustom") == "true") {
+                templateInclude = vForm.TemplateCustom.value;
+            }
+            else {
+                templateInclude = ati[i].value;
+            }
+            
+        }
+    }
+    return templateInclude;
+}  
+
+function initReadOnlyStyle() {
+    var apparence = document.forms.work.apparence.value;
+    
+    var readonlyObj = document.getElementById("Readonly");
+    readonlyObj.readonly = apparence?"readonly":"";
+    readonlyObj.disabled = apparence?"disabled":"";
+    if (apparence) {
+        readonlyObj.checked = true;
+    }
+}
+
+</script>
+
+<!--
+<params>
+  <param>
+    <command>Select DBName From CSTABLES where tablename='CSLISTS'</command>
+    <TableName>CSTABLES</TableName>
+    <rs>DATABASES</rs>
+  </param>
+ 
+  <param>
+    <if DBName>
+      <DBName>${DBName}</DBName>
+    </if>
+    <command>Select ListName From CSLISTS</command>
+    <TableName>CSLISTS</TableName>
+    <rs>LISTS</rs>
+  </param>
+</params>
+-->
+
+<body onload="fSimpleOptionUpdate();initReadOnlyStyle()">
+<form id="work" method="POST" action="">
+   <u><b>${tr.ControlParameters} ${Control?upper_case}</b></u>
+   <br/><br/>
+      
+   <table cellpadding="0" cellspacing="0"  width="100%">
+        <tHead>
+          <tr>
+            <th align="center"><b>${tr.Apparence_ctrllist}</b></th>
+          </tr>
+        </tHead>
+        <tbody>
+            <if TemplateInclude>
+                <if TemplateInclude == "Records/Controles/list_combo.htm"><assign checkedCombo="checked" />
+                
+                <else> 
+                    <assign checkedCustom="checked" />
+                    <assign templateCustom=TemplateInclude />
+                </if>
+            </if> 
+            
+            <tr>
+                <td>
+                    <input id="" type="radio" name="apparence" checked value="" onChange="initReadOnlyStyle()" >${tr.Standard}</input>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <input id="" type="radio" name="apparence" ${checkedCombo} value="Records/Controles/list_combo.htm" onChange="initReadOnlyStyle()">${tr.Combo}</input>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <input type="radio" name="apparence" ${checkedCustom} csCustom="true" onChange="initReadOnlyStyle()">${tr.Custom}</input>
+                    <input type="text" name="TemplateCustom" size="120" value="${templateCustom}"/>
+                </td>
+            </tr>
+            
+         </tbody>    
+      </table>
+      
+
+
+   <table style="border-collapse: collapse ;"  width="400" cellpadding="3">
+    <br/>
+
+  <tbody>
+    
+    <tr>
+      <td><b>${tr.DataBase_ctrllist}</b></td>
+      <td>
+        <select id="DBName" size="1" name="DBName"
+          csValue="${DBName}" csMulti="unchecked" csSep=""
+          onchange="javascript:fSendDB(this);"  >
+        <foreach DataBase in DATABASES>
+	        <option value="${DataBase.DBNAME}">${DataBase.DBNAME}</option>
+        </foreach>
+      </td>
+    </tr>  
+
+    <tr>
+      <td><b>${tr.List_ctrllist}</b></td>
+      <td>
+        <select id="ListName" size="1" name="ListName"
+          csValue="${ListName}" csMulti="unchecked" csSep="" onChange="checkListType()">
+        <foreach List in LISTS>
+	        <option value="${List.LISTNAME}">${List.LISTNAME}</option>
+        </foreach>
+      </td>
+    </tr>
+    
+    
+    <tr>
+      <td><b>${tr.Check_ctrllist}</b></td>
+      <td>
+        <input id="Check" type="checkbox" name="Check" <if Check!="no">checked</if>></input>
+        
+      </td>
+    </tr>
+    
+    <tr>
+      <td><b>${tr.Readonly_ctrllist}</b></td>
+      
+      <td>
+        <input id="Readonly"  type="checkbox" name="Readonly" <if Readonly=="yes">checked</if>/>
+        
+      </td>
+    </tr>
+    
+  </tbody>
+  </table>
+  
+</form>
+
+<form id="send" method="post" action="GetRecords">
+    <input id="DBName" name="DBName" type="hidden" value="" />
+    <input id="DestDBName" name="DestDBName" type="hidden" value="${DestDBName}" />
+    <input id="Template" name="Template" type="hidden" value="Control/${Control}" />
+    <input id="Control" name="Control" type="hidden" value="${Control}" />
+    <input id="RField" name="RField" type="hidden" value="${RField}" />
+    <input id="RowIndex" name="RowIndex" type="Hidden" value="${RowIndex}" />
+</form>
+
+<script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></script>
+<script type="text/javascript" language="JavaScript" src="scripts/XMLFunctions.js"></script>
+<script type="text/javascript" language="JavaScript" src="scripts/ecsform.js"></script>
+</body>
+</html>
+
+

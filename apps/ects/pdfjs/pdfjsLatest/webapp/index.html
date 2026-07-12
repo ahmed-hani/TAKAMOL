@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDF Viewer — Upload</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #f0f0f0;
+      font-family: Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+      padding: 36px 40px;
+      width: 100%;
+      max-width: 540px;
+    }
+    h1 { font-size: 22px; color: #222; margin-bottom: 24px; }
+
+    .drop-zone {
+      border: 2px dashed #aaa;
+      border-radius: 8px;
+      padding: 48px 32px;
+      text-align: center;
+      cursor: pointer;
+      color: #888;
+      font-size: 14px;
+      transition: border-color 0.2s, background 0.2s;
+      margin-bottom: 24px;
+    }
+    .drop-zone.drag-over { border-color: #4a90e2; background: #eaf3ff; color: #4a90e2; }
+    .drop-zone input[type="file"] { display: none; }
+    .drop-zone strong { display: block; font-size: 18px; margin-bottom: 8px; color: #444; }
+    .drop-zone .hint   { font-size: 12px; color: #bbb; margin-top: 6px; }
+
+    #file-info {
+      background: #f7f9fc;
+      border: 1px solid #dce3ee;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: #444;
+      margin-bottom: 20px;
+      display: none;
+    }
+    #file-info span { font-weight: bold; color: #2c7be5; }
+
+    button#submit-btn {
+      width: 100%;
+      background: #2c7be5;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 15px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.2s;
+    }
+    button#submit-btn:hover    { background: #1a63c5; }
+    button#submit-btn:disabled { background: #aaa; cursor: default; }
+
+    #progress-wrap { display: none; margin-top: 18px; }
+    #progress-bar-outer {
+      background: #e0e0e0;
+      border-radius: 4px;
+      height: 10px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    #progress-bar-inner { background: #2c7be5; height: 100%; width: 0%; transition: width 0.15s; }
+    #progress-label { font-size: 12px; color: #555; text-align: center; }
+
+    #status { font-size: 13px; color: #e53e3e; margin-top: 14px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>PDF Viewer</h1>
+
+    <div class="drop-zone" id="drop-zone">
+      <input type="file" id="file-input" accept=".pdf,application/pdf">
+      <strong>Drag &amp; drop a PDF here</strong>
+      or click to browse
+      <div class="hint">Supports large files — uploaded in chunks</div>
+    </div>
+
+    <div id="file-info">
+      Selected: <span id="file-name-span"></span>
+    </div>
+
+    <!-- Viewer mode selector -->
+    <div id="viewer-mode" style="display:none; margin-bottom:16px;">
+      <label style="font-size:13px; color:#555; font-weight:bold; display:block; margin-bottom:8px;">Open in:</label>
+      <div style="display:flex; gap:8px;">
+        <label style="font-size:13px; cursor:pointer;">
+          <input type="radio" name="viewerMode" value="simple" checked> Simple Viewer
+        </label>
+        <label style="font-size:13px; cursor:pointer;">
+          <input type="radio" name="viewerMode" value="enterprise"> Enterprise Viewer (Annotations)
+        </label>
+      </div>
+    </div>
+
+    <!-- Enterprise viewer extra params (shown only when enterprise selected) -->
+    <div id="enterprise-params" style="display:none; background:#f7f9fc; border:1px solid #dce3ee; border-radius:6px; padding:12px; margin-bottom:16px; font-size:13px;">
+      <div style="margin-bottom:8px;">
+        <label style="color:#555; display:block; margin-bottom:4px;">EverSuite Context URL (e.g. http://host/ects)</label>
+        <input type="text" id="es-context" placeholder="http://yourserver/ects" style="width:100%; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:13px;">
+      </div>
+      <div style="margin-bottom:8px;">
+        <label style="color:#555; display:block; margin-bottom:4px;">JWT Token</label>
+        <input type="text" id="jwt-token" placeholder="eyJ..." style="width:100%; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:13px;">
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label style="color:#555; display:block; margin-bottom:4px;">Document ID</label>
+          <input type="text" id="doc-id" placeholder="csDocId" style="width:100%; padding:6px; border:1px solid #ccc; border-radius:4px;">
+        </div>
+        <div>
+          <label style="color:#555; display:block; margin-bottom:4px;">Attachment ID</label>
+          <input type="text" id="attach-id" placeholder="attachmentId" style="width:100%; padding:6px; border:1px solid #ccc; border-radius:4px;">
+        </div>
+        <div>
+          <label style="color:#555; display:block; margin-bottom:4px;">User ID</label>
+          <input type="text" id="user-id" placeholder="userId" style="width:100%; padding:6px; border:1px solid #ccc; border-radius:4px;">
+        </div>
+        <div>
+          <label style="color:#555; display:block; margin-bottom:4px;">Language</label>
+          <select id="lang-sel" style="width:100%; padding:6px; border:1px solid #ccc; border-radius:4px;">
+            <option value="en">English</option>
+            <option value="ar">Arabic</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <button id="submit-btn" disabled>Open in Viewer</button>
+
+    <div id="progress-wrap">
+      <div id="progress-bar-outer"><div id="progress-bar-inner"></div></div>
+      <div id="progress-label">Uploading…</div>
+    </div>
+
+    <div id="status"></div>
+  </div>
+
+  <script>
+    // Binary chunk size: 2 MB per request
+    const CHUNK_SIZE = 2 * 1024 * 1024;
+
+    const dropZone      = document.getElementById('drop-zone');
+    const fileInput     = document.getElementById('file-input');
+    const fileInfo      = document.getElementById('file-info');
+    const fileNameSpan  = document.getElementById('file-name-span');
+    const submitBtn     = document.getElementById('submit-btn');
+    const progressWrap  = document.getElementById('progress-wrap');
+    const progressBar   = document.getElementById('progress-bar-inner');
+    const progressLabel = document.getElementById('progress-label');
+    const statusEl      = document.getElementById('status');
+
+    let selectedFile = null;
+
+    // ---- Drop zone ----
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    dropZone.addEventListener('dragover', e => {
+      e.preventDefault();
+      dropZone.classList.add('drag-over');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('drag-over');
+      if (e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
+    });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files[0]) setFile(fileInput.files[0]);
+    });
+
+    function setFile(file) {
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+        showStatus('Please select a PDF file.');
+        return;
+      }
+      selectedFile = file;
+      fileNameSpan.textContent = file.name + '  (' + formatSize(file.size) + ')';
+      fileInfo.style.display = 'block';
+      document.getElementById('viewer-mode').style.display = 'block';
+      submitBtn.disabled = false;
+      showStatus('');
+    }
+
+    // Show/hide enterprise params based on mode selection
+    document.querySelectorAll('input[name="viewerMode"]').forEach(r => {
+      r.addEventListener('change', () => {
+        document.getElementById('enterprise-params').style.display =
+          r.value === 'enterprise' && r.checked ? 'block' : 'none';
+      });
+    });
+
+    function formatSize(bytes) {
+      if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+      return (bytes / 1024).toFixed(0) + ' KB';
+    }
+
+    // ---- Upload ----
+    submitBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+
+      submitBtn.disabled = true;
+      progressWrap.style.display = 'block';
+      showStatus('');
+
+      try {
+        const id = await uploadInChunks(selectedFile);
+        const mode = document.querySelector('input[name="viewerMode"]:checked').value;
+        if (mode === 'enterprise') {
+          const qs = new URLSearchParams({ id });
+          const tok  = document.getElementById('jwt-token').value.trim();
+          const doc  = document.getElementById('doc-id').value.trim();
+          const att  = document.getElementById('attach-id').value.trim();
+          const esc  = document.getElementById('es-context').value.trim();
+          const uid  = document.getElementById('user-id').value.trim();
+          const lng  = document.getElementById('lang-sel').value;
+          if (tok)  qs.set('token',     tok);
+          if (doc)  qs.set('docId',     doc);
+          if (att)  qs.set('attachId',  att);
+          if (esc)  qs.set('esContext', esc);
+          if (uid)  qs.set('userId',    uid);
+          qs.set('lang', lng);
+          window.location.href = 'enterprise-viewer.html?' + qs.toString();
+        } else {
+          window.location.href = 'view?id=' + encodeURIComponent(id);
+        }
+      } catch (err) {
+        showStatus('Upload failed: ' + err.message);
+        submitBtn.disabled = false;
+        progressWrap.style.display = 'none';
+      }
+    });
+
+    async function uploadInChunks(file) {
+      const id    = generateId();
+      const total = Math.ceil(file.size / CHUNK_SIZE);
+
+      for (let i = 0; i < total; i++) {
+        const chunk = file.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+
+        const form = new FormData();
+        form.append('id',    id);
+        form.append('index', i);
+        form.append('total', total);
+        form.append('chunk', chunk, 'chunk.bin');
+
+        const res  = await fetch('upload/chunk', { method: 'POST', body: form });
+        if (!res.ok) throw new Error('Server error: ' + res.status);
+        const json = await res.json();
+        if (json.error) throw new Error(json.error);
+
+        const pct = Math.round(((i + 1) / total) * 100);
+        progressBar.style.width   = pct + '%';
+        progressLabel.textContent =
+          'Uploading ' + formatSize((i + 1) * CHUNK_SIZE) + ' of ' +
+          formatSize(file.size) + ' (' + pct + '%)';
+      }
+
+      return id;
+    }
+
+    function generateId() {
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = crypto.getRandomValues(new Uint8Array(1))[0] & 15;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+    }
+
+    function showStatus(msg) { statusEl.textContent = msg; }
+	
+
+	
+  </script>
+  
+</body>
+</html>

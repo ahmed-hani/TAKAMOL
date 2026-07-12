@@ -1,0 +1,205 @@
+<html>
+  <head>
+  <!-- Version : $Revision: 1.7 $ -->
+  <!-- Template : ${Template} -->
+  <title>${tr.EverSuite} - ${tr.RecordAdd}</title>
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+	
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+  <if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+  </if>
+  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+
+  <script type="text/javascript" src="scripts/dynamic.js"></script>
+  <script type="text/javascript" src="scripts/window.js"></script>
+  <script type="text/javascript" src="scripts/HtmlArea/htmlarea.js"></script>
+  <script type="text/javascript" src="scripts/HtmlArea/htmlarea-lang-en.js"></script>
+  <script type="text/javascript" src="scripts/HtmlArea/dialog.js"></script>
+
+  <script type="text/javascript" src="ShowPage?Template=scripts/Records/genInsert.js"></script>
+  <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+  <script type="text/javascript" src="scripts/Records/Context.js"></script>
+  <script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+
+  <script type="text/javascript" src="scripts/Records/tabs.js"></script>
+  <script type="text/javascript" src="scripts/date.js"></script>
+  <if "${sd.AppScript}" != "">
+    <script type="text/javascript" src="${sd.AppScript}"></script>
+  </if>
+    <script language="JavaScript" type="text/javascript">
+    <!--
+      var xmlHttpHdsTpl = XmlHttp.create();
+      var asyncHdsTpl = false;
+      var xmlResponseText;
+      var fctXMLDoc = XmlDocument.create();
+      fctXMLDoc.async=false;
+
+      var curDCharset = '${se.dcharset}';
+      if (curDCharset == '') {
+        curDCharset = 'UTF-8';
+      }
+      function OpenXmlHttpRpcSync(vServlet,vParam) {
+        var async = false;
+        xmlHttpHdsTpl.open("POST", vServlet, async);
+        xmlHttpHdsTpl.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xmlHttpHdsTpl.setRequestHeader('charset', curDCharset);
+        xmlHttpHdsTpl.setRequestHeader('RequestType', 'XmlHttpStream');
+        xmlHttpHdsTpl.send(vParam);
+
+        fctXMLDoc.loadXML(xmlHttpHdsTpl.responseText);
+        xmlResponseText = xmlHttpHdsTpl.responseText;
+        // Tester le retour
+        var resReturn = null;
+        if (fctXMLDoc.documentElement != null) {
+            resReturn = fctXMLDoc.documentElement;
+        }
+        return resReturn;
+      }
+
+    function send() {
+      try {
+        var sFileKey = "${decode(ContextParams, R.FileKey)}";
+        var sProfileURI = RECORD.getProfileURI();
+        var sContextPrf = RECORD.getProfileContext();
+        var sURL = "SCNAPI?Action=Insert"
+                 + "&FileKey=" + sFileKey
+                 + "&ProfileURI=" + sProfileURI
+                 + "&ProfileContext=" + sContextPrf;
+        var xmlModify = RECORD.getXMLModify();
+        var eltRoot = OpenXmlHttpRpcSync(sURL,xmlModify);
+//<INSERT>
+//<DBName></DBName>
+//<DBTable></DBTable>
+//<DKey></DKey>
+//<DocId></DocId>
+//</INSERT>
+	      var sDKey,sDocId;
+	      sDKey = "";
+	      sDocId = "";
+
+	      for(var i=0; i < eltRoot.childNodes.length; i++) {
+	        if (eltRoot.childNodes[i].nodeName == "DKey") {
+	          sDKey = eltRoot.childNodes[i].firstChild.nodeValue;
+	        }
+	        if (eltRoot.childNodes[i].nodeName == "DocId") {
+	          sDocId = eltRoot.childNodes[i].firstChild.nodeValue;
+	        }
+	      }
+	      if (sDKey != "") {
+	          RECORD.setKey(trim(sDKey));
+		      if (sDocId != "") {
+				window.parent.parent.ToolbarLot.Next();
+		      } else {
+                alert("${tr.Le document n'est pas associé}");
+		      }
+	      } else {
+	        alert("${tr.La notice n'est pas créée}");
+	      }
+      } catch(e) {
+        alert(e);
+      }
+    }
+    //-->
+    </script>
+    ${inc#ShowPage?Template=/apps/mss/templates/Import/getInfos.htm#}
+
+  </head>
+<!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <ProfileURI>${decode(ContextParams, R.ProfileURI)}</ProfileURI>
+    <ProfileContext>${decode(ContextParams, R.ProfileContext)}</ProfileContext>
+    <Mode>insert</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+  </param>
+</params>
+<assign sHelpKey="${sd.HelpKey}">
+-->
+
+  <body id="Record.R1" csQueryMode="FullText" csTableName="${TableName}" csDBName="${DataBase}"
+    csProfileURI="${decode(ContextParams, R.ProfileURI)}"
+    csProfileContext="${decode(ContextParams, R.ProfileContext)}"
+    csDBTable="${DBTable}" csVisibleDateFormat="${sd.VisibleDateFormat}"
+    csParams="${ContextParams}"
+    csATTRIBUTE_FirstTabLoaded="${sd.FirstTabLoaded}"
+    csATTRIBUTE_useXmlHttpForUpdate="${sd.core_useXmlHttpForUpdate}"
+    onload="doOnload();loadInfos();" onkeyup= "genericOnkeyup(event)">
+
+    <!--Div Error message -->
+    <div id="MsgDiv"  onclick="this.style.display='none'" style="display: none"></div>
+
+    ${inc#ShowPage?UseFM=yes;Template=webcomp/inc_assistants.htm;#}
+
+    <form id="work" method="POST" action="Modify">
+
+      <!-- tabulations display -->
+      <if "${sd.UseTabs}" != "no">
+        <table id="tabs" style="cursor: pointer; border-collapse: collapse;" cellpadding="5" cellspacing="2" width="100%">
+          <tr id="rowtabs">
+            <assign count =0>
+            <td id="tab_${count}" class="seltab" onclick="selectFieldsGroup('${count}');"
+              onMouseOver="rollOver('${count}');" onMouseOut="rollOut('${count}');"
+              align="center">**</td>
+            <assign count=count+1>
+            <assign group = "">
+              <list fields as field>
+                  <if field.group != group>
+                    <td id="tab_${count}" class="unseltab" onclick="selectFieldsGroup('${count}');"
+                     onMouseOver="rollOver('${count}');" onMouseOut="rollOut('${count}');">${field.group}</td>
+                    <assign group = field.group>
+                    <assign count = count+1>
+                  </if>
+              </list>
+          </tr>
+        </table>
+      </if>
+
+      <table id="fieldsTable" style="border-collapse: collapse;" cellpadding="1" cellspacing="2" width="100%">
+        <assign group = "">
+        <assign count =1>
+        <list fields as field>
+          <if field.group != group>
+            <if count &gt; 1></tbody></if>
+            <tbody id="fieldsGroup_${count}">
+            <th colspan="2"  class="grecord" align="right"><b>${field.group}</b></th>
+
+            <assign group = field.group>
+            <assign count = count+1>
+          </if>
+          <tr>
+            <td width="30%" class="tdgrey">${field.desc}</td>
+            <td width="70%"
+               id="Record.R1.F${field_index+1}"
+               csDesc="${field.desc}"
+               csName="${field.name}"
+               csGroup="${field.group}"
+               csControl="${field.control}"
+               csType="${field.type}"
+               csMulti="${field.multi}"
+               csSep="${field.separ}"
+               csSqlType="${field.sqlType}"
+               csSqlSize="${field.rsize}"
+               csMandatory="${field.mandatory}">
+               ${field.htmlElement}
+            </td>
+          </tr>
+        </list>
+        </tbody>
+      </table>
+    </form>
+
+    <!--Form for copy and paste -->
+    <form id="save" method="post" action="SetAttribute" target="hframe">
+      <input id="Template" name="Template" type="hidden" value="AutoClose" />
+      <input id="AttName" name="Name" type="hidden" value="" />
+      <input id="AttValue" name="Value" type="hidden" value="" />
+    </form>
+
+  </body>
+</html>
+
+

@@ -1,0 +1,250 @@
+<html>
+<html>
+  <!-- template ${Template} -->
+  <head>
+  <!-- Version : $Revision: 1.24 $ -->
+
+    <title>${tr.EverSuite} - ${tr.ChooseStorageServer}</title>
+    
+    <meta http-equiv="pragma" content="no-cache"/>
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/>
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+    </if>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript"
+     SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=/apps/oss/scripts/common.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript"
+     SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+
+    <script>
+
+    function fReportSites( dbname ) 
+    {
+        var form = document.forms.ReportSites;
+    
+        form.MainDBName.value = dbname;
+        form.DBName.value = dbname;
+        form.submit();
+    }
+  
+    function fReportActiveSites( dbname ) 
+    { 
+        var form = document.forms.ActiveSitesList;
+    
+        form.MainDBName.value = dbname;
+        form.DBName.value = dbname;
+        form.submit();
+    }
+
+    function fReportLogs( dbname ) 
+    {
+        var form = document.forms.ReportLogs;
+        
+        form.MainDBName.value = dbname;
+        form.DBName.value = dbname;
+        form.submit();
+    }
+
+    function fParamsList( dbname ) 
+    {
+        var form = document.forms.ParamsList;
+        
+        form.MainDBName.value = dbname;
+        form.DBName.value = dbname;
+        form.submit();
+    }
+
+
+    function fMainSiteCreate()
+    {
+        var f = document.forms.work;
+        var url = "Exec?Action=OSSAdmin&Cmd=MainSiteCreate";
+        url += "&DBName=" + f.DBNAME.options[f.DBNAME.selectedIndex].value;
+        url += '&CreateRightsTable=' + f.DoCreateRightsTable.checked;
+        fSendCommand_Form( url, document.forms.ChooseServerMode );
+    }
+
+  
+    function animate(state, btn, btnId)
+    {
+        if (state == "over")
+            {
+            document.getElementById("btnForm_center_"+btnId).className = "btnForm_center_on";
+            document.getElementById("btnForm_left_"+btnId).className = "btnForm_"+btn+"_on";
+            document.getElementById("btnForm_right_"+btnId).className = "btnForm_right_on";
+            }
+        else{
+            document.getElementById("btnForm_center_"+btnId).className = "btnForm_center_off";
+            document.getElementById("btnForm_left_"+btnId).className = "btnForm_"+btn+"_off";
+            document.getElementById("btnForm_right_"+btnId).className = "btnForm_right_off";
+            }
+    }
+
+    </script>
+    <style>
+      .fontTitle{
+         font-family : Tahoma, Verdana, Sans-Serif;
+         font-size : 15px;
+         color : #000000;
+         font-weight:bold;
+      }
+      .fontState{
+         font-family : Tahoma, Verdana, Sans-Serif;
+         font-size : 12px;
+         color : #333333;
+         font-weight:bold;
+         font-style : italic;stopAllJobsAndWait()
+      }
+    </style>
+  </head>
+
+  <body>
+    <form id="work">
+<if results>
+      <table id="worktable" border="0" width="100%" style="margin-top:60px;">
+    
+  <if results.OSSCMD_RESPONSEHEADER.UsedDBNames>
+        <tr>
+          <!--------------------- Table to display the Main servers -->
+            <td align="center" width="40%">
+              <table border="0" width="80%">
+              <caption>${tr.OSSMainServerSite}</caption> 
+                <tbody>  
+    <foreach site in results.OSSCMD_RESPONSEHEADER.UsedDBNames.Site>
+                  <tr bgcolor="#F4F4F4">
+                    <!-- Display list of Main sites -->
+                    <td align="center" style="font-size:15px;">${tr.DBName}&nbsp;:&nbsp;<b>${site._text}</b></td>
+                    <td align="center">
+                      <!-- Display logs from OSS42013 table. Warning : the form is sent to the server of the Local site -->
+                      <a href="javascript:fReportLogs('${site._text}');"><img style="padding:5px" title="${tr.Logs}" border=0 src="apps/oss/images/server_logs.gif" onMouseOver="this.src='apps/oss/images/server_logs_over.gif';" onMouseOut="this.src='apps/oss/images/server_logs.gif';"></a>
+                      <!-- Display parameters from OSSPARAMS table -->
+                      <a href="javascript:fParamsList('${site._text}');"><img style="padding:5px" border=0 title="${tr.Config}" src="apps/oss/images/server_config.gif" onMouseOver="this.src='apps/oss/images/server_config_over.gif';" onMouseOut="this.src='apps/oss/images/server_config.gif';"></a>
+                      <!-- Display sites from OSSSITES table -->
+                      <a href="javascript:fReportSites('${site._text}');"><img border=0 title="${tr.LocalSiteList}" style="padding:5px" src="apps/oss/images/server_localSites.gif" onMouseOver="this.src='apps/oss/images/server_localSites_over.gif';" onMouseOut="this.src='apps/oss/images/server_localSites.gif';"></a>
+                      <!-- Display sites from connected and active sites -->
+                      <a href="javascript:fReportActiveSites('${site._text}');"><img border=0 title="${tr.LocalActiveSiteList}" style="padding:5px" src="apps/oss/images/server_localSitesActive.gif" onMouseOver="this.src='apps/oss/images/server_localSitesActive_over.gif';" onMouseOut="this.src='apps/oss/images/server_localSitesActive.gif';"></a>
+                    </td>
+                  </tr>
+    </foreach>
+                </tbody>
+              </table>
+            </td>
+            
+        </tr>
+  </if>
+  <if results.OSSCMD_RESPONSEHEADER.FreeDBNames>
+        <tr>
+                  <!--------------------- Perhaps want to create a new Main -->
+            <td align="center" width="100%">
+                    <table border="0">
+                      <tr>
+                        <td align="center">
+                          <h2>${tr.OSSMainCreateQuest}</h2>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td align="center">&nbsp;</td>
+                      </tr>
+                      <tr>
+                        <td align="center">&nbsp;</td>
+                      </tr>
+                      <tr>
+                        <td>
+                          ${tr.DBName}&nbsp;:&nbsp;
+                            <select name="DBNAME" id="DBNAME">
+    <foreach site in results.OSSCMD_RESPONSEHEADER.FreeDBNames.Site>
+                                <option value="${site._text}">${site._text}</option>
+    </foreach>
+                            </select>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td align="left">
+                          <div id="add" style="margin-top:30px">
+  							<a class="button" border="0" href="#" onclick="javascript:fMainSiteCreate();"><span><img src="icons/icon16/add.gif" border="0" class="icon">${tr.OSSMainCreate}</span></a>
+                          </div>
+                        </td>
+                        <td align="right">
+                          <div id="createrights" style="margin-top:30px">
+                             ${tr.CreateRightsTable}&nbsp;
+                               <input type="checkbox" name="DoCreateRightsTable" id="DoCreateRightsTable" value="OFF" checked="checked" />
+                          </div>
+                        </td>
+                      </tr>
+                    </table>
+            </td>
+
+        </tr>
+  </if>
+      </table>
+</if>
+    </form>
+
+    <!-- =============================================================================  -->
+    <!--                Form to reload itself                                           -->
+    <!-- =============================================================================  -->
+    <form id="ChooseServerMode" name="ChooseServerMode" method="POST" action="Exec" target="_self">
+        <input id="Action" name="Action" type="hidden" value="OSSAdmin" />
+        <input id="Cmd" name="Cmd" type="hidden" value="GetMainSites" />
+        <input id="UseFM" name="UseFM" type="hidden" value="yes" />
+        <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/ChooseServerMode" />
+    </form>
+
+    <!-- =============================================================================  -->
+    <!--                Form to List Active Sites                                            -->
+    <!-- =============================================================================  -->
+    <form id="ActiveSitesList" name="ActiveSitesList" method="POST" action="Exec" target="_self">
+        <input id="Action" name="Action" type="hidden" value="OSSMain" />
+        <input id="Cmd" name="Cmd" type="hidden" value="GetSites" />
+        <input id="MainDBName" name="MainDBName" type="hidden" value="" />
+        <input id="DBName" name="DBName" type="hidden" value="" />
+        <input id="SiteId" name="SiteId" type="hidden" value="" />
+        <input id="UseFM" name="UseFM" type="hidden" value="yes" />
+        <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/ActiveSitesList" />
+    </form>
+
+    <!-- =============================================================================  -->
+    <!--                Form to Report Sites                                            -->
+    <!-- =============================================================================  -->
+    <form id="ReportSites" name="ReportSites" method="POST" action="Exec" target="_self">
+        <input id="Action" name="Action" type="hidden" value="OSSMain" />
+        <input id="Cmd" name="Cmd" type="hidden" value="ReportSites" />
+        <input id="MainDBName" name="MainDBName" type="hidden" value="" />
+        <input id="DBName" name="DBName" type="hidden" value="" />
+        <input id="SiteId" name="SiteId" type="hidden" value="" />
+        <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/SitesList" />
+    </form>
+
+    <!-- =============================================================================  -->
+    <!--                Form to Report Logs                                             -->
+    <!-- =============================================================================  -->
+    <form id="ReportLogs" name="ReportLogs" method="POST" action="Exec" target="_self">
+        <input id="TransferToServer" name="TransferToServer" type="hidden" value="" />
+        <input id="Action" name="Action" type="hidden" value="OSSMain" />
+        <input id="Cmd" name="Cmd" type="hidden" value="ReportLog" />
+        <input id="MainDBName" name="MainDBName" type="hidden" value="" />
+        <input id="DBName" name="DBName" type="hidden" value="" />
+        <input id="SiteId" name="SiteId" type="hidden" value="0" />
+        <input id="MaxCount" name="MaxCount" type="hidden" value="10" />
+        <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/LogsList" />
+    </form>
+
+    <!-- =============================================================================  -->
+    <!--                Form to List Params                                             -->
+    <!-- =============================================================================  -->
+    <form id="ParamsList" name="ParamsList" method="POST" action="Exec" target="_self">
+        <input id="TransferToServer" name="TransferToServer" type="hidden" value="" />
+        <input id="Action" name="Action" type="hidden" value="OSSAdmin" />
+        <input id="Cmd" name="Cmd" type="hidden" value="ParamsList" />
+        <input id="MainDBName" name="MainDBName" type="hidden" value="" />
+        <input id="DBName" name="DBName" type="hidden" value="" />
+        <input id="SiteId" name="SiteId" type="hidden" value="0" />
+        <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/ParamsList" />
+    </form>
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+  </body>
+
+</html>

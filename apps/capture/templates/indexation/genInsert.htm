@@ -1,0 +1,183 @@
+<html>
+  <head>
+  <!-- Version : $Revision: 1.7 $ -->
+  <!-- Template : ${Template} -->
+  <title>${tr.EverSuite} - ${tr.RecordAdd}</title>
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+  <meta http-equiv="Content-Type" content="text/html;" />
+  <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+
+  <script type="text/javascript" src="scripts/dynamic.js"></script>
+  <script type="text/javascript" src="scripts/window.js"></script>
+  <script type="text/javascript" src="scripts/HtmlArea/htmlarea.js"></script>
+  <script type="text/javascript" src="scripts/HtmlArea/htmlarea-lang-en.js"></script>
+  <script type="text/javascript" src="scripts/HtmlArea/dialog.js"></script>
+
+  <script type="text/javascript" src="ShowPage?Template=scripts/Records/genInsert.js"></script>
+  <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+  <script type="text/javascript" src="scripts/Records/Context.js"></script>
+  <script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+
+  <script type="text/javascript" src="scripts/Records/tabs.js"></script>
+  <script type="text/javascript" src="scripts/date.js"></script>
+  <if "${sd.AppScript}" != "">
+    <script type="text/javascript" src="${sd.AppScript}"></script>
+  </if>
+  <script>
+  function validateAndnext(){
+			try{			
+				var xml;
+				
+				var fields = RECORD.getNonEmptyFields(true);
+				xml ='<?xml version="1.0" encoding="ISO-8859-1"?>'
+				xml+='    <metadata>\n';
+				for (var i=0; i<fields.length; i++) 
+				{
+					var field =  fields[i];
+					xml+= '        <data>\n';
+					xml+= '            <meta_name>' + field.getName() + '</meta_name>\n';
+					xml+= '            		<value>' + field.getXMLValue().substring(6,field.getXMLValue().length-6) + '</value>\n';
+					xml+= '        </data>\n';
+				}
+				xml+= '    </metadata>\n';
+				
+				return xml;
+				
+				
+			}catch(e){
+				alert(e)
+				return "";
+			}
+			}
+  </script>
+  </head>
+<!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <ProfileURI>${decode(ContextParams, R.ProfileURI)}</ProfileURI>
+    <ProfileContext>${decode(ContextParams, R.ProfileContext)}</ProfileContext>
+    <Mode>insert</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+  </param>
+</params>
+<assign sHelpKey="${sd.HelpKey}">
+-->
+	<if NoRecord>
+		<body>
+			<P align="center">${NoRecord}</P>
+		</body>
+	<else>
+  <body id="Record.R1" csQueryMode="FullText" csTableName="${TableName}" csDBName="${DataBase}"
+    csPath="<if DescValues && DescValues.root && DescValues.root.TableDesc && DescValues.root.TableDesc.@path>${DescValues.root.TableDesc.@path._text}123</if>"
+	csProfileURI="${decode(ContextParams, R.ProfileURI)}"
+    csProfileContext="${decode(ContextParams, R.ProfileContext)}"
+	csDBTable="${DBTable}" csVisibleDateFormat="${sd.VisibleDateFormat}"
+    csParams="${ContextParams}"
+    csATTRIBUTE_FirstTabLoaded="${sd.FirstTabLoaded}"
+    csATTRIBUTE_useXmlHttpForUpdate="${sd.core_useXmlHttpForUpdate}"
+    csATTRIBUTE_UseCounter="${UseCounter}"
+    csATTRIBUTE_MassiveInsert="${decode(ContextParams, R.MassiveInsert)}"
+    onload="doOnload();" onkeyup= "genericOnkeyup(event)" >
+
+    <!--Div Error message -->
+    <div id="MsgDiv"  onclick="this.style.display='none'" style="display: none"></div>
+
+    ${inc#ShowPage?UseFM=yes;Template=webcomp/inc_assistants.htm;#}
+
+    <form id="work" method="POST" action="Modify">
+
+      <div id="divTabs" style="display:block;">
+      <!-- tabulations display -->
+      <if "${sd.UseTabs}" != "no">
+        <table id="tabs" style="cursor: pointer; border-collapse: collapse;" cellpadding="5" cellspacing="2" width="100%">
+          <tr id="rowtabs">
+            <assign count =0>
+            <td id="tab_${count}" class="seltab" onclick="selectFieldsGroup('${count}');"
+              onMouseOver="rollOver('${count}');" onMouseOut="rollOut('${count}');"
+              align="center">**</td>
+            <assign count=count+1>
+            <assign group = "">
+              <list fields as field>
+                  <if field.group != group>
+                    <td id="tab_${count}" class="unseltab" onclick="selectFieldsGroup('${count}');"
+                     onMouseOver="rollOver('${count}');" onMouseOut="rollOut('${count}');">${field.group}</td>
+                    <assign group = field.group>
+                    <assign count = count+1>
+                  </if>
+              </list>
+          </tr>
+        </table>
+      </if>
+      </div>
+
+      <table id="fieldsTable" style="border-collapse: collapse;" cellpadding="1" cellspacing="2" width="100%">
+        <assign group = "">
+        <assign count =1>
+        <assign iFieldIndex = 0>
+        <list fields as field>
+          <if field.group != group>
+            <if count &gt; 1></tbody></if>
+            <tbody id="fieldsGroup_${count}">
+            <th  class="grecord" align="right" colspan="2"><b>${field.group}</b></th>
+
+            <assign group = field.group>
+            <assign count = count+1>
+          </if>
+          <tr>
+            <td width="20%" id="div_lib_${DBName}_${TableName}_${field.name}_td">
+               <div class="div_lib_${DBName}_${TableName}_${field.name}" id="div_${DBName}_${TableName}_${field.name}"><b>${field.desc}</b>&nbsp;:&nbsp;</div>
+            </td>
+            <td id          = "Record.R1.F${field_index+1}"
+                  csDesc      = "${field.desc}"
+                  csName      = "${field.name}"
+                  csGroup     = "${field.group}"
+                  csControl   = "${field.control}"
+                  csType      = "${field.type}"
+                  csMulti     = "${field.multi}"
+                  csSep       = "${field.separ}"
+                  csSqlType   = "${field.sqlType}"
+                  csSqlSize   = "${field.rsize}"
+                  csMandatory = "${field.mandatory}">
+                <div class="div_${DBName}_${TableName}_${field.name}" id="div_${DBName}_${TableName}_${field.name}">
+                  ${field.htmlElement}
+                </div>
+              </td>
+          </tr>
+        </list>
+            </tbody>
+      <tr>
+        <td align="right">
+          <table border="0" id="missingClassTable" class="missingClassTable">
+          <tr><td></td></tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <div class="placementDiv1" csInfo="placementDiv" name="placementDiv"></div>
+          <div class="placementDiv2" csInfo="placementDiv" name="placementDiv"></div>
+          <div class="placementDiv3" csInfo="placementDiv" name="placementDiv"></div>
+          <div class="placementDiv4" csInfo="placementDiv" name="placementDiv"></div>
+          <div class="placementDiv5" csInfo="placementDiv" name="placementDiv"></div>
+        </td>
+      </tr>
+      </table>
+	</form>
+
+    <!--Form for copy and paste -->
+    <form id="save" method="post" action="SetAttribute" target="hframe">
+      <input id="Template" name="Template" type="hidden" value="AutoClose" />
+      <input id="AttName" name="Name" type="hidden" value="" />
+      <input id="AttValue" name="Value" type="hidden" value="" />
+    </form>
+
+	<div id="msgDiv" name"msgDiv" style="text-align:left;z-index:20; filter:alpha(Opacity=70); display:none; background-color:#FFFFFF; left:0px; width:100%; position:absolute; TOP:11px; HEIGHT:100%; " >
+    <div>
+
+  </body>
+  </if>
+</html>

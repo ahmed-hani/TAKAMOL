@@ -1,0 +1,213 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.10 $ -->
+
+<script type="text/javascript" src="apps/everlinked/scripts/document/documentsList.js"></script>
+<script type="text/javascript" src="apps/everlinked/scripts/document/doc.js"></script>
+<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/wiki/viewEdition/viewEdition.js&UseFM=yes"></script>
+<title>${tr.DocumentsList}</title>
+<link id="page-skin-1" rel="stylesheet" type="text/css" href="apps/everlinked/css/blog/viewmode/default.css" /> 
+<style>
+
+   textarea{
+    border: 1px solid #297BC7;
+    background-color : #FFFFFF;
+    font-family: Arial,Helvetica, sans-serif;
+    font-size: 11px;
+  }
+</style>
+<script>
+var WEBAPP_NAME="${sd.core-contexturl}";
+function init(){
+	checkFilter();
+	if('${uploadDoc}' != 'false'){
+		while(WEBAPP_NAME.indexOf("/")>=0){
+			WEBAPP_NAME=WEBAPP_NAME.substr(WEBAPP_NAME.indexOf("/")+1)
+		}
+		//hide checkboxes
+		document.getElementById("AddDocumenttoBlog").style.display="none";
+		var chk=document.getElementsByTagName("input");
+		for(i=0;i<chk.length;i++){
+			if(chk[i].type=="checkbox"){
+			chk[i].style.display="none";
+			}
+		}
+	}else{
+		document.getElementById("UploadAndAddDocument").style.display="none";
+	}
+	
+
+}
+
+
+function fsetPrevious(){
+fSetPage('${fmroot.el.Documents.PAGES.@page._plaintext?number-1}')
+}
+
+function fsetNext(){
+fSetPage('${fmroot.el.Documents.PAGES.@page._plaintext?number+1}')
+}
+
+
+
+function addToBlog(){
+	if(getselectedDocs() == ""){
+		alert("${tr.PleaseCheckAtLeastOneDocument}");
+	}else{
+		window.opener.addDocs(getselectedDocs());
+		
+		this.close();
+		}
+}
+
+function getselectedDocs(){
+var docs=new Array();
+var getDocs = "";
+var inputs=document.getElementById("rows").getElementsByTagName("input");
+for(var i=0;i<inputs.length;i++){
+	if(inputs[i].type=="checkbox"){
+		if(inputs[i].checked){
+			id=inputs[i].value;
+			getDocs = inputs[i].getAttribute("csGetDocs");
+			var adocument=new doc();
+			adocument.setId(id);
+			adocument.setGetDocs(getDocs);
+			adocument.setName(document.getElementById("docName_"+id).value);
+			docs.push(adocument);
+		}
+	}
+}
+return docs;
+}
+
+function underline(id)
+	{
+	   var style = document.getElementById(id).style;
+	   style.color = "White";
+	}
+
+function underlineOff(id)
+	{
+		   var style = document.getElementById(id).style;
+		   style.color = "black";
+		   style.textDecoration = "none";
+	}
+function CheckAll(master){
+	var chks=document.getElementById("rows").getElementsByTagName("input");
+	for(i=0;i<chks.length;i++){
+		if(chks[i].type=="checkbox"){
+			chks[i].checked=master.checked;
+		}
+	}
+}
+
+function checkFilter(){
+	document.getElementById('catFilter').value = '${fmroot.el.@filterId._text}';
+}
+
+function filter(id){
+	document.forms.send.Category.value= id;
+	document.forms.send.SpaceId.value= ${SpaceId};
+	document.forms.send.submit();
+}
+function getUrlParam(paramName)
+{
+  var reParam = new RegExp('(?:[\?&]|&amp;)' + paramName + '=([^&]+)', 'i') ;
+  var match = window.location.search.match(reParam) ;
+ 
+  return (match && match.length > 1) ? match[1] : '' ;
+}
+
+function choose(docuri){
+	if(window.top.opener.CKEDITOR){
+		fileUrl="AisManager?Action=ViewDoc&Location="+docuri
+		var funcNum = getUrlParam('CKEditorFuncNum');	
+		window.top.opener.CKEDITOR.tools.callFunction(funcNum, fileUrl);
+		window.top.close() ;
+	 	window.top.opener.focus() ; 
+	}
+}
+function UploadAndAddDocument(){
+	openWindow("ELUtilities?Service=Category&action=list&Template=apps/everlinked/templates/document/insertDocument.htm&autoClose=yes&SpaceId=${SpaceId}",'',500,400);
+}
+</script>
+</head>
+<body  onload="init();" scroll="true" csPage="${fmroot.el.Documents.PAGES.@page._plaintext}">
+<div class="bar-div" align="left">
+<table cellspacing=0 border=0>
+	<tr>		
+			<td style="cursor:pointer" id="AddDocumenttoBlog" onmouseover="underline('AddDocumenttoBlog')" onmouseout="underlineOff('AddDocumenttoBlog')" onclick="addToBlog();"><img src="apps/everlinked/images/add.gif" border="0" id="saveCt"  /></a>${tr.Add}</td>
+			<td>&nbsp;&nbsp;</td>
+			<td id="Filter">${tr.Filter}
+				<select id="catFilter" onchange="filter(this.value);">
+					<option value="" >${tr.AllCategory}</option>
+					  ${inc#ESAUtilities?ESAService=Documents;Command=getcategories;SpaceId=${SpaceId};Template=apps/everlinked/templates/blog/viewEdition/docCategories.htm;useFM=yes;#}
+		    	</select>
+			</td>
+			<td>&nbsp;&nbsp;</td>
+			<if fmroot.el.Documents.PAGES.@page._plaintext?number &gt; 0>
+			<td style="cursor:pointer" id="Previous" onmouseover="underline('Previous')" onmouseout="underlineOff('Previous')" onclick="fsetPrevious()"><img src="icons/icon16/previous.gif" border="0" id="attachCt"  /></a>${tr.Previous}</td>
+			</if>
+			<td  id="Pages" ></a><if fmroot.el.Documents.PAGES.@page._plaintext>${fmroot.el.Documents.PAGES.@page._plaintext?number+1}<else>1</if> / ${fmroot.el.Documents.PAGES._plaintext}</td>
+			<if fmroot.el.Documents.PAGES.@page._plaintext?number &lt; fmroot.el.Documents.PAGES._plaintext?number-1>
+			<td style="cursor:pointer" id="Next" onmouseover="underline('Next')" onmouseout="underlineOff('Next')" onclick="fsetNext()"><img src="icons/icon16/next.gif" border="0" id="notifyCt"  /></a>${tr.Next}</td>
+			</if>
+			<td>&nbsp;&nbsp;</td>
+			<td id="trTPP"><input maxlength="5" size="5" id="TPP" type="textbox" value="${fmroot.el.Documents.PAGES.@max._text}"/></a></td>
+		   <td>&nbsp;&nbsp;</td>
+		    <td  style="cursor:pointer" id="Reset" onmouseover="underline('Reset')" onmouseout="underlineOff('Reset')" onclick="fRefresh()"><img src="apps/everlinked/images/table_refresh.png" border="0" id="notifyCt"  /></a>${tr.Refresh}</td>
+		    <td>&nbsp;&nbsp;</td>
+		  <td id="UploadAndAddDocument"><button type='submit' name='button' onclick="UploadAndAddDocument()"><img  src="apps/everlinked/images/arrow-up.gif" /></button> ${tr.UploadAndAddDocument}</td>
+	</tr>
+</table>
+
+</div>
+<div id="documents">
+	<table width="100%" align="left" >
+	<tr  align="left">
+		<th><input type="checkbox" onclick="CheckAll(this)"></th>
+		<th>${tr.Name}</th>
+		<th>${tr.Description}</th>
+		<th>${tr.author}</th>
+		<th>${tr.Version}:</th>
+	</tr>
+	<tbody id="rows">
+	<list fmroot.el.Documents.DocFile as document>
+	
+	<tr  align="left" class="post-footer"  >
+		<td>
+			<input type="checkbox" id="${document.id._text}" value="${document.id._text}" csGetDocs="${document.getDocs._text}"/>
+			<input type="hidden" id="docName_${document.id._text}" value="${document.name._text}">
+		</td>
+		<td><a href="#" onclick="document.getElementById('${document.id._text}').checked=!document.getElementById('${document.id._text}').checked;choose('${document.getDocs._text}')">${document.name._text}</a></td>
+		<td>${document.description._text}</td>
+		<td>${document.userCode._text}</td>
+		<td>${document.Document.Revisions.Revision.Version._text} ${document.Document.Revisions.Revision.creDate._text}</td>
+	
+	</tr>
+	</list>
+	</tbody>
+	</table>
+</div>
+
+    <form id="send" method="POST" action="ELUtilities" target="_self">
+      <input type="hidden" name="Service" value="Documents" />	
+      <input type="hidden" name="action" value="getDocuments" />
+      <input type="hidden" name="Template" value="apps/everlinked/templates/blog/viewEdition/blogDocumentsList.htm" />
+      <input type="hidden" name="SpaceId" value="${fmroot.el.Documents.@SpaceId._text}" />
+      <input type="hidden" name="Category" value="${fmroot.el.@filter._text}" />
+	  <input type="hidden" name="CategoryLabel" value="" />
+      <input type="hidden" name="Page" value="" />
+      <input type="hidden" name="Limit" value="" />
+    </form>
+    
+    <form id="ManDoc" method="POST" action="ELUtilities" target="_self">
+      <input type="hidden" name="Service" value="gen" />	
+      <input type="hidden" name="action" value="" />
+      <input type="hidden" name="DocumentId" value="" />
+      <input type="hidden" name="redirect" value="ELUtilities?Service=gen;action=getDocuments;Template=apps/everlinked/templates/document/documentsList.htm;SpaceId=${fmroot.el.Documents.@SpaceId._text};Category=${fmroot.el.Documents.Filter._text}" />
+    </form>
+</body>
+</html>

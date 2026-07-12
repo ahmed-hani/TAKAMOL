@@ -1,0 +1,138 @@
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<style>
+.tlb { cursor: pointer; border: 1px solid #F0F0F0}
+</style>
+<META http-equiv="PRAGMA" content="NO-CACHE"/>
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="apps/core/scripts/uri/link.js"></script> 
+
+<script>
+
+TR_NO_ACTION="${tr.NoAction}";
+
+function doDelete() {
+	var elts = document.getElementsByTagName('INPUT');
+	var ids =new Array();
+ 	for(i=0;i<elts.length;i++){
+ 		var elt = elts[i]; 
+ 		if(elt && elt.type == 'checkbox' && elt.name == 'chkLink'){
+ 			if(elt.checked){
+ 				ids.push(elt.value);
+ 			}
+ 		}
+ 	}
+
+ 	if(ids.length>0){
+		if (confirm("${tr.ConfirmDelete}")) {
+		    var url = "ESURIUtilities?command=deleteURI&ukvalue=" +ids;
+		    var retemp =SendXmlHttp(url);  
+		    var xmlDoc = XmlDocument.create();
+		    try{
+		        xmlDoc.loadXML(retemp);
+		        var error =xmlDoc.getElementsByTagName('Error')[0]
+		        if(error){
+		            throw error.firstChild.nodeValue;     
+		        }else{
+		        	for (i=0; i<ids.length; i++){
+		        		document.getElementById("tr_" + ids[i]).style.display = "none";
+		        		document.getElementById("chk_" + ids[i]).checked = false;		        		
+		        	}
+		        	document.getElementById("chkAll").checked = false;        	
+		        }
+		        
+		    }catch(e){
+		        alert("${tr.Error} \""+e+"\"");    
+		    }
+		 }
+	 }
+}
+
+function checkAll(cmb){
+ 	var elts = document.getElementsByTagName('INPUT');
+ 	for(i=0;i<elts.length;i++){
+ 		var elt = elts[i]; 
+ 		if(elt && elt.type == 'checkbox'){
+ 			var trElt = document.getElementById("tr_" + elt.value);
+ 			if(trElt && trElt.style.display == ""){
+ 				elt.checked=cmb.checked;
+ 			}
+ 			
+ 		}
+ 	} 	
+}
+
+function openAddLinkPages(){
+	var url = "ESURIUtilities?command=getLinkUri&Template=apps/core/templates/uri/frmLinkURI.htm&URI=${URI}";
+	var left = (screen.width - 500)/2;
+	var top = (screen.height - 500)/2;
+	var features = 'left=' +left+ ',top='+ top;
+        features+= ',width=600,height=500';
+        features+= ',toolbar=no,menubar=no,status=no,resizable=no';
+	window.open(url, 'frmDoc', features);
+}
+
+</script>
+
+<form id="work" name="work" method="POST" action="">
+<!-- toolbar -->
+<assign dtlb="display:none">
+<if DisplayToolbar != "false" >
+    <assign dtlb="">
+</if>
+
+<div class="toolbar_container"  id="TB1">
+      <div class="toolbar_center">
+      <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.dPortalDBName},CSURILINKS)}" == "yes">
+      <img style="${dtlb};cursor:pointer;" class="out" src="icons/icon16/icon_plus.png" title="${tr.AddLink}" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+                         onclick="openAddLinkPages();"/>
+      </if>
+      <if "${hasRight(DO_DELETEPERM,core,user,${se.usercode},${sd.dPortalDBName},CSURILINKS)}" == "yes">
+      <img style="cursor:pointer;" class="out" src="icons/icon16/icon_bin.png" title="${tr.Delete}" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+                         onclick="doDelete();"/>
+      </if>
+      <img style="${dtlb};cursor:pointer;" class="out" src="icons/icon16/icon_refresh.png" title="${tr.Refresh}" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+                         onclick="doRefresh();"/>    
+      
+      </div>
+</div>
+<br/>
+<br/>
+<table id="tblwork" summary="${tr.URI}" cellpadding="2" cellspacing="2" width="100%"  >
+  <if LS.Links.Link>
+      <thead>
+      <tr id="trhead">
+        <th width="40">
+            <input id="chkAll" type="checkbox" title="${tr.CheckUncheckAllLines}"  onclick="checkAll(this);" />	
+        </th>
+        <th>${tr.UriLink}</th>
+      </tr>
+      </thead>
+      <tbody style="border-width:0px;background-color:#F0F0F0;">
+       <list LS.Links.Link as link>
+        <tr id="tr_${link.@DKEY._text}" csDkey="${link.@DKEY._text}">
+              <td width="40">           
+                  <input type="checkbox"  id="chk_${link.@DKEY._text}" name="chkLink" title="${tr.Check}" value="${link.@DKEY._text}" />           
+              </td> 
+              <td id="td_${link.@DKEY._text}">
+                <a href="javascript:viewURI('${link._text}');" id="href_${link.@DKEY._text}">
+                    ${link.@LABEL._text}
+                </a>
+              </td>   
+        </tr>
+      </list>
+      </tbody>
+    <else>
+    <tr>
+    <td>
+        <i>${tr.NoRelatedLinks}</i>
+    </td>
+    </tr>
+  </if>
+</table>
+</form>
+
+<form name="info" action="ShowPage" target="URILink">
+    <input name="Template"        type="hidden" value="">
+    <input name="URI"             type="hidden" value="">
+    <input name="UseFM"           type="hidden" value="yes">
+</form>

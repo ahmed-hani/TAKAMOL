@@ -1,0 +1,301 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<assign root=fmroot.security>
+<head>
+<!-- Version  : $Revision: 1.16.2.2 $ -->
+<!-- Template : ${Template} -->
+
+  <meta http-equiv="pragma" content="no-cache">
+  <link rel="stylesheet" type="text/css" href="css/Admin/security/default.css" />
+   <script type="text/javascript" src="scripts/Admin/security/ext-base.js"></script> 
+    <script type="text/javascript" src="scripts/Admin/security/ext-all.js"></script> 
+
+<style>
+  body{font: 11px tahoma,arial,verdana,sans-serif;}
+  .x-panel-header{overflow:hidden;color:#15428b;font:bold 11px tahoma,arial,verdana,sans-serif;padding:5px 3px 4px 5px;border:1px solid #99bbe8;line-height:15px; background:rgb(238,238,238);}
+    .x-panel {margin:2px;}
+    .icon_perm {background-image:url(icons/icon16/permRole.gif) !important;}
+    .icon_refresh{background-image:url(icons/icon16/refresh.png) !important;}
+     .icon_save{background-image:url(icons/icon16/valid.gif) !important;  }
+</style>
+
+<script language="JavaScript">
+if ((typeof Range !== "undefined") && !Range.prototype.createContextualFragment)
+{
+    Range.prototype.createContextualFragment = function(html)
+    {
+        var frag = document.createDocumentFragment(),
+        div = document.createElement("div");
+        
+        frag.appendChild(div);
+        div.outerHTML = html;
+       // div.style.height= document.documentElement.clientHeight+'px';
+        return frag;
+    };
+}
+var viewport,rightPanel,refinePanel;
+var changed=true,bValid=false;
+Ext.BLANK_IMAGE_URL = "apps/graph/images/default/s.gif";
+Ext.onReady(function(){
+  Ext.QuickTips.init();  
+   viewport = new Ext.Viewport({
+    layout:'border',
+    items:[ 
+      
+        {
+          
+          region:'center', 
+          items:[
+              {contentEl:'containerService', title: "1. ${tr.ChooseService}"},
+              {contentEl:'containerActor', title: "2. ${tr.ChooseActor}"},
+              {
+                id:'idrefinePanel', 
+                title: "3. ${tr.RefineConfiguration}",
+                html: "<iframe src='ShowPage?Template=Templates/Admin/security/blankTemplate.htm&UseFM=yes' scrolling='auto'  width='100%' height='200px' id='refine_frm' frameborder=0 name='refine_frm'/>"
+
+              },
+              {
+                id:'idsubmitPanet', 
+                 html: "<div class='x-panel-header'>4. <a href='javascript:refreshTree(true)'/>${tr.ClickToEditRights}</a></div>"
+
+              }
+              
+            ]
+          
+      
+    },
+    {
+            region:'east',
+            id:'east-panel',
+            title:'${tr.Rights}',
+            split:true,
+            width: 750,
+            minSize: 400,
+            maxSize: 1000,
+
+            margins:'0 0 0 2',
+
+            activeOnTop:true,
+            layoutConfig:{
+                animate:true
+            },
+
+           html: "<iframe id='treePanel' name='treePanel' src='ShowPage?Template=Templates/Admin/security/blankTemplate.htm' scrolling=auto  width='100%' height='100%'  frameborder=0 />"
+          
+      
+    }
+      ]
+  })
+  rightPanel= Ext.getCmp("east-panel");
+  refinePanel=Ext.getCmp("idrefinePanel");
+  onChangeServiceName("${ServiceName}");
+  setActorList();
+  
+});
+
+function $(id){return document.getElementById(id)};
+
+
+function refreshTree (bError) {
+  bValid=false; 
+  var serviceName=$("cmb_service").value;
+  var curActorName="";
+  var curActorType="";
+  if($("rd_actorTypeUser").checked==true){
+    curActorName=$("cmb_User").value;  
+    curActorType="user";  
+  }else{
+    curActorName=$("cmb_Role").value;
+    curActorType="role";
+  }
+  if(serviceName == ""){
+    if(bError){EXTalert('btn_sync',"${tr.PleaseSelectAService}" );}
+    return;
+  }
+  if(curActorName == ""){
+    if(bError){EXTalert('btn_sync',"${tr.PleaseSelectA} "+curActorType);}
+    return;
+  }    
+  
+   var form= document.forms.tree_right;
+   form.Service.value=serviceName ;
+   var storageDataBase=$("cmb_StorageDB").value;
+   if(storageDataBase==""){
+       EXTalert($("cmb_StorageDB"),"${tr.TheirIsNoSecurityTableForThisServiceInAnyOfYourDatabases}");
+   }
+   form.StorageDB.value=  storageDataBase;
+   form.ActorName.value=curActorName;  
+   form.ActorType.value=curActorType; 
+   var dbname="";
+   var tbname="";
+   var reckey="";
+   var suppid="";
+   try{
+       var refineFrame=window.frames.refine_frm;
+
+    dbname=refineFrame.getDBName();
+    tbname=refineFrame.getTBName();
+    reckey=refineFrame.getRecordId();
+    suppid=refineFrame.getSuppId();
+   }catch(e){
+   
+   }
+
+     form.DBName.value=dbname ;
+     form.TableName.value=tbname; 
+  form.RecordKey.value=reckey ;
+     form.SuppId.value=suppid;  
+     form.submit();       
+    bValid=true;  
+    changed=false;
+    
+}
+function EXTalert(obj,msg){
+ Ext.MessageBox.show({
+           title: "${tr.Warning}",
+           msg: msg,
+           animEl:obj,
+           buttons: Ext.MessageBox.OK,
+           icon:Ext.MessageBox.WARNING
+       });
+}
+function setActorList(){
+  if($("rd_actorTypeUser").checked==true){
+      if ($("cmb_User").children.length==1) {
+          loadSelect('users');
+      }
+      $("cmb_Role").style.display="none";
+      $("cmb_User").style.display="";
+  }
+  else {
+      if ($("cmb_Role").children.length==1) {
+          loadSelect('roles');
+      }
+      $("cmb_Role").style.display="";
+      $("cmb_User").style.display="none";
+  }
+  onvalueChanged();
+}
+
+function onChangeServiceName(service){
+  var refineFrame=window.frames.refine_frm;
+  if(refineFrame.reset){
+    refineFrame.reset();
+  }
+  $("cmb_StorageDB").options.length =0;
+  if(service!=""){
+      refineFrame.location.href="ServiceManager?action=getrefineinfo&Template=Admin/security/inc_refine.htm&UseFM=yes&servicename="+service;
+      var sdbs=$("cmb_service").options[$("cmb_service").selectedIndex].getAttribute("csDBS")
+      var dbs=sdbs.split(";")
+      for(i=0;i<dbs.length;i++){
+        var elOptNew = document.createElement('option');
+        elOptNew.text = dbs[i];
+        elOptNew.value = dbs[i];
+       try {
+        $("cmb_StorageDB").add(elOptNew, null); // standards compliant; doesn't work in IE
+      }catch(ex) {
+          $("cmb_StorageDB").add(elOptNew); // IE only
+      }
+      }
+    }else{
+      refineFrame.location.href="ShowPage?Template=Templates/Admin/security/blankTemplate.htm&UseFM=yes";
+    
+    }
+  onvalueChanged(); 
+     
+}
+function onvalueChanged(){
+  refreshTree()
+  if(  !bValid ){
+    window.frames.treePanel.location.href="ShowPage?Template=Templates/Admin/security/blankTemplate.htm&UseFM=yes";
+  
+  }  
+  changed=true;
+}
+function saveTree(){
+  var treeFrame=window.frames.treePanel;
+  treeFrame.update_right()
+}
+function loadSelect(type) {
+    $("cmb_Role").style.display="none";
+    $("cmb_User").style.display="none";
+    $("loading").style.display="block";
+    var selectObj = $("cmb_User");
+    var xpath = '/security/users/user';
+    if (type=='roles') {
+        selectObj = $("cmb_Role");
+        xpath = '/security/roles/role';
+    }
+    Ext.Ajax.request({
+       url: 'ServiceManager',
+       success: function (response) {
+           var objs = Ext.DomQuery.select(xpath, response.responseXML);
+           var obj, code;
+           for (var i = 0 ; i< objs.length; i++) {
+               obj = Ext.get(objs[i]);
+               code = obj.dom.firstChild.data;
+               selectObj.options.add(new Option(code, code));
+           }
+           $("loading").style.display="none";
+       },
+       params: { 'action': 'getsecurity',
+           'Type': type}
+    });
+}
+</script>
+
+</head>
+
+<body>
+
+<div id="containerService">
+    <select id="cmb_service" onchange="onChangeServiceName(this.value)">
+      <option value="" >&lt;${tr.Select}&gt;</option>
+      <list root.serviceList.service as service>
+
+        <if service._text != "msv" && service._text != "ARCHIVES" && service._text != "sis">
+          <option value="${service._text}" csDBS="${service.@DBs._text}" title="${service._text}" <if "${ServiceName}"==service._text>selected</if>>${service.@label._text}</option>
+        </if>
+      </list>
+    </select> &nbsp;&nbsp;
+    ${tr.Database}  
+    <select id="cmb_StorageDB" onchange="onvalueChanged()">
+    </select>
+</div>
+<div id="containerActor">
+    <u><b>${tr.Type}</b></u>&nbsp;&nbsp;&nbsp;
+    <input id="rd_actorTypeUser" onclick="setActorList()" type="radio" <if root.users>checked</if> name="rd_actorType"/>${tr.User}&nbsp;&nbsp;&nbsp;
+    <input id="rd_actorTypeRole" onclick="setActorList()" type="radio" <if root.roles>checked</if> name="rd_actorType" />${tr.Role}
+    <br/>
+    <select id="cmb_Role" onchange="onvalueChanged()" style="display:none" >
+      <option value="" >&lt;${tr.Select}&gt;</option>
+      <list root.roles.role as role>
+        <option value="${role._text}">${role._text}</option>
+      </list>
+    </select>
+    <select id="cmb_User" onchange="onvalueChanged()" style="display:none" >
+      <option value="" >&lt;${tr.Select}&gt;</option>
+      <list root.users.user as user>
+        <option value="${user._text}">${user._text}</option>
+      </list>
+    </select>
+    <div id="loading" style="display: none">
+        <img src="images/loader_mini_transp.gif" />
+    </div>
+</div>
+
+
+ <form name="tree_right" action="Right" target="treePanel">
+  <input type="hidden" name="ActorType"   value="" />
+  <input type="hidden" name="ActorName"   value="" />
+  <input type="hidden" name="DBName"   value="" />
+  <input type="hidden" name="TableName"   value="" />
+  <input type="hidden" name="RecordKey"   value="" />
+  <input type="hidden" name="SuppId"   value="" />
+  <input type="hidden" name="StorageDB"   value="" />           
+  <input type="hidden" name="Command"     value="tree" />
+  <input type="hidden" name="ContentType" value="text/html" />
+  <input type="hidden" name="Service"      value="${ServiceName}"  id="ServiceInput"/>   
+</form>
+</body>
+</html>

@@ -1,0 +1,219 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+  <HEAD>
+    <!-- Version : $Revision: 1.14 $ -->
+    <!-- Template : ${Template} -->
+    
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+    <link rel="stylesheet" type="text/css" href="apps/capture/css/capture.css" />
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=../scripts/xmlextras.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=/apps/capture/scripts/common.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=/apps/capture/scripts/jobexecution.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+    <TITLE>${tr.ES-Capture}</TITLE>
+    <style>
+       A:link {color:#000000;}
+       A:visited {color:#000000;}
+       A:hover {color:#333333;}
+       A:active {color: #000000;}
+
+      .genButton_off{
+        position:relative;
+        top:-19px;
+        left:35px;
+        font-weight:bold;
+        color:#333333;
+      }
+      .genButton_on{
+        position:relative;
+        top:-19px;
+        left:35px;
+        font-weight:bold;
+        color:#FFFFFF;
+      }
+      .headerJobError{
+        background-image:url('apps/capture/images/header_jobError.gif');
+        background-repeat:no-repeat;
+        width:54px;
+        height:75px
+      }
+      .headerBackground{
+        background-image:url('apps/capture/images/pivotlight/header_background.gif');
+        background-repeat:repeat-x;
+        height:75px;
+        color:#FFFFFF;
+        font-weight:bold; 
+      }
+      .detailsDiv{
+        width:100%;
+        background-color:#F3F3F3;
+        padding:10px;
+      }
+	  .task_Done{
+		 background-color:#E6E6E6
+		}
+    </style>
+    <script>
+
+      
+      function ResumeJob( jobid, stepname ){
+        if (confirm( "${tr.AreYouSureYouWantToRestartJobWithID} " + jobid + " ${tr.FromTheErrorStep}" )){
+			    fSendCommand_Form( "Capture?Action=Run&Cmd=Resume&JobId=" + jobid + "&StepName=" + stepname, null, null );
+        }
+      }
+   
+      
+      function fChangeErrorTime(time){
+        var zURL = "Capture?Template=/apps/capture/templates/joberror.htm&Action=Run&Cmd=ListEndQueue&PastDay="+time+"&UseFM=yes";
+        window.open(zURL, "_self");
+      }
+      function fOpenPivot(uri){
+      var zURL="PivotUtilities?Command=loadpivot&Template=apps/capture/templates/pivot/mainPivot.htm&PivotPath="+uri;
+       window.open(zURL, "_self");
+      }
+
+function $(id){
+		return document.getElementById(id);
+}
+function showButtons(id){
+  $(id).style.display="";
+}
+function hideButtons(id){
+  $(id).style.display="none";
+}
+function showHideDiv(img,id){
+if(!img.src){
+img=$(img);
+}
+	var plus="apps/everlinked/images/plus.gif";
+	var minus="apps/everlinked/images/minus.gif";
+	var obj=$(id);
+	if(obj){
+	
+		if(obj.style.display=="none"){
+		
+			img.src=minus;
+			obj.style.display="";
+		}else{
+		
+			img.src=plus;
+			obj.style.display="none";
+		}
+	}
+}
+    </script> 
+  </HEAD>
+
+  <BODY>
+  <table width="97%" border="0" cellpadding="0" cellspacing="0">
+    <tr>
+      <td>
+        ${tr.SeeList}
+        <select onchange="fChangeErrorTime(this.value)">
+          <option align="left" value="0" <if PastDay == "0">selected="selected"</if> >${tr.Today}</option>
+          <option align="left" value="1" <if PastDay == "1">selected="selected"</if> >${tr.Yesterday}</option>
+          <option align="left" value="2" <if PastDay == "2">selected="selected"</if> >${tr.2DaysAgo}</option>
+          <option align="left" value="3" <if PastDay == "3">selected="selected"</if> >${tr.3DaysAgo}</option>
+          <option align="left" value="4" <if PastDay == "4">selected="selected"</if> >${tr.4DaysAgo}</option>
+          <option align="left" value="5" <if PastDay == "5">selected="selected"</if> >${tr.5DaysAgo}</option>
+          <option align="left" value="6" <if PastDay == "6">selected="selected"</if> >${tr.6DaysAgo}</option>
+          <option align="left" value="-1" <if PastDay == "-1">selected="selected"</if> >${tr.AllErrors}</option>
+        </select>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <if !FMRoot.CaptureResult>
+            <div align="center" class="fontred">${tr.NoErrorJob}</div>
+        <else>
+            <assign JOBS = FMRoot.CaptureResult.Queue.Jobs>
+            <table border="0" cellpadding="2" cellspacing="0" width="100%" style="margin-top:10px;">
+              <tr>
+                <th colspan="4">
+                  <table width="100%" cellpadding="8" cellspacing="2">
+                    <tr>
+                      <th>${tr.ErrorJobsList}</th>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            <list FMRoot.CaptureResult.Queue.Jobs.RunJob as runjob>
+            <if runjob.Failure._text!="">
+			<tr class="task_Done"  height='20px' >
+			<td width="50"><img id="img_${runjob.DKey._text}" src="apps/everlinked/images/plus.gif" title="${tr.moreDetails}" onClick="showHideDiv(this,'tr_${runjob.DKey._text}')" style="cursor:pointer"/> 
+						  <img src="icons/icon16/next_fast.gif" title="${tr.RestartJobFromError}" onclick="ResumeJob('${runjob.DKey._text}','');" style="cursor:pointer"/> 
+			</td>
+			
+			<td width="*" align="left" align="right" onClick="showHideDiv('img_${runjob.DKey._text}','tr_${runjob.DKey._text}')" style="cursor:pointer"> 
+				<b>${runjob.JobName._text}</b>&nbsp;<i>${runjob.EndDate._text}</i>   
+			</td>			
+		</tr>
+		<tr style="display:none" id="tr_${runjob.DKey._text}" >
+			<td>	
+			</td>
+			<td >  <div align="left" class="fontred">	${runjob.Failure._text}</div>
+		
+				 <list runjob.RunInfo.Step as jobstep>
+                    <if runjob.Failure._text!="">
+                      <assign style="color:#FF0000;font-size:11px;font-weight:bold;">
+                    <else>
+                      <assign style="color:green;font-size:11px;font-weight:bold;">
+                    </if>
+                      <table cellpadding="7">
+                        <tr>
+                          <td>
+                            <span style="${style};">
+                            ${jobstep.Name._text}
+                            </span>
+                            <br />
+                            <span style="font-size:10px;color:#66666;">
+                              ${tr.DC_DATEDEBUT_JOB}&nbsp;${jobstep.DateStarted._text}<br />
+                              ${tr.DC_DATEFIN_JOB}&nbsp;${jobstep.DateEnded._text}<br />
+                              ${tr.Input_Job}&nbsp;${jobstep.Input._text}
+                              &nbsp;&nbsp;${tr.DTU_}&nbsp;${jobstep.DTU._text}
+                              &nbsp;&nbsp;${tr.Output_Job}&nbsp;${jobstep.Output._text}
+                              
+                            </span>
+                          </td>
+
+              <if jobstep.Output._text == "Pivot" && jobstep.OutputResult && jobstep.OutputResult.URI._text != "">
+              <!-- Understand new tags to obtain output URI -->
+                          <td>
+                            <img src="icons/icon16/arrow_right.gif">&nbsp;
+                            <a href="#" onClick="ResumeJob('${runjob.DKey._text}','${jobstep.Name._text}');">${tr.ForceJobFromThisStep}</a>   
+                            <br>
+                            <div style="display:none;" id="pivotpath_${runjob_index}_${jobstep_index}">${jobstep.OutputResult.URI._text}</div>
+                            <img src="icons/icon16/arrow_right.gif">&nbsp;
+                            <if "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes">
+                                <a href="#" onClick="javascript: var path = document.getElementById( 'pivotpath_${runjob_index}_${jobstep_index}' ).innerHTML; path = path.replace( /\\/g, '/' ); fOpenPivot( escape(path) )">${tr.Edit} Pivot : ${jobstep.OutputResult.URI._text}</a>
+                            </if>
+                          </td>
+              <elseif jobstep.Output._text == "Pivot" && jobstep.PIVOT_URI && jobstep.PIVOT_URI._text != "">
+              <!-- Kept for compatibility to get old generated tags to obtain output URI -->
+                          <td>
+                            <img src="icons/icon16/arrow_right.gif">&nbsp;
+                            <a href="#" onClick="ResumeJob('${runjob.DKey._text}','${jobstep.Name._text}');">${tr.ForceJobFromThisStep}</a>   
+                            <br>
+                            <img src="icons/icon16/arrow_right.gif">&nbsp;
+                            <if "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes">
+                                <a href="#" onClick="javascript:fOpenPivot('${jobstep.PIVOT_URI._text}')">${tr.EditPivot}</a>
+                            </if>
+                          </td>
+              </if >
+                          
+                        </tr>
+                      </table>
+                    </list>
+			</td>
+		</tr>
+		<tr height="5"><td colspan="5"></td></tr>
+			</if>
+            </list>
+            </table>              
+        </if>
+      </td>
+    </tr>
+  </table>
+  
+  
+  </BODY>
+</HTML>

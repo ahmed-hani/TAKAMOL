@@ -1,0 +1,185 @@
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+    <title>${tr.hdsViewParam}</title>
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <script>
+      function validAndRefresh() {
+        document.forms.send.redirect.value = "GetRecords?Template=${sd.hdsPrfPath}/templates/hdsViewParam.htm"
+                                           + "&ParamName=${ParamName}&Values=${Values}";
+        updParam();
+      }
+      function validAndExit() {
+        document.forms.send.redirect.value = "GetRecords?Template=${sd.hdsPrfPath}/templates/hdsParams.htm";
+        updParam();
+      }
+      function updParam() {
+        var sparamValue;
+        <if Values && Values != "">
+          sparamValue = document.forms.formParam.ContentSelect.value;
+        <else>
+          sparamValue = document.forms.formParam.ContentInput.value;
+        </if>
+        if (sparamValue != undefined) {
+          var xmlData;
+          var vParam = "param";
+          xmlData = '';
+          xmlData += '<methodCall>\n';
+          xmlData += '  <methodName>UpdateData</methodName>\n';
+          xmlData += '  <'+vParam+'s>\n';
+          xmlData += '    <'+vParam+'>\n';
+          xmlData += '      <value>\n';
+          xmlData += '        <struct>\n';
+          xmlData += '          <member>\n';
+          xmlData += '            <name>Data</name>\n';
+          xmlData += '            <value>\n';
+          xmlData += '              <string><![CDATA[\n';
+          xmlData += '                <CSPARAMS>\n';
+          xmlData += '                  <record UniqueKeyValue="${records[0].DKEY}">\n';
+          xmlData += '                    <CONTENT>[[[[[['+sparamValue+']]]]]]</CONTENT>\n';
+          xmlData += '                  </record>\n';
+          xmlData += '                </CSPARAMS>\n';
+          xmlData += '              ]]></string>\n';
+          xmlData += '            </value>\n';
+          xmlData += '          </member>\n';
+          xmlData += '          <member>\n';
+          xmlData += '            <name>TableName</name>\n';
+          xmlData += '            <value><string>CSPARAMS</string></value>\n';
+          xmlData += '          </member>\n';
+          xmlData += '          <member>\n';
+          xmlData += '            <name>DBName</name>\n';
+          xmlData += '            <value><string>${sd.dPortalDBName}</string></value>\n';
+          xmlData += '          </member>\n';
+          xmlData += '        </struct>\n';
+          xmlData += '      </value>\n';
+          xmlData += '    </'+vParam+'>\n';
+          xmlData += '  </'+vParam+'s>\n';
+          xmlData += '</methodCall>\n';
+          document.forms.send.xmldata.value = xmlData;
+          sendParamXmlHttp();
+        }
+
+      }
+      function doOnLoad() {
+      }
+      function sendParamXmlHttp() {
+        var xmlHttp = XmlHttp.create();
+        var bAsync = false;
+
+        var vMsgDiv;
+        if (document.getElementById('MsgDiv') == null) {
+          var vNew = document.createElement('<div id="MsgDiv" />');
+          document.body.appendChild(vNew);
+        }
+        vMsgDiv = document.getElementById('MsgDiv');
+        vMsgDiv.innerHTML = '';
+        vMsgDiv.style.display = 'none';
+
+        xmlHttp.open('POST', 'Modify?DBName=${sd.dPortalDBName}&TableName=CSPARAMS&Mode=update', bAsync);
+        //xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xmlHttp.setRequestHeader('charset', 'UTF-8');
+        xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+        xmlHttp.send(document.forms.send.xmldata.value);
+        var vStr = xmlHttp.responseText;
+        if (vStr.substr(0, 2) == 'OK' || vStr.substr(0, 6) == 'NewKey') {
+          vChangesSaved = true;
+          window.open(document.forms.send.redirect.value, '_self');
+        } else {
+          if (vIE) {
+            vMsgBody.innerHTML = vStr;
+            vMsgPopup.show((screen.width - 600) / 2, (screen.height - 400) / 2, 600, 400);
+          } else {
+            vMsgDiv.innerHTML = vStr;
+            vMsgDiv.style.display = 'block';
+          }
+        }
+      }
+    </script>
+  </head>
+
+<!--
+<params>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <TableName>CSPARAMS</TableName>
+    <command>SELECT DKEY,PARAMSEQ,CONTENT,DESCRIPTION FROM CSPARAMS WHERE PARAMSEQ = '${ParamName}' AND PARAMCODE = 'PARAM'</command>
+    <rs>records</rs>
+  </param>
+</params>
+-->
+
+  <body class="insert" onload="javascript:doOnLoad();">
+  <table width="100%" border="0">
+    <tr>
+      <td><br/><br/><br/></td>
+    </tr>
+    <tr>
+      <td align="center">
+    <table align="center" cellpadding="0" cellspacing="2" style="border:1px solid #333333;width:auto;min-width:400px;max-width:90%;">
+      <tr>
+        <th colspan="2">${records[0].DESCRIPTION}</th>
+      </tr>
+      <tr>
+        <td>
+          <form id="formParam">
+            <table align="center" id="paramTable" border="0" cellpadding="10" style="border-collapse: collapse;">
+              <tbody id="paramTBody">
+                <tr>
+                  <td>${tr.Parameter}</td>
+                  <td>${records[0].PARAMSEQ}</td>
+                </tr>
+                <tr>
+                  <td>${tr.Value}</td>
+                  <td>
+                    <if Values && Values != "">
+                      <assign tabSelVal = Values?word_list>
+                      <select id="ContentSelect" name="ContentSelect"  onChange="">
+                          <foreach val in tabSelVal>
+                              <option value="${val}" <if val==records[0].CONTENT>selected</if>>${val}</option>
+                          </foreach>
+                      </select>
+                    <else>
+                      <input id="ContentInput" name="ContentInput" value="${records[0].CONTENT}"/>
+                    </if>
+                </tr>
+              </tbody>
+            </table>
+            
+            <table width="100%" border="0">
+              <tr>
+                <td align="center">
+                  <table border="0">
+                    <tr>
+                      <td>
+                        <a style="width:100px;" class="button" border="0" href="#" onclick="javascript:validAndExit();" csTarget="_self"><span><img src="icons/icon16/icn_accept.png" border="0" class="icon">${tr.Submit}</span></a>
+                        <a style="width:100px;" class="button" border="0" href="#" onclick="javascript:document.forms.formParam.reset();" csTarget="_self"><span><img src="icons/icon16/icn_remove.png" border="0" class="icon">${tr.Reset}</span></a>
+                        <a style="width:100px;" class="button" border="0" href="#" onclick="javascript:window.open('GetRecords?Template=${sd.hdsPrfPath}/templates/hdsParams.htm&ServiceName=HDS','_self');" csTarget="_self"><span><img src="icons/icon16/undo.gif" border="0" class="icon">${tr.Cancel}</span></a>               
+                      </td>
+                    </tr>
+                  </table>                
+                </td>
+              </tr>
+            </table>
+
+          </form>
+        </td>
+        <td></td>
+      </tr>
+    <table>
+
+    </td>
+  </tr>
+</table>
+    <form id="send" method="post" action="Modify">
+      <input id="redirect" name ="redirect" type="hidden" value="" />
+      <input id="xmldata" name="xmlrpc" type="hidden" value="" />
+    </form>
+    <div id="MsgDiv" style="display: none"></div>
+  </body>
+</html>
+

@@ -1,0 +1,283 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+<link rel="stylesheet"  href="scripts/jquery-ui-1.11.4.custom/jquery-ui.css">
+<link rel="stylesheet" id="csslink" type="text/css" href="css/default.css" />
+<link href="apps/ctsc/css/Reset.css" rel="stylesheet" />
+<script type="text/javascript" src="scripts/jquery/jquery-1.9.0.js"></script>
+<script src="scripts/jquery-ui-1.11.4.custom/jquery-ui.min.js" type="text/javascript"></script>
+<script type="text/javascript" src="scripts/jquery-ui/js/jquery.json-2.3.min.js"></script>
+<script type="text/javascript" src="ShowPage?Template=scripts/Records/gIdents.js"></script>
+<script type="text/javascript" src="scripts/Records/RecordSet.js"></script>
+<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+<script type="text/javascript" src="scripts/Records/Context.js"></script>
+<script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="scripts/dynamic.js"></script>
+<script type="text/javascript" src="apps/ihm/scripts/uiManager.js"></script>
+<script type="text/javascript" src="ShowPage?Template=scripts/Records/gIdents_tlb.js"></script>
+<script type="text/javascript" src="scripts/jquery/jquery-1.9.0.js"></script>
+<if "${se.language1}" == "AR">
+<link href="apps/ctsc/css/CTS-Ar.css" rel="stylesheet" />
+<else>
+<link href="apps/ctsc/css/CTS.css" rel="stylesheet" />
+</if>
+ <script src="ShowPage?Template=apps/ctsc/scripts/Common.js&UseFM=yes" ></script>
+ <style>
+ html,body{
+ overflow:hidden;
+ }
+ .hidefield {
+	display: none !important;
+}
+
+.home_TopPanel_Menu .hasChildrenIcon {
+<if "${se.language1}" == "AR">
+ 	left: -7px; 
+<else>
+	right: -14px;
+</if>
+}
+.home_TopPanel_Menu .site-toolbar > li[class='has-children'] > a{
+padding-right:12px;
+}
+.ActiveFilter a{
+	color:white !important;
+	background-color:#EDB26B !important;
+}
+ </style>
+ <script>
+ function showSubmenu(elt) {
+		if($("#"+$(elt).attr("id")+"_list").is(":visible")){
+			$("#"+$(elt).attr("id")+"_list").slideUp();
+			$("#"+$(elt).attr("id")+"_list").find("ul").slideUp();
+		}else{
+			$(".has-children").each(function() {
+					if ($(this).find("ul").is(":visible")) {
+					$(this).find("ul").slideUp();
+					}
+				});
+			$("#"+$(elt).attr("id")+"_list").slideDown();
+		}
+	}
+	function showSubsubmenu(elt){
+		if(!$("#"+$(elt).attr("id")+"_list").is(":visible")){
+			$(".isChild").each(function(){
+				if ($(this).find("ul").is(":visible")) {
+					$(this).find("ul").slideUp();
+					}
+			});
+			$("#"+$(elt).attr("id")+"_list").slideDown();
+			
+		}
+	}
+	function addbtn(dbname,tablename,extraparams){
+		if(extraparams!="" && extraprams!=null){
+			extraparams="&"+extraparms;
+		}else{
+			extraparams="";
+		}
+		
+	window.top.OpenWindow("DialogIframe", "DialogDiv",
+				"ShowPage?UseFM=yes&Template=Records/frmInsertFM&DBName="
+						+ dbname + "&TableName=" + tablename + extraparams
+						+ "&parentFrame=" + window.name, $(window.parent)
+						.width(), $(window.parent).height(), "${tr.Add}",
+				false, false, reloadGrid, window.name);
+	}
+	
+	function updatebtn(dbname,tablename,extraparams){
+		if(extraparams!="" && extraprams!=null){
+			extraparams="&"+extraparms;
+		}else{
+			extraparams="";
+		}
+		RS = getRecordSet();
+		record = RS.getSelectedRecords();
+		if(record.length!=1){
+			window.top.Alert("${tr.SelectOnly1Record}")
+		}else{
+			window.top.OpenWindow("DialogIframe", "DialogDiv",
+						"ShowPage?UseFM=yes&Template=Records/frmUpdateFM&DBName="
+								+ dbname + "&TableName=" + tablename + extraparams
+								+ "&parentFrame=" + window.name+"&Code="+record[0].getCleanKey(), $(window.parent)
+								.width(), $(window.parent).height(), "${tr.Add}",
+						false, false, reloadGrid, window.name);
+		}
+		
+		
+	}
+	function reloadGrid() {
+		idents = window.frames["idents"];
+		RS = idents.getRecordSet();
+		RS.refresh();
+	}
+ </script>
+</head>
+<body>
+<if "${HideToolbar}"=="true"><assign hidetlb="hidefield">
+<else>
+	<if "${HideAdd}"=="true" || "${hasRight(DO_INSERTPERM,core,user,${se.usercode})}"!="yes" || "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${DBName},${TableName})}"!="yes"><assign hideadd="hidefield"></if>
+	<if "${HideUpdate}"=="true" ||  "${hasRight(DO_UPDATEPERM,core,user,${se.usercode})}"!="yes" || "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${DBName},${TableName})}"!="yes"><assign hideupdate="hidefield"></if>
+	<if "${HideDelete}"=="true" || "${hasRight(DO_DELETEPERM,core,user,${se.usercode})}"!="yes" || "${hasRight(DO_DELETEPERM,core,user,${se.usercode},${DBName},${TableName})}"!="yes"><assign hidedelete="hidefield"></if>
+	<if "${hasRight(RECORD.UPDATE.UPLOAD,ihm,user,${se.usercode})}"=="yes" || "${hasRight(RECORD.UPDATE.UPLOAD,ihm,user,${se.usercode},${DBName},${TableName})}"=="yes"><else><assign rights_upload="hidefield"></if>
+	<if "${hasRight(RECORD.UPDATE.SCAN,ihm,user,${se.usercode})}"=="yes" || "${hasRight(RECORD.UPDATE.SCAN,ihm,user,${se.usercode},${DBName},${TableName})}"=="yes"><else><assign rights_scan="hidefield"></if>
+	<if "${hasRight(GLOBALRIGHT.EXPORT,rpt,user,${se.usercode})}"=="yes" || "${hasRight(GLOBALRIGHT.EXPORT,rpt,user,${se.usercode},${DBName},${TableName})}"=="yes"><else><assign rights_report="hidefield"></if>
+	<if  "${hasRight(RECORD.LIST.PRINT_PDF,ihm,user,${se.usercode})}"=="yes" || "${hasRight(RECORD.LIST.PRINT_PDF,ihm,user,${se.usercode},${DBName},${TableName})}"=="yes"><else><assign rights_print_pdf="hidefield"></if>
+	<if  "${hasRight(RECORD.LIST.PRINT_PDF_ANNOT,ihm,user,${se.usercode})}"=="yes" || "${hasRight(RECORD.LIST.PRINT_PDF_ANNOT,ihm,user,${se.usercode},${DBName},${TableName})}"=="yes"><else><assign rights_print_pdfannot="hidefield"></if>
+	<if  "${hasRight(RECORD.LIST.PRINT_PDF_READONLY,ihm,user,${se.usercode})}"=="yes" || "${hasRight(RECORD.LIST.PRINT_PDF_READONLY,ihm,user,${se.usercode},${DBName},${TableName})}"=="yes"><else><assign rights_print_pdf_readonly="hidefield"></if>
+	<if  "${hasRight(RECORD.LIST.PRINT_PDF_ADVANCED,ihm,user,${se.usercode})}"=="yes" || "${hasRight(RECORD.LIST.PRINT_PDF_ADVANCED,ihm,user,${se.usercode},${DBName},${TableName})}"=="yes"><else><assign rights_print_pdfwatermark="hidefield"></if>
+	<if  "${hasRight(RECORD.LIST.PRINT,ihm,user,${se.usercode})}"=="yes" || "${hasRight(RECORD.LIST.PRINT,ihm,user,${se.usercode},${DBName},${TableName})}"=="yes"><else><assign rights_print_batch="hidefield"></if>
+	<if "${hasRight(RECORD.LIST.PRINT_OMS,ihm,user,${se.usercode})}"=="yes" || "${hasRight(RECORD.LIST.PRINT_OMS,ihm,user,${se.usercode},${DBName},${TableName})}"=="yes"><else><assign rights_print_oms="hidefield"></if>
+	<if  "${rights_print_pdf}"?? && "${rights_print_pdfwatermark}"?? && "${rights_print_batch}"?? && "${rights_print_oms}"??><else><assign rights_print="hidefield"></if>
+	<if  "${hasRight(RECORD.LIST.EXPORT_XLS,ihm,user,${se.usercode})}"=="yes" || "${hasRight(RECORD.LIST.EXPORT_XLS,ihm,user,${se.usercode},${DBName},${TableName})}"=="yes"><else><assign rights_export_xls="hidefield"></if>
+	<if  "${hasRight(RECORD.LIST.EXPORT_DOCS,ihm,user,${se.usercode})}"=="yes" || "${hasRight(RECORD.LIST.EXPORT_DOCS,ihm,user,${se.usercode},${DBName},${TableName})}"=="yes"><else><assign rights_export_docs="hidefield"></if>
+	<if "${rights_export_xls}"?? && "${rights_export_docs}"??><else><assign rights_export="hidefield"></if>
+	 <if  "${hasRight(RECORD.LIST.IMPORT_DOCS,ihm,user,${se.usercode})}"=="yes" || "${hasRight(RECORD.LIST.IMPORT_DOCS,ihm,user,${se.usercode},${DBName},${TableName})}"=="yes"><else><assign rights_import="hidefield"></if>
+	<if  "${hasRight(TABS.DESCRIPTION,ihm,user,${se.usercode})}"=="yes" || "${hasRight(TABS.DESCRIPTION,ihm,user,${se.usercode},${DBName},${TableName})}"=="yes"><else><assign rights_settings="hidefield"></if>
+	<if  "${hasRight(RECORD.LIST.PUBLISH,ihm,user,${se.usercode})}"=="yes" || "${hasRight(RECORD.LIST.PUBLISH,ihm,user,${se.usercode},${DBName},${TableName})}"=="yes"><else><assign rights_publish="hidefield"></if>
+	<if  "${hasRight(RECORD.LIST.MAIL,ihm,user,${se.usercode})}"=="yes" || "${hasRight(RECORD.LIST.MAIL,ihm,user,${se.usercode},${DBName},${TableName})}"=="yes"><else><assign rights_email="hidefield"></if>
+	
+</if>
+<if "${HideSearch}"=="true"><assign hidesearch="hidefield"></if>
+<div class="home_TopPanel_Menu inbox_Menu" id="ctsIdents_tlb">
+	<ul class="site-toolbar" style="width:100%;" id="tlblist">
+		<li class="${hideadd} ${hidetlb}" onclick='addbtn("${DBName}","${TableName}","")'>
+			<a>
+				<i class="icon add-icon"></i>
+				<span>${tr.Add}</span>
+			</a>
+		</li>
+		<li class="${hideupdate} ${hidetlb}" onclick='updatebtn("${DBName}","${TableName}","")'>
+			<a>
+				<i class="icon modify-icon"></i>
+				<span>${tr.Modify}</span>
+			</a>
+		</li>
+		<li class="${hidedelete} ${hidetlb}" onclick="deleteRecords();">
+			<a>
+				<i class="icon delete-icon"></i>
+				<span>${tr.Delete}</span>
+			</a>
+		</li>
+		<li class="${rights_report} ${hidetlb}">
+			<a>
+				<i class="icon report-icon"></i>
+				<span>${tr.Report}</span>
+			</a>
+		</li>
+		<li class="has-children ${rights_print} ${hidetlb}" id="print" onclick="showSubmenu(this)">
+			<a>
+				<i class="icon print-icon"></i>
+				<span>${tr.Print}</span>
+				<i class="hasChildrenIcon"></i>
+			</a>
+			<ul id="print_list">
+				<li class="${rights_print_pdf} ${hidetlb}">
+					<a>
+						<i class="icon printPdf-icon"></i>
+						<span>${tr.PrintPDF}</span>
+					</a>
+				</li>
+				<li class="${rights_print_pdfwatermark} ${hidetlb}">
+					<a>
+						<i class="icon printPdfWatermark-icon"></i>
+						<span>${tr.PrintPDFWatermark}</span>
+					</a>
+				</li>
+				<li class="${rights_print_batch} ${hidetlb}">
+					<a>
+						<i class="icon printPdfRecords-icon"></i>
+						<span>${tr.BatchPrintRecordsAndDocuments}</span>
+					</a>
+				</li>
+				<li class="${rights_print_oms} ${hidetlb}">
+					<a>
+						<i class="icon printOMS-icon"></i>
+						<span>${tr.PrintOMS}</span>
+					</a>
+				</li>
+			</ul>
+		</li>
+		<li class="${rights_import} ${hidetlb}">
+			<a>
+				<i class="icon import-icon"></i>
+				<span>${tr.Import}</span>
+			</a>
+		</li>
+		<li class="has-children ${rights_export} ${hidetlb}" id="export" onclick="showSubmenu(this)">
+			<a>
+				<i class="icon export-icon"></i>
+				<span>${tr.Export}</span>
+				<i class="hasChildrenIcon"></i>
+			</a>
+			<ul id="export_list">
+				<li class="${rights_export_xls} ${hidetlb}">
+					<a>
+						<i class="icon exportXls-icon"></i>
+						<span>${tr.ExPortXLS}</span>
+					</a>
+				</li>
+				<li class="${rights_export_docs} ${hidetlb}">
+					<a>
+						<i class="icon exportDoc-icon"></i>
+						<span>${tr.ExportSelectedDocs}</span>
+					</a>
+				</li>
+				<li class="${rights_export_docs} ${hidetlb}">
+					<a>
+						<i class="icon exportAllDoc-icon"></i>
+						<span>${tr.ExportAllDocs}</span>
+					</a>
+				</li>
+				<li class="${rights_export_docs} ${hidetlb}">
+					<a>
+						<i class="icon exportExpert-icon"></i>
+						<span>${tr.ExportAllDocsExpertMode}</span>
+					</a>
+				</li>
+			</ul>
+		</li>
+		<li class="${rights_publish} ${hidetlb}">
+			<a>
+				<i class="icon publication-icon"></i>
+				<span>${tr.Publication}</span>
+			</a>
+		</li>
+		<li class="${rights_email} ${hidetlb}">
+			<a>
+				<i class="icon mail-icon"></i>
+				<span>${tr.Mail}</span>
+			</a>
+		</li>
+		<div id="search" class="${hidesearch}">
+<!-- 			<i class="icon search-icon" style="float:right;padding-right:20px;padding-left:5px"></i> -->
+			<input type="text" class="searchField" placeholder="${tr.Search}" style="float:right;padding-right:20px;"/>
+		</div>
+	</ul>
+			
+</div>
+<iframe id="idents" name="idents" src="GetForm?Template=Templates/Records/frmIdentsFM.htm&UseFM=yes&DBName=${DBName}&TableName=${TableName}&Where=${Where}&HideFields=${HideFields}&HideDocs=${HideDocs}" height="100%"></iframe>
+<input type="hidden" id="Mode" name="Mode" value="${Mode}" />
+<input type="hidden" id="Where" name="Where" value="${Where}" />
+<script>
+function inserttlb(span,id,iconCls,parent,fct,liCls){
+	if(parent=="" || parent==null){
+		$("#tlblist").prepend("<li class='"+liCls+"' onclick='"+fct+"'><a><i style='background-size:100%;' class='icon "+iconCls+"'></i>"+span+"</a></li>");
+	}else{
+		$("#"+parent+"_list").prepend("<li class='"+liCls+"' onclick='"+fct+"'><a><i style='background-size:100%;' class='icon "+iconCls+"'></i>"+span+"</a></li>");
+	}
+}
+function insertdropdowntlb(span,id,iconCls,parent,fct,liCls){
+	if(parent=="" || parent==null){
+		$("#tlblist").prepend("<li class='has-children "+liCls+"' id='"+id+"' onclick='showSubmenu(this)'><a><i style='background-size:100%;' class='icon "+iconCls+"'></i>"+span+"<i class='hasChildrenIcon'></i></a><ul id='"+id+"_list'></ul></li>");
+	}else{
+		$("#"+parent+"_list").prepend("<li class='has-children isChild "+liCls+"' id='"+id+"' onmouseenter='showSubsubmenu(this)'><a><i style='background-size:100%;' class='icon "+iconCls+"'></i>"+span+"</a><i class='hasChildrenIcon'></i><ul id='"+id+"_list'></ul></li>");
+	}
+}
+</script>
+<if JSADDON!="">
+         <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${JSADDON}&DBName=${DBName}&TableName=${TableName}&ContextParams=${ContextParams}"></script>
+</if>
+</body>
+</html>

@@ -1,0 +1,317 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+     <!-- Version  : $Revision$ -->
+     <!-- Template : ${Template}           -->
+     <title>${tr.EverSuite} - ${tr.AttachedDocuments}</title>
+     
+     <meta http-equiv="Content-Transfer-Encoding" content="8bit">
+     <META http-equiv="PRAGMA" content="NO-CACHE">
+     <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+	<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+	<if "${se.ELStylesheet}"!="">
+	<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+	</if>
+     <script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+	<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+	<script type="text/javascript" src="apps/everlinked/scripts/tools.js"></script>
+	 <script type="text/javascript" src="scripts/xmlextras.js"></script> 
+	 <script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+    
+	 <script type="text/javascript">
+	 var isIE = window.ActiveXObject ? true : false;
+	 var _target="DownUpDocs"
+	 if(isIE){
+	 	_target="iframe_applet"
+	 }
+	 var tmpFilePath="";
+	 var docDBName = "${DocDBName}";
+	 var docDBTable = "${DocDBTable}";
+	 var docDesc = "${DocDescription}";
+	 
+	 function afterSelectFile(obj) {
+  var fileName = obj.value;
+}
+	 
+	 function getfileName() {
+  		var formSend = document.forms.posteur;
+ 		 var fileName = formSend.file1.value;
+	  if (fileName == "") {
+    	  throw "${tr.YouMustSelectAFile}";
+	  }
+	  return fileName;
+}
+
+function addVersion(revisionType) {
+ var formSend = document.forms.posteur;
+ try {
+ 	var fileName = getfileName();
+	formSend.RevisionType.value=revisionType
+  	formSend.submit();
+   }
+   catch (e) {
+    alert("${tr.YouMustSelectAFile}");
+   }
+}
+function addRevision_MAJ() {
+<if uploadMode=="JApplet">
+	addRevision(tmpFilePath,'increment', 'maj');
+<else>
+	addVersion('MAJ');
+</if>
+}
+function addRevision_MIN() {
+<if uploadMode=="JApplet">
+	addRevision(tmpFilePath,'increment', 'min');
+<else>
+	addVersion('MIN');
+</if>
+}
+function addRevision_MDF() {
+<if uploadMode=="JApplet">
+	addRevision(tmpFilePath,'increment', 'mdf');
+<else>
+	addVersion('MDF');
+</if>
+}
+function addRevision_REPLACE() {
+<if uploadMode=="JApplet">
+	addRevision(tmpFilePath,'replace');
+<else>
+	addVersion('REPLACE');
+</if>
+}
+
+function addRevision(FilePath, sVersion, sChange, sService) {
+var newDocDesc = document.getElementById("DOC_DESC").value;
+if(newDocDesc != docDesc){
+	if(newDocDesc == ""){
+		document.getElementById("DOC_DESC").focus();	
+  	   alert("${tr.YouMustEnterADescription}");
+      return;
+	}
+	var editURL="ELUtilities?Service=Documents&action=editDocument&DocumentId=${DocumentId}&DOC_NAME=${DocName}&DOC_DESC="+newDocDesc;
+	var retemp =SendXmlHttp(editURL); 
+}
+var sRevision = "MIN";
+        if (sVersion == 'replace') {
+          sRevision = "REPLACE";
+        } else {
+          if (sChange == "min") {
+            sRevision = "MIN";
+          } else if (sChange == "maj") {
+            sRevision = "MAJ";
+          } else if (sChange == "mdf") {
+            sRevision = "MDF";
+          }
+        }
+        //if ("${sd.ModeUpdFile}" == "JApplet") {
+          var vURL = "ShowPage?Template=apps/everlinked/templates/document/ELuploadFile.htm"
+                   + "&Files="+FilePath
+                   + "&DocURI=${DocURI}"
+                   + "&Description="
+                   + "&RevisionType="+sRevision
+                   + "&ConversionType="
+                   + "&Signature="
+                   + "&CertChain="
+                   + "&SignAction="
+                   + "&ProfileURI="
+                   + "&ServiceName="+ sService
+                   + "&ShuntGroup="+ sService
+                   + "&ShuntURI=esdb://"+docDBName+"/"+docDBTable
+                   + "&UseFM=yes";
+		document.getElementById('TD_applet').style.display="";
+		window.open(vURL,_target,"resizable=no,fullscreen=no,toolbar=no,location=no,directories=no,status=no,menubar=no,scrollbars=no,width=420px,height=20px,left=200,top=200");
+       // }
+}
+
+function SendXmlHttp(sURL,sData, bAsync) //it works with FIREFOX and IE
+	{
+	
+		var rtVal = "";
+		if (bAsync == null) 
+						bAsync = false;
+		var xmlHttp = XmlHttp.create();
+		xmlHttp.open("POST", sURL, bAsync);
+		var LikeNetScape = /Netscape/i;
+		if (LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) 
+		{
+			xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); // Netscape Browser
+			xmlHttp.setRequestHeader('charset','UTF8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send(sData);
+		}  
+		else
+		{
+			xmlHttp.setRequestHeader('charset', 'UTF-8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send();
+		}                              
+		if (!bAsync) 
+			rtVal = xmlHttp.responseText;
+			
+		return rtVal;
+	}
+	
+function viewDocument() {
+	//parent.getUrlViewDoc("${FileExt}","${DocURI}","${RevisionID}");
+	var vURL = "ShowPage?Template=apps/everlinked/templates/document/ELdownloadURI.htm"
+    	        + "&URI=${DocURI}"
+    	        + "&DKeyDoc=${DocumentId}" 
+    	        + "&FileName=${RealDocName}";
+		
+	document.getElementById('TD_applet').style.display="";
+	window.open(vURL,_target,"resizable=no,fullscreen=no,toolbar=no,location=no,directories=no,status=no,menubar=no,scrollbars=no,width=420px,height=20px,left=200,top=200");
+		
+		
+}
+
+function switchModes(){
+	var surl="ShowPage?RealDocName=${RealDocName}"
+			+"&DocDBName=${DocDBName}"
+			+"&DocDBTable${DocDBTable}"
+			+"&DocURI=${DocURI}"
+			+"&UseFM=yes"
+			+"&Service=Documents"
+			+"&action=addVersion"
+			+"&DocumentId=${DocumentId}"
+			+"&DocName=${DocName}"
+			+"&esFileId=${esFileId}"
+			+"&FileExt=${FileExt}"
+			+"&RevisionID=${RevisionID}"
+			+"&DocDescription=${DocDescription}"
+			+"&SpaceId=${SpaceId}"
+			+"&Template=apps/everlinked/templates/document/documentVersion.htm"
+	<if uploadMode=="JApplet">
+		window.location=surl
+	<else>
+		window.location=surl+"&uploadMode=JApplet"
+	</if>
+}
+function init(){
+var tb = new Ext.Toolbar("toolbar");
+	
+	tb.addButton({
+		        text: '${tr.AppletMode}',
+		        icon: "icons/icon16/download.gif",
+		        cls: "x-btn-text-icon",
+		        enableToggle: true,
+		        toggleHandler: switchModes,
+		        pressed: <if uploadMode=="JApplet">true<else>false</if>
+	  		  });	
+			  
+	<if uploadMode=="JApplet">
+		
+		<if esFileId != "">
+		tb.addButton({text: "${tr.View}", iconCls :'icon_view',handler:viewDocument});
+		</if>
+		
+		document.getElementById("DOC_DESC").value=ESdecode("${DocDescription}");
+		
+		viewDocument();
+	
+	</if>
+	
+	tb.addButton({text: "${tr.NewVersion}", iconCls :'icon_check',handler:addRevision_MAJ});
+	tb.addButton({text: "${tr.NewRelease}", iconCls :'icon_checkAll',handler:addRevision_MIN});
+	tb.addButton({text: "${tr.NewModif}", iconCls :'icon_checkThree',handler:addRevision_MDF});
+	tb.addButton({text: "${tr.Overwrite}", iconCls :'icon_overWrite',handler:addRevision_REPLACE});
+	
+	
+	tb.addButton({text: "${tr.Reset}", iconCls :'icon_refresh',handler:function(){location=location}});
+	
+} 
+	 </script>
+	   <style>
+  .icon_refresh {
+	background-image:url(apps/everlinked/images/table_refresh.png)!important;
+}
+  .icon_attach {
+	background-image:url(apps/everlinked/images/attach.gif)!important;
+}
+.icon_warn{
+	background-image:url(apps/everlinked/images/i_warn.gif)!important;
+}
+.icon_view {
+	background-image:url(icons/icon16/doc_view.gif)!important;
+}
+.icon_check {
+	background-image:url(apps/everlinked/images/Check.gif)!important;
+}
+.icon_checkAll {
+	background-image:url(apps/everlinked/images/checkAll.gif)!important;
+}
+.icon_checkThree {
+	background-image:url(apps/everlinked/images/checkThree.gif)!important;
+}
+.icon_overWrite {
+	background-image:url(apps/everlinked/images/circle.gif)!important;
+}
+  </style>
+  </head>
+
+  <body onload="init()">
+    <div><div id="toolbar"></div></div>
+    <table  border="0" width="100%">
+     
+			<tr>
+			<td valign="top" height="125px">
+         <form name="posteur" ENCTYPE="multipart/form-data" method="post" action="ELUtilities" accept-charset="${se.dcharset}">
+			 <input type="hidden" name="action" value="addVersion"/>
+			 <input type="hidden" name="Service" value="Documents"/>
+			 <input type="hidden" name="DocumentId" value="${DocumentId}"/>
+			 <input type="hidden" name="SpaceId" value="${SpaceId}"/>
+			 <input type="hidden" name="RevisionType" value=""/>
+			 <input type="hidden" name="Template" value="apps/everlinked/templates/done.htm"/>
+			 <table width="100%">
+            <tr>
+              <td width="20%"><b>${tr.Name} </b></td>
+              <td>
+              <script type="text/javascript">
+              document.write(ESdecode("${DocName}"));
+              </script>
+              
+              </td>
+            </tr>
+			<if uploadMode=="JApplet">
+			 <tr>
+              <td width="20%"><b>${tr.Description} </b></td>
+              <td>
+              <TEXTAREA WRAP="virtual" id="DOC_DESC" NAME="DOC_DESC" rows="4" cols="30"></TEXTAREA>
+              </td>
+            </tr>
+			<tr>
+              <td width="20%"><b>${tr.FilePath} </b></td>
+              <td id="td_FilePath">
+             
+              </td>
+            </tr>
+          <else>
+             <tr colspan="2">
+                <td width="20%">
+                  <b>${tr.Path} </b><br>
+				  </td>
+				  <td>
+                  <INPUT id="Browse" TYPE="FILE" NAME="file1" size="30" accept-charset="${se.dcharset}"
+                  onChange="afterSelectFile(this);"   onclick="afterSelectFile(this);"  >
+                </td>
+              </tr>
+			</if>
+			  </table>
+            </form>
+			
+          
+        </td>
+      </tr>
+	 <tr>
+		<td id="TD_applet" valign="center" align="center" height="30px" style="display:none;">
+			<img src="apps/everlinked/images/loading_ani2.gif">
+		    <br/>
+		    <font>${tr.PleaseWaitDuringLoading}</font>
+		    <iframe name="iframe_applet" id="iframe_applet" src="" width='100%' height='40px' scrolling='no' frameborder=0 />
+		</td>
+	</tr>
+	
+    </table>
+  </body>
+</html>

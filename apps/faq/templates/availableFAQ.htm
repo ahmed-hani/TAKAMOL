@@ -1,0 +1,129 @@
+<div class="toolbar_main">
+  <div class="toolbar_left"></div>
+  <div class="toolbar_center">
+		<table border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+        <tr>
+          <td>
+            <b>${tr.DataObject} </b> ${faq.CSFAQ.DBTable._text}
+            <br/>
+            <b>
+					  ${tr.NbrReplies}
+            </b>${faq.CSFAQ.NumberOfRecords._text}
+			   </td>
+	   
+	      <if faq.CSFAQ.NumberOfRecords._plaintext != "0" && faq.CSFAQ.NumberOfRecords._text>
+          <td>
+              ${tr.Pages}
+              &nbsp;
+            &nbsp;
+              <if faq.CSFAQ.CurrentPage._text == "1">
+			    <img src="icons/icon16/previous2_off.gif">
+              <elseif "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" >
+                <img src="icons/icon16/previous2.gif" 
+				      style="cursor:pointer;" onClick="showprevious(${faq.CSFAQ.CurrentPage._plaintext});">
+              </if>
+              &nbsp;
+			  <assign faqPages = faq.CSFAQ.NumberOfRecords._plaintext?number/faq.CSFAQ.RecordCount._plaintext?number + 1>
+			  <assign CurrentPageNumber = faq.CSFAQ.CurrentPage._plaintext?number>
+			  <assign MinPageNumber =  CurrentPageNumber - 3>
+				<assign MaxPageNumber =  CurrentPageNumber + 3>
+					<if MaxPageNumber &gt; faqPages>
+						<assign MaxPageNumber = faqPages>
+					</if>
+			  <if CurrentPageNumber &gt; 3 >				
+				  <list MinPageNumber..MaxPageNumber as faqPageCount>
+				   <if CurrentPageNumber == faqPageCount >
+					  <strong>${faqPageCount}&nbsp;</strong>
+					<elseif "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" >
+					  <a href="javascript:showPage('${faqPageCount}');"/>${faqPageCount}</a>&nbsp;
+				   </if>
+				  </list>
+			  <else>
+				  <list 1..MaxPageNumber as faqPageCount>
+				   <if CurrentPageNumber == faqPageCount >
+					  <strong>${faqPageCount}&nbsp;</strong>
+					<elseif "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" >
+					  <a href="javascript:showPage('${faqPageCount}');"/>${faqPageCount}</a>&nbsp;
+				   </if>
+				  </list>
+			  </if>
+			  
+			 <if faq.CSFAQ.CurrentPage._plaintext?number + 1 &gt; faqPages>
+                <img src="icons/icon16/next2_off.gif">
+              <elseif "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" >
+                <img src="icons/icon16/next.gif" style="cursor:pointer;" onClick="shownext(${faq.CSFAQ.CurrentPage._plaintext});">
+			 </if>
+          </td>
+		  </if>
+		  <td align="right"> 
+				<input id="inputFilter" type="textbox" style="float:right;border:1px solid #000; background-color:#f1f1f1;color:#000000;">
+		  </td>
+		  <td>
+				<img src="apps/faq/images/search2.png" style="cursor:pointer;" onClick="searchFAQ();">
+		  </td>
+    </tr>
+</table>
+</div>
+<div class="toolbar_right"></div>
+</div>
+	  
+<table  id="allQuestions" width="100%" border="0" cellspacing="1" class="winTable" >
+  <tr>
+    <th width=20>${tr.NO.}</th>
+    <th width=20> </th>
+    <th width=300>${tr.QUESTION}</th>
+	<th width=300>${tr.ANSWER}</th>
+  </tr> 
+  <assign r=0>
+  <assign trclass="">
+  <assign rowIndex = 0>
+  <list faq.CSFAQ.record as record>
+  <assign rowIndex = rowIndex + 1>
+        <if r=0>
+            <assign trclass="alternation">
+			<assign r=1>
+		<else>
+			<assign trclass="">
+			<assign r=0>
+		</if>
+			<tr style="cursor:pointer" class ="${trclass}" id="t_${record.DKEY._text}"  onmouseover="onMouseOverRecord(this)"  onmouseout="onMouseOutRecord(this)">
+			    <td onclick ="Check('${record.DKEY._text}')" class="GridContentCenter">${rowIndex}</td>
+				<td width=20 class="GridContentCenter">
+                <input type="checkbox"  id="i_${record.DKEY._text}" value="${record.DKEY._text}"  />
+                </td>
+				<td onclick ="Check('${record.DKEY._text}')" title="${record.QUESTION._text}" class="GridContentCenter">&nbsp;<if record.QUESTION._plaintext && record.QUESTION._plaintext?length &gt; 45> ${record.QUESTION._plaintext[0..45]}<else>${record.QUESTION._text}</if></td>
+				<td onclick ="Check('${record.DKEY._text}')" title="${record.ANSWER._text}" class="GridContentCenter">&nbsp;<if record.ANSWER._text && record.ANSWER._plaintext?length &gt; 45> ${record.ANSWER._plaintext[0..45]}<else>${record.ANSWER._text}</if></td>
+								
+			</tr>
+			</list>	
+			<tr><td colspan="4" align="center"><hr/></td><tr>
+			<tr><td colspan="4" align="center">
+			 <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" >
+				<table  border="0" cellpadding="0" cellspacing="0" onClick="SubAndClose();" style="cursor:pointer;" title="" nowrap onMouseOver="changeStyle('over','');" onMouseOut="changeStyle('out','');">				
+					  <td><img src="images/search/bt_left2.gif" id="leftCorner_"></td>				  
+					  <td style="background-image:url('images/search/bt_center2.gif');background-repeat:repeat;" width="" id="centerBg_" align="center">&nbsp;&nbsp;&nbsp;${tr.Submit}&nbsp;&nbsp;&nbsp;</td>
+					  <td><img src="images/search/bt_right2.gif" id="rightCorner_"></td>				
+				</table>
+			 </if>
+			</td></tr>
+
+</table>
+
+
+<form id="filterForm"  name="filterForm" method="POST" action="ShowPage" target="frmInsert_container">
+	  <input type="hidden" name="DKEY" value="${DKEY}" />
+	  <input type="hidden" name="Template" value="apps/faq/templates/MovableWindow.htm">
+      <input type="hidden" name="pageNb" value="" />
+      <input type="hidden" name="orderBy" value="${faq.CSFAQ.UKField._text}" />
+      <input type="hidden" name="recordInPage" value="${faq.CSFAQ.RecordCount._text}" />
+      <input type="hidden" name="query" value="${faq.CSFAQ.query._text}" />
+    </form>
+
+			
+
+
+
+
+						
+				
+							

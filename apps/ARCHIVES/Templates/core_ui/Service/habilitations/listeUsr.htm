@@ -1,0 +1,350 @@
+<html <if "${se.language}"=="AR">  dir="rtl" <else> dir="ltr" </if>>
+  <head>
+     <!-- Version  : $Revision: 1.6.2.1 $ -->
+     <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>
+
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></script>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+    <script type="text/javascript" language="JavaScript" >
+
+		function getSelectedKeys()
+		{
+		  var result = "";
+		  var elt = document.getElementsByTagName('INPUT');
+		  for (var i = 0; i < elt.length; i++) {
+		      if (elt[i] && elt[i].type == 'checkbox' /*&& elt[i].getAttribute('csAction') == 'select'*/) {
+				    if (elt[i].checked) {
+			             if(elt[i].value != "on" && elt[i].value != "off" && elt[i].value != "")
+			           	 {
+					    	result += elt[i].value + ", ";
+			             }
+					}
+		      }
+		  }
+		 return result;
+		}
+
+		function fAction(vTmpl, vKey) {
+		  formSend = document.forms.send;
+		  formSend.Template.value = vTmpl;
+		  if (document.body.getAttribute('csUKType') == 'String') {
+		    formSend.Code.value = vKey;
+		    formSend.AlphaKey.value = "yes";
+		  } else {
+		    formSend.Code.value = vKey;
+		  }
+		  formSend.Action.value = "this";
+		  formSend.submit();
+		}
+
+		function fNext(vLastRecNbr) {
+		  formSend = document.forms.send;
+			formSend.Template.value="${Template}";
+			formSend.Action.value="next";
+			formSend.LastRec.value=vLastRecNbr;
+			formSend.submit();
+		}
+
+		function fKeyPress(vRow) {
+		  if (!vIE) return;
+		  if (event.srcElement.contentEditable) {
+		    event.srcElement.csChanged = 'true';
+		  }
+		}
+
+		function fSave() {
+		 var vNew = document.createElement('<input id="xmldata" name="xmlrpc" type="hidden" />');
+		 document.forms.send.appendChild(vNew);
+		 document.forms.send.action = 'Modify';
+		 sendData('UpdateData');
+		}
+
+		function fLoader() {
+		if ((parent != null) && (parent.header != null) && (parent.header.fListButtons != null)){
+			parent.header.fListButtons();
+		  }
+		  if ((parent != undefined) && (parent.header != undefined) && (parent.header.document.forms.work != undefined)){
+			parent.header.document.forms.work.uploadform.style.display='none';
+		  }
+		  reloadOtherFrame();
+		}
+
+		function reloadOtherFrame(){
+	  		if ("${ToReload}"=="middle")
+		  	{
+				var middle = findFrame('middle');
+				middle.location.href=middle.location.href.replace("&ToReload=right","");
+		  	}
+	  		if ("${ToReload}"=="right")
+			{
+	  			var right = findFrame('right');
+	  			right.location.href=right.location.href.replace("&ToReload=middle","");
+			}
+		}
+
+		function fSort(p_sTemplate, p_sDBName, p_sTableName, p_sSortType,
+		  p_sSortField, p_sFirstRec, p_sMaxRows)
+		{
+		  var vSend = document.forms.send;
+		  vSend.action = "GetRecords";
+		  vSend.Template.value = "${Template}";
+		  vSend.OrderBy.value = p_sSortField;
+		  vSend.MaxRows.value = p_sMaxRows;
+		  if (p_sSortType.toLowerCase() == "d") {
+		    vSend.SortType.value = "desc";
+		  } else {
+		    vSend.SortType.value = "";
+		  }
+		  vSend.submit();
+
+		}
+		function fRafraichir(p_sTemplate, p_sDBName, p_sTableName, p_sSortType,
+		  p_sSortField)
+		{
+		  var sCom="";
+		  sPat=/^[0-9]+$/
+		  sRes=sPat.exec(document.forms.work.elements.txtRecParPage.value);
+		  iMxRw=0;
+		  if(null!=sRes)
+		    iMxRw=parseInt(sRes);
+		  if(iMxRw<=0) {
+		    alert("${tr.PleaseEnterAPositiveNumber}");
+		  } else {
+		    sCom+="GetRecords";
+		    sCom+="?Template=${Template}";
+		    sCom+="&OrderBy="+p_sSortField;
+		    sCom+="&Action=this";
+		    sCom+="&MaxRows="+iMxRw;
+		    if('a'==p_sSortType || 'A'==p_sSortType) {
+		    } else if('d'==p_sSortType || 'D'==p_sSortType) {
+		      sCom+="&SortType=desc";
+		    }
+		    window.open(sCom, "_self");
+		  }
+		}
+
+		function getServiceKey() {
+			  return "${ServiceKey}";
+			}
+
+    </script>
+  </head>
+
+	<!--
+	<params>
+	<assign KeySSS = "${[${sd.ArchiveDatabase}.HAB_SER_USR]+SELECT HSU_CSUSER_DKEY FROM HAB_SER_USR WHERE HSU_SER_KEY='${ServiceKey}'}">
+	<assign KeyHBS = "${[${sd.ArchiveDatabase}.HAB_SER_SER]*select HSS_SER_KEY_DEST from HAB_SER_SER where HSS_SER_KEY='${ServiceKey}'}">
+	  <param>
+	    <DBName>dPortal</DBName>
+	    <TableName>CSUSER</TableName>
+	    <Mode>query</Mode>
+	    <Where>DKEY
+	    <if out = true>
+	    NOT
+	    </if>
+	    IN ( -1<if KeySSS != "">,</if>${KeySSS})
+	    AND
+	    NOT SERVICE='${ServiceKey}'
+	    </Where>
+	    <OrderBy>${OrderBy}</OrderBy>
+	    <generic>yes</generic>
+	    <rs>records</rs>
+	    <Count>yes</Count>
+	    <MaxRows>10000</MaxRows>
+	    <FieldDescType>FieldDesc2</FieldDescType>
+	    <command></command>
+	    <LinkType>both</LinkType>
+	  </param>
+	  <param>
+	      <DBName>dPortal</DBName>
+	      <TableName>CSUSER</TableName>
+	      <rs>habBySer</rs>
+	      <command>Select DKEY FROM CSUSER where SERVICE in ('-1'<if KeyHBS != "">,</if>${KeyHBS})</command>
+	      <MaxRows>10000</MaxRows>
+	  </param>
+	</params>
+	-->
+
+<foreach cstables in CSTABLES>
+	<assign DBTable=cstables.DBTABLE>
+</foreach>
+
+<body csTableName="CSUSER"
+	  csDBName="${DBName}"
+	  csDBTable="${sd.ArchiveDatabase}"
+	  csUKType="${records_UKType}"
+      csTemplate="${Template}"
+      csFirstRec="${records_FirstRecNbr}"
+      csLastRec="${records_LastRecNbr}"
+      onLoad="fLoader();">
+  <div id="csCommand" style="display: none">${command}</div>
+
+  <form id="work" method="POST" action="">
+
+	<center><caption style="font-size: 120%"><b>
+
+   	<if out = true>
+    ${tr.availableUsers}
+    <else>
+    ${tr.authorizedUsers}
+    </if>
+
+    </b><br /><br /></caption></center>
+
+    <if !records>
+      <div align="center" class="fontred">${tr.EmptyResultSet}</div>
+    </if>
+
+    <if records>
+
+	    <table id="worktable" class="fontAdjust" border="0" style="border-collapse: collapse;border-color:white;" onkeyup="doKeyUp()" ${sd.width100}; width="100%">
+	        <thead>
+	          <tr>
+	            <th  width="20px" height="20px"><input type="checkbox" title="${tr.CheckUncheckAllLines}" onclick="checkAll(this);" /></th>
+	            <th width="20px" />
+	            <if FieldDesc2>
+	              <foreach fides in FieldDesc2>
+	                <if fides.Description!="cle">
+	                  <th  align="center">
+	                    <table width="100%" cellpadding="0" cellspacing="0" border="0" >
+	                      <tr >
+	                        <th align="center" class="fontAdjust" >${fides.Description}</th>
+	                        <th width="2px"/>
+	                        <th width="35px" >
+	                          <img src="images/orderedUp.gif" style="cursor:pointer;" title="${tr.AscendingOrder}" onclick="javascript: fSort('${Template}', '${DBName}', 'CSUSER', 'a', '${fides.Name}', '${records_FirstRecNbr}', '10000');" />
+	                          <img src="images/orderedDown.gif" style="cursor:pointer;" title="${tr.DescendingOrder}" onclick="javascript: fSort('${Template}', '${DBName}', 'CSUSER', 'd', '${fides.Name}', '${records_FirstRecNbr}', '10000');" />
+	                        </th>
+	                      </tr>
+	                    </table >
+	                  </th>
+	                </if>
+	              </foreach>
+	            <else>
+	              <foreach item in FieldDesc>
+	                <th>${item}</th>
+	              </foreach>
+	            </if>
+	          </tr>
+	        </thead>
+
+	        <tbody>
+	          <foreach record in records>
+
+	          	   <assign habser = false>
+		         	<foreach hab in habBySer>
+		         		<if hab.DKEY = record.DKEY>
+		         			<assign habser = true>
+		         		</if>
+		         	</foreach>
+
+				<assign ggras ="">
+	            <if (record.csRow?number)%2==0>
+	              <tr class="alternation" onkeypress="fKeyPress(this);" >
+	            <else>
+	              <tr onkeypress="fKeyPress(this);" >
+	             </if>
+	                <td width=20 class="GridContentCenter">
+	                  <input type="checkbox" value="${record.UniqueKeyValue}" csAction="select" <foreach tocheck in tochecks><if tocheck.TY_KEY = record.UniqueKeyValue>checked<assign ggras ="DD"></if></foreach> />
+	                  <input name="csUKValue" type="hidden" csUKValue="${record.UniqueKeyValue}" value="${record.UniqueKeyValue}" />
+	                </td>
+	                <td>
+	                <if habser>
+	                	<img src="icons/icon16/icon_secu.png" title="${tr.InheritRightsFromService}" />
+	                </if>
+	                </td>
+	              <foreach field in record.fields>
+
+	                  <if field.name==OrderBy>
+	                    <td class="selection" csFieldName="${field.name}" >
+	                  <else>
+	                    <td csFieldName="${field.name}" >
+	                  </if>
+	        					<if field.links && !Version>
+	        					  <foreach lnk in field.links>
+								    <if lnk.TableName == "">${lnk.VisibleValue}
+								    <else>
+	        					    <a href="GetRecords?Template=Records/frmRecord&DBName=${lnk.DBName}&TableName=${lnk.TableName}&Code=${lnk.RealValue}&dtlb=display:none" target="_self">
+	        					      ${lnk.VisibleValue}
+	        					    </a>
+								    </if>
+	        					    <br/>
+	        					  </foreach>
+	        					<else>
+	                     <if field.control && field.control?length&gt;3 && field.control[0..3] == "url:">
+	                        <a href="${field.value}">${field.value}</a>
+	                     <else>
+	                     <if ggras == "DD"><b></if>
+	                        ${field.value}
+	                     <if ggras == "DD"></b></if>
+	                     </if>
+				            </if>
+	                  </td>
+
+	              </foreach>
+	            </tr>
+	          </foreach>
+	        </tbody>
+
+      </table>
+
+      <p align="center" style="display:none;" >
+
+        <foreach page in records_Pages>
+          <if records_CurrentPage == page.PageNbr >
+            <assign LastRecCurrentPage = page.LastRecNbr>
+            <strong><if page>${page.PageNbr}<else>1</if>&nbsp;</strong>
+          <else> </else>
+						<a href="javascript: fNext(${page.LastRecNbr});"/><if page>${page.PageNbr}<else>1</if></a>&nbsp;
+          </if>
+        </foreach>
+        <br/>
+        <table>
+            <tr>
+            <td>
+                ${tr.LinesPerPage_}
+            </td>
+            <td>
+               <input type="text" name="txtRecParPage" id="txtRecParPage" style="width :30" value="10000" onKeyUp="javascript : if(event.keyCode==13) { fRafraichir('apps/ARCHIVES/recherche/gIdents', '${DBName}', 'CSUSER', '${SortType}', '${OrderBy}'); } " />
+            </td>
+            <td>
+               <img src="icons/icon16/refresh.gif"
+                    onclick="javascript: fRafraichir('apps/ARCHIVES/recherche/gIdents', '${DBName}', 'CSUSER', '${SortType}', '${OrderBy}');"
+            				title="${tr.Refresh}"
+            				style="cursor:pointer;"/>
+            </td>
+            </tr>
+        </table>
+      </p>
+
+    </if>
+  </form>
+
+  <form id="send" method="POST" action="GetRecords">
+    <input type="hidden" name="redirect" value="GetRecords?Template=${Template}&DBName=${DBName}&OrderBy=${OrderBy}&SortType=${SortType}&MaxRows=10000&Page=${records_CurrentPage}&LastRec=${LastRecCurrentPage}&Action=next" />
+    <input type="hidden" id="ServiceKey" name="ServiceKey" value="${ServiceKey}" />
+    <input type="hidden" id="Template" name="Template" value="" />
+    <input type="hidden" id="DBName" name="DBName" value="${DBName}" />
+    <input type="hidden" id="Code" name="Code" value="" />
+    <input type="hidden" id="Action" name="Action" value="this" />
+    <input type="hidden" id="Version" name="Version" value="" />
+    <input type="hidden" id="AlphaKey" name="AlphaKey" value="no" />
+    <input type="hidden" id="command" name="command" value="${command}" />
+    <input type="hidden" id="LastRec" name="LastRec" value="" />
+    <input type="hidden" id="Page" name="Page" value="<if page>${page.PageNbr}<else>1</if>" />
+    <input type="hidden" id="OrderBy" name="OrderBy" value="${OrderBy}" />
+    <input type="hidden" id="MaxRows" name="MaxRows" value="10000" />
+    <input type="hidden" id="SortType" name="SortType" value="${SortType}" />
+    <input type="hidden" id="Indicator" name="Indicator" value="${Indicator}" />
+    <input type="hidden" id="out" name="out" value="${out}" />
+  </form>
+
+  <script type="text/javascript" language="JavaScript" src="scripts/XMLFunctions.js"></script>
+  <if "${sd.AppScript}" != ""><script type="text/javascript" language="JavaScript" SRC="${sd.AppScript}"></script></if>
+
+  </body>
+</html>
+
+

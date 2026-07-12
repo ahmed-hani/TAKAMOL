@@ -1,0 +1,345 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.31.2.1 $ -->
+<title>${tr.EverSuite} - ${tr.Control} ${Control?upper_case}</title>
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+  <if "${sd.AppCSS}" != "">  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}"></if>
+  <!-- ${Template} -->
+
+<script type="text/javascript" language="JavaScript">
+
+function fSendResult()
+{
+
+  var vForm = document.forms.work;
+  var vReturnField = vForm.ReturnField.value;
+  var vOpenerField = vForm.OpenerField.value;
+  var vMicroTM = vForm.MicroTM.value;
+  var vInsertTableName = vForm.InsertTableName.value;
+  var vSrcFields = "";
+  var vDestFields = "";
+
+  // Récupération des paramètres des zones de type SELECT
+  var tabTags = vForm.getElementsByTagName('SELECT');
+  for (i=0; i < tabTags.length; i++) {
+    obj = tabTags[i];
+    if (obj.name == 'SrcFields') {
+      vSrcFields+=vSrcFields == ""?"":",";
+      vSrcFields+=obj.value;
+    }
+    else if (obj.name == 'DestFields'){
+      vDestFields+=vDestFields == ""?"":",";
+      vDestFields+=obj.value;
+    }
+  }
+  var vResult = "${Control}:DBName=" + document.getElementById("DBName").value;
+  vResult += ";TableName=CSTM_T;";
+  if (vSrcFields !=""){
+    vResult+="SrcFields=" + vSrcFields + ";";
+  }
+  if (vDestFields !=""){
+    vResult+="DestFields=" + vDestFields + ";";
+  }
+  vResult+="ReturnField=" + vReturnField + ";";
+//27-02  if (vOpenerField != '${RField}'){
+    vResult+="OpenerField=" + vOpenerField + ";";
+//27-02  }
+  if (vMicroTM !=""){
+    vResult+="MicroTM=" + vMicroTM + ";";
+  }
+
+//Terme Candidat Autorise
+  if (vInsertTableName == "CSTM_T"){
+    vResult+="InsertTableName=" + vInsertTableName + ";";
+  }
+
+
+//Mode de recherche par defaut
+  var vDefaultSearchMode = document.getElementById("DefaultSearchMode").value;
+  if (vDefaultSearchMode != ""){
+    vResult+="DefaultSearchMode=" + vDefaultSearchMode + ";";
+  }
+
+//Autorisation de changer le mode de recherche
+  var vSearchModeAllowUpdate = document.getElementById("SearchModeAllowUpdate").value;
+  if (vSearchModeAllowUpdate == "no"){
+    vResult+="SearchModeAllowUpdate=" + vSearchModeAllowUpdate + ";";
+  }
+
+//Indexation d'un champ "path"
+  var pathField = document.getElementById("PathField").value;
+  if (pathField) {
+	  vResult += "PathField=" + pathField + ";";
+  }
+
+//alert (vResult);
+  return vResult;
+}
+
+function fInitCombo()
+{
+  var vSrcFields = "${SrcFields}";
+  var vDestFields = "${DestFields}";
+  if (vSrcFields !='' && vDestFields!='')
+  {
+    var vSrcFields = vSrcFields.split(',');
+    var nSF = vSrcFields.length;
+    var vDestFields = vDestFields.split(',');
+    var nDF = vDestFields.length;
+    if (nSF == nDF)
+    {
+      var curTable = document.getElementById('FIELDS');
+      var curTBody = getChildByTagName(curTable, "TBODY");
+      updateFieldsPair (curTBody,vSrcFields[0], vDestFields[0]);
+      for (i=1; i<nSF; i++)
+      {
+        var newNode = curTBody.cloneNode(true);
+        curTable.appendChild(newNode);
+        updateFieldsPair (newNode, vSrcFields[i], vDestFields[i]);
+      }
+    }
+    else
+      alert ("${tr.NumberFieldsSrcFieldDestFieldNotSame}");
+  }
+  fSimpleOptionUpdate();
+
+}
+
+function updateFieldsPair (curTBody, vSrcFields, vDestFields)
+{
+  var objSF = document.getElementById('SrcFields');
+  objSF.setAttribute('csValue', vSrcFields);
+  var objDF = document.getElementById('DestFields');
+  objDF.setAttribute('csValue', vDestFields);
+}
+
+
+
+</script>
+
+<!--
+<params>
+  <if !DBName>
+    <assign DBName = "${[${sd.dPortalDBName}.CSTABLES]Select DBName From CSTABLES where tablename='CSTM_T' Order by DBName}">
+  </if>
+  <param>
+    <command>Select DBName From CSTABLES where tablename='CSTM_T' Order by DBName</command>
+    <TableName>CSTABLES</TableName>
+    <rs>DATABASES</rs>
+  </param>
+  <param>
+    <command>Select TableName From CSTABLES Where DBName='${DBName}' and TableName='CSTM_T'</command>
+    <TableName>CSTABLES</TableName>
+    <rs>Tables</rs>
+  </param>
+  <param>
+    <command>Select ${db.FIELDS} From CSTABLES Where TableName='CSTM_T' And DBName='${DBName}'</command>
+    <TableName>CSTABLES</TableName>
+    <rs>csTables</rs>
+    <xml>yes</xml>
+  </param>
+  <param>
+    <command>Select ${db.FIELDS} From CSTABLES Where TableName='${DestTableName}' And DBName='${DestDBName}'</command>
+    <TableName>CSTABLES</TableName>
+    <rs>csDestTables</rs>
+    <xml>yes</xml>
+  </param>
+  <param>
+    <if !DBName> <assign DBName=DestDBName> </if>
+    <DBName>${DBName}</DBName>
+    <command>SELECT DKEY, M${se.language1} FROM CSTM_M</command>
+    <TableName>CSTM_M</TableName>
+    <rs>MICROTMS</rs>
+  </param>
+</params>
+-->
+
+<body  onload="fInitCombo();">
+<form id="work" method="POST" action="">
+  <table style="border-collapse: collapse ;"  >
+  <br/>
+  <tr><u><b>${tr.TheControlParams} ${Control?upper_case}</b></u><tr/>
+  <tbody>
+
+    <tr>
+      <td><b>${tr.DataBase_ctrltm}</b></td>
+      <td>
+        <select id="DBName" size="1" name="DBName"
+          csValue="${DBName}" csMulti="unchecked" csSep=""
+          onchange="fSendCtrlSelection(this)"  >
+        <foreach DataBase in DATABASES>
+	        <option value="${DataBase.DBNAME}">${DataBase.DBNAME}</option>
+        </foreach>
+        </select>
+      </td>
+    </tr>
+
+    <tr>
+      <td><b>${tr.Table_ctrltm}</b></td>
+      <td>
+        <input readonly="yes" id="TableName" size="0" name="TableName"
+          csValue="CSTM_T" csMulti="unchecked" csSep=""
+          Value="CSTM_T"  >
+      </td>
+
+    </tr>
+
+    <tr>
+      <td><b>${tr.FieldReturned_ctrltm}</b></td>
+      <td>
+        <select id="ReturnField" size="1" name="ReturnField"
+          csValue="${ReturnField}"
+          csMulti="unchecked" csSep="">
+        <foreach field in csTables.csTables.record.FIELDS.table.field >
+	        <option value="${field.name._text}">${field.desc._text}</option>
+        </foreach>
+        </select>
+      </td>
+    </tr>
+
+
+    <tr>
+      <td><b>${tr.CallingField_ctrltm}</b></td>
+      <td>
+        <select id="OpenerField" size="1" name="OpenerField"
+          csValue=<if OpenerField>"${OpenerField}"<else>"${RField}"</if>
+          csMulti="unchecked" csSep="">
+        <foreach field in csDestTables.csDestTables.record.FIELDS.table.field >
+	        <option value="${field.name._text}">${field.desc._text}</option>
+        </foreach>
+        </select>
+      </td>
+    </tr>
+
+
+    <tr>
+      <td><b>${tr.MicroTM_ctrltm}</b></td>
+      <td>
+        <select id="MicroTM" size="1" name="MicroTM"
+          csValue=<if MicroTM>"${MicroTM}"</if>
+          csMulti="unchecked" csSep="">
+	        <option value="" selected>${tr.No_MicroTM}</option>
+        <foreach record in MICROTMS >
+	        <option value="${record.DKEY}">${record.M${se.language1}}</option>
+        </foreach>
+        </select>
+      </td>
+    </tr>
+
+
+    <tr>
+      <td><b>${tr.CandidateTermAuthorized_ctrltm}</b></td>
+      <td>
+        <select id="InsertTableName" size="1" name="InsertTableName"
+          csValue=<if InsertTableName>"${InsertTableName}"</if>
+          csMulti="unchecked" csSep="" >
+	        <option value="" selected>${tr.No}</option>
+	        <option value="CSTM_T" >${tr.Yes}</option>
+        </select>
+      </td>
+    </tr>
+
+    <tr>
+      <td><b>${tr.SearchType_ctrltm}&nbsp;</b></td>
+      <td><select id="DefaultSearchMode" size="1" name="DefaultSearchMode"
+          csValue=<if DefaultSearchMode>"${DefaultSearchMode}"</if>
+          csMulti="unchecked" csSep="" >
+  	        <option value="sql" selected>${tr.SqlSearch}</option>
+  	        <option value="ft" >${tr.FullTextSearch}</option>
+  	        <option value="nat" >${tr.NaturalLanguageSearch}</option>
+        </select>
+      </td>
+    </tr>
+
+    <tr>
+      <td><b>${tr.AllowUpdate_ctrltm}&nbsp;</b></td>
+      <td><select id="SearchModeAllowUpdate" size="1" name="SearchModeAllowUpdate"
+          csValue=<if SearchModeAllowUpdate>"${SearchModeAllowUpdate}"</if>
+          csMulti="unchecked" csSep="" >
+	          <option value="yes" selected>${tr.Yes}</option>
+	          <option value="no">${tr.No}</option>
+          </select>
+      </td>
+    </tr>
+
+    <tr>
+      <td><b>&nbsp;${tr.PathField_ctrltm}&nbsp;</b></td>
+      <td><input id="PathField" size="20" name="PathField" value="${PathField}" /></td>
+    </tr>
+
+    <tr>
+      <table>
+        <tr>
+          <td colspan="2" class="block"><b></b>
+             <a class="button" border="0" href="#" onclick="cloneRow(getBlockCell(this));"><span><img src="icons/icon16/icn_add.png" border="0" class="icon">${tr.Add}</span></a>
+             <a class="button" border="0" href="#" onclick="removeRow(getBlockCell(this));"><span><img src="icons/icon16/icn_eliminate.png" border="0" class="icon">${tr.Delete}</span></a>
+        </tr>
+
+        <tr>
+          <td>
+            <table cellpadding="2" cellspacing="0" id="FIELDS">
+              <tHead>
+                <tr>
+                  <th>${tr.SourceField_ctrltm}</th>
+                  <th>${tr.DestinationFields_ctrltm}</th>
+                </tr>
+              </tHead>
+              <tBody >
+                <tr>
+                  <td>
+                    <select id="SrcFields" size="1" name="SrcFields"
+                      csValue=""
+                      csMulti="unchecked" csSep="">
+                        <option value="">${tr.NoTable}</option>
+                    <foreach field in csTables.csTables.record.FIELDS.table.field >
+                        <option value="${field.name._text}">${field.desc._text}</option>
+                    </foreach>
+                    </select>
+                  </td>
+
+                  <td>
+                    <select id="DestFields" size="1" name="DestFields"
+                      csValue=""
+                      csMulti="unchecked" csSep="">
+                      <option value="">${tr.NoTable}</option>
+                    <foreach field in csDestTables.csDestTables.record.FIELDS.table.field >
+                        <option value="${field.name._text}">${field.desc._text}</option>
+                        <option value="${field.name._text}_lbl">${field.desc._text} (lbl)</option>
+                    </foreach>
+                    </select>
+                </td>
+                </tr>
+              </tbody>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </tr>
+  </tbody>
+  </table>
+
+</form>
+
+<form id="send" method="post" action="GetRecords">
+    <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+    <input id="TableName" name="TableName" type="hidden" value="" />
+    <input id="DestDBName" name="DestDBName" type="hidden" value="${DestDBName}" />
+    <input id="DestTableName" name="DestTableName" type="hidden" value="${DestTableName}" />
+    <input id="Template" name="Template" type="hidden" value="Control/${Control}" />
+    <input id="Control" name="Control" type="hidden" value="${Control}" />
+    <input id="RField" name="RField" type="hidden" value="${RField}" />
+    <input id="RowIndex" name="RowIndex" type="hidden" value="${RowIndex}" />
+</form>
+
+
+
+<script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></script>
+<script type="text/javascript" language="JavaScript" src="scripts/XMLFunctions.js"></script>
+<script type="text/javascript" language="JavaScript" src="scripts/ecsform.js"></script>
+<if "${sd.AppScript}" != ""><script type="text/javascript" language="JavaScript" src="${sd.AppScript}"></script></if>
+</body>
+</html>
+
+

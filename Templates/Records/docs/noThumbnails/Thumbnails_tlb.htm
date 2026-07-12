@@ -1,0 +1,186 @@
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.11.2.3 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.ToolBar}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script type="text/javascript" src="ShowPage?Template=scripts/Records/Thumbnails_tlb.js"></script>
+<script type="text/javascript" src="scripts/jquery/jquery-1.9.0.js"></script>
+
+<script>
+  var IMG_FIRSTPAGE;
+  var IMG_PREVIOUSPAGE;
+  var IMG_NEXTPAGE;
+  var IMG_LASTPAGE;
+  
+  
+  
+  
+  function initBrowsing(docSet) {
+    if (docSet ) {
+      var doc = docSet.getCurrentDoc();
+      if (doc) {
+      
+        document.getElementById ('img.VERIFIED').style.display=doc.isVerified(true)?"":"none";
+        document.getElementById ('img.NOTVERIFIED').style.display=!doc.isVerified(false)?"":"none";
+        
+        document.getElementById ('img.REFERENCEDOC').style.display=doc.isReference()?"":"none";
+        document.getElementById ('img.VIRTUALDOC').style.display=doc.isVirtual()&&!doc.isReference()?"":"none";             
+        document.getElementById ('img.FORMATNOTAUTHORIZED').style.display=doc.isAuthorized()?"none":"";             
+        
+        var tmpdoc = docSet.getPrev(doc);
+        if (!tmpdoc) {
+            setButtonState(IMG_FIRSTPAGE, false);
+            setButtonState(IMG_PREVIOUSPAGE, false);
+        }
+        else {
+           setButtonState(IMG_FIRSTPAGE, true);
+           setButtonState(IMG_PREVIOUSPAGE, true);
+        }
+        tmpdoc = docSet.getNext(doc);
+        if (!tmpdoc) {
+            setButtonState(IMG_NEXTPAGE, false);
+            setButtonState(IMG_LASTPAGE, false);
+        }
+        else {
+            setButtonState(IMG_NEXTPAGE, true);
+            setButtonState(IMG_LASTPAGE, true);
+        }
+      }
+      else if (docSet.getCount() >0 ) {
+        setButtonState(IMG_NEXTPAGE, true);
+        setButtonState(IMG_LASTPAGE, true);
+      }
+      initDocsNumber(docSet);
+    }
+  }
+  
+  function init() {
+    IMG_FIRSTPAGE = document.getElementById("img.FIRSTPAGE");
+    IMG_PREVIOUSPAGE = document.getElementById("img.PREVIOUSPAGE");
+    IMG_NEXTPAGE = document.getElementById("img.NEXTPAGE");
+    IMG_LASTPAGE = document.getElementById("img.LASTPAGE");
+    <if "${sd.DOCVIEWShowFirstDoc}" == "no">
+        displayThumbnails( "");
+    <else>
+        displayThumbnails("1");
+    </if>
+  }
+
+  function initDocsNumber(docSet) {
+    var div_docsBrowse = document.getElementById("docsBrowse");
+    if (div_docsBrowse) {
+      var currentDocIndex = 0;
+      var currentDoc = docSet.getCurrentDoc();
+      if (currentDoc) {
+        currentDocIndex = currentDoc.getIndex()
+      }
+      div_docsBrowse.innerHTML = currentDocIndex +"/" + docSet.getCount();
+    }
+  }
+   
+  
+  
+</script>
+<style>
+body.nothumb{
+    margin:0px;
+}
+</style>
+</head>
+<body class="toolbar nothumb" onload="init()">
+  <form onsubmit="return false">
+  
+    <table  border="0" cellpadding="2" cellspacing="0" id="iconsTable" >
+      <tr>
+        <td width="20">
+          <input type="image" id="img.FIRSTPAGE" border=0 src="icons/icon16/icon_first.png"
+           disabled onclick="showFirstDoc('DOCVIEW')" title="${tr.FirstDoc}" class="cursorDefault"/>
+        </td>
+        <td width="20">
+          <input type="image" id="img.PREVIOUSPAGE" src="icons/icon16/icon_previous.png" 
+           disabled onclick="showPrevDoc('DOCVIEW');" title="${tr.PreviousDoc}" class="cursorDefault"/>
+        </td>
+        <td width="10"><b><div id="docsBrowse"></div></b></td>
+        <td width="20">
+          <input type="image" id="img.NEXTPAGE" src="icons/icon16/icon_next.png" 
+           disabled onclick="showNextDoc('DOCVIEW');" title="${tr.NextDoc}" class="cursorDefault"/>
+        </td>
+        <td width="20">
+          <input type="image" id="img.LASTPAGE" src="icons/icon16/icon_last.png" 
+           disabled onclick="showLastDoc('DOCVIEW')" title="${tr.LastDoc}" class="cursorDefault"/>
+        </td>
+       
+        <td width="10">&nbsp;</td>
+        
+        <if "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" > 
+         <if "${hasRight(DOCUMENT.DELETE,ais,user,${se.usercode})}" == "yes" >
+          <td width="20">
+            <input type="image" id="img.DELETE" src="icons/icon16/icon_bin.png"
+             disabled onClick="deleteDoc();" title="${tr.Delete}" class="cursorDefault"/>
+          </td>
+        </if>
+        <if "${hasRight(DOCUMENT.WRITE,ais,user,${se.usercode})}" == "yes" >
+          <td width="20">
+            <input type="image" id="img.UPDATE" src="icons/icon16/icon_pencil.png"
+             disabled onClick="updateDoc();" title="${tr.Modify}" class="cursorDefault"/>   
+          </td>
+        </if>
+        </if>
+        
+        <if "${hasRight(GLOBALRIGHT.RIGHT,ais,user,${se.usercode})}" == "yes" >
+          <td width="20">
+            <input type="image" id="img.GLOBALRIGHT.RIGHT" src="icons/icon16/icon_secu.png"
+             disabled onClick="updateRightsDoc()" title="${tr.Rights}" class="cursorDefault"/>
+          </td>
+        </if>  
+        
+        <if "${hasRight(GLOBALRIGHT.MERGE,ais,user,${se.usercode})}" == "yes" >
+          <td width="20">
+            <input type="image" id="img.GLOBALRIGHT.MERGE" src="icons/icon16/icon_pdf.png"
+             onClick="mergeDocs(this, null, '${decode(ContextParams, R.DOC.CategoryFilter)}')" title="${tr.MultiSelectionPDF}" class="cursorPointer" />            
+          </td>        
+        </if>
+         
+         <td width="20">&nbsp;</td>
+         
+         <td id="img.VERIFIED"  width="20" style="display:none">
+         	<img  title="${tr.ImageIsVerified}"  src="icons/icon16/icon_signatureOK.png"/>
+         </td>
+         
+         <td id="img.NOTVERIFIED"  width="20" style="display:none">
+         	<img title="${tr.ImageIsNotVerified}"  src="icons/icon16/icon_signatureNotVerified.png"/>
+         </td>
+         
+         <td id="img.REFERENCEDOC" width="20" style="display:none">
+            <img title="${tr.ImageIsReference}"  src="icons/icon16/icon_signatureVirtual.png"/>
+         </td> 
+         
+         <td id="img.VIRTUALDOC" width="20" style="display:none">
+            <img title="${tr.ImageIsVirtual}" src="icons/icon16/icon_signatureDoubloon.png"/>             
+         </td> 
+         
+         <td id="img.FORMATNOTAUTHORIZED" width="20" style="display:none">
+             <img title="${tr.FormatIsNotAuthorized}" src="icons/icon16/icon_signatureKO.png" />  
+         </td> 
+        
+      </tr>
+    </table>
+      
+  </form>
+  
+  <form name="send" action="Doc" target="frmThumbnails_container">
+    <input name="HideToolBar" type="hidden" value="${HideToolBar}" />
+    <input name="Action" type="hidden" value="SearchFromRecord" />
+    <input name="Template" type="hidden" value="Records/docs/noThumbnails/Thumbnails.htm" />
+    <input name="DBName" type="hidden" value="${DBName}" />
+    <input name="TableName" type="hidden" value="${TableName}" />
+    <input name="Code" type="hidden" value="${Code}" />
+    <input name="ContextParams" type="hidden" value="${ContextParams}" />
+    <input name="DocToLoad" type="hidden" value="" />
+    <input name="Refresh" type="hidden" value="" />
+  </form>
+  
+</body>
+</html>

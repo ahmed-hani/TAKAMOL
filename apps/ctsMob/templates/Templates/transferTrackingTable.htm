@@ -1,0 +1,191 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<!--
+	<params>
+	    <param>
+	      <DBName>CTS</DBName>
+	      <TableName>CTS_FOLDER_TRANSFER</TableName>
+	      <Mode>query</Mode>
+	      <FieldList>all</FieldList>
+	      <generic>yes</generic>
+	      <rs>records</rs>
+	      <Count>yes</Count>
+	      <MaxRows>2000</MaxRows>
+	      <command>
+	      
+	      select tbl.*, u.firstname_ar as closedby_name from (
+	      select * from (
+	      	select tbl1.*, 
+			(case when (tbl1.type = 'Outgoing') then (select org_name_ar from CTS_EXT_ORGANIZATION where DKEY = tbl1.target ) 
+			      else ('') end ) EXT_ORG_NAME
+			 from (
+	      		select * from CTS_FOLDER_TRANSFER where folder_id = ${DocumentId} 
+	      	) tbl1
+	      	)
+	      	connect by prior transfer_id = parent_transfer
+	      	start with parent_transfer is  null)
+	      	tbl left join portal_momra.csuser u
+	      	on tbl.CLOSEDBY_ID = u.dkey
+	      </command>
+	      <LinkType>both</LinkType>
+	    </param>
+	</params>
+-->
+
+<assign dir="ltr">
+<assign align="left">
+<if "${se.language}" == "AR">
+	<assign dir="rtl">
+	<assign align="right">
+</if>
+
+<html dir="${dir}">
+	<head>
+	    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+	    <link rel="stylesheet" href="apps/ctsVIP/scripts/bootstrap/css/bootstrap.min.css">
+	    <script src="apps/ctsc/scripts/jquery-1.11.3.min.js"></script>
+	    <script src="apps/ctsVIP/scripts/bootstrap.min.js"></script>
+		<script src="ShowPage?Template=apps/ctsc/scripts/Common.js&UseFM=yes" ></script>
+	    <script src="apps/REDF/scripts/jquery.aCollapTable.js"></script>
+	    <script src="apps/REDF/scripts/session.js"></script>
+        <script>
+        	var privacy = GetQueryString('Privacy');
+	        $(document).ready(function(){
+	            $('#trackingTable').aCollapTable({
+	                startCollapsed: false,
+	                addColumn: false,
+	                plusButton: '<i class="glyphicon glyphicon-plus"></i> ', 
+	                minusButton: '<i class="glyphicon glyphicon-minus"></i> ' 
+	            });
+// 	            from=quickSearch
+	            if(GetQueryString('from')!=null && GetQueryString('from')=="quickSearch" && "${se.DISPLAY_CONTENT_IN_SEARCH}" != 'true'){
+	            	$("tr").removeAttr("ondblclick");
+	            }
+	            
+	        	if(privacy != null && (privacy == "2" || privacy == "3"))
+	       		{
+	        		document.getElementById("privacySpan").style.display = "contents";
+	       		}
+	        	else
+	        	{
+	        		document.getElementById("privacySpan").style.display = "none";
+	        	}	
+	        });
+	        
+	        function openWorkspace(documentId, categoryName, transferId, statusId, subject){
+	        	 var title = "${tr.Incoming}";
+	        	 
+		     	 if(categoryName=="Internal")
+		     	 {
+		     		title = "${tr.Internal}";
+		     	 }
+		     	 else if(categoryName=="Outgoing")
+		     	 {
+		     		title = "${tr.Outgoing}";
+		     	 }
+		     	 else if(categoryName=="InternalBC")
+		     	 {
+		     		title = "${tr.InternalBC}";
+		     	 }
+		     	 else if(categoryName=="ExternalBC")
+		     	 {
+		     		title = "${tr.ExternalBC}";
+		     	 }else if(categoryName=="InternalMemo")
+		     	 {
+		     		title = "${tr.InternalMemo}";
+		     	 }else if (categoryName=="Decision")
+		     	 {
+		     		title = "${tr.Decisions}";
+		     	 }
+		     	 else if (categoryName=="Circular") //circular
+		     	 {
+		     		title = "${tr.Circular}";
+		     	 }
+		     	 
+		     	title = title + " | " + subject ; 
+	        	
+	        	var folderView = "CSFOLDER_"+categoryName.toUpperCase()+"_AR";
+
+	        	var url = "ShowPage?Template=apps/ctsc/templates/Templates/DocumentMainPage.html&UseFM=yes&DocumentId=" + documentId + "&DocumentCategoryId=" + categoryName + "&TransferId=" + transferId + "&ViewMode=true" + "&StatusId="+statusId+'&FolderView=' + folderView;;
+                window.parent.OpenWindow('DialogIframe2', 'DialogDiv2', url, 1150, 620, title, false, false);
+	        }
+	    </script>
+	    <style>
+	    	th {
+			    text-align: ${align};
+			}
+			
+			.hiddenTr{
+				display: none;
+			}
+			body {
+			        font-family: Verdana, 'Droid Arabic Kufi', Segoe UI !important;
+    				font-size: 14px !important;
+    				color: rgb(3, 6, 64) !important;
+			}
+			.ccClass{
+				color: #990000 !important;
+			}
+			.bodyStyle td{
+				line-height: 1.1 !important;
+			}
+			
+			html, body{height:100%; margin:0;padding:0;overflow-y: auto;overflow-x: hidden; position: relative; -webkit-overflow-scrolling: touch;}
+	    </style>
+	</head>
+	<body>
+	 	<div>
+	 		<if records>
+<!-- 	 			<button onclick="window.print()">${tr.print}</button> -->
+	 			<table class="table table-hover" width="100%" id="trackingTable">
+					<thead>
+						<tr>
+							<td colspan="5"  style="border:none">
+							<table cellspacing="0" cellpadding="0">
+								<tr>
+									<th style="border:none">${tr.Reference Number}:&nbsp;</th>
+									<td style="border:none">${records[0].REFERENCE_NUMBER} <span id="privacySpan" style="display:none; color: #990000;">${tr.Confidential}</span></td>
+								</tr>
+								<tr>
+									<th style="border:none">${tr.CREATION_DATE}:&nbsp;</th>
+									<td style="border:none">${records[0].CREATION_DATE}</td>
+								</tr>
+								<tr>
+									<th style="border:none">${tr.Subject}:&nbsp;</th>
+									<td style="border:none">${records[0].LABEL}</td>
+								</tr>
+								<!--  <tr>
+									<th style="border:none">${tr.SOURCEDETAILS}:&nbsp;</th>
+									<td style="border:none">${records[0].SOURCEDETAILS}</td>
+								</tr>-->
+							</table>
+							</td>
+						</tr>
+					</thead>
+					<tbody class="bodyStyle">
+			 			<foreach rec in records>
+			 				<tr ondblclick="openWorkspace('${rec.FOLDER_ID}','${rec.TYPE}','${rec.TRANSFER_ID}','${rec.TRANSFER_STATUS}','${records[0].LABEL}')"
+			 				 	data-id="${rec.TRANSFER_ID}" data-parent="${rec.PARENT_TRANSFER}" <if rec.PARENT_TRANSFER=="" && rec.TYPE !="Outgoing">class="hiddenTr"</if>  <if rec.TRANSFER_TYPE =="CC">class="ccClass" </if>>
+								<td>
+									<div style="display: inline-flex; line-height: 20px">
+										${tr.From}: ${rec.TRANSFER_FROM_DEPT_AR} - ${rec.TRANSFER_FROM_AR}<br> ${tr.To}:<if rec.PARENT_TRANSFER=="" && rec.TYPE =="Outgoing">${rec.EXT_ORG_NAME}</if> 
+										<if rec.PARENT_TRANSFER!="">${rec.TRANSFER_RECIPIENT_AR}</if>
+										<if rec.TRANSFER_TO=="" && rec.CLOSEDBY_ID!=""> - ${rec.CLOSEDBY_NAME}</if><br>
+									
+										${tr.TRANSFER_PURPOSE}: ${rec.TRANSFER_PURPOSE_lbl}<br>
+										${tr.TRANSFER_DATE}: ${rec.TRANSFER_HIJRI_DATE}<br>
+										${tr.TRANSFER_STATUS}:
+										<if rec.TRANSFER_TYPE =="CC">
+											&#1589;&#1608;&#1585;&#1577;
+										<else>
+											${rec.TRANSFER_STATUS_lbl}
+										</if>
+									</div>
+								</td>
+							</tr>
+			 			</foreach>
+		 			</tbody>
+	 			</table>
+	 		</if>
+	 	</div>
+	</body>
+</html>

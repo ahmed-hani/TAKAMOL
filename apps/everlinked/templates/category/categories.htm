@@ -1,0 +1,254 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="apps/everlinked/scripts/tools.js"></script>
+ <script type="text/javascript" src="scripts/xmlextras.js"></script> 
+ <script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+
+${inc#ShowPage?Template=apps/everlinked/css/icons.htm#}
+<assign right=fmroot.el.@right._text>
+<script>
+var SPACE_ID=${fmroot.el.@SpaceId._text};
+
+function deleteCat(id){
+var name = $("text_"+id).value;
+if(confirm("${tr.AreYouSureYouWantToDelete} \""+name+"\"")){
+
+    var url = "ELUtilities?Service=Category&action=delete&id="+id;
+        var retemp =SendXmlHttp(url);  
+        var xmlDoc = XmlDocument.create();
+        try{
+            xmlDoc.loadXML(retemp);
+        var result=xmlDoc.getElementsByTagName('el')[0]
+        if(result.firstChild.nodeValue!="done"){
+            alert("${tr.CantDeleteCategory} \""+name+"\"");     
+            }else{
+            $("tr_"+id).style.display="none";
+            }
+        }catch(e){
+            alert("${tr.CantDeleteCategory} \""+name+"\""); 
+        }
+}
+}
+function updateTagedCat(catid,chk){
+	var url = "ELUtilities?Service=Category&action=tagTools&id="+catid+"&SpaceId="+SPACE_ID+"&bTag="+chk.checked;
+        var retemp =SendXmlHttp(url);  
+        var xmlDoc = XmlDocument.create();
+        try{
+            xmlDoc.loadXML(retemp);
+        	var result=xmlDoc.getElementsByTagName('el')[0]
+	        if(result.firstChild.nodeValue!="done"){
+		       throw result.firstChild.nodeValue;          
+	         }
+        }catch(e){
+            if(chk.checked){
+	        	alert("${tr.CantAddNewCategory} \""+name+"\"\n"+e);
+	        }else{
+	         	alert("${tr.CantDeleteCategory}: "+e);
+	         	chk.checked="true";
+	        }   
+        }
+}
+function addNew(){
+    try{
+        var value=$("text_0").value;
+        
+        if(value==""){
+            throw "error";
+        }
+        if(value=="${tr.AddNewCategory}"){
+        $("text_0").value="";
+            return;
+        }
+    //alert(encodeURIComponent(value))
+        var url = "ELUtilities?Service=Category&action=save&id=0&value="+encodeURIComponent(value)+"&SpaceId="+SPACE_ID;
+        var retemp =SendXmlHttp(url);
+        var xmlDoc = XmlDocument.create();
+        xmlDoc.loadXML(retemp);
+        var result=xmlDoc.getElementsByTagName('el')[0]
+        if(result.firstChild.nodeValue!="done"){
+                throw "error";
+                }
+        document.location.reload();
+        $("text_0").value = "${tr.AddNewCategory}";
+    }catch(e){
+        alert("${tr.CantAddNewCategory}")
+    }
+}
+function edit(id){
+//$("text_"+id).value=$("cat_"+id).innerHTML;
+
+$("input_"+id).style.display="";
+$("cat_"+id).style.display="none";
+$("text_"+id).focus();
+}
+function save(id,value){
+
+var sendData=false;
+if($("cat_"+id).innerHTML!=value){
+    sendData=true;
+}
+//$("cat_"+id).innerHTML=$("text_"+id).value;
+$("input_"+id).style.display="none";
+$("cat_"+id).style.display="";
+document.getElementById("cat_"+id).innerHTML = Ext.util.Format.htmlEncode($("text_"+id).value);
+if(sendData==true){
+    try{
+    var url = "ELUtilities?Service=Category&action=save&id="+id+"&value="+encodeURIComponent(value)+"&SpaceId="+SPACE_ID;
+    var retemp =SendXmlHttp(url);  
+    var xmlDoc = XmlDocument.create();
+    xmlDoc.loadXML(retemp);
+    var result=xmlDoc.getElementsByTagName('el')[0]
+    if(result.firstChild.nodeValue!="done"){
+        alert("${tr.CantSaveCategory}");
+        edit(id)
+        }
+    }catch(e){
+        alert("${tr.CantSaveCategory}");
+        edit(id);
+    }
+    }
+}
+
+ function SendXmlHttp(sURL,sData, bAsync) //it works with FIREFOX and IE
+    {
+    
+        var rtVal = "";
+        if (bAsync == null) 
+                        bAsync = false;
+        var xmlHttp = XmlHttp.create();
+        xmlHttp.open("POST", sURL, bAsync);
+        var LikeNetScape = /Netscape/i;
+        if (LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) 
+        {
+            xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); // Netscape Browser
+            xmlHttp.setRequestHeader('charset','UTF8');
+            xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+            xmlHttp.send(sData);
+        }  
+        else
+        {
+            xmlHttp.setRequestHeader('charset', 'UTF-8');
+            xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+            xmlHttp.send();
+        }                              
+        if (!bAsync) 
+            rtVal = xmlHttp.responseText;
+            
+        return rtVal;
+    }
+
+
+function doAdd(event) {
+  var ret = true;
+  if (event == undefined) {
+    event = window.event;
+  }
+
+  if (event.keyCode == 13) {
+  addNew();
+   ret=false;
+  }
+ return ret;
+}
+function handleCategorie(id){
+var catLabel = document.getElementById(id).innerHTML;
+    parent.handleCategorieChange(id,catLabel);
+}
+
+function check (val){
+    if(val == '${tr.AddNewCategory}'){
+        document.getElementById('text_0').value = "";
+    }
+}
+
+function assignCategory(){
+    parent.openCategorySecurity("${tr.Categories}");
+}
+</script>
+<style>
+.txt{ border:1px solid #d3d3d3;font-size:12;  height:12px; width:130px; padding-top:2px; padding-left:2px; valign:center}
+
+.alternation {
+	background-color:#F2F2F2;
+}
+</style>
+</head>
+<body >
+ 
+<table id="tbody" cellpadding="0" cellspacing="0" width="100%">
+	<assign i=0>
+   <list fmroot.el.TAGS.TAGGED.TAG as cat>
+   <if i%2==0>
+		<assign classTR="alternation">
+	<else>
+		<assign classTR=" ">
+	</if>
+   <assign i=i+1>
+   <tr class="${classTR}" id="tr_${cat.DKEY._text}"  onmouseover="changeBackGroundColor(this,'khaki')" onmouseout="changeBackGroundColor(this,'')">
+	    <td align="center">
+	    <if right=="1">
+		    <if cat.@HASRIGHT._text=="true">
+		    	&nbsp;<input type="checkbox" id="chk_${cat.DKEY._text}" onclick="updateTagedCat(${cat.DKEY._text},this)" checked />
+		    <else>
+		   		&nbsp;<input type="checkbox" id="chk_${cat.DKEY._text}" onclick="updateTagedCat(${cat.DKEY._text},this)" checked disabled/>
+		    </if>
+	    	
+	    <else>
+	    	&nbsp;<img src="images/arrow_right.gif" >
+	    </if>
+			
+
+		</td>
+		<td>
+		<if cat.@HASRIGHT._text=="false">
+	    	<img src="icons/icon16/lock.gif" title="${tr.Locked}"/>
+	    </if>
+		</td>
+	    <td id="${cat.DKEY._text}"<if  cat.@HASRIGHT._text == "true"> <if cat.SYSTEM._text == ""> style="cursor:pointer" onClick="handleCategorie('${cat.DKEY._text}')"</if> </if> width="*" >
+	        &nbsp;&nbsp;<assign catName = cat.LABEL._text + " "><if catName?length &gt; 17 ><span title="${catName}">${catName[0..16]}...</span><else>${catName}</if>
+	    </td>
+	    <td width="20px">
+			<if cat.SYSTEM._text!="">
+				<img src="apps/everlinked/images/cog.png" title="${cat.SYSTEM._text}"/>
+			</if>
+	    </td>	    
+	</tr>
+ 
+    </list>
+    <if right=="1">
+		
+		<list fmroot.el.TAGS.UNTAGGED.TAG as cat>
+			<if i%2==0>
+				<assign classTR="alternation">
+			<else>
+				<assign classTR=" ">
+			</if>
+			<assign i=i+1>
+		   <tr class="${classTR}" id="tr_${cat.DKEY._text}"  onmouseover="changeBackGroundColor(this,'khaki')" onmouseout="changeBackGroundColor(this,'')">
+				<td align="center">		
+					&nbsp;<input type="checkbox" id="chk_${cat.DKEY._text}" onclick="updateTagedCat(${cat.DKEY._text},this)"  />
+				</td>
+				<td></td>
+				<td <if cat.@tagged._text == "true">onClick="handleCategorie('${cat.DKEY._text}','${cat.LABEL._text}')"</if>  width="*" >
+				     &nbsp;&nbsp;<assign catName = cat.LABEL._text + " "><if catName?length &gt; 17 ><span title="${catName}">${catName[0..16]}...</span><else>${catName}</if>
+				</td>
+				<td width="20px">
+			   
+				</td>	    
+			</tr>
+		</list>
+    </if>
+</table>
+
+</body>
+</html>

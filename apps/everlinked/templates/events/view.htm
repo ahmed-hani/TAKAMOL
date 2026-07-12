@@ -1,0 +1,135 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="apps/everlinked/scripts/tools.js"></script> 
+
+ ${inc#ShowPage?Template=apps/everlinked/css/icons.htm#}
+<script>
+var SPACE_ID='${fmroot.el.Events.@spaceID._text}';
+
+function updateEvent(eventId){
+	parent.updateEvent(eventId)
+	}
+function deleteEvent(eventId,eventName){
+	if(confirm("${tr.AreYouSureYouWantToDeleteTheEvent} \""+eventName+"\"")){
+		var keys="ELopen(event,'Events',"+eventId
+		var url="ELUtilities?Service=gen&action=Search&type=Wiki&keys="+keys+"&searchType=SQL"
+		var retemp = SendXmlHttp(url);
+		var xmlDoc = XmlDocument.create();
+		xmlDoc.loadXML(retemp);
+		var wikiCount=xmlDoc.getElementsByTagName("SearchResult")[0].getAttribute("count_wiki")
+		if(wikiCount != "0"){
+			var wikiTitles="";
+			for(var j=0;j<xmlDoc.getElementsByTagName("WikiPagesImpl").length;j++){
+				if(wikiTitles == ""){
+					wikiTitles = ESdecode(xmlDoc.getElementsByTagName("WikiPagesImpl")[j].getElementsByTagName("title")[0].getAttribute("jsValue"));
+				}else{
+					wikiTitles += ","+ESdecode(xmlDoc.getElementsByTagName("WikiPagesImpl")[j].getElementsByTagName("title")[0].getAttribute("jsValue"));
+				}
+			}
+			alert("${tr.YouCannotDeleteTheSelectedEventItIsReferencedByTheWikiPage(s)} "+wikiTitles)
+		}else{
+			document.forms.work.EventID.value=eventId;
+			document.forms.work.submit();
+		}
+	}
+}
+
+</script>
+
+</head>
+<body onload="parent.CALDATE='${caldate}';parent.showCal();parent.parent.reloadSummary('cal');parent.parent.reloadSummary('event');">
+<div><div id="toolbar"></div></div>
+<if fmroot.el.Events.@count._text=="0">
+	<br><br><br>
+	<center style="color:red">${fmroot.el.Events.@noEventMsg._text}</center>
+<else>
+
+<img id="lateImg" src="apps/everlinked/images/minus.gif" onClick="showHideDiv(this,'div_late')" style="cursor:pointer"><b onClick="showHideDiv('lateImg','div_late')" style="cursor:pointer">${tr.LateEvents}</b>(${fmroot.el.Events.late.@count._text})
+<hr>
+<div id="div_late" >
+<table width="100%" cellpadding="0" cellspacing="0">
+<list fmroot.el.Events.late.EventsImpl as event>
+	<tr id="tr_${event.id._text}" onmouseover="changeBackGroundColor(this,'khaki')" onmouseout="changeBackGroundColor(this,'')"
+		onclick="parent.openCal(0,'${event.isodate._text}','${event.id._text}')" style="cursor:pointer"
+		>
+		<td width="20%" style="color:#${fmroot.el.Events.late.@color._text}">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+		<assign eventName = event.eventName._plaintext>
+		<if eventName?length &gt; 20 >${eventName[0..20]}...<else>${eventName}</if>	
+		</td>
+		<td >&nbsp;${event.description._text}</td>
+		<td width="200px">${event.eventDate._text} ${tr.at} ${event.time._text}</td>
+		<td width="40px">
+					<img src="apps/everlinked/images/application_view_list.png" style="cursor:pointer" title="${tr.View}"
+						onClick="updateEvent('${event.id._text}')"
+					/>				
+					<if fmroot.el.Events.@right._text=="1"||fmroot.el.Events.@right._text=="2">	
+					<img src="apps/everlinked/images/delete.gif" style="cursor:pointer" title="${tr.Delete}"
+						onClick="deleteEvent('${event.id._text}',ESdecode('${event.eventName.@jsValue._text}'))"
+					/>
+					</if>
+		</td>
+		
+	</tr>
+</list>
+</table>
+</div>
+
+
+<img id="upcommingImg" src="apps/everlinked/images/minus.gif" onClick="showHideDiv(this,'div_upcomming')" style="cursor:pointer"><b onClick="showHideDiv('upcommingImg','div_upcomming')" style="cursor:pointer">${tr.UpcommingEvents}</b>(${fmroot.el.Events.upcomming.@count._text})
+<hr>
+<div id="div_upcomming" >
+<table width="100%" cellpadding="0" cellspacing="0">
+<list fmroot.el.Events.upcomming.EventsImpl as event>
+
+	<tr id="tr_${event.id._text}" onmouseover="changeBackGroundColor(this,'khaki')" onmouseout="changeBackGroundColor(this,'')"
+		onclick="parent.openCal(0,'${event.isodate._text}','${event.id._text}')" style="cursor:pointer"
+		>
+		<td width="20%" style="color:#${fmroot.el.Events.upcomming.@color._text}">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+		<assign eventName = event.eventName._text + " ">
+		<if eventName?length &gt; 20 >${eventName[0..20]}...<else>${eventName}</if>	
+		</td>
+		<td >&nbsp;${event.description._text}</td>
+		<td width="200px">${event.eventDate._text} ${tr.at} ${event.time._text}</td>
+		<td width="40px">
+		
+					<img src="apps/everlinked/images/application_view_list.png" style="cursor:pointer" title="${tr.View}"
+						onClick="updateEvent('${event.id._text}')"
+					/>				
+					<if fmroot.el.Events.@right._text=="1"||fmroot.el.Events.@right._text=="2">		
+					<img src="apps/everlinked/images/delete.gif" style="cursor:pointer" title="${tr.Delete}"
+						onClick="deleteEvent('${event.id._text}',ESdecode('${event.eventName.@jsValue._text}'))"
+					/>
+					</if>
+		</td>
+		
+	</tr>
+	<if event.@doAlarm._text=="true">
+	<script> 
+		animate('tr_${event.id._text}',8000)
+		 parent.Ext.example.msg("${tr.Alarm}: ${event.eventName._text}", "${event.eventDate._text} ${tr.at} ${event.time._text}")
+	</script>
+	</if>
+</list>
+</table>
+</div>
+</if>
+ <form name="work" action="ELUtilities" method="post">
+   <input type="hidden" name="EventID" value=""/>
+	<input type="hidden" name="Service" value="Events"/>
+	<input type="hidden" name="action" value="delete"/>	
+	<input type="hidden" name="Template" value="apps/everlinked/templates/events/view.htm"/>	
+    <input type="hidden" name="SpaceId" value="${fmroot.el.Events.@spaceID._text}"/>
+</form>
+
+</body>
+</html>

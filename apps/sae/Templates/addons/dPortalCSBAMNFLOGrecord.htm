@@ -1,0 +1,56 @@
+<if "${sd.LogFormat}"?index_of("XMLV1") &gt; -1 >
+  <if "${hasRight(journal.pdf,sae,user,${se.usercode})}" == "yes" 
+   || "${hasRight(journal.html,sae,user,${se.usercode})}" == "yes"
+   || "${hasRight(journal.xml,sae,user,${se.usercode})}" == "yes">
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script>
+var _sFeatures = 'toolbar=no,menubar=no,status=no,resizable=yes,scrollbars=yes';
+$(function() {
+	$.ajax( {
+        type : 'POST',
+        url : "SAEManager?Action=EventLogManagerReport&DBName=${DBName}&TableName=${TableName}&RecordKey=${Code}",
+        success : function(result) {
+          if ($(result).text()=="true") {
+	      	document.getElementById("Record.${RecordId}.TB_sae_log").style.display = "block";
+          }
+        },
+        dataType : "xml"
+    });
+	
+});
+function generateLogTo(format) {
+  	var record = getRecord();
+  	var ds = getDocSet();
+  	var seldocs = ds.getSelectedDocs();
+  	var url = "SAEManager"
+	  		+ "?Action=EventLogManagerReport"
+	  		+ "&Format=" + format
+		  	+ "&DBName=" + record.getDBName()
+			+ "&TableName=" + record.getTableName()
+			+ "&RecordKey="   + record.getKey();
+
+  	if (format!="zip") {
+  		url += "&Template=apps/sae/Templates/log/viewReports.htm";
+  	}
+  	else {
+  		url += "&getFile=true";
+  	}
+  	window.open(url,'_blank',_sFeatures);
+}
+</script>
+
+    <li class="active has-sub" id="Record.${RecordId}.TB_sae_log" style="display:none;"><a href='#'><span>${tr.Logs}</span></a>
+      <ul>
+        <if "${hasRight(journal.pdf,sae,user,${se.usercode})}" == "yes" >
+          <li class='last'><a href="javascript:generateLogTo('pdf');"><span>${tr.PrintPDF}</span></a></li>
+        </if>
+        <if "${hasRight(journal.html,sae,user,${se.usercode})}" == "yes" >
+           <li class='last'><a href="javascript:generateLogTo('html');"><span>${tr.VisualizeHtml}</span></a></li>
+        </if>
+        <if "${hasRight(journal.xml,sae,user,${se.usercode})}" == "yes" >
+          <li class='last'><a href="javascript:generateLogTo('zip');"><span>${tr.GetXmlWithSchema}</span></a></li>
+        </if>
+      </ul>
+    </li>
+  </if>
+</if>

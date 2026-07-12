@@ -1,0 +1,327 @@
+<html>
+<!-- template ${Template} -->
+<head>
+<!-- Version : $Revision: 1.27 $ -->
+<if ExecMode == "update">
+  <title>${tr.EverSuite} - ${tr.ModifySite}</title>
+<else>
+  <title>${tr.EverSuite} - ${tr.AddSite}</title>
+</if>
+<META http-equiv="PRAGMA" content="NO-CACHE">
+
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=/apps/oss/scripts/common.js"></SCRIPT>
+<script>
+
+function fSendCommand_Private( url ) {
+
+	var xmlhttp = XmlHttp.create();
+	var f = document.forms.work;
+
+	try {
+		xmlhttp.open( "POST", url, true );
+		xmlhttp.onreadystatechange = function() {
+
+				if (xmlhttp.readyState == 4) {
+					var doc = xmlhttp.responseXML;
+					var resultcode = fGetTextByTagName( doc, 'ResultCode' );
+					var resultmsg = fGetTextByTagName( doc, 'ResultMsg' );
+					var siteid = fGetTextByTagName( doc, 'SiteId' );
+					if (resultcode != 0) {
+						alert( resultmsg );
+						document.forms.SitesList.submit();
+					}
+					else {
+						if (document.forms.work.DoCreateTables.checked)
+							fCreateLocalSite( siteid );
+						else
+							document.forms.SitesList.submit();
+					}
+				}
+			}
+
+		xmlhttp.send( null );
+	}
+	catch (e) {
+		alert( "${tr.OSSServerConError}'" );
+		document.forms.SitesList.submit();
+	}
+}
+
+function fCreateLocalSite( siteid ) {
+
+    var f = document.forms.work;
+    try {
+    	var url = 'Exec?Action=OSSAdmin&Cmd=LocalSiteCreate&DBName=' + f.SIDBNAME.value + '&SiteId=' + siteid;
+        url += '&DefaultPartId=' 	  + "1";
+        url += '&RecordProgram=' 	  + "${tr.EverSuite}";
+        url += '&DeleteMagnetic='   + "1";
+        url += '&TransferToServer=' + f.SISERVERNAME.value;
+        url += '&MainDBName='       + "${MainDBName}";
+        url += '&Protocol='         + f.SIPROTOCOL.value;
+        url += '&OrgName='          + f.SIORGNAME.value;
+        url += '&SitePlace='        + f.SISITEPLACE.value;
+        url += '&ArcRespName='      + f.SIARCRESPNAME.value;
+        url += '&ArcRespEMail='     + f.SIARCRESPEMAIL.value;
+        url += '&ServerRoles='      + f.SIROLES.value;
+        url += '&CreateRightsTable='+ f.DoCreateRightsTable.checked;
+        fSendCommand_Form( url, document.forms.SitesList );
+	}
+	catch (e) {
+		alert( "${tr.OSSServerConError} '" + f.SISERVERNAME.value + "' to create tables" );
+		document.forms.SitesList.submit();
+	}
+}
+
+
+function fSendRecord() {
+	var tab = document.getElementById("DisplayTable");
+	var mode = tab.getAttribute("csmode");
+
+    if (fVerifyFields()) {
+	    var f = document.forms.work;
+		var url = 'Exec?Action=OSSAdmin&DBName='+'${DBName}'+'&SiteId='+'${SiteId}';
+
+		if (mode == "update") {
+            <!-- If Update : SIIsActive do not have to be updated -->
+            url += '&Cmd=MainSiteUpdateLocal';
+            url += '&SIServerName=' 	+ f.SISERVERNAME.value;
+            url += '&SIDBName=' 		+ f.SIDBNAME.value;
+            url += '&SIProtocol=' 	    + f.SIPROTOCOL.value;
+            url += '&SIOrgName=' 	    + f.SIORGNAME.value;
+            url += '&SISitePlace='	    + f.SISITEPLACE.value;
+            url += '&SIArcRespName='	+ f.SIARCRESPNAME.value;
+            url += '&SIArcRespEMail='	+ f.SIARCRESPEMAIL.value;
+            url += '&SIRoles=' 		    + f.SIROLES.value;
+		}
+		else {
+            <!-- If Insert -->
+            url += '&Cmd=MainSiteAddLocal';
+            url += '&SIServerName=' 	+ f.SISERVERNAME.value;
+            url += '&SIDBName=' 		+ f.SIDBNAME.value;
+            url += '&SIProtocol=' 	    + f.SIPROTOCOL.value;
+            url += '&SIOrgName=' 	    + f.SIORGNAME.value;
+            url += '&SISitePlace='	    + f.SISITEPLACE.value;
+            url += '&SIArcRespName='	+ f.SIARCRESPNAME.value;
+            url += '&SIArcRespEMail='	+ f.SIARCRESPEMAIL.value;
+            url += '&SIRoles=' 		    + f.SIROLES.value;
+            url += '&SIIsActive='		+ "0";
+		}
+
+		fSendCommand_Private( url );
+	}
+}
+
+function fVerifyFields() {
+
+	var f = document.forms.work;
+	var rc = false;
+
+		 if (! fVerifyField( f.SISERVERNAME, 	'${tr.ServerName}' )) ;
+	else if (! fVerifyField( f.SIDBNAME, 		'${tr.Database}' )) ;
+	else if (! fVerifyField( f.SIORGNAME, 		'${tr.OrgName}' )) ;
+	else if (! fVerifyField( f.SISITEPLACE, 	'${tr.SiteLocation}' )) ;
+	else if (! fVerifyField( f.SIARCRESPNAME, 	'${tr.ArchiveManagerName}' )) ;
+	else if (! fVerifyField( f.SIARCRESPEMAIL,	'${tr.ArchiveManagerEmail}' )) ;
+	else if (! fVerifyField( f.SIROLES, 		'${tr.Roles}' )) ;
+	else rc = true;
+
+	return rc;
+}
+
+function fSitesList() 
+{
+	document.forms.SitesList.submit();
+}
+
+function fInputTrim( this_input )
+{
+    this_input.value = fTextTrim( this_input.value );
+}
+
+function fTextTrim( str ) 
+{
+    str = str.replace( /^[\s]+/g, "" );
+    str = str.replace( /[\s]+$/g, "" );
+    
+    return str;
+}
+
+
+function animate(state, btn, btnId)
+{
+    if (state == "over")
+        {
+        document.getElementById("btnForm_center_"+btnId).className = "btnForm_center_on";
+        document.getElementById("btnForm_left_"+btnId).className = "btnForm_"+btn+"_on";
+        document.getElementById("btnForm_right_"+btnId).className = "btnForm_right_on";
+        }
+    else{
+        document.getElementById("btnForm_center_"+btnId).className = "btnForm_center_off";
+        document.getElementById("btnForm_left_"+btnId).className = "btnForm_"+btn+"_off";
+        document.getElementById("btnForm_right_"+btnId).className = "btnForm_right_off";
+        }
+}
+
+</script>
+
+</head>
+
+<function DisplayTable( arg_title, arg_mode )>
+<center>
+	<table id="DisplayTable" csmode="${arg_mode}" border="1" cellpadding="7" style="border-collapse: collapse;margin-top:15px;border-color:#CACACA" width="50%">
+	  <caption><b>${arg_title}</b></caption>
+	  <if arg_mode == "update">
+		<assign site = results.OSSCMD_RESPONSEHEADER.Site>
+	  </if>
+
+	  <tbody id="" style="display:">
+		<tr>
+		  <td width="20%">${tr.ServerName}</td>
+		  <td width="80%">
+        <input id="SISERVERNAME" size="50" class="tbmunchecked" name="SISERVERNAME" onblur="fInputTrim( this );" value="<if arg_mode == "update">${site.SIServerName._text}</if>"/>
+        <br/><i>(${tr.OSSServerNameFormat})</i>
+      </td>
+		</tr>
+		<tr>
+		  <td width="20%">${tr.Database}</td>
+		  <td width="80%"><input id="SIDBNAME" size="50" class="tbmunchecked" name="SIDBNAME" onblur="fInputTrim( this );" value="<if arg_mode == "update">${site.SIDBName._text}</if>"/></td>
+		</tr>
+		<tr>
+		  <td width="20%">${tr.Protocol}</td>
+		  <td width="80%">
+			<select name="SIPROTOCOL" value="">
+			  <if arg_mode == "update">
+				<option <if site.SIProtocol._text == "HTTP">selected</if> value="HTTP">HTTP</option>
+                <option <if site.SIProtocol._text == "HTTPS">selected</if> value="HTTPS">HTTPS</option>
+				<option <if site.SIProtocol._text == "Direct">selected</if> value="Direct">Direct</option>
+			  <else>
+				<option selected value="HTTP">HTTP</option>
+                <option value="HTTPS">HTTPS</option>
+				<option value="Direct">Direct</option>
+			  </if>
+			</select>
+		  </td>
+		</tr>
+		<tr>
+		  <td width="20%">${tr.OrgName}</td>
+		  <td width="80%"><input id="SIORGNAME" size="50" class="tbmunchecked" name="SIORGNAME" value="<if arg_mode == "update">${site.SIOrgName._text}</if>"/></td>
+		</tr>
+		<tr>
+		  <td width="20%">${tr.SiteLocation}</td>
+		  <td width="80%"><input id="SISITEPLACE" size="50" class="tbmunchecked" name="SISITEPLACE" value="<if arg_mode == "update">${site.SISitePlace._text}</if>"/></td>
+		</tr>
+		<tr>
+		  <td width="20%">${tr.ArchiveManagerName}</td>
+		  <td width="80%"><input id="SIARCRESPNAME" size="50" class="tbmunchecked" name="SIARCRESPNAME" value="<if arg_mode == "update">${site.SIArcRespName._text}</if>"/></td>
+		</tr>
+		<tr>
+		  <td width="20%">${tr.ArchiveManagerEmail}</td>
+		  <td width="80%"><input id="SIARCRESPEMAIL" size="50" class="tbmunchecked" name="SIARCRESPEMAIL" value="<if arg_mode == "update">${site.SIArcRespEMail._text}</if>"/></td>
+		</tr>
+		<tr>
+		<if arg_mode == "update">
+		  <td width="20%">${tr.Roles}</td>
+		  <td width="80%"><input id="SIROLES" size="50" class="tbmunchecked" name="SIROLES" value="<if arg_mode == "update">${site.SIRoles._text}</if>"/></td>
+		</if>
+		</tr>
+	  </tbody>
+
+	  <!-- For creation the role is initialized to 2 : Storage -->
+	  <if arg_mode == "insert">
+		<input type="hidden" id="SIROLES" name="SIROLES" value="2"/>
+	  </if>
+
+	</table>
+</center>
+</function>
+
+  <body class="insert">
+
+    <form id="work" onsubmit="fSendRecord(); return false;">
+
+		<table width="100%" border="0" cellspacing="0" cellpadding="0">
+		  <tr >
+			<td align="left" colspan="2">
+
+			  <!--
+			  The template is called either from the servlet ShowPage if insertmode, either
+				from Exec if update mode.
+			  Exec returns the XML response in "results", so "results" does not exist
+				in insert mode.
+
+			  If insertmode SiteId must exist, else if update mode SiteId is empty.
+			  -->
+
+			  <if results>
+				<!--------------------------- From Exec -->
+				<if SiteId != "" && !results.OSSCMD_RESPONSEHEADER>
+				  <!-- msgerr -->
+				  <div align="center" class="fontred">${tr.EmptyResultSet}</div>
+				<else>
+				  <!-- Update mode -->
+				  <call DisplayTable( "${tr.OSSEditLocalSite} " + SiteId + " ${tr.at} " + results.OSSCMD_RESPONSEHEADER.Site.SIDBName._text, "update" )>
+				</if>
+			  <else>
+				<!--------------------------- From ShowPage -->
+				  <!-- Insert mode -->
+				  <call DisplayTable( "${tr.OSSAddLocalSite} ${tr.to} " + DBName, "insert" )>
+			  </if>
+
+			<center>
+        <table style="margin-top:30px;" border="0">
+          <tr>
+            <td>
+       			 ${tr.OSSCreateTables}&nbsp;
+    			   <input type="checkbox" name="DoCreateTables" id="DoCreateTables" value="OFF" checked="checked" />&nbsp;&nbsp;&nbsp;&nbsp;
+            </td>
+            <td>
+                 ${tr.CreateRightsTable}&nbsp;
+                   <input type="checkbox" name="DoCreateRightsTable" id="DoCreateRightsTable" value="OFF" checked="checked" />&nbsp;&nbsp;&nbsp;&nbsp;
+            </td>
+            <td>
+               <div id="cancel">							 
+  							 <a class="button" border="0" href="#" onclick="javascript:fSitesList();"><span><img src="icons/icon16/undo.gif" border="0" class="icon">${tr.cancel}</span></a>
+              </div>
+            </td>
+            <td>
+               <div id="valid">
+							   <a class="button" border="0" href="#" onclick="javascript:fSendRecord();"><span><img src="icons/icon16/floppy.gif" border="0" class="icon">${tr.validate}</span></a>
+              </div>
+						</td>
+					</tr>
+				</table>
+
+			</center>
+
+			</td>
+		  </tr>
+		</table>
+
+    </form>
+
+	<!-- =============================================================================  -->
+	<!--                Form to return to SitesList                                     -->
+	<!-- =============================================================================  -->
+	<form id="SitesList" name="SitesList" method="POST" action="Exec" target="_self">
+	  <input id="Action" name="Action" type="hidden" value="OSSMain" />
+	  <input id="Cmd" name="Cmd" type="hidden" value="ReportSites" />
+	  <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+      <input id="MainDBName" name="MainDBName" type="hidden" value="${MainDBName}" />
+	  <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/SitesList" />
+	  <input id="UseFM" name="UseFM" type="hidden" value="yes" />
+	</form>
+
+
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+	<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+  </body>
+</html>
+
+

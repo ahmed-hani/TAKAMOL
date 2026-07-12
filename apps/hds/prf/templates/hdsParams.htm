@@ -1,0 +1,415 @@
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+    <title>${tr.hdsParams}</title>
+    <link rel="stylesheet" type="text/css" href="css/default.css" />
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}">
+    <link rel="stylesheet" type="text/css" href="apps/hds/css/eshds.css" />
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <style>
+      td, a:link, a:hover, a:visited, a:active, div.link, div.link:hover, div.link:active{
+        font-size:13px;
+      }
+    </style>
+  </head>
+
+<!--
+<params>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <TableName>CSDATABASES</TableName>
+    <command>SELECT DBNAME FROM CSDATABASES</command>
+    <rs>dbnames</rs>
+  </param>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <TableName>CSPARAMS</TableName>
+    <command>SELECT DKEY,PARAMSEQ,CONTENT,DESCRIPTION FROM CSPARAMS WHERE (PARAMSEQ LIKE 'hds%') AND PARAMCODE = 'PARAM' ORDER BY PARAMSEQ</command>
+    <rs>HDSrecords</rs>
+  </param>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <TableName>CSAPPS</TableName>
+    <command>SELECT APPNAME FROM CSAPPS</command>
+    <rs>AppsRecords</rs>
+  </param>
+</params>
+-->
+
+	<body onload="javascript:doOnLoad();">
+		<div id="HDSDispParamsDiv">
+			<table width="100%" id="paramTable" border="0" cellpadding="3" cellspacing="3">
+				<tbody id="HDSparamTBody">
+					<assign altern = 0>
+					<foreach record in HDSrecords>
+					<assign altern = altern  + 1>
+						<tr <if (record.csRow?number)%2==0> bgcolor="#F2F2F2" </if> id="${record.PARAMSEQ}">
+							<td>
+								<a id="href${record.PARAMSEQ}"href="javascript:dispParam('${record.PARAMSEQ}');"target="_self">${record.PARAMSEQ}</a>
+							</td>
+							<td>${record.CONTENT}</td>
+							<td>${record.DESCRIPTION}</td>
+						</tr>
+					</foreach>
+				</tbody>
+			</table>
+		</div>
+
+		<br/>
+
+		<form id="send" method="post" action="Modify">
+		  <input id="redirect" name ="redirect" type="hidden" value="" />
+		  <input id="xmldata" name="xmlrpc" type="hidden" value="" />
+		</form>
+		<div id="MsgDiv" style="display: none"></div>
+
+		<p style="margin-left:40%">           
+		   <a href="javascript:reloadParams();" border="0" class="button"><span><img border="0" class="icon" src="icons/icon16/valid.gif">${tr.Valid}</span></a>
+		</p>
+
+	</body>
+  <script>
+
+    function fctHDSDispParams() {
+      var paramdiv = document.getElementById('HDSDispParamsDiv');
+      var disp = document.getElementById('HDSDispParams');
+      var nodisp = document.getElementById('HDSNoDispParams');
+      if (disp && nodisp) {
+        disp.style.display = "none";
+        nodisp.style.display = "";
+        paramdiv.style.display = "";
+      }
+    }
+    function fctHDSNoDispParams() {
+      var paramdiv = document.getElementById('HDSDispParamsDiv');
+      var disp = document.getElementById('HDSDispParams');
+      var nodisp = document.getElementById('HDSNoDispParams');
+      if (disp && nodisp) {
+        disp.style.display = "";
+        nodisp.style.display = "none";
+        paramdiv.style.display = "none";
+      }
+    }
+    function fctDispParams() {
+      var paramdiv = document.getElementById('DispParamsDiv');
+      var disp = document.getElementById('DispParams');
+      var nodisp = document.getElementById('NoDispParams');
+      if (disp && nodisp) {
+        disp.style.display = "none";
+        nodisp.style.display = "";
+        paramdiv.style.display = "";
+      }
+    }
+    function fctNoDispParams() {
+      var paramdiv = document.getElementById('DispParamsDiv');
+      var disp = document.getElementById('DispParams');
+      var nodisp = document.getElementById('NoDispParams');
+      if (disp && nodisp) {
+        disp.style.display = "";
+        nodisp.style.display = "none";
+        paramdiv.style.display = "none";
+      }
+    }
+
+    function reloadParams() {
+      var vDivReload = document.getElementById('DivReload');
+      vDivReload.style.display = "none";
+      document.body.style.cursor = 'wait';
+      //var vURL = "Reload?Object=all";
+      var vURL = "Reload";
+      //var vURL = "Reload?Object=Params";
+      _xmlHttp.open("POST", vURL, true);
+      //_xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+      _xmlHttp.setRequestHeader('charset', 'UTF-8');
+      _xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+      _xmlHttp.onreadystatechange=function() {
+        if (_xmlHttp.readyState==4) {
+          //alert(_xmlHttp.responseText);
+          document.body.style.cursor = '';
+          vDivReload.style.display = "";
+        }
+      }
+      _xmlHttp.send(null);
+    }
+
+    var _cptAltern = "${altern}";
+    var _xmlHttp = XmlHttp.create();
+    function getValues(sParamName) {
+      var sValues = "";
+      if (sParamName == "hdsAllowDisplayDoc") {
+        sValues = "true false";
+      }
+      else if (sParamName == "hdsDisplayFirstDoc") {
+        sValues = "true false";
+      }
+      else if (sParamName == "hdsModeShowObj") {
+        sValues = "Disp Upd";
+      }
+      else if (sParamName == "hdsShowObjDoc") {
+        sValues = "Object Document DocumentPDF";
+      }
+      else if (sParamName == "hdsModeShortLabel") {
+        sValues = "Begin Middle End";
+      }
+      else if (sParamName == "hdsMaxLgthName") {
+        sValues = "";
+      }
+      else if (sParamName == "hdsPrfPath") {
+        sValues = "/apps/hds/prf";
+      }
+      else if (sParamName == "hdsPath") {
+        sValues = "";
+      }
+      else if (sParamName == "hdsCountPg") {
+        sValues = "";
+      }
+      else if (sParamName == "hdsDfltNodeType") {
+        sValues = "";
+      }
+      else if (sParamName == "hdsTreeCountPg") {
+        sValues = "";
+      }
+      else if (sParamName == "hdsDispElt") {
+        sValues = "True False";
+      }
+      else if (sParamName == "hdsDetachOrDelete") {
+        sValues = "detach delete";
+      }
+      else if (sParamName == "hdsFullObjAttr") {
+        sValues = "true false";
+      }
+      else if (sParamName == "hdsFieldList") {
+        sValues = "min query";
+      }
+      else if (sParamName == "hdsListSize") {
+        sValues = "";
+      }
+      else if (sParamName == "hdsModePg") {
+        sValues = "0 1";
+      }
+      else if (sParamName == "hdsNodeSortArg") {
+        sValues = "NAME DKEY DFLTASSOCTYPE NODE_TYPE";
+      }
+      else if (sParamName == "hdsNodeSortAsc") {
+        sValues = "True False";
+      }
+      else if (sParamName == "hdsObjSortArg") {
+        sValues = "NAME NUMORDER OBJ_TABLENAME DKEY";
+      }
+      else if (sParamName == "hdsObjSortAsc") {
+        sValues = "True False";
+      }
+      else if (sParamName == "hdsDirectModeAdd") {
+        sValues = "yes no";
+      }
+
+      else if (sParamName == "hdsObjDblClick") {
+        sValues = "true false";
+      }
+      else if (sParamName == "hdsShowBtnIdent1") {
+        sValues = "true false";
+      }
+      else if (sParamName == "hdsShowBtnIdent2") {
+        sValues = "true false";
+      }
+      else if (sParamName == "hdsShowBtnIdent3") {
+        sValues = "true false";
+      }
+      else if (sParamName == "hdsDBName") {
+        sValues = "<foreach dtb in dbnames> ${dtb.DBNAME}</foreach>";
+      }
+      else if (sParamName == "hdsDfltSearch") {
+        sValues = "SIMPLE_SQL QBE_SQL EXPERT_SQL SIMPLE_FT QBE_FT EXPERT_FT EXPERT_GROUP_FT";
+      }
+      else if (sParamName == "hdsApplication") {
+        sValues = "<foreach app in AppsRecords> ${app.APPNAME}</foreach>";
+      }
+      return sValues;
+    }
+    function dispParam(paramName) {
+      var vURL = "GetRecords?Template=${sd.hdsPrfPath}/templates/hdsViewParam.htm&ServiceName=${ServiceName}"
+               + "&ParamName="+paramName
+               + "&Values="+getValues(paramName);
+      window.open(vURL,"_self");
+    }
+    function sendParamXmlHttp() {
+      var bAsync = false;
+      var vMsgDiv = document.getElementById('MsgDiv');
+      vMsgDiv.innerHTML = '';
+      vMsgDiv.style.display = 'none';
+
+      _xmlHttp.open('POST', 'Modify?DBName=${sd.dPortalDBName}&Mode=insert&TableName=CSPARAMS', bAsync);
+      //_xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+      _xmlHttp.setRequestHeader('charset', 'UTF-8');
+      _xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+      _xmlHttp.send(document.forms.send.xmldata.value);
+      var vStr = _xmlHttp.responseText;
+      if (vStr.substr(0, 2) == 'OK' || vStr.substr(0, 6) == 'NewKey') {
+        vChangesSaved = true;
+        var vRedir = document.forms.send.redirect.value;
+        if (vStr.substr(0, 6) == 'NewKey') {
+          var vNewKey = vStr.substr(7);
+          vRedir = vRedir.replace(/#ukvalue#/g, vNewKey);
+        }
+        window.open(vRedir, '_self');
+      } else {
+        alert("Unable to modify CSPARAMS");
+      }
+    }
+
+    function createParam(obj) {
+      var sparamName = obj.getAttribute("csParamName");
+      var sparamValue = obj.getAttribute("csParamValue");
+      var sparamComent = obj.getAttribute("csParamComment");
+
+      var xmlData;
+      var vParam = "param";
+      xmlData = '';
+      xmlData += '<methodCall>\n';
+      xmlData += '  <methodName>InsertData</methodName>\n';
+      xmlData += '  <'+vParam+'s>\n';
+      xmlData += '    <'+vParam+'>\n';
+      xmlData += '      <value>\n';
+      xmlData += '        <struct>\n';
+      xmlData += '          <member>\n';
+      xmlData += '            <name>Data</name>\n';
+      xmlData += '            <value>\n';
+      xmlData += '              <string><![CDATA[\n';
+      xmlData += '                <CSPARAMS>\n';
+      xmlData += '                  <record UniqueKeyValue="">\n';
+      xmlData += '                    <USERCODE>all</USERCODE>\n';
+      xmlData += '                    <PARAMCODE>PARAM</PARAMCODE>\n';
+      xmlData += '                    <PARAMSEQ>'+sparamName+'</PARAMSEQ>\n';
+      xmlData += '                    <DESCRIPTION>'+sparamComent+'</DESCRIPTION>\n';
+      xmlData += '                    <CONTENT>[[[[[['+sparamValue+']]]]]]</CONTENT>\n';
+      xmlData += '                  </record>\n';
+      xmlData += '                </CSPARAMS>\n';
+      xmlData += '              ]]></string>\n';
+      xmlData += '            </value>\n';
+      xmlData += '          </member>\n';
+      xmlData += '          <member>\n';
+      xmlData += '            <name>TableName</name>\n';
+      xmlData += '            <value><string>CSPARAMS</string></value>\n';
+      xmlData += '          </member>\n';
+      xmlData += '          <member>\n';
+      xmlData += '            <name>DBName</name>\n';
+      xmlData += '            <value><string>${sd.dPortalDBName}</string></value>\n';
+      xmlData += '          </member>\n';
+      xmlData += '        </struct>\n';
+      xmlData += '      </value>\n';
+      xmlData += '    </'+vParam+'>\n';
+      xmlData += '  </'+vParam+'s>\n';
+      xmlData += '</methodCall>\n';
+
+      document.forms.send.xmldata.value = xmlData;
+      document.forms.send.redirect.value = "GetRecords?Template=${sd.hdsPrfPath}/templates/hdsViewParam.htm&ServiceName=${ServiceName}"
+                                         + "&ParamName="+sparamName+ "&Values="+getValues(sparamName);
+
+      sendParamXmlHttp();
+
+    }
+    function addParam(trObj,sParamName,sParamValue,sComent) {
+      if (trObj == null) {
+        _cptAltern++;
+        var vTableBody = document.getElementById('HDSparamTBody');
+        var trParam=document.createElement("tr");
+        var aParam=document.createElement("div");
+        var tdParamName=document.createElement("td");
+        var tdParamValue=document.createElement("td");
+        var tdParamComent=document.createElement("td");
+        var textParamName=document.createTextNode(sParamName);
+        var textParamValue=document.createTextNode('.     .');
+        /* var textParamValue=document.createTextNode(sParamValue); */
+        var textParamComent=document.createTextNode(sComent);
+
+        trParam.setAttribute("id",sParamName);
+        if(_cptAltern%2 == 0) {
+          trParam.setAttribute("bgcolor","#F2F2F2",0);
+        }
+                
+        aParam.setAttribute("onclick","javascript:createParam(this)"); 
+        /* aParam.setAttribute("target","_self",0); */
+        aParam.setAttribute("id","href"+sParamName,0);
+         aParam.setAttribute("csParamName",sParamName);
+        aParam.setAttribute("csParamValue",sParamValue);
+        aParam.setAttribute("csParamComment",sComent);
+        aParam.setAttribute("class","link");
+
+        aParam.appendChild(textParamName);
+        tdParamName.appendChild(aParam);
+        tdParamValue.appendChild(textParamValue);
+        tdParamComent.appendChild(textParamComent);
+        trParam.appendChild(tdParamName);
+        trParam.appendChild(tdParamValue);
+        trParam.appendChild(tdParamComent);
+        vTableBody.appendChild(trParam);
+
+      }
+    }
+    function doOnLoad() {
+      var vhdsAllowDisplayDoc = document.getElementById('hdsAllowDisplayDoc');
+      var vhdsDisplayFirstDoc = document.getElementById('hdsDisplayFirstDoc');
+      var vhdsModeShowObj     = document.getElementById('hdsModeShowObj');
+      var vhdsShowObjDoc      = document.getElementById('hdsShowObjDoc');
+      var vhdsModeShortLabel  = document.getElementById('hdsModeShortLabel');
+      var vhdsMaxLgthName     = document.getElementById('hdsMaxLgthName');
+      var vhdsPrfPath         = document.getElementById('hdsPrfPath');
+      var vhdsPath            = document.getElementById('hdsPath');
+      var vhdsCountPg         = document.getElementById('hdsCountPg');
+      var vhdsTreeCountPg     = document.getElementById('hdsTreeCountPg');
+      var vhdsDispElt         = document.getElementById('hdsDispElt');
+      var vhdsFieldList       = document.getElementById('hdsFieldList');
+      var vhdsListSize        = document.getElementById('hdsListSize');
+      var vhdsModePg          = document.getElementById('hdsModePg');
+      var vhdsNodeSortArg     = document.getElementById('hdsNodeSortArg');
+      var vhdsNodeSortAsc     = document.getElementById('hdsNodeSortAsc');
+      var vhdsObjSortArg      = document.getElementById('hdsObjSortArg');
+      var vhdsObjSortAsc      = document.getElementById('hdsObjSortAsc');
+      var vhdsDirectModeAdd   = document.getElementById('hdsDirectModeAdd');
+      var vhdsDBName          = document.getElementById('hdsDBName');
+      var vhdsDfltSearch      = document.getElementById('hdsDfltSearch');
+      var vhdsApplication     = document.getElementById('hdsApplication');
+      var vhdsDfltNodeType    = document.getElementById('hdsDfltNodeType');
+      var vhdsObjDblClick     = document.getElementById('hdsObjDblClick');
+      var vhdsShowBtnIdent1   = document.getElementById('hdsShowBtnIdent1');
+      var vhdsShowBtnIdent2   = document.getElementById('hdsShowBtnIdent2');
+      var vhdsShowBtnIdent3   = document.getElementById('hdsShowBtnIdent3');
+      var vhdsDetachOrDelete  = document.getElementById('hdsDetachOrDelete');
+      var vhdsFullObjAttr     = document.getElementById('hdsFullObjAttr');
+
+      addParam(vhdsAllowDisplayDoc, 'hdsAllowDisplayDoc', 'false',               "${tr.ParamhdsAllowDisplayDoc}");
+      addParam(vhdsDisplayFirstDoc, 'hdsDisplayFirstDoc', 'false',               "${tr.ParamhdsDisplayFirstDoc}");
+      addParam(vhdsModeShowObj,     'hdsModeShowObj',     'Disp',                "${tr.ParamhdsModeShowObj}");
+      addParam(vhdsShowObjDoc,      'hdsShowObjDoc',      'Object',              "${tr.ParamhdsShowObjDoc}");
+      addParam(vhdsModeShortLabel,  'hdsModeShortLabel',  'End',                 "${tr.ParamhdsModeShortLabel}");
+      addParam(vhdsMaxLgthName,     'hdsMaxLgthName',     '40',                  "${tr.ParamhdsMaxLgthName}");
+      addParam(vhdsPrfPath,         'hdsPrfPath',         '/apps/hds/prf',       "${tr.ParamhdsPrfPath}");
+      addParam(vhdsPath,            'hdsPath',            '/apps/hds',           "${tr.ParamhdsPath}");
+      addParam(vhdsCountPg,         'hdsCountPg',         '20',                  "${tr.ParamhdsCountPg}");
+      addParam(vhdsTreeCountPg,     'hdsTreeCountPg',     '50',                  "${tr.ParamhdsTreeCountPg}");
+      addParam(vhdsDispElt,         'hdsDispElt',         'False',               "${tr.ParamhdsDispElt}");
+      addParam(vhdsFieldList,       'hdsFieldList',       'min',                 "${tr.ParamhdsFieldList}");
+      addParam(vhdsListSize,        'hdsListSize',        '35',                  "${tr.ParamhdsListSize}");
+      addParam(vhdsModePg,          'hdsModePg',          '1',                   "${tr.ParamhdsModePg}");
+      addParam(vhdsNodeSortArg,     'hdsNodeSortArg',     'NAME',                "${tr.ParamhdsNodeSortArg}");
+      addParam(vhdsNodeSortAsc,     'hdsNodeSortAsc',     'True',                "${tr.ParamhdsNodeSortAsc}");
+      addParam(vhdsObjSortArg,      'hdsObjSortArg',      'NAME',                "${tr.ParamhdsObjSortArg}");
+      addParam(vhdsObjSortAsc,      'hdsObjSortAsc',      'True',                "${tr.ParamhdsObjSortAsc}");
+      addParam(vhdsDirectModeAdd,   'hdsDirectModeAdd',   'yes',                 "${tr.ParamhdsDirectModeAdd}");
+      addParam(vhdsDBName,          'hdsDBName',          '${sd.dPortalDBName}', "${tr.ParamhdsDBName}");
+      addParam(vhdsDfltSearch,      'hdsDfltSearch',      'QBE_SQL',             "${tr.ParamhdsDfltSearch}");
+      addParam(vhdsApplication,     'hdsApplication',     'ES-HDS',              "${tr.ParamhdsApplication}");
+      addParam(vhdsDfltNodeType,    'hdsDfltNodeType',    '-10',                 "${tr.ParamhdsDfltNodeType}");
+      addParam(vhdsObjDblClick,     'hdsObjDblClick',     'false',               "${tr.ParamhdsObjDblClick}");
+      addParam(vhdsShowBtnIdent1,   'hdsShowBtnIdent1',   'true',                "${tr.ParamhdsShowBtnIdent1}");
+      addParam(vhdsShowBtnIdent2,   'hdsShowBtnIdent2',   'true',                "${tr.ParamhdsShowBtnIdent2}");
+      addParam(vhdsShowBtnIdent3,   'hdsShowBtnIdent3',   'true',                "${tr.ParamhdsShowBtnIdent3}");
+      addParam(vhdsDetachOrDelete,  'hdsDetachOrDelete',  'detach',              "${tr.ParamhdsDetachOrDelete}");
+      addParam(vhdsFullObjAttr,     'hdsFullObjAttr',     'true',                "${tr.ParamhdsFullObjAttr}");
+    }
+  </script>
+
+</html>
+

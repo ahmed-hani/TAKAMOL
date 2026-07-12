@@ -1,0 +1,178 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+     <!-- Version  : $Revision$ -->
+     <!-- Template : ${Template}           -->
+     <title>${tr.EverSuite} - ${tr.AttachedDocuments}</title>
+     
+     <meta http-equiv="Content-Transfer-Encoding" content="8bit">
+     <META http-equiv="PRAGMA" content="NO-CACHE"/>
+     <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+	 <if "${sd.AppCSS}" != "">
+	   <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+	 </if>
+    <link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+	<if "${se.ELStylesheet}"!="">
+	<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+	</if>
+	<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+	<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+	<script type="text/javascript" src="apps/everlinked/scripts/tools.js"></script>
+	<script type="text/javascript">
+	
+function getDocDesc() {
+	  var formSend = document.forms.posteur;
+	  var fileName = formSend.DOC_DESC1.value;
+	  if (fileName == "") {
+			document.getElementById("DOC_DESC1").focus();	
+			alert("${tr.YouMustEnterADescription}");
+			throw "${tr.YouMustEnterADescription}";
+	  }
+	  return fileName;
+}
+
+ function edit(){
+	var catIds = SaveCat();
+	 getDocDesc();
+	 document.forms.posteur.Category.value=catIds;
+	 document.forms.posteur.submit();
+ }
+ 
+ function init(){
+	var tb = new Ext.Toolbar("toolbar");
+	tb.addButton({text: "${tr.Save}", iconCls :'icon_save',handler:edit});
+	tb.addButton({text: "${tr.Reset}", iconCls :'icon_refresh',handler:function(){location=location}});
+} 
+			
+function orderCurrent(orderType){
+	var cmbTagged=$('cmbTaggedCategories');
+	var selectedID=cmbTagged.selectedIndex;
+		
+	if(orderType=='up'&&selectedID>0){
+		var opt = cmbTagged.options[selectedID];
+		cmbTagged.removeChild(opt); 
+		cmbTagged.insertBefore(opt, cmbTagged.options[selectedID-1])
+	
+	}else if(orderType=='down'&&selectedID>=0&&selectedID<=cmbTagged.options.length){
+		var opt = cmbTagged.options[selectedID];
+		cmbTagged.removeChild(opt);
+		cmbTagged.insertBefore(opt, cmbTagged.options[selectedID+1])
+		 
+	}
+}	
+
+function $(sid){
+	return document.getElementById(sid)
+}
+
+function SaveCat(){
+	var taggedCatIds="";
+	var cmbTaggedCat=$('cmbTaggedCategories');
+	var cmbTaggedCatLength=cmbTaggedCat.options.length;
+		for(i=0;i<cmbTaggedCatLength;i++)
+	{
+		if(cmbTaggedCat.options[i]){
+			taggedCatId = cmbTaggedCat.options[i].value;
+			taggedCatIds += taggedCatId +";";
+		}	
+	}
+	window.close();	
+	return taggedCatIds;
+}
+
+function moveOption(fromID,toID){
+	var cmbfrom=$(fromID);
+	var cmbto=$(toID);
+	var cmbfromlen=cmbfrom.options.length;
+	var cmbtolen=cmbto.options.length;	
+	var selectedID=cmbfrom.selectedIndex;
+	var fromoptions=cmbfrom.getElementsByTagName('option');
+	var tooptions=cmbto.getElementsByTagName('option');
+	if(selectedID>=0){
+			cmbto.options[cmbtolen]= new Option(fromoptions[selectedID].innerHTML,fromoptions[selectedID].value);
+		    cmbfrom.remove(selectedID);
+	}
+
+}
+	</script>
+	 
+	<style>
+		.icon_refresh {
+			background-image:url(apps/everlinked/images/table_refresh.png)!important;
+		}
+		.icon_save{
+			background-image:url(apps/everlinked/images/save.gif) !important;
+		}
+	</style>
+  </head>
+
+  <body onload="init()">
+    <div><div id="toolbar"></div></div>
+    <table  border="0" cellpadding="10" >
+		<tr>
+			<td>
+				<form name="posteur" method="post" action="ELUtilities">
+					<input type="hidden" name="action" value="editDocument"/>
+					<input type="hidden" name="Service" value="Documents"/>
+					<input type="hidden" name="Category" value=""/>
+					<input type="hidden" name="DOC_DESC" value=""/>
+					<input type="hidden" name="URI" value="${fmroot.el.DocFile.Document.Revisions.Revision.URI._text}"/>
+					<input type="hidden" name="lockUser" value="${fmroot.el.DocFile.Document.Revisions.Revision.LockUser._text}"/>
+					<input type="hidden" name="Template" value="apps/everlinked/templates/done.htm"/>
+					<list fmroot.el.DocFile as document>
+						<input type="hidden" name="DocumentId" value="${document.id._text}"/>
+						</br></br>
+						<tr>
+							<td width="20%"><b>${tr.Description}</b></td>
+							<td><TEXTAREA WRAP="virtual" class="tbmchecked" ID="DOC_DESC1" NAME="DOC_DESC1" rows="4" cols="30">${document.description._text}</TEXTAREA></td>
+						</tr>
+						<tr colspan="2">
+							<td width="20%"></td>
+						</tr>
+					</list>
+					
+						<tr><td></td>
+						<td>
+							<table width="100%" border="0" cellpadding="0" cellspacing="0" >
+								<div></br>
+									<tr><td><b>${tr.DocCategories}</b></td><td></td><td><b>${tr.AvailableCategories}</b></td></tr>
+									<tr>
+										<td>
+											<select id="cmbTaggedCategories" size="10" style="width:150px" ondblclick="moveOption(this.id,'cmbUntaggedCategories')" >
+												<list fmroot.el.DocFile.TAGS.TAGGED.TAG as Category>
+														<option value="${Category.DKEY._text}">${Category.LABEL._text}</option>
+												</list>							
+											</select>
+										</td>
+										<td>
+											<img src="icons/icon16/arrow_up.gif" style="cursor:pointer" onClick="orderCurrent('up')"title="${tr.Up}"><br/>
+											<img src="icons/icon16/arrow_down.gif" style="cursor:pointer" onClick="orderCurrent('down')"title="${tr.Down}"><br/><br/><br/>
+											<img src="icons/icon16/arrow_left.gif" style="cursor:pointer" onClick="moveOption('cmbUntaggedCategories','cmbTaggedCategories')"title="${tr.MoveLeft}"><br/>
+											<img src="icons/icon16/arrow_right.gif" style="cursor:pointer" onClick="moveOption('cmbTaggedCategories','cmbUntaggedCategories')"title="${tr.MoveRight}"><br/>
+										</td>
+										<td>
+											<div id="fieldsDiv">
+												<select id="cmbUntaggedCategories" size="10" style="width:150px"  ondblclick="moveOption(this.id,'cmbTaggedCategories')" >	
+													<list fmroot.el.DocFile.TAGS.UNTAGGED.TAG as Category>
+														<if Category.SYSTEM._text == "">
+															<if Category.@HASRIGHT._text=="true">
+																<option value="${Category.DKEY._text}">
+																	<assign catName = Category.LABEL._text + " "><if catName?length &gt; 17 ><span title="${catName}">${catName[0..17]}...</span><else>${catName}</if>
+																</option>
+															</if>
+														</if>
+													</list>	
+												</select>
+											</div>
+										</td>
+									</tr>
+								</div>
+							</table>
+							</td>
+						</tr>
+				</form>
+			</td>
+		</tr>
+    </table>
+  </body>
+</html>

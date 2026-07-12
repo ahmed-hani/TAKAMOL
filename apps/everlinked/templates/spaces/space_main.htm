@@ -1,0 +1,397 @@
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+  <title> ${tr.EverSuite}- ${tr.EverLinked}</title>
+	<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+ 	<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+    <script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script> 
+    <script type="text/javascript" src="apps/everlinked/scripts/TabCloseMenu.js"></script>  
+    <script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/tools.js"></script>  
+	 ${inc#ShowPage?Template=apps/everlinked/css/icons.htm#}
+	<script type="text/javascript">
+	if ((typeof Range !== 'undefined') && !Range.prototype.createContextualFragment) {
+	    Range.prototype.createContextualFragment = function(html) {
+	        var frag = document.createDocumentFragment(); 
+	        var div = document.createElement('div');
+	        frag.appendChild(div);
+	        div.outerHTML = html;
+	        return frag;
+	    };
+	}
+
+	
+	var viewport;
+	var tab_no=1;
+	var MAXTAB=${fmroot.el.@MAXTAB._text};
+	var SPACE_ID="${fmroot.el.@SpaceId._text}";
+	
+	Ext.BLANK_IMAGE_URL = "apps/everlinked/css/images/default/s.gif";
+    Ext.onReady(function(){
+		Ext.QuickTips.init();
+       
+        
+        viewport = new Ext.Viewport({
+            layout:'border',
+            items:[
+                new Ext.Toolbar({ // raw
+                    id:'tbr',
+                    region:'north',
+                   
+                    items:[
+                    new Ext.Toolbar.MenuButton({
+	      		        text: '${tr.Chat}',
+						id:'chat',
+			            handler: onButtonClick,
+			            tooltip: {text:'${tr.Chat}', autoHide:true},
+			            iconCls: 'icon_chat',
+			            <if fmroot.el.SpaceImpl.useChat._text=="0">disabled :true,</if>
+			            menu : {items: [
+			            			{id:'RoomList',text: '<b>${tr.ShowRooms}</b>',iconCls: 'editgrid', handler: onItemClick}
+			            			
+			                ]}
+					        })
+        				]
+					
+                }),
+                {
+                    region:'east',
+                    id:'easr-panel',
+                    title:'${tr.Summary}',
+                    split:true,
+                    width: 200,
+                    minSize: 200,
+                    maxSize: 400,
+                    collapsible: true,
+                    margins:'0 0 0 2',
+                    layout:'accordion',
+                    activeOnTop:true,
+                    layoutConfig:{
+                        animate:true
+                    },
+                    items: [
+                    {
+                    	id:'cat_panel',
+                        title:'${tr.Categories}',
+                        html:"<iframe id='cat_summary' src='ELUtilities?Service=Category&action=list&SpaceId=${fmroot.el.@SpaceId._text}&Template=apps/everlinked/templates/category/categories.htm' scrolling=auto  width='100%' height='100%'  frameborder=0 />",
+                        border:true,
+                        iconCls:'icon_categorie'
+                    }
+                     <if fmroot.el.SpaceImpl.useEvents._text=="1">
+                    ,
+                    {
+                    	id:'cal_panel',
+                        title:'${tr.Calendar}',
+                        html:"<iframe id='cal_summary' src='ELUtilities?Service=Events&action=getSummaryCal&shift=0&SpaceId=${fmroot.el.@SpaceId._text}&Template=apps/everlinked/templates/calendar/summary.htm' scrolling=auto  width='100%' height='100%'  frameborder=0 />",
+                        border:true,
+                       
+                        iconCls:'icon_events'
+                    }
+                   
+                    ,{
+                    	id:'event_panel',
+                        title:'${tr.Events}',
+                        html:"<iframe id='event_summary' src='ELUtilities?Service=Events&action=listEvents&SpaceId=${fmroot.el.@SpaceId._text}&Template=apps/everlinked/templates/events/summary.htm' scrolling=auto  width='100%' height='100%'  frameborder=0 />",
+                        border:true,
+                        iconCls:'icon_events'
+                    }
+                    </if>
+                     <if fmroot.el.SpaceImpl.useTasks._text=="1">
+                    ,{
+                    	id:'task_panel',
+                        title:'${tr.Tasks}',
+                        html: "<iframe id='task_summary' src='ELUtilities?Service=Tasks&action=tasksSummary&SpaceId=${fmroot.el.@SpaceId._text}&Template=apps/everlinked/templates/tasks/summary.htm' scrolling=auto  width='100%' height='100%'  frameborder=0 />",
+                        border:true,
+                        iconCls:'icon_task'
+                    }
+                    </if>
+                    
+                    ]
+                },
+                new Ext.TabPanel({
+                id:'tabpanel',
+                    	region:'center',
+                    	deferredRender:false,
+                    	 enableTabScroll:true,
+                    	activeTab:0,					
+						tabPosition:'top',
+                   		items:[{
+							title: "${tr.SpaceDescription}",
+							
+							html: "<iframe id='space_summary' src='ELUtilities?Service=Space&action=summaryPage&SpaceId=${fmroot.el.@SpaceId._text}&Template=apps/everlinked/templates/spaces/space_summary.htm' scrolling=auto  width='100%' height='100%'  frameborder=0 />"
+						}
+					],
+					 plugins: new Ext.ux.TabCloseMenu()
+				})
+             ]
+        });
+    
+
+    // Menus can be prebuilt and passed by reference
+ 
+  var tb = Ext.getCmp('tbr') ;
+
+      tb.add( 
+        new Ext.Toolbar.MenuButton({
+            text: '${tr.Database}',
+			id:'database',
+            handler: onButtonClick,
+            tooltip: {text:'${tr.Database}', autoHide:true},
+            iconCls: 'icon_database',
+            <if fmroot.el.SpaceImpl.useDb._text=="0">disabled :true,</if>
+            menu : {items: [			    
+                        {id:'showAndUpdate',text: '<b>${tr.ShowTables}</b>', handler: onItemClick , iconCls: 'editgrid'}
+				    <if fmroot.el.@right._text=="1">
+				        ,{id:'createAndModify',text: '${tr.CreateXmlTables}',iconCls: 'icon_add', handler: onItemClick , iconCls: 'createTB'}
+						,{id:'selectSqlTables',text: '${tr.SelectSqlTables}',iconCls: 'icon_add', handler: onItemClick , iconCls: 'createTB'}	
+                    </if>       
+                         
+                ]}
+        })) ;
+  tb.add( 
+        new Ext.Toolbar.MenuButton({
+            text: '${tr.Documents}',
+			id:'documents',
+            handler: onButtonClick,
+            tooltip: {text:'${tr.Documents}', autoHide:true},
+            iconCls: 'icon_docs',
+            <if fmroot.el.SpaceImpl.useDocs._text=="0">disabled :true,</if>
+            menu : {items: [
+						{id:'DocumentList',text: '<b>${tr.ListDocuments}</b>',iconCls: 'editgrid', handler: onItemClick}
+						
+                ]}
+        })) ;
+		  tb.add( 
+        new Ext.Toolbar.MenuButton({
+            text: '${tr.Events}',
+			id:'events',
+            handler: onButtonClick,
+            tooltip: {text:'${tr.Events}', autoHide:true},
+            iconCls: 'icon_events',
+            <if fmroot.el.SpaceImpl.useEvents._text=="0">disabled :true,</if>
+            menu : {items: [
+                        {id:'viewEvents',text: '<b>${tr.ViewEvents}</b>',iconCls: 'editgrid', handler: onItemClick}
+                      
+                ]}
+        })) ;
+		  tb.add( 
+        new Ext.Toolbar.MenuButton({
+            text: '${tr.Tasks}',
+			id:'tasks',
+            handler: onButtonClick,
+            tooltip: {text:"${tr.Tasks}", autoHide:true},
+            iconCls: 'icon_task',
+            <if fmroot.el.SpaceImpl.useTasks._text=="0">disabled :true,</if>
+            menu : {items: [
+            			{id:'taskcreated',text: '<b>${tr.TaskCreated}</b>',iconCls: 'editgrid', handler: onItemClick},
+            			{id:'todo',text: "${tr.SpaceTasks}",iconCls: 'editgrid', handler: onItemClick}
+            			
+                        
+                       
+                ]}
+        })) ;
+          <if fmroot.el.@right._text=="1">
+		tb.add( 
+        new Ext.Toolbar.MenuButton({
+            text: "${tr.AdministrativeTools}",
+			id:'admintools',
+            handler: onButtonClick,
+            tooltip: {text:"${tr.AdministrativeTools}", autoHide:true},
+            iconCls: 'icon_admin',
+          
+            menu : {items: [
+                         {id:'moduleusage',text: '<b>${tr.ModuleUsage}</b>',iconCls: 'icon_admin', handler: onItemClick},
+                         {id:'modifyspace',text: "${tr.ModifySpace}",iconCls: 'icon_admin', handler: onItemClick},
+                         {id:'editusers',text: "${tr.Users}", iconCls: 'icon_users',handler: onItemClick},
+						 {id:'categoryControl',text: "${tr.CategoryControl}", iconCls: 'icon_categorie',handler: onItemClick},
+						 {id:'categories',text: "${tr.Categories}",iconCls: 'icon_categorie', handler: onItemClick},
+						 {id:'rolecategories',text: "${tr.RoleCategories}",iconCls: 'icon_categorie', handler: onItemClick},
+						 <if fmroot.el.@right._text=="1" || fmroot.el.@right._text=="2">
+						 {id:'moderation', text: '${tr.BlogModeration}', iconCls: 'icon_add', handler: onItemClick},
+						 </if>
+						 {id:'export',text: "${tr.Export}",iconCls: 'icon_export', handler: onItemClick},
+                         {id:'import',text: "${tr.ImportSpace}", iconCls: 'icon_import',handler: onItemClick}
+                       
+                ]}
+        })) ;
+        </if>
+    // functions to display feedback
+    function onButtonClick(btn){
+	var DEFitem=btn.menu.items.find( function(item){
+   									 if(item.text.indexOf('<b>')>-1){
+   									 		return true
+   									 	}else{
+   									 		return false
+   									 		}
+   									 } )
+   	onItemClick(DEFitem)
+    }
+
+function onItemClick(item){
+var label=item.text;
+  if(label.indexOf('<b>')>-1){
+  label=label.substr(3,label.length-7)
+
+  }
+     switch(item.id){  
+     //admin tools menus   
+	     case 'editusers'  	: openNewTab(label,"ELUtilities?Service=Space&action=getUsers&SpaceId=${fmroot.el.@SpaceId._text}&Template=apps/everlinked/templates/spaces/SpaceUsers.htm");break;
+	     case 'modifyspace'	: openNewTab(label,"ShowPage?id=${fmroot.el.@SpaceId._text}&Service=Space&object=SpaceImpl&Template=apps/everlinked/templates/frm_update.htm");break;
+	     case 'moduleusage'	: openNewTab(label,"ELUtilities?Service=Space&action=showModules&SpaceId=${fmroot.el.@SpaceId._text}&Template=apps/everlinked/templates/spaces/SpaceModules.htm");break;
+	     case 'categoryControl' : openNewTab(label,"ELUtilities?Service=Space&action=categoryControl&SpaceId=${fmroot.el.@SpaceId._text}&Template=apps/everlinked/templates/spaces/CategoryControl.htm");break;
+		 case 'categories'	: openNewTab(label,"ShowPage?Template=Search/frmSearchAndRecords.htm&TableName=CSCATEGORY&DBName=dPortal&UseFM=yes");break;
+		 case 'rolecategories'	: openNewTab(label,"ShowPage?Template=Search/frmSearchAndRecords.htm&TableName=CSROLECATLK&DBName=dPortal&UseFM=yes");break;
+		 case 'export'		: openNewTab(label,"ELUtilities?Service=Space&action=showModules&SpaceId=${fmroot.el.@SpaceId._text}&Template=apps/everlinked/templates/spaces/ExportSpace.htm");break;
+	     case 'import'		: openNewTab(label,"ShowPage?Template=apps/everlinked/templates/spaces/import.htm");break;
+	     case 'moderation' 	: openNewTab(item.text,"ELUtilities?Service=Blog&action=searchBlog&SpaceId=${fmroot.el.@SpaceId._text}&Template=apps/everlinked/templates/blog/listBlogs.htm&UseFM=yes");expandSummary('cat');break;
+	  //case task menu
+	     case 'todo'  		: openNewTab(label,"ELUtilities?Service=Tasks&action=todo&SpaceId=${fmroot.el.@SpaceId._text}&Template=apps/everlinked/templates/tasks/listTasks.htm");expandSummary('task');break;
+	     case 'taskcreated' : openNewTab(label,"ELUtilities?Service=Tasks&action=createdTasks&SpaceId=${fmroot.el.@SpaceId._text}&Template=apps/everlinked/templates/tasks/listTasks.htm");expandSummary('task');break;
+	  	// case 'createtask' 	: openNewTab(label,"ELUtilities?Service=gen&action=showInsertForm&object=TasksImpl&Template=apps/everlinked/templates/frm_insert.htm&doReload=false");expandSummary('task');break;
+	  //case events
+	   	 case 'viewEvents' 	: openNewTab(label,"ShowPage?Template=apps/everlinked/templates/events/frm_events.htm&&right=${fmroot.el.@right._text}&SpaceId="+SPACE_ID);expandSummary('cal');break;
+	  	 //case 'addEvent'    : openNewTab(label,"ELUtilities?Service=Events&action=add&SpaceId="+SPACE_ID+"&Template=apps/everlinked/templates/events/add.htm&doReload=false");expandSummary('event');break; 
+	   
+	 // case wiki
+	  	 //case 'listwikipages' 	: window.open("cws/wiki/${fmroot.el.@SpaceId._text}","_top");break;
+	  // case blog
+		 
+	  	 //case 'listBlogs'    	: window.open("ELUtilities?Service=ViewBlog&SpaceId=${fmroot.el.@SpaceId._text}&action=listArticles&Template=apps/everlinked/templates/blog/viewEdition/blog.htm&UseFM=yes","_top");break;
+	  	 
+	  
+	  // case database
+		 case 'createAndModify' : openNewTab(label,"ShowPage?SpaceId=${fmroot.el.@SpaceId._text}&Template=apps/everlinked/templates/datastructure/createAndModify.htm&UseFM=yes");break;
+		 case 'selectSqlTables' : openNewTab(label,"ShowPage?UseFM=yes&object=SpaceTablesImpl&Service=Space&SPACE_ID=${fmroot.el.@SpaceId._text}&Template=apps/everlinked/templates/frm_spaceTables.htm");break;
+		 case 'showAndUpdate'   : openNewTab(label,"ELUtilities?UseFM=yes&Service=DataStructure&action=getSpaceTables&SpaceId=${fmroot.el.@SpaceId._text}&Template=apps/everlinked/templates/datastructure/showSpaceTables.htm");break;
+	
+	  //
+		 //case 'AddDocument' : openNewTab(label,"ELUtilities?Service=Category&action=list&Template=apps/everlinked/templates/document/insertDocument.htm&doReload=false&SpaceId="+SPACE_ID);expandSummary('cat');break;
+		 case 'DocumentList' : openNewTab(label,"ShowPage?Template=apps/everlinked/templates/document/ListDocuments.htm&UseFM=yes&SpaceId=${fmroot.el.@SpaceId._text}&right=${fmroot.el.@right._text}");expandSummary('cat');break;
+		 
+		 case 'RoomList' : openNewTab(label,"ELUtilities?Service=Chat&action=RoomList&SpaceId=${fmroot.el.@SpaceId._text}&Template=apps/everlinked/templates/chat/listRooms.htm");break
+		 //case 'AddRoom' : openNewTab(label,"ELUtilities?Service=gen&action=showInsertForm&object=RoomImpl&doReload=false&Template=apps/everlinked/templates/frm_insert.htm");break;
+		 //
+	     default: Ext.MessageBox.alert('Status', 'you clicked '+label+'.');
+     }
+}
+
+   ${onLoadScript}
+    });
+ 
+ function expandSummary(summ){
+	var p = Ext.getCmp(summ+"_panel");
+    p.expand();
+}   
+  function reloadSummary(summ){ 
+    $(summ+"_summary").src=$(summ+"_summary").src;
+  }  
+ 		
+ function openTask(taskid){
+openNewWindow('${tr.ModifyTask}',"ShowPage?id="+taskid+"&object=TasksImpl&Service=Tasks&Template=apps/everlinked/templates/frm_update.htm",false,'icon_admin');
+
+}
+ function openEvent(eventId){
+  openNewWindow('${tr.UpdateEvent}',"ELUtilities?Service=Events&action=update&EventId="+eventId+"&Template=apps/everlinked/templates/events/add.htm");
+
+}
+function openBlog(blogId) {
+	openNewTab("${tr.ViewBlogPost}","ELUtilities?Service=Blog&action=viewBlog&SpaceId=${SpaceId}&Template=apps/everlinked/templates/blog/listBlogs.htm&BlogId="+blogId+"&UseFM=yes&fromSummary=true");
+}
+function openDataStructure(tableId) {
+	openNewTab("${tr.ShowTables}","ELUtilities?UseFM=yes&Service=DataStructure&action=getSpaceTables&SpaceId=${SpaceId}&TableId="+tableId+"&Template=apps/everlinked/templates/datastructure/showSpaceTables.htm");
+}
+function openSession(roomId){
+	parent.openNewTab('${tr.SessionsList}',"ELUtilities?Service=Chat&action=getRoomSessions&RoomId="+roomId+"&Template=apps/everlinked/templates/chat/listSessions.htm");
+}
+
+function opentheChatRoom(id){
+parent.parent.openChatSession(id,'');
+}
+function openCategorySecurity(label){
+openNewTab(label,"GetRecords?Template=Records/frmSearchAndRecords")
+}
+
+function reload(){
+	if(win){
+	win.close();
+	}
+    
+    window.location.href="ELUtilities?Service=Space&action=homePage&SpaceId="+SPACE_ID+"&Template=apps/everlinked/templates/spaces/space_main.htm"
+    }
+
+function handleCalendarClick(isodate){
+	
+	var eventtitle="${tr.ViewEvents}";
+    var eventtabId=getTabByName(eventtitle)	
+    if(eventtabId!=""){
+		activeTab=getTabById(eventtabId);
+		activateTab(activeTab);
+		var framename=activeTab.getEl().dom.getElementsByTagName("IFRAME")[0].name;		
+		if(framename){
+			var pagefrm=window.frames[framename];
+			//pagefrm.eventsPanel.collapse();
+			pagefrm.calType="d";
+			pagefrm.openCal(0,isodate)
+		}
+     }else{
+		var tabno=openNewTab(eventtitle,"ShowPage?Template=apps/everlinked/templates/events/frm_events.htm&right=${fmroot.el.@right._text}&SpaceId="+SPACE_ID+"&caldate="+isodate);
+		activeTab=getTabById('id_'+tabno)		
+	 }
+}
+
+function handleCalendardoubleClick(isodate,csdate,caltime){
+	
+	var eventtitle="${tr.ViewEvents}";
+    var eventtabId=getTabByName(eventtitle)	
+    if(eventtabId!=""){
+		activeTab=getTabById(eventtabId);
+		activateTab(activeTab);
+	   setTimeout("calendardoubleClick(activeTab,'"+csdate+"','"+caltime+"')",2000)
+     }else{
+		var tabno=openNewTab(eventtitle,"ShowPage?Template=apps/everlinked/templates/events/frm_events.htm&&right=${fmroot.el.@right._text}&SpaceId="+SPACE_ID+"&caldate="+isodate);
+		activeTab=getTabById('id_'+tabno)
+		//setTimeout(calendardoubleClick(activeTab,csdate,caltime),2000)
+	 }
+	
+		
+	
+	
+}
+function calendardoubleClick(activetab,csdate,caltime){
+	var framename=activeTab.getEl().dom.getElementsByTagName("IFRAME")[0].name;		
+		if(framename){
+			var pagefrm=window.frames[framename];
+			pagefrm.addEventAtTime(csdate,caltime)
+		}
+}
+function handleCategorieChange(catid,catName){
+	var blogtitle="${tr.ListBlog}";
+	var docstitle="${tr.ListDocuments}";
+	activeTab=getTabById(getActiveTabId());
+	if(activeTab.title==blogtitle){
+		var framename=activeTab.getEl().dom.getElementsByTagName("IFRAME")[0].name;
+		if(framename){
+			var pagefrm=window.frames[framename];
+			var cmb=pagefrm.document.getElementById("select_category");
+			cmb.value=catid;
+			pagefrm.listByCategory(cmb);
+		}
+	}else if(activeTab.title==docstitle){	
+		var framename=activeTab.getEl().dom.getElementsByTagName("IFRAME")[0].name;
+		if(framename){
+			var pagefrm=window.frames[framename];
+			pagefrm.openViewMode(catid,null,null,0,50,catName);
+		}
+	}
+	
+}
+	</script>
+
+</head>
+<body >
+
+ </body>
+</html>

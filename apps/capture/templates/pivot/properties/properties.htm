@@ -1,0 +1,120 @@
+<html>
+
+<head>
+<!-- Template : ${Template}   -->
+<!-- Version : $Revision: 1.7 $ -->
+
+    <link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+ 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+ 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script>  
+<title>${tr.EverSuite}</title>
+<style>
+html,body,div,dl,dt,dd,table,ul,ol,li,h1,h2,h3,h4,h5,h6,pre,form,fieldset,input,p,blockquote,th,td{margin:0;padding:0;}
+.headinv{	
+	background-color:#c3daf9;
+}
+.cttable{
+    font:normal 12px Verdana, arial, helvetica, sans-serif;
+	border:1px solid #c3daf9;
+}
+
+.trclass{	
+	background-color:#E6E6E6;
+}
+.icon_save{
+    background-image:url(icons/icon16/floppy.gif) !important;
+	}
+
+.icon_refresh {
+	background-image:url(icons/icon16/refresh.gif) !important;
+}
+</style>
+<script>
+Ext.BLANK_IMAGE_URL = "apps/core/scripts/lib/ext-3.4.0/resources/images/default/s.gif";
+    Ext.onReady(function(){
+		Ext.QuickTips.init(); 
+	
+        viewport = new Ext.Viewport({
+            layout:'border',
+            items:[
+                new Ext.Toolbar({ // raw
+                    id:'tbr',
+                    region:'north',                   
+                    items:[
+                        <if "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes">
+	                    new Ext.Toolbar.Button({
+						            text: "${tr.Save}",
+									id:'id_save',
+						            handler:save,
+						            tooltip: {text:'${tr.Save}', autoHide:true},
+						            iconCls :'icon_save'
+						           
+						        }),
+						  </if>
+					      new Ext.Toolbar.Button({
+					            text: "${tr.Reset}",
+								id:'id_reset',
+					            handler:function(){document.location.reload()},
+					            tooltip: {text:"${tr.Reset}", autoHide:true},
+					            iconCls :'icon_refresh'
+					           
+					        })
+        				]
+					
+                		}),
+                	new Ext.grid.PropertyGrid({
+                               region:'center',
+                               id:'center_p',
+                               source: {
+                                <assign count=0>
+                                <list DTSDOM.dataset.attributes.attribute as att>
+                                <if count&gt;0>, </if>
+                                    "${att.attr_name._text}": <assign count2=0>"<list att.values.value as value><if count2&gt;0>;</if>${value._text}<assign count2=count2+1></list>"
+                                     <assign count=count+1>
+                                 </list>                                    
+                                }
+                          })
+                 ]})
+                 })
+				
+
+
+
+
+
+
+
+
+function save(){
+	var pgrid=Ext.getCmp("center_p");
+	xml ="<?xml version='1.0' encoding='ISO-8859-1'?>"
+	xml+="    <metadata>\n";
+    <list DTSDOM.dataset.attributes.attribute as att>
+   		xml+= "        <data>\n";
+		xml+="            <meta_name>${att.attr_name._text}</meta_name>\n";					
+		xml+= "            <value>" + pgrid.getSource().${att.attr_name._text}+ "</value>\n";
+		xml+= "        </data>\n";   		
+    </list>
+	xml+= "    </metadata>\n";
+
+	document.forms.send.XMLFields.value=xml;
+	document.forms.send.submit();
+
+}
+
+
+</script>
+
+</head>
+
+<body >
+
+
+
+<form name="send" action="PivotUtilities?Command=saveProperties&origin=properties&Template=apps/capture/templates/pivot/done.htm" method="post">
+	<input type="hidden" name="ID" value="${DTSDOM.dataset.ID._text}">
+	<input type="hidden" name="DATAPATH" value="${DTSDOM.dataset.DATAPATH._text}">
+	<input type="hidden" name="XMLFields" value="">
+</form>
+</body>
+</html>

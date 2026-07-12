@@ -1,0 +1,344 @@
+<html XMLNS:ecs>
+<!-- template gredac.htm -->
+<!--
+<params>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <TableName>CSXMLELT</TableName>
+    <command>Select * From CSXMLELT Where EL_ROOT in ('${Root}', 'all') Order By EL_ORDER</command>
+    <rs>CSXMLELT</rs>
+    <FillParams>yes</FillParams>
+  </param>
+  <param>
+    <DBName>${sd.XMLContentDB}</DBName>
+    <TableName>XMLCONTENT</TableName>
+    <command>Select XC_TYPE, XC_XML From XMLCONTENT Where XC_RECKEY = '${RecKey}' and XC_TYPE in ('${FieldName}', '${Type}')</command>
+    <rs>XMLCONTENT</rs>
+    <XMLEdit>yes</XMLEdit>
+    <Mode>update</Mode>
+  </param>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <Keys>${RecKey}</Keys>
+    <LinkType>both</LinkType>
+    <rs>RSMT</rs>
+    <Mode>show</Mode>
+  </param>
+</params>
+-->
+
+<!--
+.gris { border: 1px solid silver }
+.grisd { border: 3px double silver }
+  ecs\:LINK       { font-weight: bold; color: blue }
+  ecs\:ILELT      { display: inline }
+-->
+<head>
+<title>Saisie XML</title>
+<style>
+.gris { background-color: lightyellow }
+.grisd { background-color: lightgoldenrodyellow }
+.sel { border: 1px dashed #800000 }
+table { border-width:1; border-style:solid; font-family:Arial; font-size:10 pt; }
+caption { font-family:Ms Sans Serif;font-size:8 pt; }
+td.symb { font-family: Wingdings 3 }
+.tlb { cursor: pointer; filter: alpha(opacity=100); border: 1px solid #F0F0F0}
+.tlbfont { font-family:Ms Sans Serif;font-size:8 pt; }
+
+@media all {
+<foreach elt in CSXMLELT>
+  ${elt.EL_XMLNS}\:${elt.EL_NAME}  { ${elt.EL_STYLE} }
+</foreach>
+}
+
+</style>
+
+<if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+<script>
+var vRPath = '${sd.XMLImagesPath}';
+var vAction = '${Action}';
+var vFName = '${FieldName}';
+var vMode = 'Insert';
+<if "${ReturnMode}" == "ReturnXML">vMode = 'ReturnXML';</if>
+<if XMLCONTENT>vMode = 'Update';</if>
+
+
+function fLoad() {
+  try {
+    if (vMode == 'ReturnXML' && vFName != '') {
+      var vOpener = window.opener.document;
+      var vField = vOpener.getElementById('${FieldName}');
+      var vFHtml = vOpener.getElementById('${FieldName}_html');
+      if (vFHtml.csModif == 'false') {
+        rootdiv.innerHTML = vField.innerHTML;
+      } else {
+        rootdiv.innerHTML = vFHtml.innerHTML;
+      }
+      return;
+    }
+  }
+  catch (e) {
+    alert(e.description);
+  }
+}
+
+
+function fSave() {
+  try {
+    doPrepContent();
+    if (vMode == 'ReturnXML' && vFName != '') {
+      var vField = window.opener.document.getElementById('${FieldName}');
+      vField.innerText = document.all.XC_XML.value;
+//      alert(vField.innerText );
+//      vField.value = document.all.XC_XML.value;
+      vField.csChanged = 'true';
+      vFHtml = window.opener.document.getElementById('${FieldName}_html');
+      vFHtml.innerHTML = rootdiv.innerHTML;
+      vFHtml.csModif = 'true';
+      window.close();
+      return;
+    }
+
+    if (vMode == 'Insert') {
+      document.getElementById('Action').value = 'InsertData';
+      sendData('InsertData');
+    } else {
+      document.getElementById('Action').value = 'UpdateData';
+      sendData('UpdateData');
+    }
+    if (vFName == '') {
+      opener.location.reload();
+    }
+  }
+  catch (e) {
+    alert(e.description);
+  }
+}
+
+function fDelete() {
+  try {
+    var vKey = document.getElementById('csUKValue').value;
+    if (vKey == '') return;
+    var vQuery = confirm ("${tr.ConfirmDelete}\n \${tr.ConfirmCancel}");
+    if (vQuery == true ){
+       window.open('Delete?DBName=${sd.XMLContentDB}&TableName=XMLCONTENT&Code=' + vKey
+       + '&redirect=ShowPage?Template=AutoClose', '_self');
+      if (vFName == '') {
+        opener.location.reload();
+      }
+    }
+  }
+  catch (e) {
+    alert(e.description);
+  }
+}
+
+function tlbMouseOver() {
+  if (event.srcElement.tagName == 'IMG' && event.srcElement.className == 'tlb') {
+    event.srcElement.style.border = '1px solid silver';
+  }
+}
+
+function tlbMouseOut() {
+  if (event.srcElement.tagName == 'IMG' && event.srcElement.className == 'tlb') {
+    event.srcElement.style.border = '1px solid #F0F0F0';
+  }
+}
+
+function tlbMouseDown() {
+  if (event.srcElement.tagName == 'IMG' && event.srcElement.className == 'tlb') {
+    event.srcElement.style.border = '1px solid black';
+  }
+}
+
+function tlbMouseUp() {
+  if (event.srcElement.tagName == 'IMG' && event.srcElement.className == 'tlb') {
+    event.srcElement.style.border = '1px solid silver';
+  }
+}
+
+
+</script>
+</head>
+
+<body csType="main" style="margin-top: 2" onload="fLoad(); doInit();" csMode="edit"
+  csTableName="XMLCONTENT" csDBName="${sd.dPortalDBName}" csRoot="${Root}">
+<form id="work">
+
+
+<div id="Menu" Style="display:none;">
+  <div id="MenuDiv" style="position:absolute; top:0; left:0; border:1px solid gray; overflow:auto; overflow-x:hidden; width:200; font-family:verdana;" >
+  </div>
+</div>
+
+<div id="Menu2" Style="display:none">
+<table id="menutable" width="198"; style="border-collapse: collapse; font-size: 12" border="1"
+       onclick="parent.doMenuClick(event.srcElement)"
+       onmouseover="parent.doMenuMouseOver(event.srcElement)"
+       onmouseout="parent.doMenuMouseOut(event.srcElement)">
+  <foreach elt in CSXMLELT>
+    <if elt.EL_TYPE != "tool">
+      <tr id="Menu_${elt.EL_NAME}" csXML="${elt.EL_NAME}" csText="${elt.EL_DESC}" csSelType="${elt.EL_SELTYPE}" csEdit="${elt.EL_EDIT}">
+       <td align="center" csAction="append" style="cursor: pointer;" >${elt.EL_DESC}</td>
+      </tr>
+    </if>
+  </foreach>
+</table>
+</div>
+
+<div id="valuelist" style="display: none">
+  <div style="cursor: pointer" onclick="parent.doListClick(event.srcElement)"
+     onmouseover="parent.doFieldMouseOver(event.srcElement)"
+     onmouseout="parent.doFieldMouseOut(event.srcElement)" >
+   <!-- ins&eacute;rer dynamiquement les &eacute;l&eacute;ments d'une liste  -->
+   </div>
+</div>
+
+<div id="Fields" Style="display:none">
+<table width="390" id="fieldtable" style="border-collapse: collapse; font-size: 12" border="1"
+       onclick="parent.doFieldClick(event.srcElement)"
+       onmouseover="parent.doFieldMouseOver(event.srcElement)"
+       onmouseout="parent.doFieldMouseOut(event.srcElement)">
+  <col span="1" style="font-family:verdana; cursor: pointer; border: 1px solid silver; color: gray" />
+  <col span="1" style="font-family:verdana; cursor: pointer; border: 1px solid silver" />
+  <foreach record in RSMT>
+    <foreach field in record.fields>
+      <if field.name != "${FieldName}">
+        <tr csXML="LINK" csFieldName="${field.name}">
+          <td>${field.desc}</td>
+          <td id="${field.name}">
+            <if field.links>
+              <foreach lnk in field.links>
+                <span csValue="${lnk.RealValue}">${lnk.VisibleValue}</span><br/>
+              </foreach>
+            <else>
+              <span csValue="${field.value}">${field.value}</span>
+            </if>
+          </td>
+        </tr>
+      </if>
+    </foreach>
+  </foreach>
+</table>
+</div>
+
+<div id="Untag" Style="display:none">
+<div align="center" style="border-collapse: collapse; font-family:verdana; font-size:10; cursor: pointer; border: 1px solid silver; color: gray"
+       onclick="parent.doUntagClick(event.srcElement)"
+       onmouseover="parent.doMenuMouseOver(event.srcElement)"
+       onmouseout="parent.doMenuMouseOut(event.srcElement)">Untag</div>
+</div>
+
+
+<foreach elt in CSXMLELT>
+  <if elt.EL_TYPE != "tool">
+    <input type="hidden" id="${elt.EL_NAME}" value="${elt.EL_CHILDREN}" csSelType="${elt.EL_SELTYPE}" csAttrib="${elt.EL_ATTRIB}"
+    csEdit="${elt.EL_EDIT}" csHtml="${elt.EL_HTML}" csFType="${elt.EL_FTYPE}" csAction="${elt.EL_ACTION}" csControl="${elt.EL_CONTROL}" />
+  </if>
+</foreach>
+
+  <foreach record in XMLCONTENT>
+    <assign xcType = record.XC_TYPE>
+    <assign xcKey = record.UniqueKeyValue>
+  </foreach>
+
+  <input name="csUKValue" type="hidden" csUKValue="${xcKey}" value="${xcKey}" />
+  <input type="hidden" id="csKeys" value="" onpropertychange="doAssistUnload();" />
+  <input type="hidden" id="csValues" value="" onpropertychange="doAssistUnload();" />
+
+  <!-- toolbar -->
+  <div id="header" style="background-color: #F0F0F0; margin-top:0" onmouseover="tlbMouseOver();"
+       onmouseout="tlbMouseOut()" onmousedown="tlbMouseDown()" onmouseup="tlbMouseUp()" >
+    <img src="images/xmledit/save.gif" class="tlb" title="${tr.Save}" unselectable="on" align="absmiddle" onclick="fSave();" />
+    <input type="text" id="XC_TYPE" <if "${sd.HideXMLDocs}" == "yes">readonly="true"</if> style="font-family:Ms Sans Serif;font-size:8 pt" size="25" name="XC_TYPE" csFieldName="XC_TYPE" csChanged="true" value="${FieldName}${Type}">
+    <if XMLCONTENT>
+      <img src="images/xmledit/delete.gif" class="tlb" title="${tr.Delete}" unselectable="on" align="absmiddle" onclick="fDelete();" />
+    </if>
+    <img src="images/xmledit/Vbreak.gif" unselectable="on" align="absmiddle" />
+    <img src="images/xmledit/insertnode.gif" class="tlb" title="${tr.NewElement}" unselectable="on" align="absmiddle" onclick="fAdd(vSel);" />
+    <img src="images/xmledit/Vbreak.gif" unselectable="on" align="absmiddle" />
+    <img src="images/xmledit/cut.gif" class="tlb" title="${tr.Cut}" unselectable="on" align="absmiddle" onclick="fCut(vSel);;" />
+    <img src="images/xmledit/copy.gif" class="tlb" title="${tr.Copy}" unselectable="on" align="absmiddle" onclick="fCopy(vSel);" />
+    <img src="images/xmledit/paste.gif" class="tlb" title="${tr.Paste}" unselectable="on" align="absmiddle" onclick="fPaste(vSel);" />&nbsp;&nbsp;&nbsp;&nbsp;
+    <img src="images/xmledit/Vbreak.gif" unselectable="on" align="absmiddle" />
+    <img src="images/xmledit/moveupnode.gif" class="tlb" title="${tr.MoveUp}" unselectable="on" align="absmiddle" onclick="fSwap(vSel, 'up');" />
+    <img src="images/xmledit/movedownnode.gif" class="tlb" title="${tr.MoveDown}" unselectable="on" align="absmiddle" onclick="fSwap(vSel, 'down');" />
+    <img src="images/xmledit/clear.gif" class="tlb" title="${tr.UnTag}" unselectable="on" align="absmiddle" onclick="fUntag(vSel);" />
+    <img src="images/xmledit/reload.gif" class="tlb" title="${tr.Refresh}" unselectable="on" align="absmiddle" onclick="doLinkRefresh()" />
+    <img src="images/xmledit/Vbreak.gif" unselectable="on" align="absmiddle" />
+    <select style="font-family:Ms Sans Serif;font-size:8 pt" unselectable="on" onchange="changePre(this.value); this.value='_sai';">
+      <option value="_sai">${tr.SelectItem}</option>
+      <foreach elt in CSXMLELT>
+        <if elt.EL_TYPE == "pre">
+          <option value="${elt.EL_NAME}" csXML="${elt.EL_NAME}" id="pre_${elt.EL_NAME}" csType="pre" csEdit="${elt.EL_EDIT}">${elt.EL_DESC}</option>
+        </if>
+      </foreach>
+    </select>
+    <img src="images/xmledit/Vbreak.gif" unselectable="on" align="absmiddle" />
+    <img src="images/xmledit/undo.gif" class="tlb" title="${tr.Undo}" unselectable="on" align="absmiddle" onclick="fUndo();" />
+    <img src="images/xmledit/redo.gif" class="tlb" title="${tr.Redo}" unselectable="on" align="absmiddle" onclick="fRedo();" />
+    <img src="icons/icon16/treeview.gif" class="tlb" title="${tr.DisplayXML}" unselectable="on" align="absmiddle"
+     onclick="doPrepContent(); alert(document.forms.work.XC_XML.value);" />
+    <img src="images/xmledit/Vbreak.gif" unselectable="on" align="absmiddle" />
+    <img src="images/xmledit/insertlink.gif" class="tlb" title="${tr.InsertLink}" unselectable="on" align="absmiddle" onclick="fInsLink();" />
+    <img src="images/xmledit/anchor.gif" class="tlb" title="${tr.InsertAnchor}" unselectable="on" align="absmiddle" onclick="fInsAnchor();" />
+    <img src="images/xmledit/insertpicture.gif" class="tlb" title="${tr.InsertPicture}" unselectable="on" align="absmiddle" onclick="fInsPicture(vRPath);" />
+    <img src="images/xmledit/view.gif" class="tlb" title="${tr.InsertField}" unselectable="on" align="absmiddle" onclick="fInsField();" />
+    <img src="images/xmledit/connect02.gif" class="tlb" title="${tr.Include}" unselectable="on" align="absmiddle" onclick="fInclude();" />
+    <img src="images/xmledit/gen01.gif" class="tlb" title="${tr.Execute}" unselectable="on" align="absmiddle" onclick="fExecute();" />
+    <img src="images/xmledit/Vbreak.gif" unselectable="on" align="absmiddle" />
+    <img src="images/xmledit/edit01.gif" class="tlb" title="${tr.ToggleViewEdit}" unselectable="on" align="absmiddle" onclick="fToggleEdit(this);" />
+  </div>
+  <!-- toolbar end -->
+
+<table summary="" width="100%" style="height: 95%">
+   <tr>
+    <td style="width: 90%">
+      <div id="clonediv" style="display: none"></div>
+      <div id="rootdiv" csXML="${Root}" contentEditable="false"
+      style="height:100%; overflow: scroll" onmouseup="doRange();" >
+        <foreach record in XMLCONTENT>
+          ${record.XC_XML}
+          <assign xcType = record.XC_TYPE>
+        </foreach>
+
+      </div>
+    </td>
+    <td valign="top" style="width:10%">
+      <table onclick="doToolClick(event.srcElement)"
+       onmouseover="doMenuMouseOver(event.srcElement)"
+       onmouseout="doMenuMouseOut(event.srcElement)"
+       style="border-collapse: collapse;" border="1" >
+        <colgroup span="1" style="cursor: pointer; border: 1px solid silver">
+        </colgroup>
+        <foreach elt in CSXMLELT>
+          <if elt.EL_TYPE == "tool">
+            <tr><td><${elt.EL_XMLNS}:${elt.EL_NAME} id="${elt.EL_NAME}" unselectable="on" csType="tool">${elt.EL_DESC}</${elt.EL_XMLNS}:${elt.EL_NAME}></td></tr>
+          </if>
+        </foreach>
+      </table>
+    </td>
+  </tr>
+  </table>
+
+  <input type="hidden" name="XC_TABLENAME" csFieldName="XC_TABLENAME" csChanged="true" value="${TableName}" />
+  <input type="hidden" name="XC_RECKEY"    csFieldName="XC_RECKEY"    csChanged="true" value="${RecKey}" />
+  <input type="hidden" name="XC_FORMNAME"  csFieldName="XC_FORMNAME"  csChanged="true" value="${Template}" />
+  <input type="hidden" name="XC_CONTENT"   csFieldName="XC_CONTENT"   csChanged="true" csControl="xml:" value="" />
+  <input type="hidden" name="XC_XML"       csFieldName="XC_XML"       csChanged="true" csControl="xml:" value="" />
+  <input type="hidden" name="Action" value="${Action}Data" />
+</form>
+<form id="send" onsubmit="doPrepContent()" method="POST" action="ModifyData" >
+  <if ParamRedirect>
+    <input id="redirect" name ="redirect" type="hidden" value="${ParamRedirect}" />
+  <else>
+    <input id="redirect" name ="redirect" type="hidden" value="ShowPage?Template=AutoClose" />
+  </if>
+  <input id="xmldata" name="xmlrpc" type="hidden" value="">
+</form>
+
+</body>
+</html>

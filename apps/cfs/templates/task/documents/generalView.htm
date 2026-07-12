@@ -1,0 +1,266 @@
+<html>
+  <head>
+    <!-- Version  : $Revision$ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>
+    
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+    </if>
+    <script type="text/javascript" src="scripts/Records/gIdents.js"></script>
+    <script type="text/javascript" src="scripts/Records/RecordSet.js"></script>
+    <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+    <script type="text/javascript" src="scripts/Records/Context.js"></script>
+    <script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+    <script type="text/javascript" src="scripts/xmlextras.js"></script>
+    <if "${sd.AppScript}" != "">
+      <script type="text/javascript" src="${sd.AppScript}"></script>
+    </if>
+    <script>
+    <assign imgWidth = "110">
+    <assign imgHeight = "150">
+       function addDocsIframe(dbName, tableName, tableViewDocument ,code, maxCols) {
+        var iframeSrc = '<iframe scrolling="no" width="${imgWidth}" frameborder="0" height="${imgHeight}"';
+				iframeSrc += ' marginwidth="0" marginheight="0"';
+				iframeSrc += ' src="Doc?Action=SearchFromRecord&Template=apps/cfs/templates/task/documents/Thumbnails.htm';
+				iframeSrc += '&Code=' + code + "&MaxSize=${imgWidth}&Category=${Category}&ContextParams=${ContextParams}";
+				iframeSrc += '&TableName=' + tableName + '&DBName=' + dbName + '&TableViewDocument='+tableViewDocument+'">';
+        iframeSrc += '</iframe>';
+        iframeSrc += '<br/><br/>';
+				document.write(iframeSrc);
+      }
+
+      function refresh(keys) {
+        try {
+          var formSend = document.forms.send;
+          var inputMaxRow = document.getElementById("input_MaxRows");
+          var maxRows=inputMaxRow.value;
+          if (!maxRows) {
+            maxRows = '';
+          }
+          formSend.MaxRows.value = maxRows;
+          var inputMaxCols = document.getElementById("input_MaxCols");
+          var maxCols=inputMaxCols.value;
+          if (maxCols) {
+            formSend.MaxCols.value = maxCols;
+          }
+        }
+        catch (e){}
+        if (keys) {
+          formSend.Keys.value = keys;
+        }
+        formSend.submit();
+      }
+      function selectOneRecord(e, relIndex, objImg) {
+        var imgSrc = objImg.src;
+        var selected = false;
+        if (imgSrc.indexOf("icons/icon24/valid.gif") >-1) {
+          selected = true;
+        }
+        if ( e.stopPropagation ? e.stopPropagation() : e.cancelBubble = true );
+        RS.selectOneRecord(relIndex, selected);
+      }
+
+      function record_doAfterSelectOneRecord(record, selected, isSelection) {
+        var recordId = record.getId();
+        var imgId = recordId + ".Selected";
+        var imgSrc = "icons/icon24/valid.gif";
+        if (selected) {
+
+          imgSrc = "icons/icon24/valid2.gif";
+        }
+        document.getElementById(imgId).src = imgSrc;
+      }
+
+function recordSet_deleteRecord(dbName,tableName,key,keyDemande) {
+  try {
+       if (confirm ("Voulez-vous vraiment supprimer le(s) enregistrement(s) selectionné(s)")) {
+setViewsToRefresh();
+  	  var formDelete = document.forms.deleteRecord;
+  	  if (formDelete != undefined) {
+    	  formDelete.action         = "Delete";
+          formDelete.Code.value     = key;
+          formDelete.redirect.value = "CaseManager?Action=SearchDocuments;DemandKey=${DemandKey};Category=${Category};AddDocs=true;Template=apps/cfs/templates/task/documents/generalView.htm"
+          formDelete.submit();
+      } else {
+        var redirect = "CaseManager?Action=SearchDocuments;DemandKey=${DemandKey};Category=${Category};AddDocs=true;Template=apps/cfs/templates/task/documents/generalView.htm";
+    	var url  ='Delete'
+    		   +'?DBName='     + dbName
+    		   +'&TableName='  + tableName
+    		   +'&Code='       + key
+               +'&redirect='   + redirect ;
+    	window.open( url ,  '_self') ;
+      }
+  }
+}
+  catch(e) {
+    alert(e);
+  }
+}
+
+function moveDoc(objInput) {
+    var sRank = parseInt(objInput.getAttribute("csRank"));
+    var sNewRank = parseInt(objInput.value);
+    var objTr = objInput.parentNode.parentNode.parentNode.parentNode.parentNode.parentNode;
+    if (sRank != sNewRank) {
+      moveDocTo(objTr, sRank, sNewRank);
+    }
+}
+
+function moveDocTo(objCurrentRow, oldRank, newRank) {
+    var table = document.getElementById("RecordSet.RS1");
+    
+    if (newRank > 0 && newRank <= table.rows.length) {
+      if (oldRank  >newRank) {
+          newRank--;
+      }      
+          
+        
+      if (newRank == table.rows.length) {
+        objCurrentRow.parentNode.appendChild(objCurrentRow);
+      } else {
+        var rowBefore = table.rows[newRank];
+        objCurrentRow.parentNode.insertBefore(objCurrentRow, rowBefore);
+      }
+
+      var elts = document.getElementsByTagName("input");
+      for (var i = 0; i < elts.length; i++) {
+        var sRank = elts[i].getAttribute("csRank");
+        if (sRank != null) {
+          elts[i].setAttribute("csRank",i+1);
+          elts[i].value = i+1;
+        }
+      }
+    } else {
+      alert("Veuillez saisir une valeur entre 1 et " + table.rows.length);
+    }
+}
+
+function validOrder() {
+setViewsToRefresh();
+    var sDocId = "";
+    var elts = document.getElementsByTagName("input");
+    for (var i = 0; i < elts.length; i++) {
+      var sRank = elts[i].getAttribute("csRank");
+      if (sRank != null) {
+        if (sDocId != "") {
+          sDocId += ",";
+        }
+        sDocId += elts[i].getAttribute("csURI");
+      }
+    }
+    document.forms.validOrder.DocsURI.value=sDocId;
+    document.forms.validOrder.submit();
+}
+function setViewsToRefresh() {
+    window.parent.setToRefresh();
+}
+function refreshDemande() {
+    window.parent.refreshOpener();
+}
+
+    </script>
+  </head>
+  <body>
+    <if !MaxCols>
+      <assign MaxCols = 3>
+    </if>
+    <assign MaxCols = MaxCols?number>
+    <form id="work"  name="work" method="POST" action="">
+      <table id="RecordSet.RS1" border="0" width="500">
+        <tbody>
+          <list CASE.DEMAND.DOCUMENTS.DOCUMENT as document >
+            <tr width="100%" style="vertical-align: top;" >
+            <td  width="50%" id="RecordSet.RS1.R${document_index+1}"
+          
+               csATTRIBUTE_ViewThumbnails="${sd.ViewThumbnails}">
+              <table id="" width="100%" cellpadding="1" cellspacing="2" border="0">
+                  <tr>
+                  <td width="10px"><input csRank="${document_index+1}" 
+                  csURI="${document.@URI._text}" 
+                  csDocId="${document.ID._text}" type="text" size="1" value="${document_index+1}" onchange="moveDoc(this);" /></td>
+                  <td width="300px">
+                      <table>
+                        <list document.FIELDS._children as field>
+                          <if field._text != "">
+                          <tr id="RecordSet.RS1.R${document_index+1}.F${field_index+1}"
+                            csName="" >
+                              <td width="140px"><b>${field.@label._text}:&nbsp;</b></td>
+                            <td width="10px"></td>
+                  	        <td width="150px">
+                                  ${field._text}
+                            </td>
+                  	      </tr>
+                          </if>
+                        </list>
+                      </table>
+                    </td>
+                    <td align="center" width="${imgWidth}">
+                      <script>addDocsIframe("${document.@dbname._text}", "${document.@dbtable._text}", "${TableViewDocument}" ,"${document.ID._text}", ${MaxCols})</script>
+                    </td>
+                    <td width="45" id="btnDelete" class="btnDelete">&nbsp;
+            <if document.@master._text == "0">
+			<if "${hasRight(DO_DELETEPERM,core,user,${se.usercode},${document.@dbname._text},"${document.@dbtable._text}")}" == "yes" >
+                      <img style="cursor:pointer;"   src="icons/icon24/doc_delete.gif" title="${tr.Delete}"
+                       onclick="recordSet_deleteRecord('${document.@dbname._text}','${document.@dbtable._text}','${document.ID._text}','${CASE.DEMAND.ID._text}');"/>
+			</if>
+			</if>
+			        </td>
+                  </tr>
+              </table>
+            <hr/>
+            </td>
+          </tr>
+          </list>
+        </tbody>
+      </table>
+    </form>
+    <center>
+      <table id="tbButtons">
+        <tr>
+          <td align="center">
+            <a class="button" border="0" href="javascript:refreshDemande();"><span><img src="icons/icon16/icn_refresh.png" border="0" class="icon">${tr.RefreshTask}</span></a>
+          </td>
+          <td align="center">
+            <a class="button" border="0" href="javascript:validOrder();"><span><img src="icons/icon16/icn_accept.png" border="0" class="icon">${tr.OrderValidation}</span></a>
+          </td>
+        </tr>
+      </table>
+    </center>
+
+    <form id="send" method="POST" action="${Servlet}">
+      <input type="hidden" name="Template" value="${Template}" />
+      <input type="hidden" name="DBName" value="${DBName}" />
+      <input type="hidden" name="TableName" value="${TableName}" />
+      <input type="hidden" name="Action" value="this" />
+      <input type="hidden" name="LastRec" value="${LastRec}" />
+      <input type="hidden" name="OrderBy" value="${L_OrderBy}" />
+      <input type="hidden" name="MaxRows" value="${L_MaxRows}" />
+      <input type="hidden" name="MaxCols" value="${MaxCols}" />
+      <input type="hidden" name="SortType" value="${SortType}" />
+      <input type="hidden" name="Keys" value="${L_Keys}" />
+      <input type="hidden" name="Where" value="${L_Where}" />
+
+      <input type="hidden" name="KeepKeys" value="${KeepKeys}" />
+      <input type="hidden" name="RSMode" value="${RSMode}" />
+      <input type="hidden" name="DoAfterOnload" value="" />
+      <input type="hidden" name="Servlet" value="${Servlet}" />
+      <input type="hidden" name="Query" value="${Query}" />
+      <input type="hidden" name="ContextParams" value="${ContextParams}" />
+    </form>
+    <form id="validOrder" method="POST" action="CaseManager">
+      <input type="hidden" id="Action"          name="Action"           value="SetDocsOrder" />
+      <input type="hidden" id="DemandKey"       name="DemandKey"        value="${DemandKey}" />
+      <input type="hidden" id="Template"        name="Template"         value="${Template}" />
+      <input type="hidden" id="DocsURI"         name="DocsURI"           value="" />
+      <input type="hidden" id="AddDocs"         name="AddDocs"          value="true" />
+      <input type="hidden" id="Category"        name="Category"         value="${Category}" />
+      <input type="hidden" id="SearchDocuments" name="SearchDocuments"  value="yes" />
+    </form>
+  </body>
+  <script> doOnload('RS1', '${DoAfterOnload}');</script>
+</html>
+
+

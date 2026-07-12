@@ -1,0 +1,217 @@
+<html>
+  <head>
+    <!-- Version  : $Revision: 1.27.2.3 $ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>
+
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></script>
+    <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js&DBName=${DBName}&TableName=${TableName}"></script>
+    <script type="text/javascript" src="scripts/date.js"></script>
+    <script type="text/javascript" src="scripts/assistants/link/search.js"></script>
+    <script type="text/javascript" src="scripts/assistants/Assistants.js"></script>
+    <script type="text/javascript" src="scripts/jquery/jquery-1.9.0.js"></script>
+    <style type="text/css">
+    td a:link{
+        font-size:0.8em;
+       }
+    .exact-exp-img{
+        padding-right:45px;
+        cursor:pointer;
+        -webkit-transition: all 0.4s ease;
+        -moz-transition: all 0.4s ease;
+        -o-transition: all 0.4s ease;
+        -ms-transition: all 0.4s ease;
+        transition: all 0.4s ease;
+       }
+    input[type="button"]{
+        padding:3px;
+    }
+    /* Bug#ES-826 : IE11 compatibility */
+    #sqlForm, #ftForm, #selection, #helpForm {
+        display:none;
+    }
+     </style>
+  </head>
+
+<!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <Mode>search</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <ProfileURI>${decode(ContextParams, R.ProfileURI)}</ProfileURI>
+    <ProfileContext>${decode(ContextParams, R.ProfileContext)}</ProfileContext>
+  </param>
+</params>
+-->
+
+  <body onload="doOnload()" >
+
+    <form id="work" onsubmit="return false;">
+      <table id="TLB" width="100%" height="30" border="0" cellpadding="0" cellspacing="0">
+        <tr>
+          <td id="TLB.SAVE" width="50" style="display:none;">
+               <input type="button" value="${tr.OK}" onclick="update();" />
+          </td>
+           <td width="30" align="left">
+          <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" >
+                  <img id="AddRecord" src="icons/icon16/icon_plus.png" title="${tr.Add}"
+                   style="cursor:pointer" onclick="addRecord('${DBName}', '${TableName}','${decode(ContextParams, R.ProfileURI)}');" />
+          </if>
+           </td>
+        <tr>
+      </table>
+      <table id="SEARCH" width="100%" height="30" border="0" cellpadding="0" cellspacing="0">
+          <tr>
+            <td colspan="2" align="left">${tr.SearchTerms_}</td>
+        </tr>
+        <tr>
+          <td colspan="2">
+            <if "${InstantSearch}" == "no">
+	            <input id="Request" name"Request" size="30" value=""
+	             csSimpleSearch = "${SimpleSearch}" onkeypress = "if(event.keyCode === 13){ sendQuery(event);}"/>
+            <else>
+	            <input id="Request" name"Request" size="35" value=""
+	             csSimpleSearch = "${SimpleSearch}" onkeyup="sendQuery(event);"/>
+            </if>
+          </td>
+          </tr>
+      </table>
+      <table id="SEARCHMODE" width="100%" height="30" border="0" cellpadding="0" cellspacing="0">
+          <tr>
+              <td id="TLB.MODE_FT" width="30" style="display:none;white-space:nowrap;" colspan="2" >
+                <table>
+                  <tr>
+                    <td style="white-space:nowrap;">
+                        <a href="javascript:;" id="TLB.MODE_FT.IMG" onclick="changeSearchMode('FT');">${tr.FullTextSearch}</a> 
+                    </td>
+                    <td style="white-space:nowrap;">
+                      <img id="TLB.MODE_FT.EE.IMG" src="icons/icon16/icon_quote.png" class="exact-exp-img" title="${tr.ExactExpression}" onclick="changeExactExpressionMode();" />
+                    </td>
+                    <td id="TLB.MODE_SQL" align="center" style="display:none;white-space:nowrap;">
+                        <a href="javascript:;" id="TLB.MODE_SQL.IMG" onclick="changeSearchMode('SQL');">${tr.SqlSearch}</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+          </tr>
+      </table>
+      <div style="display:none;" >
+        <table id               = "Record.R1"
+               csDBName         = "${DBName}"
+               csTableName      = "${TableName}"
+               csDBTable        = "${DBTable}"
+               csProfileURI     = "${decode(ContextParams, R.ProfileURI)}"
+               csProfileContext = "${decode(ContextParams, R.ProfileContext)}"
+               csParams         = "${ContextParams}"
+               style            = "border-collapse: collapse;"
+               width            = "100%"
+               height           = "100%">
+          <list fields as field>
+            <tr>
+              <td id="Record.R1.F${field_index+1}"
+                 csDesc="${field.desc}"
+                 csName="${field.name}"
+                 csGroup="${field.group}"
+                 csControl="${field.control}"
+                 csType="${field.type}"
+                 csSqlType="${field.sqlType}"
+                 csMulti="${field.multi}"
+                 csSep="${field.separ}"
+                 csMandatory="${field.mandatory}"></td>
+            </tr>
+          </list>
+        </table>
+        
+        <div id="ReturnFieldContainer"></div>
+                
+      </div>
+
+    </form>
+
+
+    <form id="sqlForm" name="sqlForm" action="GetRecords" target="frmAssistantLink_result" method="POST" >
+      <input name="DBName" type="hidden" value="${DBName}" />
+      <input name="TableName" type="hidden" value="${TableName}"/>
+      <input name="Template" type="hidden" value="${TemplateResult}" />
+      <input name="FieldLabel" type="hidden" value=""/>
+      <input name="FilterQuery" type="hidden" value="${FilterQuery}"/>
+      <input name="ContextParams" type="hidden" value="${ContextParams}"/>
+      <input name="Where" type="hidden" value="" />
+      <input name="OrderBy" type="hidden" value=""/>
+
+      <input name="OccDBName" type="hidden" value=""/>
+      <input name="OccTableName" type="hidden" value=""/>
+      <input name="OccFieldName" type="hidden" value=""/>
+      <input name="QueryMode" type="hidden" value=""/>
+      <input name="Occurences" type="hidden" value="true"/>
+
+    </form>
+
+    <form id="ftForm" name="ftForm" action="FTSearch" target="frmAssistantLink_result" method="POST">
+      <input name="DBName" type="hidden" value="${DBName}" />
+      <input name="TableName" type="hidden" value="${TableName}"/>
+      <input name="Template" type="hidden" value="${TemplateResult}" />
+      <input name="FieldLabel" type="hidden" value=""/>
+      <input name="FilterQuery" type="hidden" value="${FilterQuery}"/>
+      <input name="Where" type="hidden" value="" />
+      <input name="ContextParams" type="hidden" value="${ContextParams}"/>
+      <input name="Query" id="Query" type="hidden" value="" />
+      <input name="OrderBy" type="hidden" value=""/>
+
+      <input name="OccDBName" type="hidden" value=""/>
+      <input name="OccTableName" type="hidden" value=""/>
+      <input name="OccFieldName" type="hidden" value=""/>
+      <input name="QueryMode" type="hidden" value=""/>
+      <input name="Occurences" type="hidden" value="true"/>
+    </form>
+
+    <form id="selection" name="selection" action="GetRecords" target="frmAssistantLink_selection" method="POST">
+      <input name="DBName" type="hidden" value="${DBName}" />
+      <input name="TableName" type="hidden" value="${TableName}"/>
+      <input name="Template" type="hidden" value="assistants/link/selection.xsl" />
+      <input name="FieldLabel" type="hidden" value=""/>
+      <input name="ReturnField" type="hidden" value=""/>
+
+      <input name="Where" type="hidden" value=""/>
+      <input name="RealValue" type="hidden" value=""/>
+      <input name="Separator" type="hidden" value=""/>
+      <input name="SimpleSearch" type="hidden" value="${SimpleSearch}"/>
+
+
+      <input name="FieldList" type="hidden" value=""/>
+      <input name="Indicator" type="hidden" value="FieldList"/>
+    </form>
+
+  <form id="helpForm" name="helpForm" action="ShowPage" target="frmAssistantLink_result" method="POST">
+    <input name="Template" type="hidden" value="assistants/link/help">
+    <input name="UseFM" type="hidden" value="yes">
+    <input name="SearchMode" type="hidden" value="SQL">
+  </form>
+  
+    <script language='JavaScript' type='text/JavaScript'>
+    /* Bug#ES-429 & Bug#171523 : FDR Problème Link à choix multiples */
+    document.addEventListener("keydown", KeyCheck); 
+    function KeyCheck(event) {
+       if($("#Request").is(":focus") == false) {
+           var KeyID = event.keyCode;
+           switch(KeyID) {
+              case 8:
+              event.preventDefault();
+              break; 
+              case 46:
+              event.preventDefault();
+              break;
+              default:
+              break;
+           }
+       }
+    }
+    </script>
+  
+  </body>
+</html>

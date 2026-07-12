@@ -1,0 +1,476 @@
+<html
+<if "${se.language}"=="AR"> dir="rtl" <else> dir="ltr" </if>
+>
+<head>
+<!-- Version  : $Revision$ -->
+<!-- Template : ${Template} -->
+<title>${tr.EverSuite} - ${tr.Results}</title>
+
+<meta http-equiv="pragma" content="no-cache">
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script type="text/javascript" language="JavaScript"
+    src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+<script language="JavaScript">
+var curExterne = "${keyExterne}";
+var curExterneCode ="${codeExterne}";
+function checkAddSecurityToken() {
+    if (!window.__ESSecurity){
+        window.__ESSecurity = {};
+    }
+    if (!window.__ESSecurity.addSecurityToken) {
+        window.__ESSecurity.addSecurityToken = donothing;
+    }
+  }
+  function donothing(url) {
+     return url;
+  }
+
+function comboExternChange( keyExt) {
+  var keyE = keyExt.value;
+  var url = "GetRecords?Template=${Template}";
+  if (keyE != "") {
+     url += "&keyExterne=" + keyE;
+     var optValue = document.getElementById("opt_" + keyE).getAttribute("cscode");
+     if (optValue && optValue != "") {
+         url += "&codeExterne=" + optValue;
+     }
+  }
+  checkAddSecurityToken();
+  document.location.href = window.__ESSecurity.addSecurityToken(url);
+  return true;
+}
+
+function annuleK( keys) {
+  var frm = document.forms.frmAnnule;
+
+  frm.ElementsCles.value = keys;
+  frm.redirect.value = document.location.href.substr(document.location.href.indexOf('GetRecords'));
+
+  frm.submit();
+}
+
+function confirmeK( keys, code) {
+  var frm = document.forms.frmConfirme;
+
+  frm.ElementsCles.value = keys;
+  frm.Code.value = code;
+  frm.redirect.value = document.location.href.substr(document.location.href.indexOf('GetRecords'));
+
+
+  if (code == "") {
+      if (confirm("${tr.ConfirmExterSansCodePrestataire} ?")) {
+           frm.submit();
+      }
+  }
+  else {
+      frm.submit();
+  }
+}
+
+
+
+
+function annule( ) {
+    var keys = getSelectedKeys(document);
+    if (keys != "") {
+          annuleK( keys);
+    }
+}
+
+
+function confirme( ) {
+    var keys = getSelectedKeys(document);
+    if (keys != "") {
+          var frm = document.forms.frmConfirme;
+          var code = frm.vCode.value;
+          confirmeK( keys, code);
+    }
+}
+
+
+ function showBoite( cle) {
+    if ( ! parent.showDetail) {
+     var url = "ShowPage?UseFM=yes&Template=Records/frmRecords.htm&DBName=${sd.ArchiveDatabase}"
+     +"&TableName=BOITE&ServiceName=&BasketType=&MemorySelectedKeys=&ContextParams=A.Archive_Obj=BOITE;A.hideArchToolBar=true"
+     +";R.LIST.Keys="+cle+";R.LIST.MaxRows=5;R.LIST.OpenInsert=false;R.ServicesList=ARCHIVES;&SaveQuery=&Origin=&Query=";
+     window.open(url,'_View' );
+ }
+    else {
+        var url = "ShowPage?UseFM=yes&Template=Records/frmOneRecord.htm&DBName=${sd.ArchiveDatabase}"
+        +"&TableName=BOITE&ServiceName=&BasketType=&ContextParams=R.DisplayToolbar=false&Mode=VIEW&Code="+cle;
+        parent.showDetail(url);
+    }
+}
+
+ function showDoc( cle) {
+    if ( ! parent.showDetail) {
+     var url = "ShowPage?UseFM=yes&Template=Records/frmRecords.htm&DBName=${sd.ArchiveDatabase}"
+      +"&TableName=DOSSIER&ServiceName=&BasketType=&MemorySelectedKeys=&ContextParams=A.Archive_Obj=DOSSIER;A.hideArchToolBar=true"
+      +";R.LIST.Keys="+cle+";R.LIST.MaxRows=5;R.LIST.OpenInsert=false;R.ServicesList=ARCHIVES;&SaveQuery=&Origin=&Query=";
+      window.open(url,'_View' );
+}
+    else {
+        var url = "ShowPage?UseFM=yes&Template=Records/frmOneRecord.htm&DBName=${sd.ArchiveDatabase}"
+        +"&TableName=DOSSIER&ServiceName=&BasketType=&ContextParams=R.DisplayToolbar=false&Mode=VIEW&Code="+cle;
+        parent.showDetail(url);
+    }
+}
+
+ function showExt( cle) {
+     fViewRecord( cle, '${sd.ArchiveDatabase}','EXTERNE','EXTERNE','','all');
+}
+
+
+
+ function imprime( doc) {
+   var tt =  "${keyExterne}";
+
+     var strUrl = "GetRecords?Template=/apps/ARCHIVES/Templates/core_ui/impression/demandeExternalisationOldForm.xsl";
+     if (tt != "") {
+         strUrl += "&keyExterne=" + tt;
+     }
+     strUrl += "&outputFormat=.pdf";
+
+     var wnd = window.open(strUrl, "_ViewExterne", "resizable=yes, width=600, height=550");
+     wnd.focus();
+ }
+
+
+ function EnvoieDemandeIntegrationAuPrestataire( doc) {
+   var tt =  "${keyExterne}";//TODO
+
+     var strUrl = "Archives?DBName=${sd.ArchiveDatabase}Action=/apps/ARCHIVES/Templates/core_ui/impression/demandeExternalisationOldForm.xsl";
+     if (tt != "") {
+         strUrl += "&keyExterne=" + tt;
+     }
+     strUrl += "&outputFormat=.pdf";
+
+     var wnd = window.open(strUrl, "_ViewExterne", "resizable=yes, width=600, height=550");
+     wnd.focus();
+ }
+
+
+function imprimeDemande( doc) {
+  if ("${sd.archivesOmsdemandeExternalisation}" !=  "") {
+      var tt =  "${keyExterne}";
+
+      var strUrl = "omsManager?Action=CreateJob&DBName=${sd.ArchiveDatabase}&OmsStorageDataBase=${sd.ArchiveDatabase}&Template=apps/ARCHIVES/Templates/core_ui/print/frmPrintResult&TemplateExport=apps/ARCHIVES/Templates/core_ui/impression/demandeExternalisation.xml&MappingID=${sd.archivesOmsdemandeExternalisation}&Cles=" + tt;
+
+      openPopup( strUrl, "_ViewImp",   "500", "450", "250", "100");
+
+  } else {
+  imprime( doc);
+  }
+}
+
+function sendToPrest( ) {
+       var tt =  "${keyExterne}";//TODO
+
+          var strUrl = "Archives?DBName=${sd.ArchiveDatabase}Action=ExternaliseTiersDemandeIntegration&BoitesCles/apps/ARCHIVES/Templates/core_ui/impression/demandeExternalisationOldForm.xsl";
+         if ((curExterneCode != "") && confirm('${tr.SendIntegrationQueryToProvider} : '+ curExterneCode)) {
+                var keys = getSelectedKeys(document);
+                if (keys != "") {
+                      var frm = document.forms.frmDemandeTiers;
+                      frm.Code.value = curExterneCode;
+                      frm.ElementsCles.value = keys;
+                      frm.redirect.value = document.location.href.substr(document.location.href.indexOf('GetRecords'));
+
+
+                      frm.submit();
+                }
+
+         }
+
+
+
+
+}
+
+    </script>
+</head>
+<!--
+<params>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>BOITE</TableName>
+    <Mode>query</Mode>
+    <FieldList>all</FieldList>
+    <Where></Where>
+    <generic>yes</generic>
+    <rs>boites</rs>
+    <MaxRows>100000</MaxRows>
+    <Count>no</Count>
+    <FieldDescType>FieldDesc2</FieldDescType>
+<if ! keyExterne>
+    <command>select BT_KEY,BT_CODE,BT_EXTERNE_CODE,BT_LIBELLE,BT_EXTERNE_ETAT, XT_KEY from BOITE where (BT_EXTERNE_ETAT = 5 or BT_EXTERNE_ETAT = 7) order by BT_KEY</command>
+<else>
+    <command>select BT_KEY,BT_CODE,BT_EXTERNE_CODE,BT_LIBELLE,BT_EXTERNE_ETAT, XT_KEY from BOITE where XT_KEY = ${keyExterne} and (BT_EXTERNE_ETAT = 5 or BT_EXTERNE_ETAT = 7) order by BT_KEY</command>
+</if>
+    <LinkType>both</LinkType>
+  </param>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>DOSSIER</TableName>
+    <DBTable>DOCUMENT</DBTable>
+    <Mode>query</Mode>
+    <FieldList>all</FieldList>
+    <Where></Where>
+    <generic>yes</generic>
+    <rs>docs</rs>
+    <MaxRows>100000</MaxRows>
+    <Count>no</Count>
+    <FieldDescType>FieldDesc2</FieldDescType>
+<if ! keyExterne>
+    <command>select DC_KEY,DC_CODE,DC_EXTERNE_CODE,DC_LIBELLE, DC_EXTERNE_ETAT, XT_KEY from DOCUMENT where (BT_KEY is null) and (DOC_DC_KEY is null) and (DC_EXTERNE_ETAT = 5 or DC_EXTERNE_ETAT = 7)  order by DC_KEY</command>
+<else>
+    <command>select DC_KEY,DC_CODE,DC_EXTERNE_CODE,DC_LIBELLE, DC_EXTERNE_ETAT, XT_KEY from DOCUMENT where XT_KEY = ${keyExterne} and (BT_KEY is null) and (DOC_DC_KEY is null) and (DC_EXTERNE_ETAT = 5 or DC_EXTERNE_ETAT = 7) order by DC_KEY</command>
+</if>
+    <LinkType>both</LinkType>
+  </param>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>EXTERNE</TableName>
+    <DBTable>EXTERNE</DBTable>
+    <Mode>query</Mode>
+    <FieldList>all</FieldList>
+    <Where></Where>
+    <generic>yes</generic>
+    <rs>externes</rs>
+    <Count>no</Count>
+    <FieldDescType>FieldDesc2</FieldDescType>
+    <command>select XT_KEY,XT_CODE,XT_LIBELLE from EXTERNE order by XT_CODE</command>
+    <LinkType>both</LinkType>
+  </param>
+</params>
+-->
+
+<!--
+/*
+<if ! keyExterne>
+  <assign keyExterne = "">
+</if>
+*/
+
+<function formatCode( val, key)>
+<if key &gt; 999999999 >${val + key?string}<else>
+<if key &gt; 99999999 >${val + "0" + key?string}<else>
+<if key &gt; 9999999 >${val + "00" + key?string}<else>
+<if key &gt; 999999 >${val + "000" + key?string}<else>
+<if key &gt; 99999 >${val + "0000" + key?string}<else>
+<if key &gt; 9999 >${val + "00000" + key?string}<else>
+<if key &gt; 999 >${val + "000000" + key?string}<else>
+<if key &gt; 99 >${val + "0000000" + key?string}<else>
+<if key &gt; 9 >${val + "00000000" + key?string}<else>${val + "000000000" + key?string}</if>
+</if>
+</if>
+</if>
+</if>
+</if>
+</if>
+</if>
+</if>
+</function>
+
+-->
+<body>
+    <div id="csCommand" style="display: none">${command}</div>
+
+    <form id="frmAnnule" method="POST" name="frmAnnule" action="Archives">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input id="Action" name="Action" type="hidden" value="ExternaliseAnnule" />
+        <input id="ElementsCles" name="ElementsCles" type="hidden" size="20" value="" />
+        <input id="redirect" name="redirect" type="hidden" size="20" value="" />
+    </form>
+
+    <!--form id="work" method="POST" action=""-->
+    <div id="editdiv" class="editdiv" style="display: none">
+        ${tr.Replace}&nbsp;
+        <input id="oldstring" type="text" />&nbsp; ${tr.By}&nbsp;
+        <input id="newstring" type="text" />&nbsp; ${tr.Column}&nbsp;
+        <input id="colnbr" type="text" size="5" />&nbsp;&nbsp;&nbsp;
+        <input type="button" class="Commandbutton" value="${tr.Execute}" onclick="fReplace()" />&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+        <input type="button" class="Commandbutton" value="${tr.Save}" onclick="fSave()" />
+    </div>
+
+    <center class="fontAdjust">
+        <h1>${tr.ElemProposedForExter}</h1>
+        <table width="100%">
+            <tr>
+                <form id="exts" name="exts">
+                    <td align="center" width="50%">${tr.LimitProvider}&nbsp;&nbsp;
+                        <select id="keyExt" name="keyExt" onchange="comboExternChange(this);">
+                            <option value=""<if keyExterne=="">selected="selected"</if> >${tr.NoLimitation} </option>
+                                <foreach rec in externes>
+                                <option value="${rec.XT_KEY}" id="opt_${rec.XT_KEY}" cscode="${rec.XT_CODE}" cslabel="${rec.XT_LIBELLE}"
+                                        <if keyExterne== rec.XT_KEY>selected="selected"</if> >
+                                        ${rec.XT_CODE + " - " + rec.XT_LIBELLE}
+                                </option>
+                                </foreach>
+                        </select>
+                    </td>
+                </form>
+
+                <if boites || docs>
+                <td align="center">
+                    <img src="icons/icon16/icon_printer.png" class="out" onmouseover="this.className='over';" onmouseout="this.className='out';" title="${tr.Print}" style="cursor: pointer;" onClick="imprimeDemande();" />
+                    <if keyExterne && boites && ("${sd.ExchangeFolder_3p}" !="") >
+                    <img src="icons/icon16/icon_publish.png" class="out" onmouseover="this.className='over';" onmouseout="this.className='out';" title="${tr.SendQueryToThirdPart}" style="cursor: pointer;" onClick="sendToPrest();" />
+                    </if>
+                </td>
+                </if>
+
+            </tr>
+        </table>
+        <br />
+
+        <if !boites && !docs>
+        <table width="100%">
+            <tr>
+                <td height="200px" valign="bottom" align="center">
+                    <div align="center" class="fontred" style="vertical-align: middle;">
+                        <img src="icons/icon16/icon_info.png">&nbsp; <b>${tr.NoElement}</b>
+                    </div>
+                </td>
+            </tr>
+        </table>
+        </if>
+
+        <if boites>
+        <form id="frmDemandeTiers" method="post" name="frmDemandeTiers" action="Archives">
+            <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+            <input id="Action" name="Action" type="hidden" value="ExternaliseTiersDemandeIntegration" />
+            <input id="ElementsCles" name="ElementsCles" type="hidden" size="20" value="" />
+            <input id="redirect" name="redirect" type="hidden" size="20" value="" />
+            <input id="Code" name="Code" type="hidden" value="" />
+        </form>
+        </if>
+
+        <if boites || docs>
+        <form id="frmConfirme" method="post" name="frmConfirme" action="Archives">
+            <b>${tr.Selection}</b>&nbsp;:&nbsp;${tr.Cancel}&nbsp;
+            <img onclick="annule()" style="vertical-align: middle;" src="icons/icon16/icon_cancel.png" title="${tr.CancelExter}">
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${tr.Confirm}&nbsp; 
+            <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+            <input id="Action" name="Action" type="hidden" value="ExternaliseConfirme" />
+            <input id="ElementsCles" name="ElementsCles" type="hidden" size="20" value="" />
+            <input id="redirect" name="redirect" type="hidden" size="20" value="" />
+            <input id="Code" name="Code" type="hidden" value="ExternaliseConfirme" />
+            <input id="vCode" name="vCode" style="vertical-align: middle;" size="20" maxlength="50" />
+            <img onclick="confirme()" style="vertical-align: middle;" src="icons/icon16/icon_valid.png" title="${tr.ConfirmExter}">
+        </form>
+
+        <form id="do_not_remove" name="do_not_remove">
+            <table class="fontAdjust" style="border-collapse: collapse; border-color: white;" width="100%">
+                <tr>
+                    <td align="center">
+                        <table id="worktable" border="1" class="fontAdjust" style="border-collapse: collapse; border-color: white;" onkeyup="doKeyUp()" width="95%">
+                            <thead>
+                                <tr>
+                                    <th class="fontAdjust" width="20px">
+                                        <input type="checkbox" title="${tr.CheckUncheckAllLines}" onclick="checkAll(this);" />
+                                    </th>
+                                    <th class="fontAdjust">${tr.Reference}</th>
+                                    <th class="fontAdjust">${tr.Cancel}</th>
+                                    <th class="fontAdjust">${tr.Confirm}</th>
+                                    <th class="fontAdjust">${tr.Description}</th>
+                                    <th class="fontAdjust">${tr.ExterTo}</th>
+                                    <th class="fontAdjust">${tr.IntegrationQueried}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <foreach record in boites>
+                                <tr class="${class}">
+                                    <td width="20px" class="GridContentCenter">
+                                        <input type="checkbox" value="B${record.BT_KEY}" csAction="select" />
+                                    </td>
+                                    <td align="center" onclick="showBoite(${record.BT_KEY})" style="cursor: pointer;">${record.BT_CODE}</td>
+                                    <td align="center">
+                                        <img onclick="annuleK('B${record.BT_KEY}')" style="vertical-align: middle;" src="icons/icon16/icon_cancel.png" title="${tr.CancelExter}">
+                                    </td>
+                                    <td align="center">
+                                        <input id="B${record.BT_KEY}confirme" name="B${record.BT_KEY}confirme" value="${record.BT_EXTERNE_CODE}" style="vertical-align: middle;" />
+                                        <img onclick="confirmeK('B${record.BT_KEY}', document.getElementById('B${record.BT_KEY}confirme').value)" style="vertical-align: middle;" src="icons/icon16/icon_valid.png" title="${tr.ConfirmExter}">
+                                    </td>
+                                    <td onclick="showBoite(${record.BT_KEY})" style="cursor: pointer;">${record.BT_LIBELLE}</td>
+                                    <td align="center" onclick="showExt(${record.XT_KEY})" style="cursor: pointer;">
+                                    <foreach rec in externes>
+                                        <if rec.XT_KEY== record.XT_KEY> ${rec.XT_CODE + " - " + rec.XT_LIBELLE} </if>
+                                    </foreach>
+                                    </td>
+                                    <td align="center">
+                                    <if record.BT_EXTERNE_ETAT=="7">
+                                        <img src="icons/icon16/icon_publish.png" />
+                                    </if>
+                                    </td>
+                                </tr>
+                                </foreach>
+                                <if docs>
+                                <foreach record in docs>
+                                <tr class="${class}">
+                                    <td width="20px" class="GridContentCenter">
+                                        <input type="checkbox" value="D${record.DC_KEY}" csAction="select" />
+                                    </td>
+                                    <td align="center" onclick="showDoc(${record.DC_KEY})" style="cursor: pointer;">${record.DC_CODE}</td>
+                                    <td align="center">
+                                        <img onclick="DAnnule('${record.DC_KEY}')" style="vertical-align: middle;" src="icons/icon16/icon_cancel.png" title="${tr.CancelExter}">
+                                    </td>
+                                    <td align="center">
+                                        <input id="D${record.DC_KEY}confirme" name="D${record.DC_KEY}confirme" value="${record.DC_EXTERNE_CODE}" style="vertical-align: middle;" />
+                                        <img onclick="confirmeK('D${record.DC_KEY}', document.getElementById('D${record.DC_KEY}confirme').value)" style="vertical-align: middle;" src="icons/icon16/icon_valid.png" title="${tr.ConfirmExter}">
+                                    </td>
+                                    <td onclick="showDoc(${record.DC_KEY})" style="cursor: pointer;">${record.DC_LIBELLE}</td>
+                                    <td align="center" onclick="showExt(${record.XT_KEY})" style="cursor: pointer;">
+                                    <foreach rec in externes>
+                                        <if rec.XT_KEY== record.XT_KEY> ${rec.XT_CODE + " - " + rec.XT_LIBELLE} </if>
+                                    </foreach>
+                                    </td>
+                                    <td align="center">
+                                    <if record.DC_EXTERNE_ETAT=="7">
+                                        <img src="icons/icon16/icon_publish.png" />
+                                    </if>
+                                    </td>
+                                </tr>
+                                </foreach>
+                                </if>
+                            </tbody>
+                        </table>
+                    </td>
+                    <td></td>
+                </tr>
+            </table>
+        </form>
+        </if>
+        <!--/form-->
+
+        <form id="send" method="POST" action="GetRecords">
+            <input type="hidden" id="PretCycle" name="PretCycle" value="LOCAL" />
+            <input type="hidden" id="keyPret" name="keyPret" value="${keyPret}" />
+            <input type="hidden" id="PretEtat" name="PretEtat" value="${PretEtat}" />
+            <input type="hidden" id="admin" name="admin" value="${admin}" />
+            <input type="hidden" id="Template" name="Template" value="${Template}" />
+            <input type="hidden" id="DBName" name="DBName" value="${DBName}" />
+            <input type="hidden" id="DBTable" name="DBTable" value="${DBTable}" />
+            <input type="hidden" id="TableName" name="TableName" value="${TableName}" />
+            <input type="hidden" id="Code" name="Code" value="" />
+            <input type="hidden" id="Action" name="Action" value="this" />
+            <input type="hidden" id="Version" name="Version" value="" />
+            <input type="hidden" id="AlphaKey" name="AlphaKey" value="no" />
+            <input type="hidden" id="command" name="command" value="${command}" />
+            <input type="hidden" id="LastRec" name="LastRec" value="" />
+            <input type="hidden" id="Page" name="Page" value="<if page><if page>${page.PageNbr}<else>1</if><else>1</if>" />
+            <input type="hidden" id="OrderBy" name="OrderBy" value="${OrderBy}" />
+            <input type="hidden" id="MaxRows" name="MaxRows" value="${MaxRows}" />
+            <input type="hidden" id="SortType" name="SortType" value="${SortType}" />
+            <input type="hidden" id="vKeysCsdocs" name="vKeysCsdocs" value="" />
+            <input type="hidden" id="Indicator" name="Indicator" value="${Indicator}" />
+            <input type="hidden" id="FieldList" name="FieldList" value="${FieldList}" />
+        </form>
+
+    </center>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language="JavaScript" src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" !="">
+    <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+    </if>
+</body>
+</html>

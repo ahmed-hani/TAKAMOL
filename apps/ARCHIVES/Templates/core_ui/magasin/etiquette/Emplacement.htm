@@ -1,0 +1,165 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html<if "${se.language}"=="AR"> dir="rtl" <else> dir="ltr" </if>>
+<head>
+<!-- Version : $Revision$ -->
+<title>${tr.EverSuite} - ${tr.ImpressionEtiquette}</title>
+<META http-equiv="PRAGMA" content="NO-CACHE">
+
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<!--
+<?xml version="1.0"?>
+<params>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>STLOCATION</TableName>
+		<rs>codes</rs>
+		<MaxRows>100000</MaxRows>
+    <command>select LOC_CODE from STLOCATION where LOC_IS_EMPL = 1 AND LOC_PATHRANK like '${curRank},%' order by LOC_CODE</command>
+  </param>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>STLOCATION</TableName>
+		<rs>current</rs>
+		<MaxRows>1</MaxRows>
+    <command>select LOC_PATH, LOC_CODE from STLOCATION where LOC_PATHRANK = '${curRank}' order by LOC_CODE</command>
+  </param>
+</params>
+-->
+
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+<script>
+function impr() {
+
+  var empldeb = document.forms.imprimer.emplstart.value;
+  var emplfin = document.forms.imprimer.emplend.value;
+  var empqtty = document.forms.imprimer.emplqtty.value;
+  var sbf =     document.forms.imprimer.sbf.value;
+
+  var frmdo = document.forms.doimprimer;
+  var cmd = frmdo.command;
+
+  frmdo.barcodeFormat.value = sbf;
+  frmdo.emplqtty.value = empqtty;
+
+    var vUrl = "select LOC_CODE";
+	  vUrl += " from STLOCATION where LOC_IS_EMPL = 1 and LOC_CODE between '" + empldeb + "' and '" + emplfin + "'";
+	  vUrl += " ORDER BY LOC_CODE";
+
+ 	 cmd.value = vUrl;
+
+ 	 frmdo.submit();
+
+
+}
+
+function imprRecol() {
+
+
+<list current as record>
+var path = '${record.LOC_PATH}';
+</list>
+
+
+    var vUrl = "GetRecords?Template=/apps/ARCHIVES/Templates/core_ui/magasin/LocRecol.xsl&CurPath=" + path;
+ 	  vUrl += "&filetype=.pdf";
+		window.open(vUrl, '_imprRecol');
+}
+
+
+</script>
+${inc#ShowPage?Template=apps/ARCHIVES/Templates/core_ui/magasin/etiquette/incPage.htm#}
+</head>
+
+<body onload="refreshDivPage(document.getElementById('sbf'))">
+ <fieldset class="field_print">
+    <legend class="legend">${tr.PrintLocationLabel}</legend>
+    <form id="imprimer" method="POST" action="Storage" >
+      <center>
+      <table border="0" cellpadding="5" cellspacing="0" align="left" >
+        <tr>
+          <td height="40px" align="right">${tr.From}</td>
+          <td>
+            <select id="emplstart">
+            <foreach record in codes>
+               <option value="${record.LOC_CODE}" >${record.LOC_CODE}</option>
+            </foreach>
+            </select>
+          </td>
+          <td  width="30px">&nbsp;</td>
+          <td  style="vertical-align:middle" align="left">
+            <select id="emplqtty">
+               <option value="1" >1 ${tr.Label} / ${tr.Location}</option>
+               <option value="2" >2 ${tr.Labels} / ${tr.Location}</option>
+               <option value="3" >3 ${tr.Labels} / ${tr.Location}</option>
+               <option value="4" >4 ${tr.Labels} / ${tr.Location}</option>
+               <option value="5" >5 ${tr.Labels} / ${tr.Location}</option>
+               <option value="6" >6 ${tr.Labels} / ${tr.Location}</option>
+            </select>
+
+          </td>
+          <td rowspan="5" style="vertical-align:middle" align="left">
+          <div id="page"></div>
+          </td>
+        </tr>
+        <tr>
+          <td align="right">${tr.To}</td>
+          <td>
+            <select id="emplend">
+            <list codes as record>
+               <option value="${record.LOC_CODE}" <if (record_index+1) == codes?size> selected="selected" </if> >${record.LOC_CODE}</option>
+            </list>
+            </select>
+          </td>
+          <td  width="30px">&nbsp;</td>
+          <td style="vertical-align:middle;" >
+            ${tr.BarcodeFormat}
+            <select id="sbf" style="" onchange="refreshDivPage(this)">
+               <option value="code39"  >${tr.code39} </option>
+               <option value="code128" <if "${sd.barcodeFormat}" == "code128">selected="selected"</if> >${tr.code128} </option>
+               <option value="qrcode" <if "${sd.barcodeFormat}" == "qrcode">selected="selected"</if> >${tr.QRcode} </option>
+            </select>
+            <br/>
+          </td>
+        </tr>
+        <tr>
+          <td colspan="4" style="vertical-align:middle" align="right">
+	          <a class="button" style="margin-left:40%" border="0" id="1" href="#" onclick="impr();" csTarget="_self" ><span>${tr.Print}</span></a>
+          </td>
+        </tr>
+     </table>
+     </center>
+    </form>
+
+ <div id="mess"></div>
+</fieldset>
+<foreach record in current>
+ <fieldset class="field_print">
+    <legend class="legend">${tr.PrintLocationElements}</legend>
+    <form id="imprimerRecol" method="POST" action="Storage" >
+      <center>
+      <table border="0" cellpadding="5" cellspacing="0" align="left" width="100%">
+        <tr>
+          <td width="30%" align="center" ><B>${record.LOC_CODE}</B></td>
+          <td align="right">
+	          <a class="button" style="margin-left:40%" border="0" id="2" href="#" onclick="imprRecol();" csTarget="_self" ><span>${tr.PrintRecol}</span></a>
+          </td>
+        </tr>
+     </table>
+     </center>
+    </form>
+</fieldset>
+</foreach>
+	    <form id="doimprimer" method="POST" action="GetRecords" target="_blank" >
+	     <input type="hidden" name="DBName" value="${sd.ArchiveDatabase}" />
+	     <input type="hidden" name="TableName" value="STLOCATION" />
+	     <input type="hidden" name="command" value="" />
+	     <input type="hidden" name="barcodeFormat" value="${sd.barcodeFormat}" />
+	     <input type="hidden" name="Template" value="/apps/ARCHIVES/Templates/core_ui/magasin/etiquette/Emplacement.xsl" />
+	     <input type="hidden" id="emplqtty" name="emplqtty" value="0" />
+	     <input type="hidden" name="filetype" value="empl.pdf" />
+	     <input type="hidden" id="skip" name="skip" value="0" />
+	    </form>
+</body>
+</html>

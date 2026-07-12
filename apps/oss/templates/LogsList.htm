@@ -1,0 +1,246 @@
+<html>
+  <!-- template ${Template} -->
+  <head>
+<!-- Version : $Revision: 1.17 $ -->
+    <title>${tr.EverSuite} - ${tr.OSSEventsList} </title>
+    
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+	<if "${sd.AppCSS}" != "">
+	  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+	</if>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=/apps/oss/scripts/common.js"></SCRIPT>
+    <script>
+
+function fViewRecord( dkey ) {
+    document.forms.ViewRecord.SaveFrom.value    = document.forms.LogsList.From.value;
+    document.forms.ViewRecord.SaveMaxCount.value = document.forms.LogsList.MaxCount.value;
+    document.forms.ViewRecord.SaveFromDate.value = document.forms.LogsList.FromDate.value;
+    document.forms.ViewRecord.SaveToDate.value   = document.forms.LogsList.ToDate.value;
+    document.forms.ViewRecord.SaveWhere.value 	  = document.forms.LogsList.Where.value;
+    document.forms.ViewRecord.Where.value       = "DKEY='" + dkey + "'";
+    document.forms.ViewRecord.submit();
+}
+function submitForm(){
+   document.getElementById('LogsList').submit();
+}
+
+var origClass;
+function highlight(move, obj){
+  if(move == "over"){
+    origClass = obj.getAttribute("CsClass");
+    obj.className = "bgOver";
+  }
+  if(move == "out"){
+    obj.className = origClass;
+  }
+}
+    </script>
+    <style>
+      .bgGrey{
+        background-color:#E6E6E6;
+      }
+      .bgWhite{
+        background-color:#FFFFFF;
+      }
+      .bgOver{
+        background-color:#B4D8FA;
+      }
+    </style>
+  </head>
+
+  <body class="insert">
+
+  <form id="work">
+	  <assign eventslist = "">
+	  <if results>
+		<if results.OSSCMD_RESPONSEHEADER>
+		  <if results.OSSCMD_RESPONSEHEADER.Site.Event>
+			<assign eventslist = results.OSSCMD_RESPONSEHEADER.Site.Event>
+		  <else>
+			<assign eventslist = results.OSSCMD_RESPONSEHEADER.Event>
+		  </if>
+		</if>
+	  </if>
+
+      <if !eventslist>
+        <div align="center" class="fontred">${tr.EmptyResultSet}</div>
+      <else>
+
+            <table width="100%" border="0" cellspacing="0" cellpadding="0">
+              <tr>
+                <td align="center" valign="top">
+
+                  <table id="worktable" border="0" cellpadding="5" onkeyup="doKeyUp()" width="90%">
+                    <caption style="font-size: 120%"><b>${tr.OSSLogsForSite} [${DBName}/<if SiteId=="0">Main<else>${SiteId}</if>]</b></caption>
+                    <thead>
+                      <tr>
+                        <th width=20>${tr.ID}</th>
+
+                      <assign fields = [
+                        {"tr":"${tr.OSSOperationCode}" },
+                        {"tr":"${tr.Date}"           },
+                        {"tr":"${tr.Target}"          }]>
+                      <foreach field in fields>
+                        <th>${field.tr}</th>
+                      </foreach>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      <foreach event in eventslist>
+                            <tr onClick="fViewRecord(${event.dKey._text});" onMouseOver="highlight('over', this);" onMouseOut="highlight('out', this);" style="cursor:pointer;" <if event_index % 2 == 0> class="bgGrey" CsClass="bgGrey" <else> class="bgWhite" CsClass="bgWhite" </if> >
+                              <td width="20">
+                                ${event.dKey}
+                              </td>
+                              <td> ${event.LGOperation._text} </td>
+                              <td> ${event.LGDate._text} </td>
+                              <td> ${event.LGTargetId._text} </td>
+
+                            </tr>
+                      </foreach>
+                    </tbody>
+                  </table>
+                </td>
+              </tr>
+            </table>
+      </if>
+
+    </form>
+
+
+
+    <!-- =============================================================================  -->
+    <!--                Form to reload itself                                           -->
+    <!-- =============================================================================  -->
+    <form id="LogsList" name="LogsList" method="POST" action="Exec" target="_self">
+	  <input id="TransferToServer" name="TransferToServer" type="hidden" value="${TransferToServer}" />
+      <input id="MainDBName" name="MainDBName" type="hidden" value="${MainDBName}" />
+      <input id="Action" name="Action" type="hidden" value="${Action}" />
+      <input id="Cmd" name="Cmd" type="hidden" value="${Cmd}" />
+      <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+      <input id="SiteId" name="SiteId" type="hidden" value="${SiteId}" />
+  <table width="100%" cellspacing="0" cellpadding="0" border="0">
+  	<tr>
+      <td align="center">
+        <table border="1" style="border-collapse: collapse;border-color:#CACACA" cellpadding="8">
+          <tr><td>${tr.OSSStartingFrom}&nbsp;   </td><td><input id="From"     name="From"     type="text" value="${From}" />          </td></tr>
+          <tr><td>${tr.OSSCount}&nbsp;        </td><td><input id="MaxCount" name="MaxCount" type="text" value="${MaxCount}" />      </td></tr>
+          <tr><td>${tr.OSSFromDate}&nbsp; </td><td><input id="FromDate" name="FromDate" type="text" value="${FromDate}" />      </td></tr>
+          <tr><td>${tr.OSSToDate}&nbsp;   </td><td><input id="ToDate"   name="ToDate"   type="text" value="${ToDate}" />        </td></tr>
+          <tr><td>${tr.OSSWhereClause}&nbsp;  </td><td><input id="Where"    name="Where"    type="text" value="${Where}" size="60"/></td></tr>
+        </table>
+        <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/LogsList" />
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+             <a class="button" border="0" href="#" onclick="javascript:submitForm();"><span><img src="icons/icon16/icn_accept.png" border="0" class="icon">${tr.Validate}</span></a>
+             <a class="button" border="0" href="#" style="background:#99999a"
+<if SiteId == "0">
+                   onclick="javascript:window.open( 'Exec?Action=OSSAdmin&Cmd=GetMainSites&Template=/apps/oss/templates/ChooseServerMode&UseFM=yes', '_self' );"
+<else>                
+                   onclick="javascript:window.open( 'Exec?Action=OSSMain&Cmd=GetSites&MainDBName='+'${MainDBName}'+'&DBName='+'${MainDBName}'+'&Template=/apps/oss/templates/ActiveSitesList&UseFM=yes', '_self' );"
+</if>
+             ><span><img src="icons/icon16/undo.gif" border="0" class="icon">${tr.Back}</span></a>
+ 	    </td>
+    </tr>
+  </table>
+	</form>
+
+
+
+
+    <!-- =============================================================================  -->
+    <!--                Form to view a record                                           -->
+    <!-- =============================================================================  -->
+    <form id="ViewRecord" name="ViewRecord" method="POST" action="Exec" target="_self">
+      <input id="Action" name="Action" type="hidden" value="OSSMain" />
+      <input id="Cmd" name="Cmd" type="hidden" value="ReportLog" />
+      <input id="MainDBName" name="MainDBName" type="hidden" value="${MainDBName}" />
+      <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+      <input id="SiteId" name="SiteId" type="hidden" value="${SiteId}" />
+      <input id="SaveFrom"     name="SaveFrom"     type="hidden" value="" />
+      <input id="SaveMaxCount" name="SaveMaxCount" type="hidden" value="" />
+      <input id="SaveFromDate" name="SaveFromDate" type="hidden" value="" />
+      <input id="SaveToDate"   name="SaveToDate"   type="hidden" value="" />
+	  <input id="SaveWhere"    name="SaveWhere"    type="hidden" value="" />
+	  <input id="Where"    name="Where"    type="hidden" value="" />
+	  <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/ViewLog" />
+    </form>
+
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+  </body>
+</html>
+<!--
+    //==================================================================
+    //          Operation definitions for log table OSS42013
+
+    /** The operation was to store a file */
+    public static final String LOGOP_PUTFILE          = "1";
+    /** The operation was to read a file */
+    public static final String LOGOP_GETFILE          = "2";
+    /** The operation was to read a file, and was satisfied by the cache */
+    public static final String LOGOP_CACHEGETFILE     = "3";
+    /** The operation was to read a resource file, and was satisfied by the cache */
+    public static final String LOGOP_CACHEGETRESOURCE = "4";
+    /** The operation was to store a resource file */
+    public static final String LOGOP_PUTRESOURCE      = "5";
+    /** The operation was to read a resource file */
+    public static final String LOGOP_GETRESOURCE      = "6";
+    /** The operation was to read a file */
+    public static final String LOGOP_DELETEFILE       = "7";
+    /** The operation was to read a resource file */
+    public static final String LOGOP_DELETERESOURCE   = "8";
+
+    /** A partition has been activated. */
+    public static final String LOGOP_ACTIVATE_PARTITION    = "11";
+    /** A partition has been deactivated. */
+    public static final String LOGOP_DEACTIVATE_PARTITION  = "12";
+    /** A new partition has been created. */
+    public static final String LOGOP_INSERT_PARTITION      = "13";
+    /** A partition has been modified. */
+    public static final String LOGOP_MODIFY_PARTITION      = "14";
+    /** A partition has been (logically) deleted. */
+    public static final String LOGOP_DELETE_PARTITION      = "15";
+
+    /** A medium has been closed. */
+    public static final String LOGOP_CLOSE_MEDIUM       = "20";
+    /** A medium has been activated. */
+    public static final String LOGOP_ACTIVATE_MEDIUM    = "21";
+    /** A medium has been deactivated. */
+    public static final String LOGOP_DEACTIVATE_MEDIUM  = "22";
+    /** A new medium has been created. */
+    public static final String LOGOP_INSERT_MEDIUM      = "23";
+    /** A medium has been modified. */
+    public static final String LOGOP_MODIFY_MEDIUM      = "24";
+    /** A medium has been (logically) deleted. */
+    public static final String LOGOP_DELETE_MEDIUM      = "25";
+    /** A medium has been connected. */
+    public static final String LOGOP_CONNECT_MEDIUM     = "26";
+    /** A medium has been disconnected. */
+    public static final String LOGOP_DISCONNECT_MEDIUM  = "27";
+    /** A medium has been attached to a partition. */
+    public static final String LOGOP_ATTACH_MEDIUM      = "28";
+    /** A medium has been detached from a partition. */
+    public static final String LOGOP_DETACH_MEDIUM      = "29";
+
+    /** A new site has been created. */
+    public static final String LOGOP_INSERT_SITE     = "31";
+    /** A site has been modified. */
+    public static final String LOGOP_MODIFY_SITE     = "32";
+    /** A site has been (logically) deleted. */
+    public static final String LOGOP_DELETE_SITE     = "33";
+    /** A site has been activated. */
+    public static final String LOGOP_ACTIVATE_SITE   = "34";
+    /** A site has been deactivated. */
+    public static final String LOGOP_DEACTIVATE_SITE = "35";
+
+    /** A site has been (logically) deleted. */
+    public static final String LOGOP_PURGELOG = "40";
+
+-->

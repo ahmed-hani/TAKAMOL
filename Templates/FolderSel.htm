@@ -1,0 +1,295 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.10 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.Folders} & ${tr.Files}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+
+<style>
+input, select {font: menu; }
+.FctButton, .tlb { cursor: pointer; border: 1px solid #F0F0F0}
+
+tr			{background: window;}
+
+.hover {
+	background:	rgb(234,242,255);/*#ffeedd;*/
+	/* border:			1px solid rgb(120,172,255); */ /*#ff8800;*/
+}
+
+
+td {color: windowtext; font: menu; padding: 1px; padding-left: 5px; padding-right: 5px;}
+span {
+  color: windowtext;
+  font: menu;
+  border: 1px solid window;
+  padding: 1px;
+  padding-left: 5px;
+  padding-right: 5px;
+  height: 16;
+  }
+
+.sel {
+	background:	rgb(234,242,255);/*#ffeedd;*/
+	border:			1px solid rgb(120,172,255);/*#ff8800;*/
+}
+
+.thumb {
+  width: 100;
+  height: 100;
+  border: 1px solid silver;
+  background-position: center center;
+  background-repeat: no-repeat;
+}
+
+
+/*
+table	 {border-top: 1px solid buttonshadow;
+			 border-left: 1px solid buttonshadow;
+			 border-right: 1px solid buttonhighlight;
+			 border-bottom: 1px solid buttonhighlight;
+			 margin: 20px;}
+*/
+thead td	{background: buttonface; font: menu; border: 1px outset white;
+			 cursor: default; padding-top: 0; padding: bottom: 0;
+			 border-top: 1px solid buttonhighlight;
+			 border-left: 1px solid buttonhighlight;
+			 border-right: 1px solid buttonshadow;
+			 border-bottom: 1px solid buttonshadow;
+			 height: 18px;
+			 }
+thead .arrow		{font-family: webdings; color: black; padding: 1; font-size: 10px;
+			height: 11px; width: 10px; overflow: hidden; border-width: 0;
+			margin-bottom: 2; margin-top: -3; padding: 0; padding-top: 0; padding-bottom: 2;}
+			/*nice vertical positioning :-) */
+</style>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/tablesort.js"></SCRIPT>
+
+<script>
+var vpFilter="${Filter}";
+if (vpFilter == "${Filter}") vpFilter = "";
+var vInitPath = "";
+var vCurPath = "";
+var vSelPath = "";
+var vView = "${View}";
+var vAccessMode = "${AccessMode}";
+var vWidth = 150;
+var vSelItem;
+var vSel;
+
+function selectName(obj) {
+  if (vSelItem != null) vSelItem.className = '';
+  vSelItem = obj;
+  vSelItem.className = 'sel';
+  vSelPath = obj.innerHTML;
+}
+
+function openFile(vFile) {
+  try {
+    var vFN = document.forms.work.FileName.value;
+
+    if (vFN == '') {
+      return;
+    }
+
+    if (vFN.substr(0, 2) == '*.') {
+      vpFilter = vFN;
+      openDir(document.getElementById('CurrentPath').innerHTML, vFN);
+      return;
+    }
+
+    var vOpener = window.opener.document;
+
+    if (vAccessMode == 'open' || vAccessMode == 'save') {
+      if (vAccessMode == 'open') {
+        vOpener.getElementById('csFileOpen').value =  vCurPath + '/' + vFN;
+      }
+      if (vAccessMode == 'save') {
+        var vFileList = document.getElementById('csFileList').innerHTML;
+        if (vFileList.indexOf(vFN.toLowerCase()) > -1) {
+          if (!confirm("vFN + ": ${tr.FileAlreadyExistsWantToReplaceIt}")) return;
+        }
+//        vOpener.getElementById('csFileSave').value =  vCurPath + '/' + vFN;
+        vOpener.getElementById('csFileSave').value =  vFN;
+      }
+      window.close();
+      return;
+    }
+
+    var vIndex = document.getElementById('OpenerIndex').value;
+    var vSrc = vFile.getAttribute('csPath');
+    if (vIndex != '{OpenerIndex)' && vIndex != '') {
+      vRange = vOpener.selection.createRange();
+      vNewHtml = '<ecs:ILELT contentEditable="false" csImgRef="' + vSrc + '"><img src="' + vSrc + '" /></ecs:ILELT>';
+      vRange.pasteHTML(vNewHtml);
+    } else {
+      var vOpnFlds = document.all.OpenerFields.value
+      window.opener.document.getElementById(vOpnFlds).value = vSrc;
+      window.opener.document.getElementById(vOpnFlds).src = vSrc;
+    }
+    window.close();
+  }
+  catch (e) {
+    alert(e.description);
+  }
+}
+
+var xmlHttp = XmlHttp.create();
+var bAsync = true;
+
+
+function openDir(vPath, vFilter) {
+  var vUrl = 'ShowDir?Template=webcomp/Folders&path=' + vPath + '&InitPath=' + vInitPath;
+  if (vFilter == null || vFilter == undefined) {
+    if (vpFilter != '') vUrl += '&Filter=' + vpFilter;
+  } else {
+    vUrl += '&Filter=' + vFilter;
+    vpFilter = vFilter;
+  }
+  vUrl += '&View=' + vView;
+  xmlHttp.open('POST', vUrl, bAsync);
+  xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+  xmlHttp.setRequestHeader('charset', 'UTF-8');
+  var vSib = document.getElementById('FileList');
+	if (bAsync) {
+		xmlHttp.onreadystatechange = function () {
+			if (xmlHttp.readyState == 4) done(xmlHttp, vSib);
+		}
+		vSib.innerHTML = 'Loading...';
+	}
+  xmlHttp.send(null);
+  document.getElementById('CurrentPath').innerHTML = vPath;
+  vCurPath = vPath;
+}
+
+function done(xmlHttp, vOutDiv) {
+  var vStr = xmlHttp.responseText;
+  vOutDiv.innerHTML = vStr;
+}
+
+
+function selectFile(vPath) {
+  document.forms.work.FileName.value = vPath;
+}
+
+function selectFolder(vPath) {
+  document.forms.work.FileName.value = vPath;
+}
+
+
+function doInit() {
+  vInitPath = document.getElementById('ResCurPath').innerHTML;
+  document.getElementById('CurrentPath').innerHTML = vInitPath;
+  vCurPath = vInitPath;
+  if (vAccessMode == 'save') {
+    document.getElementById('btnOpenSave').value = '${tr.Save}';
+  }
+}
+
+function doFS_NewDir() {
+  var vDir = prompt('${tr.Folder}', '');
+  if (vDir == null || vDir == '') return;
+  var vFileList = document.getElementById('csFileList').innerHTML;
+  if (vFileList.indexOf(vDir.toLowerCase()) > -1) {
+    alert(vDir + ": ${tr.FolderAlreadyExists}");
+    return;
+  }
+  var vUrl = 'NewDir.dfl?Path=' + vCurPath + '&Name=' + vDir;
+  xmlHttp.open('POST', vUrl, !vIE);
+  xmlHttp.send(null);
+  openDir(vCurPath);
+}
+
+function doFS_Delete() {
+  if (vSelItem == null) {
+    alert("${tr.PleaseChooseAFileOrDirectory}");
+    return;
+  }
+  var vPath = vSelItem.getAttribute('csPath');
+  if (vPath == null || vPath == undefined) return;
+
+  if (!confirm(vPath + "${tr._Delete_}")) return;
+  var vUrl = 'DeleteFile.dfl?Path=' + vPath;
+  xmlHttp.open('POST', vUrl, !vIE);
+  xmlHttp.send(null);
+  openDir(vCurPath);
+}
+
+function doViewDetail() {
+  vView = 'detail';
+  openDir(vCurPath, vpFilter);
+}
+
+function doViewList() {
+  vView = 'list';
+  openDir(vCurPath, vpFilter);
+}
+
+function doViewThumbs() {
+  vView = 'thumbs';
+  openDir(vCurPath, vpFilter);
+}
+
+</script>
+</head>
+
+<body csPath="${path}" onload="doInit()">
+<form id="work" method="POST" action="javascript:openFile(vSel);">
+
+<!-- toolbar -->
+<div id="header" style="background-color: #F0F0F0; margin-top:0; cursor: pointer;" onmouseover="tlbMouseOver();"
+     onmouseout="tlbMouseOut()" onmousedown="tlbMouseDown()" onmouseup="tlbMouseUp()" >
+  ${fct.FS_ParentDir}&nbsp;
+  ${fct.FS_NewDir}
+  ${fct.FS_Delete}
+  <img src="images/xmledit/Vbreak.gif" class="tlb" unselectable="on" align="absmiddle" />
+  <img src="icons/icon16/application_detail.gif" class="tlb" unselectable="on" align="absmiddle" onclick="doViewDetail();" />
+  <img src="icons/icon16/application_list.gif" class="tlb" unselectable="on" align="absmiddle" onclick="doViewList();" />
+  <img src="icons/icon16/application_thumbs.gif" class="tlb" unselectable="on" align="absmiddle" onclick="doViewThumbs();" />
+  <img src="images/xmledit/Vbreak.gif" class="tlb" unselectable="on" align="absmiddle" />
+  &nbsp;&nbsp;<span id="CurrentPath" style="font: menu;"></span>
+</div>
+<!-- toolbar end -->
+
+<!-- file list -->
+<div id="FileList" style="height: 360; border: 1px solid buttonshadow; width: 100%; overflow: auto; margin-top: 4">
+${inc#ShowDir?Template=webcomp/Folders&path=${path}&View=${View}#}
+</div>
+<!-- file list end-->
+
+<!-- Fields -->
+<div style="border: 1px solid buttonshadow; margin-top: 10;">
+<table width="98%">
+<tr>
+  <td width="100">${tr.FileName}</td>
+  <td><input id="FileName" type="text" size="40" /></td>
+  <td width="100"><input id="btnOpenSave" style="width: 80" type="button" value="${tr.Open}" onclick="openFile(vSel);" /></td>
+</tr>
+<tr>
+  <td width="100">${tr.FileType}</td>
+  <td>
+    <select id="FileType" onchange="openDir(document.getElementById('CurrentPath').innerHTML, this.value);">
+      <option value="all">${tr.AllFiles}</option>
+      <option value="txt">${tr.TextFiles} (txt)</option>
+      <option value="img">${tr.Images} (gif, jpg, jpeg, bmp, png, tif)</option>
+      <option value="xml">${tr.XMLFiles} (xml, xsd, xsl, dfl)</option>
+    </select>
+  </td>
+  <td width="100"><input style="width: 80" type="button" value="${tr.Cancel}" onclick="window.close();" /></td>
+</tr>
+</table>
+</div>
+<!-- Fields end-->
+<input id="OpenerFields" type="hidden" value="${OpenerFields}">
+<input id="OpenerIndex" type="hidden" value="${OpenerIndex}">
+</form>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+</body>
+</html>

@@ -1,0 +1,533 @@
+<!-- OTHER LINKS -->
+<script src="ShowPage?Template=scripts/scriptaculous/prototype.js" type="text/javascript"></script>
+<script src="ShowPage?Template=scripts/scriptaculous/scriptaculous.js" type="text/javascript"></script>
+<script>
+function initSideBar(_SPACEID,_CATEGORIES,_RIGHT){
+	loadSearch();
+	loadAuthors();
+	loadArchive();
+	loadCategories();
+	loadFavrites();
+	loadLinks();
+	loadVotes();
+	if(_RIGHT==1 || _RIGHT==2){
+		document.getElementById('mylockedArticles').style.display='block';
+		loadMyLockedArticles();
+	}
+}
+
+var defSearch = "${tr.Search}...";
+function loadSearch(){
+	
+	if(searchValue!=""){
+		$("txt_search").value=unescape(searchValue);
+	}else{
+		$("txt_search").value=defSearch;
+	}
+}
+
+function loadAuthors(){
+	if(loadDiv){
+		loadDiv("ELUtilities?Service=Wiki&action=listAuthors&SpaceId="+_SPACEID,fillAuth,true);
+	}
+	
+}
+function fillAuth(strxml){
+	if(strxml!="" && strxml.length>0){
+		var xmlDoc = XmlDocument.create();
+
+			xmlDoc.loadXML(strxml);
+			var authors=xmlDoc.getElementsByTagName('Author');
+			var strhtml="<table width='100%' class='include-table'>";
+			if(authors.length==0){
+				strhtml+="<tr class='error-div'><td><font>${tr.NoAvailableAuthors}</font></td></tr>"
+			}else{
+				for(var i=0;i<authors.length;i++){
+					var author =authors[i].firstChild.nodeValue;
+					if(author.length>25){
+						author= author.substr(0,25)+"...";
+					}
+					strhtml+="<tr><td width='*'><li><a class='more-link' href=\"javascript:if(searchAuthors){searchAuthors('"+authors[i].getAttribute("userCode")+"')}\">"+author+"</a></li></td></tr>"
+				}
+			}
+	}else{
+		var strhtml="<table width='100%' class='include-table' id='filterTable'>";
+		strhtml+="<tr class='error-div'><td><font>${tr.NoAvailableAuthors}</font></td></tr>"
+	}
+	strhtml+="</table>"
+	$("content_author").innerHTML=strhtml;
+}
+
+function loadMyLockedArticles(){
+	if(loadDiv){
+		loadDiv("ELUtilities?Service=Wiki&action=getMyLockedArticles&SpaceId="+_SPACEID,fillMyLockedArticles,true);
+	}
+}
+function fillMyLockedArticles(strxml){
+	if(strxml!="" && strxml.length>0){
+		var xmlDoc = XmlDocument.create();
+
+			xmlDoc.loadXML(strxml);
+			var articles=xmlDoc.getElementsByTagName('Wiki');
+			var titles=xmlDoc.getElementsByTagName('title');
+			var codes=xmlDoc.getElementsByTagName('code');
+			var spaceids=xmlDoc.getElementsByTagName('spaceId');
+			var articleIds=xmlDoc.getElementsByTagName('id');
+			var strhtml="<table width='100%' class='include-table'>";
+			if(articles.length==0){
+				strhtml+="<tr class='error-div'><td><font>${tr.NoAvailableLockedArticles}</font></td></tr>"
+			}else{
+				for(var i=0;i<articles.length;i++){
+					var title =titles[i].firstChild.nodeValue;
+					var code =codes[i].firstChild.nodeValue;
+					var spaceid =spaceids[i].firstChild.nodeValue;
+					var articleId =articleIds[i].firstChild.nodeValue;
+					if(title.length>25){
+						title= title.substr(0,32)+"...";
+					}
+					strhtml+="<tr><td width='*'><li><a class='more-link' href='javascript:openWiki("+spaceid+",\""+code+"\",\""+escape(title)+"\",\""+articleId+"\")'>"+title+"</a></li></td></tr>"
+				}
+			}
+	}else{
+		var strhtml="<table width='100%' class='include-table' id='filterTable'>";
+		strhtml+="<tr class='error-div'><td><font>${tr.NoAvailableLockedArticles}</font></td></tr>"
+	}
+	strhtml+="</table>"
+	$("content_mylockedarticles").innerHTML=strhtml;
+}
+
+function loadArchive(){
+	if(loadDiv){
+
+		loadDiv("ELUtilities?Service=Wiki&action=getArchive&SpaceId="+_SPACEID,fillArchive,true);
+	}	
+}
+
+function fillArchive( strxml){
+	if(strxml!="" && strxml.length>0){
+		var xmlDoc = XmlDocument.create();
+			xmlDoc.loadXML(strxml);
+			var years=xmlDoc.getElementsByTagName('year');
+			var strhtml="<table width='100%' class='include-table'>";
+			if(years.length==0){
+				strhtml+="<tr class='error-div'><td><font>${tr.NoAvailableArchives}</font></td></tr>"
+			}else{
+				for(var i=0;i<years.length;i++){
+					strhtml+="<tr><td><li class='sidebar-content'>"+years[i].getAttribute("name")+"<table>";
+					var months=years[i].getElementsByTagName('month');
+					for(var j=0;j<months.length;j++){
+						strhtml+="<tr><td style='padding-left:10px'><li><a class='more-link' href=\"javascript:if(searchArchive){searchArchive('"+years[i].getAttribute("name")+";"+months[j].getAttribute("name")+"')}\">"+months[j].firstChild.nodeValue+"</a></li></td></tr>";
+					}
+				strhtml+="</table></li></td></tr>";
+				}
+			}
+	}else{
+		var strhtml="<table width='100%' class='include-table' id='filterTable'>";
+		strhtml+="<tr class='error-div'><td><font>${tr.NoAvailableArchives}</font></td></tr>"
+	}
+	strhtml+="</table>";
+	$("content_archive").innerHTML=strhtml;
+}
+	
+function loadCategories(){
+	if(loadDiv){
+		loadDiv("ELUtilities?Service=Wiki&action=getCategories&SpaceId="+_SPACEID,fillCategories,true);
+	}	
+}
+function fillCategories(strxml){
+	if(strxml!="" && strxml.length>0){
+		var xmlDoc = XmlDocument.create();
+		xmlDoc.loadXML(strxml);
+		var categories=xmlDoc.getElementsByTagName('TAGGED')[0].getElementsByTagName('TAG');
+		var labels = xmlDoc.getElementsByTagName('LABEL');
+		var dkeys = xmlDoc.getElementsByTagName('DKEY');
+
+		var strhtml="<table width='100%' class='include-table' id='filterTable'>";
+		if(categories.length==0){
+			strhtml+="<tr class='error-div'><td><font>${tr.NoAvailableCategories},&nbsp;"
+			if(_RIGHT==1){
+				strhtml+="<a href='javascript:autosetCategories()' class='more-link'>${tr.ClickHere}</a> ${tr.ToAutoSetThem}</font></td></tr>"
+			}
+		}else{
+			for(var i=0;i<categories.length;i++){
+				var hasRight = categories[i].getAttribute("HASRIGHT");
+				if(hasRight=="true"){
+					var label = labels[i].firstChild.nodeValue;
+					var dkey = dkeys[i].firstChild.nodeValue;
+					strhtml+="<tr><td title='"+label+"'><input Dkey='"+dkey+"' type='checkbox'"
+					if(label.length>27){
+						label= label.substr(0,27)+"...";
+					}
+					if(_CATEGORIES!=""){
+					var cats=_CATEGORIES.split(",");
+						for(var j=0;j<cats.length;j++){
+							if(cats[j]==label){
+							strhtml+="checked"
+							}
+						}
+					}
+					strhtml+="/>"+label+"</td></tr>"
+				}
+			}
+			strhtml+="<div align='right'>"
+			if(_RIGHT==1){
+				strhtml+="<a class='more-link' href='javascript:openCategorySettings()'>${tr.Settings}</a>&nbsp;&nbsp;-&nbsp;&nbsp;"
+			}
+			strhtml+="<a class='more-link' href=\"javascript:if(getCats){getCats()}\">${tr.Filter}</a></div>"
+		}
+	}else{
+		var strhtml="<table width='100%' class='include-table' id='filterTable'>";
+		strhtml+="<tr  class='error-div'><td><font>${tr.NoAvailableCategories}</font></td></tr>"
+	}
+	strhtml+="</table>"
+	$("content_categories").innerHTML=strhtml;
+}
+function getCats(){
+	var dkeys="";
+	var chkBoxes = $('filterTable').getElementsByTagName('input');
+	for(var i=0;i<chkBoxes.length;i++){
+	if(chkBoxes[i].checked==true){
+		var dkey = chkBoxes[i].getAttribute('Dkey');
+		dkeys +=dkey+"/";
+		}
+	}
+	if(dkeys!="" && dkeys.length!=0){
+	searchCat(dkeys);
+	}else{
+		alert("${tr.PleaseChooseCategoriesToFilter}")
+	}
+}
+
+function loadFavrites(){
+	if(loadDiv){
+		loadDiv("ELUtilities?Service=Wiki&action=listFavorites",fillFavorites,true);
+	}	
+}
+
+function fillFavorites( strxml){
+	if(strxml!="" && strxml.length>0){
+		var xmlDoc = XmlDocument.create();
+		xmlDoc.loadXML(strxml);
+		var favorites=xmlDoc.getElementsByTagName('WikiPagesImpl');
+		var wikiTitles = xmlDoc.getElementsByTagName('title');
+		var wikiCodes = xmlDoc.getElementsByTagName('code');
+		var wikiIds = xmlDoc.getElementsByTagName('id');
+		var wikiFav = xmlDoc.getElementsByTagName('Favorite');
+		var strhtml="<table class='include-table' width='100%'>";
+		if(wikiFav.length==0){
+			strhtml+="<tr class='error-div'><td><font>${tr.NoAvailableFavrites}</font></td></tr>"
+		}else{
+			for(var i=0;i<wikiFav.length;i++){
+				var wikiTitle = wikiTitles[i].firstChild.nodeValue;
+				var wikiCode = wikiCodes[i].firstChild.nodeValue;
+				var wikiId = wikiIds[i].firstChild.nodeValue;
+				var spaceName = wikiFav[i].getAttribute('spaceName');
+				
+				if(wikiTitle.length>28){
+					wikiTitle= wikiTitle.substr(0,28)+"...";
+				}
+				strhtml+="<tr><td><li><a id="+wikiId+" class='more-link' href='cws/wiki/"+spaceName+"/"+wikiCode+"'>"+wikiTitle+"</a></li></td></tr>"
+			}
+		}
+	}else{
+		var strhtml="<table width='100%' class='include-table' id='filterTable'>";
+		strhtml+="<tr class='error-div'><td><font>${tr.NoAvailableFavrites}</font></td></tr>"
+	}
+	strhtml+="</table>"
+	$("content_favorites").innerHTML=strhtml;
+	}
+	
+	function loadLinks(){
+		var strhtml="<div>";
+		  strhtml+="<a class='more-link' href=''>${tr.GED}</a>&nbsp;-&nbsp;";
+			strhtml+="<a class='more-link' href='cws/wiki?autoComplete=false'>${tr.Home}</a>&nbsp;-&nbsp;";
+		if(_ISMAINPAGE=='true'){
+			strhtml+="<a class='more-link' href='cws/wiki/"+_SPACENAME+"'>${tr.MainPage}</a>&nbsp;-&nbsp;";
+		}else{
+			strhtml+="<font style='font-family:sans-serif;font-size:11px;'>${tr.MainPage}</font>"
+		}
+  	strhtml+="</div>";		
+		$("otherLinks").innerHTML = strhtml;
+	}	
+	
+	function loadVotes(){
+		if(loadDiv){
+			loadDiv("ELUtilities?Service=Wiki&action=listVotes&spaceID="+_SPACEID,fillVotes,true);
+		}
+	}
+	
+	function fillVotes( strxml){
+		if(strxml!="" && strxml.length>0){
+			var xmlDoc = XmlDocument.create();
+			xmlDoc.loadXML(strxml);
+			var votes=xmlDoc.getElementsByTagName('WikiVotes');
+			var wikiTitles = xmlDoc.getElementsByTagName('title');
+			var wikiVotes = xmlDoc.getElementsByTagName('Vote');
+			var strhtml="<table width='100%' class='include-table'>";
+			if(wikiVotes.length==0){
+				strhtml+="<tr class='error-div'><td><font>${tr.NoAvailableVotes}</font></td></tr>"
+			}else{
+				for(var i=0;i<wikiVotes.length;i++){
+					var wikiTitle = wikiTitles[i].firstChild.nodeValue;
+					var wikiCode = wikiTitles[i].getAttribute('code');
+					var spaceName = wikiVotes[i].getAttribute('spaceName');
+					var numberOfVotesByUser = wikiVotes[i].getAttribute('numberOfVotesByUser');
+					if(wikiTitle.length>26){
+						wikiTitle= wikiTitle.substr(0,28)+"...";
+					}
+					strhtml+="<tr><td width='*'><li><a class='more-link' href='cws/wiki/"+spaceName+"/"+wikiCode+"'>"+wikiTitle+"</a></li></td><td width='10px'><span class='votes-nb'>"+numberOfVotesByUser+"</span></td></tr>"
+					var times;
+					if(numberOfVotesByUser==1){
+						times="${tr.Time}";
+					}else{
+						times="${tr.Times}";
+					}
+				}
+			}
+		}else{
+			var strhtml="<table width='100%' class='include-table' id='filterTable'>";
+			strhtml+="<tr class='error-div'><td><font>${tr.NoAvailableVotes}</font></td></tr>"
+		}
+			strhtml+="</table>"
+			$("content_votes").innerHTML=strhtml;
+	}
+	
+	function showhideDiv(){
+		if ( readCookie("es_wiki_"+$("sidebar").id) != "hide" ){
+			slideIn();
+			if($('wiki-Latest')!=null){   
+				$('wiki-Latest').setAttribute('id','wiki-Latest-nosidebar');
+			}
+			if($('wiki-Articles')!=null){
+				$('wiki-Articles').setAttribute('id','wiki-Articles-nosidebar');
+			}
+			if($('navigation-bar')!=null){
+				$('navigation-bar').setAttribute('id','navigation-bar-nosidebar');
+			}
+			saveCookie($("sidebar"));
+		}else{
+			if($('wiki-Latest-nosidebar')!=null){
+				$('wiki-Latest-nosidebar').setAttribute('id','wiki-Latest');
+			}
+			if($('wiki-Articles-nosidebar')!=null){
+				$('wiki-Articles-nosidebar').setAttribute('id','wiki-Articles');
+			}
+			if($('navigation-bar-nosidebar')!=null){
+				$('navigation-bar-nosidebar').setAttribute('id','navigation-bar');
+			}
+			slideOut();
+			saveCookie($("sidebar"));
+		}
+	}
+	function slideIn(){
+		var slidingDiv = $("sidebar");
+		slidingDiv.style.display="none";
+	}
+	function slideOut(){
+		var slidingDiv = $("sidebar");
+		slidingDiv.style.display="block";
+	}
+function checkSideBar(){
+  var zDiv = $("sidebar");
+    if ( readCookie("es_wiki_"+zDiv.id) == "hide" ) {
+		zDiv.style.display="none";
+		if($('wiki-Latest')!=null){
+			$('wiki-Latest').setAttribute('id','wiki-Latest-nosidebar');
+		}
+		if($('wiki-Articles')!=null){
+			$('wiki-Articles').setAttribute('id','wiki-Articles-nosidebar');
+		}
+		if($('navigation-bar')!=null){
+				$('navigation-bar').setAttribute('id','navigation-bar-nosidebar');
+		}
+    }else{
+		zDiv.style.display="block";
+		if($('wiki-Latest-nosidebar')!=null){
+			$('wiki-Latest-nosidebar').setAttribute('id','wiki-Latest');
+		}
+		if($('wiki-Articles-nosidebar')!=null){
+			$('wiki-Articles-nosidebar').setAttribute('id','wiki-Articles');
+		}
+		if($('navigation-bar-nosidebar')!=null){
+				$('navigation-bar-nosidebar').setAttribute('id','navigation-bar');
+		}
+	}
+}
+function saveCookie(obj){
+  var objID = obj.id;
+ if ( readCookie("es_wiki_"+objID) != "hide" ){
+    setCookie("es_wiki_"+objID, 'hide', '1');
+  }else{
+	setCookie("es_wiki_"+objID, 'show', '1');
+  }
+}
+
+function setCookie(nom,valeur,jours) {
+  var expDate = new Date()
+  expDate.setTime(expDate.getTime() + (jours * 24 * 3600 * 1000))
+  document.cookie = nom + "=" + escape(valeur)+ ";expires=" + expDate.toGMTString()
+}
+
+function readCookie(name) {
+    var nameEQ = name + "=";
+    var ca = document.cookie.split(';');
+    for(var i=0;i < ca.length;i++) {
+        var c = ca[i];
+        while (c.charAt(0)==' ') c = c.substring(1,c.length);
+        if (c.indexOf(nameEQ) == 0) return c.substring(nameEQ.length,c.length);
+    }
+    return null;
+}
+
+function openCategorySettings(){
+	openWindow("ELUtilities?Service=Space&action=categoryControl&SpaceId="+_SPACEID+"&autoclosewin=yes&Template=apps/everlinked/templates/spaces/CategoryControl.htm&UseFM=yes",'reply',800,520);
+}
+
+function autosetCategories(){
+	if(confirm("${tr.AreYouSureYouWantAutoSetTheCategories}?")){
+		var autoSetCats="ELUtilities?Service=Space&action=autoSetCategories&SpaceId="+_SPACEID;
+		var retemp = SendXmlHttp(autoSetCats);
+		loadCategories();
+	}
+}
+
+function fOpenCloseSection(section){
+  var eDiv = document.getElementById(section);
+	var eState = eDiv.getAttribute('csState'); 
+	var eImg = document.getElementById("toggleimg_"+section);
+	if(eState == "close"){
+		eDiv.style.display = "block";
+		eDiv.setAttribute('csState','open');
+		eImg.src = "apps/everlinked/images/toggle_minus.gif"; 
+	}else{
+		eDiv.style.display = "none";
+		eDiv.setAttribute('csState','close');
+		eImg.src = "apps/everlinked/images/toggle_plus.gif";
+	}
+}
+</script>
+<div id="sidebar">
+<div align=right><img style="cursor:pointer"src="icons/icon16/arrow_left.gif" onclick="javascript:showhideDiv()"/>&nbsp;</div>
+
+	<!-- FAVORITES -->
+	<h2 class="h2-search" onclick="fOpenCloseSection('content_favorites')"><img src="apps/everlinked/images/toggle_plus.gif" id="toggleimg_content_favorites"><strong class="sidebar-title">&nbsp;${tr.Favorites}</strong> </h2>
+		<div class="sidebar-main">
+			<div  id="content_favorites" style="display:none;" csState="close">
+				<center><img src="apps/everlinked/images/loader-small.gif"/></center>
+			</div>
+			<div class="clear"></div>
+			<div class="clear"></div>
+		</div>
+
+  <div class="line-breaker">&nbsp;</div>
+	
+	<!-- VOTES -->
+	<h2 class="h2-search" onclick="fOpenCloseSection('content_votes')"><img src="apps/everlinked/images/toggle_plus.gif" id="toggleimg_content_votes"><strong class="sidebar-title">&nbsp;${tr.MyMonthlyVotes}</strong> </h2>
+		<div class="sidebar-main">
+			<div id="content_votes" style="display:none" csState="close">
+				<center><img src="apps/everlinked/images/loader-small.gif"/></center>
+			</div>
+			<div class="clear"></div>
+			<div class="clear"></div>
+		</div>
+
+  <div class="line-breaker">&nbsp;</div>
+	
+	<!-- OTHER LINKS -->
+	<h2 class="h2-search" onclick="fOpenCloseSection('otherLinks')"><img src="apps/everlinked/images/toggle_plus.gif" id="toggleimg_otherLinks"><strong class="sidebar-title">&nbsp;${tr.OtherLinks}</strong> </h2>
+		<div class="sidebar-main">
+			<div id="otherLinks" style="display:none" csState="close"></div>
+			<div class="line-breaker">&nbsp;</div>
+		</div>
+
+  
+	<!-- MY LOCKED ARTICLES-->
+	<div id="mylockedArticles" style="display:none">
+		<h2 class="h2-search" onclick="fOpenCloseSection('content_mylockedarticles')"><img src="apps/everlinked/images/toggle_plus.gif" id="toggleimg_content_mylockedarticles"><strong class="sidebar-title">&nbsp;${tr.MyLockedArticles}</strong> </h2>
+			<div class="sidebar-main" type="">
+				<div id="content_mylockedarticles" style="display:none" csState="close">
+					<center><img src="apps/everlinked/images/loader-small.gif"/></center>
+				</div>
+				<div class="clear"></div>
+				<div class="clear"></div>
+	 			<div class="line-breaker">&nbsp;</div>
+			</div>
+ 	 </div>
+	<!-- SEARCH -->
+	<div id="div_old_search_value" style="display:none" csState="close">${search}</div>
+	<script>
+		var searchValue= document.getElementById("div_old_search_value").innerHTML;
+	</script>		
+	<h2 class="h2-search" onclick="fOpenCloseSection('content_search')"><img src="apps/everlinked/images/toggle_minus.gif" id="toggleimg_content_search"><strong class="sidebar-title">&nbsp;${tr.Search}</strong> </h2>
+		<div class="sidebar-main">
+			<div id="content_search" style="display:block" csState="open">
+				<table class="include-table" width="100%">
+					<tr>
+						<td colspan="2"><input type="checkbox" name="chbxTitle" class="chkbx-sidebar" id="chbxTitle" onclick="checkSearchBy('chbxContent','chbxHistory','chbxTitle')" checked>${tr.Title}</td>
+					</tr>	
+					<tr>	
+						<td colspan="2"><input type="checkbox" name="chbxContent" class="chkbx-sidebar" id="chbxContent" onclick="checkSearchBy('chbxTitle','chbxHistory','chbxContent')" checked>${tr.Content}</td>
+					</tr>	
+					<tr>	
+						<td colspan="2"><input type="checkbox" name="chbxHistory" class="chkbx-sidebar" id="chbxHistory" onclick="checkSearchBy('chbxContent','chbxTitle','chbxHistory')">${tr.History}</td>
+					</tr>
+					<tr>
+						<td valign="center" width=90%><input type="text" name="query" onkeypress="return search(event)"  onKeyUp="validateSearchBtn()" id="txt_search" class="searchtxt"  onfocus="clearSearchText(this)" onblur="resetSearchText(this)"/></td>
+						<td><button id="btn_search" disabled id="searchButton" type='submit' name='button' onclick="searchKeys($('txt_search').value)" title="${tr.Search}"><img  src="apps/everlinked/images/wiki/search2.png" /></button></td>
+					</tr>
+				</table>
+			</div>
+			<div></div>
+			<div class="line-breaker">&nbsp;</div>
+		</div>
+	
+	<!-- AUTHORS -->
+	<h2 class="h2-search" onclick="fOpenCloseSection('content_author')"><img src="apps/everlinked/images/toggle_plus.gif" id="toggleimg_content_author"><strong class="sidebar-title">&nbsp;${tr.Authors}</strong> </h2>
+		<div class="sidebar-main-author">
+			<div id="content_author" style="display:none" csState="close">
+				<center><img src="apps/everlinked/images/loader-small.gif"/></center>
+			</div>
+			<div class="clear"></div>
+			<div class="clear"></div>
+			<div class="line-breaker">&nbsp;</div>
+		</div>
+
+	<!-- ARCHIVE -->
+	<h2 class="h2-search" onclick="fOpenCloseSection('content_archive')"><img src="apps/everlinked/images/toggle_plus.gif" id="toggleimg_content_archive"><strong class="sidebar-title">&nbsp;${tr.Archives}</strong> </h2>
+		<div class="sidebar-main">
+			<div id="content_archive" style="display:none" csState="close">
+				<center><img src="apps/everlinked/images/loader-small.gif"/></center>
+			</div>
+			<div class="clear"></div>
+			<div class="clear"></div>
+			<div class="line-breaker">&nbsp;</div>
+		</div>
+
+
+	<!-- CATEGORIES -->
+	<h2 class="h2-search" onclick="fOpenCloseSection('content_categories')"><img src="apps/everlinked/images/toggle_plus.gif" id="toggleimg_content_categories"><strong class="sidebar-title">&nbsp;${tr.Categories}</strong> </h2>
+		<div class="sidebar-main">
+			<div id="content_categories" style="display:none" csState="close">
+				<center><img src="apps/everlinked/images/loader-small.gif"/></center>
+			</div>
+			<div class="clear"></div>
+			<div class="clear"></div>
+		</div>
+
+</div>
+<form name="frmSearch" action="ELUtilities" method="post">
+	<input type="hidden" name="Service" value="Wiki"/>
+	<input type="hidden" name="action" value="listWikis"/>
+	<input type="hidden" name="firstPage" value="${firstPage}"/>
+	<input type="hidden" name="SpaceId" value="${SpaceId}"/>
+	<input type="hidden" name="search" value="${search}"/>
+	<input type="hidden" name="searchBy" value="${searchBy}"/>
+	<input type="hidden" name="author" value="${author}"/>
+	<input type="hidden" name="category" value="${category}"/>
+	<input type="hidden" name="archiveDate" value="${archiveDate}"/>
+	<input type="hidden" name="selected" value="${selected}"/>
+	<input type="hidden" name="recordInPage" value="${recordInPage}"/>
+	<input type="hidden" name="CurrentPage" value="1"/>
+	<input type="hidden" name="Template" value="apps/everlinked/templates/wiki/viewEdition/listWikis.htm"/>
+	<input type="hidden" name="UseFM" value="yes"/>
+</form>

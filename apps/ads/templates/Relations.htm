@@ -1,0 +1,172 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<!-- Template : ${Template} -->
+<HTML>
+<head>
+<!-- Version : $Revision$ -->
+<title>${tr.EverSuite} - ${tr.Relationship}</title>
+<META http-equiv="Content-Language" content="fr">
+<LINK id="csslink" href="css/default.css" type="text/css" rel="stylesheet">
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+
+<script type="text/javascript" language="JavaScript">
+var vWhere = "";
+
+function refresh(){
+	var Wnd = window.open('GetRecords?Template=apps/ads/templates/RelationGlobale&relation=' + window.parent.partie1.document.getElementById('TFR').value, 'partie2');
+}
+
+function fSelectRelations(vText){
+	if (vText != "all" && vText != "" ){
+		vWhere = " where DKEY in " + eval("vRel_" + vText);
+	}else{
+		vWhere = "";
+	}
+	document.forms[0].RELATIONS.value = vWhere;
+}
+
+function fSelectMasterDesc(){
+  var vMicroTM = "";
+  var vObj = document.getElementById('MICROTM');
+  if(vObj){
+    vMicroTM = vObj.value;
+ 	  vMicroTM = vMicroTM.replace(/'/, "''"); // cas contenant des apostrophes
+  }
+  vUrl = "GetRecords?Template=apps/ads/templates/treeViewTMDescMaster&DBName=${DBName}&MicroTM=" + vMicroTM + "&lan=${se.language1}";
+	window.open(vUrl , "part1", "");  
+}
+
+
+</script>
+</head>
+
+<!--<?xml version="1.0"?>
+<params>
+	<param>
+		<DBName>${DBName}</DBName>
+		<TableName>CSTM_R</TableName>
+		<command>SELECT DISTINCT( REL_TYPE ) FROM CSTM_R</command>
+		<rs>TYPE_REL</rs>
+	</param> 
+
+	<param>
+		<DBName>${DBName}</DBName>
+		<TableName>CSTM_R</TableName>
+		<command>SELECT DKEY, REL_TYPE, REL_DESC FROM CSTM_R ORDER BY REL_TYPE, REL_DESC </command>
+		<rs>ALL_REL</rs>
+	</param> 
+
+	<param>
+		<DBName>${DBName}</DBName>
+		<TableName>CSTM_M</TableName>
+		<command>SELECT M.DKEY, M.M${se.language1} AS MICROTM FROM CSTM_M M  </command>
+		<rs>MCTM</rs>
+	</param> 
+</params>
+-->
+
+<BODY contentEditable="false" csTableName="CSTM_T" csDBName="${DBName}"
+ topmargin="6" leftmargin="6" >
+
+<FORM id="work" NAME="work" onsubmit="if(vWhere == ''){fSelectRelations(document.forms[0].item(1).value);}">
+<table width="100%" border="0" height="37">
+	<tr width="100%"> 
+		<td width="1%" align="right"></td>
+
+<!-- MicroTM (${sd.TM_MicroTM}|${MicroTM}) -->
+		<td width="47%" align="right"> <div id="div_MicroTM" style="display: block">
+<if MCTM > <!-- Ne s'affiche que s'il existe des MicroTM -->
+  <if MicroTM>
+    <if MicroTM == "ALL" >
+      <assign mTM = "">
+    <else>
+      <assign mTM = "${MicroTM}">
+    </if>
+  <else>
+    <assign mTM = "${sd.TM_MicroTM}">
+  </if>
+		${tr.Selection} ${tr.MicroTM}
+			<SELECT NAME="MICROTM" id="MICROTM" >
+	  		<OPTION value="">${tr.All_MicroThesaurus}</OPTION>
+			<list MCTM as record>
+        <assign M = record.MICROTM>
+        <if M == "">   <assign M = "[" + record.DKEY + "]">  </if>
+        <if mTM == record.DKEY>
+  			<OPTION value="${record.DKEY}" selected>${M}</OPTION>
+        <else>
+  	    <OPTION value="${record.DKEY}">${M}</OPTION>
+        </if>
+			</list>
+			</SELECT>
+  <else>
+    <input type="hidden" NAME="MICROTM" id="MICROTM" value="">
+</if>
+
+      </div>
+		</td>
+<!-- /MicroTM -->
+		<td width="4%" align="left">
+<if MCTM > <!-- Ne s'affiche que s'il existe des MicroTM -->
+  <a href="#" onclick="fSelectMasterDesc();"><img src="icons/icon16/application_list.gif" border="0" title="${tr.ViewMasterDesc}"></a>
+<else>
+  &nbsp;
+</if>
+		</td>
+
+<!-- Types de Relation -->
+		<td width="47%" align="right"> <div id="div_Rel" style="display: none">
+		${tr.SelectTypeRelation_}
+			<SELECT NAME="Type" id="Type" onChange="fSelectRelations(this.value);">
+		  	<OPTION value="all">${tr.All_Types}</OPTION>
+			<list TYPE_REL as record>
+  			<script language="JavaScript">
+  				var vRel_${record.REL_TYPE} = "(" ;
+  			</script>
+        <if "Thésaurus" != record.REL_TYPE>
+	  		<OPTION value="${record.REL_TYPE}">${record.REL_TYPE}</OPTION>
+        <else>
+  			<OPTION value="${record.REL_TYPE}" selected>${record.REL_TYPE}</OPTION>
+        </if>
+			</list>
+			</SELECT>
+      </div>
+		</td>
+<!-- /Types de Relation -->
+
+		<td width="1%" align="right">
+			<list ALL_REL as record>
+			<script language="JavaScript">
+				vRel_${record.REL_TYPE} += "${record.DKEY}," ;
+			</script>
+			</list>
+	
+			<list TYPE_REL as record>
+			<script language="JavaScript">
+				vRel_${record.REL_TYPE} = vRel_${record.REL_TYPE}.substring(0,vRel_${record.REL_TYPE}.length -1);
+				vRel_${record.REL_TYPE} += ")" ;
+			</script>
+			</list>
+		</td>
+	</tr>
+</table>    
+
+  <input type="hidden" id="RELATIONS" name="RELATIONS" value="">
+<list TYPE_REL as record>
+  <input type="hidden" id="DK${record.DKEY}" value="${record.REL_INV_KEY}">
+</list>
+
+
+</FORM>
+<FORM id="work2" NAME="work2">
+  <input type="hidden" id="DKEY" name="DKEY" value="${se.keys}" />
+</FORM>
+
+<script type="text/javascript" language="JavaScript">
+if(vWhere == ''){
+	fSelectRelations(document.forms[0].elements[1].value);
+}
+</script>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+</BODY>
+</HTML>

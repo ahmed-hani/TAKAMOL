@@ -1,0 +1,145 @@
+<html>
+  <head>
+    <!-- Version : $Revision$ -->
+    <title>${tr.EverSuite} - ${tr.AttachedDocuments}</title>
+    
+    <meta http-equiv="Content-Transfer-Encoding" content="8bit" />
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+    <link rel="stylesheet"  id="csslink" type="text/css" href="apps/hds/css/eshds.css" />
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/mngUri.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/HdsTpl.js"></SCRIPT>
+
+    <script type="text/javascript" src="scripts/Records/DocSet.js"></script>
+    <script type="text/javascript" src="ShowPage?Template=scripts/Records/docUpdate.js&UseFM=yes"></script>
+
+    <script>
+      function setCurDoc(doc) {
+        D1 = doc;
+      }
+
+      function getFilePath(doc) {
+        return _sFilePath;
+      }
+      function setFilePath(filePath) {
+        _sFilePath = filePath.replace(/\\/g, "/");
+      }
+
+      function doOnLoad() {
+        setCursor('');
+            <if Documents.Documents.Document[0]>
+              <if Documents.Documents.Document[0].Revisions.Revision[0]>
+                hdsupl_displayDoc(1,'${Documents.Documents.Document[0].Revisions.Revision[0].File.Extension._text}');
+              <else>
+		        window.open("ShowPage?Template=${sd.hdsPrfPath}/templates/Blank.htm",getFrameName());
+              </if>
+            <else>
+              window.open("ShowPage?Template=${sd.hdsPrfPath}/templates/Blank.htm",getFrameName());
+            </if>
+      }
+      /**
+       * Obtenir le tableau des documents (DocSet)
+       * @return DS
+       * @see DocSet.js
+       */
+      function getDocSet() {
+        return DS;
+      }
+      /**
+       * Initialiser le tableau des Documents (DocSet
+       * @see DocSet.js
+       */
+      function createDocSet(docSetId) {
+        DS = new DocSet(docSetId);
+        DS.RIGHT_DELETE = "DELETE";
+        DS.RIGHT_UPDATE = "UPDATE";
+        DS.RIGHT_MANAGER = "GLOBALRIGHT.RIGHT";
+        DS.RIGHT_MERGE = "GLOBALRIGHT.MERGE";
+      }
+      /**
+       * Obtenir le document en fonction de son indice
+       * @param idxDoc indice du document dans le DocSet
+       * @return Document
+       * @see DocSet.js
+       */
+      function hdsupl_getDocFromIndex(idxDoc) {
+        return getDocSet().getDoc(idxDoc);
+
+      }
+
+      /**
+       * Visualiser le document dans AIS
+       * @param idxDoc indice du document dans le DocSet
+       */
+      function hdsupl_displayDoc(idxDoc,sExt) {
+        var vURL = "";
+        var currentDoc = hdsupl_getDocFromIndex(idxDoc);
+        vURL = "ShowPage?UseFM=yes&Template=ais/frmAis"
+             + "&Location="+currentDoc.getURI();
+        if (sExt == "SVG") {
+          vURL += "&Format=application/pdf";
+        } else if (sExt == "TIF" || sExt == "TIFF") {
+          vURL += "&Format=image/png";
+        }
+        window.open(vURL,getFrameName());
+      }
+
+  function getFrameName() {
+    var sReturn;
+    sReturn = "_self";
+    return sReturn;
+  }
+    </script>
+
+  </head>
+
+  <body style="cursor:wait" onLoad="doOnLoad();">
+    <div style="display:none;">
+    <table id="DocSet.DS1" csDBName="${DBName}" csTableName="${TableName}" csCode="${Code}"
+           width="100%"  CELLSPACING="1" CELLPADDING="1">
+      <list Documents.Documents.Document as Document>
+        <assign lastestRevision = Document.Revisions.Revision[0]>
+        <tr id             = "DocSet.DS1.D${Document_index+1}"
+            csDocsDBname   = "${DocsDBName}"
+            csURI          = "${lastestRevision.URI._text}"
+            csKey          = "${lastestRevision.ID._text}"
+            csRecordDBName="${lastestRevision.Record.DBName._text}"
+            csRecordTableName="${lastestRevision.Record.TableName._text}"
+            csRecordCode="${lastestRevision.Record.Code._text}"
+            csFileName="${lastestRevision.File.Name._text}"
+            csATTRIBUTE_FilePath="${FilePath}"
+            csATTRIBUTE_ModeUpdFile="${ModeUpdFile}"
+
+            csRight_DELETE = "${lastestRevision.Rights.Delete._text}"
+            csRight_UPDATE = "${lastestRevision.Rights.Update._text}"
+            style="vertical-align:top;">
+
+          <assign isDocMap = 0>
+          <assign DocMap = lastestRevision.DocMap._text>
+          <if DocMap == "DocMapCSDOCS."+DocsDBName>
+            <assign isDocMap = 1>
+          </if>
+          <td></td>
+        </tr>
+      </list>
+    </table>
+    </div>
+    <table width="100%">
+      <tr VALIGN="middle" >
+        <td align="center" HEIGHT="150">
+          <img src="./images/loader_big.gif" style="cursor:wait" border="0" />
+        </td>
+      </tr>
+    </table>
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language="JavaScript" src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != "">
+    <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+    </if>
+
+
+  </body>
+  <script>createDocSet("DS1");</script>
+</html>

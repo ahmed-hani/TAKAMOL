@@ -1,0 +1,161 @@
+<form method="get">
+	<div class="row">
+		<div class="col-md-4 form-group">
+			<label >${tr.From}</label>
+			<select id="internalOrg" name="internalOrg" class="select2_normal form-control">
+			</select>
+	   </div>
+		<div class="col-md-2 form-group">
+			<label class="required_mark">${tr.YEAR}</label>
+			<input id="yearInput" name="yearInput" type='text' class="form-control" placeholder="${tr.YEAR}"/>
+		</div>
+		<div class="col-md-3 form-group">
+			<label class="required_mark">${tr.fromDate}</label>
+			<div class="input-group">
+				<input id="fromDate" name="fromDate" type='text'
+					   class="form-control hijri-date" placeholder="${tr.fromDate}" autocomplete="off"/>
+				<span class="input-group-addon"><i
+							class="fa fa-calendar"></i></span>
+			</div>
+		</div>
+		<div class="col-md-3 form-group">
+			<label class="required_mark">${tr.toDate}</label>
+			<div class="input-group">
+				<input id="toDate" name="toDate" type='text'
+					   class="form-control hijri-date" placeholder="${tr.toDate}" autocomplete="off"/>
+				<span class="input-group-addon"><i
+							class="fa fa-calendar"></i></span>
+			</div>
+		</div>
+	</div>
+	<div class="row">
+		<div class="col-md-12 form-group">
+			<a class="btn btn-sm btn-primary btn-block" onclick="GenerateReport()">${tr.GenerateReport}</a>
+		</div>
+	</div>
+</form>
+<script>
+	var today;
+	var todayHijri;
+	$(document).ready(function(){
+		fillDept();
+		
+		var d = new Date();
+		var day = d.getDate();
+		var month = d.getMonth()+1;
+		var year = d.getFullYear();
+		today = year + "-" + pad(month) + "-" + pad(day);
+		todayHijri = gregorianHijriConvert(day, month, year);
+		todayHijri = todayHijri.year + "-" + pad(todayHijri.month) + "-" + pad(todayHijri.day);
+		
+		$("#yearInput").val(gregorianHijriConvert(day, month, year).year);
+		$(".hijri-date").hijriDatePicker({
+			locale: "ar-sa",
+			allowInputToggle: true,
+			isRTL: true,
+			keepOpen: false,
+			useCurrent: false,
+			hijri: true,
+			showClear: false,
+			showTodayButton: false,
+			showClose: false,
+			showSwitcher: false,
+			icons: {
+				previous: '<i class="fa fa-angle-double-right"></i>',
+				next: '<i class="fa fa-angle-double-left"></i>',
+				today: del_today,
+				clear: del_delete,
+				close: del_close
+			}
+		});
+		
+		$(window).keypress(function (e) {
+			if (e.which == 13) {
+				e.preventDefault();
+				GenerateReport();
+			}
+		});
+	});
+	
+	function GenerateReport(){
+		debugger;
+		var inputs = ["yearInput", "fromDate", "toDate"];
+		if(validateRequiredFields(inputs)){
+			var fromDate = $('#fromDate').val();
+			var toDate = $('#toDate').val();
+			if(compareDate(fromDate, toDate)){
+				var selectedYear = $('#yearInput').val();
+				var org = $("#internalOrg").val().join();
+				var multiOrgId = $("#internalOrg").val().join();
+			
+				if($("#internalOrg").val().length>1){
+					multiOrgId = "'"+multiOrgId.replaceAll(",", "','")+"'";
+					
+				}else if($("#internalOrg").val().length==1){
+					multiOrgId="'"+multiOrgId+"'";
+					
+				}else {
+					org = "0";
+					multiOrgId="'0'";
+				}
+				
+				
+				
+				var fromDateGreg = hijriGregorianConvert(fromDate.split("-")[2], fromDate.split("-")[1], fromDate.split("-")[0]);
+				fromDateGreg = fromDateGreg.day + "/" + fromDateGreg.month + "/" + fromDateGreg.year;
+				var toDateGreg = hijriGregorianConvert(toDate.split("-")[2], toDate.split("-")[1], toDate.split("-")[0]);
+				toDateGreg = toDateGreg.day + "/" + toDateGreg.month + "/" + toDateGreg.year;
+				return;
+				var paramNames = "year,fromDate,toDate,fromDateGreg,toDateGreg,dept,orgId,multiOrgId";
+				var paramValues = selectedYear + "~~" + fromDate + "~~" + toDate + "~~" + fromDateGreg + "~~" + toDateGreg + "~~" + "SE_ctsDepartmentID~~"+org+ "~~" + multiOrgId;
+				var url = "CTSC?C=showreportparam&UseFM=yes&output=PDF&SignatureInfo=false&UserInfo=false&ImagePath=false&code=StatsReceivedCorrespondences&language=true&paramNames="+ paramNames + "&paramValues=" + paramValues;
+				window.open(url);
+			}
+		}
+	}
+	
+	function fillDept(){
+		$('#internalOrg').select2({
+			theme: 'bootstrap4',
+			language: 'ar',
+			multiple: true,
+			minimumInputLength: 2,
+			ajax: {
+				url: "OrganizationServlet?C=getdeptsbybranchandsubbranchid",
+				params: {
+					contentType: 'application/json; charset=utf-8'
+				},
+				dataType: 'json',
+				type: 'POST',
+				delay: 150,
+				data: function (params) {
+					var query = {
+						search: params.term,
+						page: params.page || 1
+					}
+					return query;
+				},
+				processResults: function (result) {
+					deptartments = [];
+					deptartments.push({
+						id: '0',
+						text: " ",
+						selected: true
+					});
+					console.log(result[1]);
+					for (var i = 0; i < result.length; i++) {
+						deptartments.push({
+							id: result[i].id,
+							text: result[i].description + "-" + result[i].code,
+							value: true
+						});
+					}
+					return {
+						results: deptartments
+					};
+				}
+			}
+		});
+	}
+	
+</script>

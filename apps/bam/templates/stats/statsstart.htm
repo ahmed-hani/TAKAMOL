@@ -1,0 +1,963 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    <title>${tr.SearchStats}</title>
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <script type="text/javascript" src="scripts/dynamic.js"></script>
+    <style>
+    .stat-container {
+        float:left;
+        width:98%;
+        padding:1%;
+    }
+    .stat-innercontainer {
+        width:100%;
+        vertical-align:top;
+    }
+    div > *, table > *{
+        vertical-align:top;
+    }
+    </style>
+    <script>
+      Dynamic.require('scripts/ajax/prototype.js');
+      function refresh() {
+        window.location.href=window.parent.updStatsDateURL(window.location);
+      }
+      function statsUser(sUserCode) {
+        window.location.href=window.parent.updStatsDateURL(window.location)+"&StatsUserCode="+sUserCode;
+      }
+      function statsPrf(sPrfURI) {
+        window.location.href=window.parent.updStatsDateURL(window.location)+"&PrfURI="+sPrfURI;
+      }
+      function statsSearchs() {
+          var sURL = "GetRecords?Template=${sd.bamPath}/templates/stats/statssearch.htm"
+              + "&StatsUserCode=${StatsUserCode}"
+              + "&PrfURI=${PrfURI}"
+              + "&StatsDate="+parent.getDate()+"&Delim=";
+          window.open(sURL,"_self");
+      }
+      var x = 0;
+      var the_win;
+      function showChartTB1(action,title,Xname,Yname,MaxCount){
+            var bamDBName = "${sd.bamDBName}";
+            var query="";
+                <if bamDBName != "dPortal">
+            	   var query ="SELECT CSBAMLOG.BLOUSERCODE,COUNT(DISTINCT(CSBAMLOG.BLOSESSIONID)) as COUNTCNX"+
+                      " FROM CSBAMLOG"+
+                <else>
+            	   var query ="SELECT CSBAMLOG.BLOUSERCODE,COUNT(DISTINCT(CSBAMLOG.BLOSESSIONID)) as COUNTCNX, CSUSER.FIRSTNAME, CSUSER.LASTNAME"+
+                      " FROM CSBAMLOG, CSUSER"+
+                </if>
+                      " WHERE CSBAMLOG.BLOACTION = 'USERCNX'"+
+                      "AND CSBAMLOG.BLOSERVICE = 'CORE'"+
+                      " AND CSBAMLOG.BLOTIME > '${StatsDate}'"+
+                <if bamDBName == "dportal">
+                      " AND CSBAMLOG.BLOUSERCODE = CSUSER.USERCODE"+
+                </if>
+                <if StatsUserCode && "${StatsUserCode}" != "">
+                      " AND BLOUSERCODE = '${StatsUserCode}'"+
+                </if>
+                <if bamDBName != "dPortal">
+                      " GROUP BY CSBAMLOG.BLOUSERCODE"+
+                <else>
+                      " GROUP BY CSBAMLOG.BLOUSERCODE,CSUSER.FIRSTNAME,CSUSER.LASTNAME"+
+                </if>
+                      " ORDER BY 2 DESC";
+
+                        var url = "ShowPage?Template=apps/bam/templates/stats/frmChart.htm&StrQry="+query+"&SrvAction="+action+"&XName="+Xname+"&YName="+Yname+"&Title="+title+"&SearchChart=false&MaxCount="+MaxCount;
+                    the_win= window.open(url,'','height=725px,width=600px, resizable=0,screenX=100,screenY=100');
+
+      }
+      function doClose() {
+             if(the_win){
+                the_win.close();
+            }
+     }
+
+     function showChartTB2(action,title,Xname,Yname,MaxCount){
+            var query ="SELECT DISTINCT(BLOINFOSIN) as DISTINCTSEARCH, COUNT(BLOINFOSIN) as COUNTSEARCH"+
+                        " FROM CSBAMLOG"+
+                        " WHERE BLOACTION = 'SEARCH'"+
+                          " AND BLOSERVICE = 'CORE'"+
+                        <if StatsUserCode && "${StatsUserCode}" != "">
+                          " AND BLOUSERCODE = '${StatsUserCode}'"+
+                        </if>
+                        <if PrfURI && PrfURI != "">
+                          " AND BLOPRFURI = '${PrfURI}'"+
+                        </if>
+                          " AND BLOTIME > '${StatsDate}'"+
+                        " GROUP BY BLOINFOSIN"+
+                        " ORDER BY 2 DESC";
+                        var url = "ShowPage?Template=apps/bam/templates/stats/frmChart.htm&StrQry="+query+"&SrvAction="+action+"&XName="+Xname+"&YName="+Yname+"&Title="+title+"&SearchChart=true&MaxCount="+MaxCount;
+
+                   the_win= window.open(url,'','height=725px,width=600px, resizable=0,screenX=100,screenY=100');
+                    the_win.moveTo(100,100);
+     }
+
+      function showChartTB3(action,title,Xname,Yname,MaxCount){
+            var query ="SELECT DISTINCT(BLOPRFURI) as DISTINCTGET, COUNT(BLOPRFURI) as COUNTGET"+
+                            " FROM CSBAMLOG"+
+                            " WHERE BLOACTION = 'GET'"+
+                             " AND BLOSERVICE = 'CORE'"+
+                            <if StatsUserCode && "${StatsUserCode}" != "">
+                             " AND BLOUSERCODE = '${StatsUserCode}'"+
+                            </if>
+                            <if PrfURI && PrfURI != "">
+                             " AND BLOPRFURI = '${PrfURI}'"+
+                            </if>
+                              " AND BLOINFOSIN = 'show'"+
+                              " AND BLOTIME > '${StatsDate}'"+
+                            " GROUP BY BLOPRFURI"
+                            " ORDER BY 2 DESC";
+
+                        var url = "ShowPage?Template=apps/bam/templates/stats/frmChart.htm&StrQry="+query+"&SrvAction="+action+"&XName="+Xname+"&YName="+Yname+"&Title="+title+"&SearchChart=false&MaxCount="+MaxCount;
+                    the_win= window.open(url,'','height=725px,width=600px, resizable=0,screenX=100,screenY=100');
+                    the_win.moveTo(100,100);
+     }
+
+     function showChartTB4(action,title,Xname,Yname,MaxCount){
+            var query ="SELECT DISTINCT(BLOPRFURI) as DISTINCTMODIFY, COUNT(BLOPRFURI) as COUNTMODIFY"+
+                        " FROM CSBAMLOG"+
+                        " WHERE BLOACTION = 'MODIFY'"+
+                          " AND BLOSERVICE = 'CORE'"+
+                        <if StatsUserCode && "${StatsUserCode}" != "">
+                          " AND BLOUSERCODE = '${StatsUserCode}'"+
+                        </if>
+                        <if PrfURI && PrfURI != "">
+                          " AND BLOPRFURI = '${PrfURI}'"+
+                        </if>
+                          " AND BLOTIME > '${StatsDate}'"+
+                        " GROUP BY BLOPRFURI"+
+                        " ORDER BY 2 DESC";
+
+
+                        var url = "ShowPage?Template=apps/bam/templates/stats/frmChart.htm&StrQry="+query+"&SrvAction="+action+"&XName="+Xname+"&YName="+Yname+"&Title="+title+"&SearchChart=false&MaxCount="+MaxCount;
+                    the_win= window.open(url,'','height=725px,width=600px, resizable=0,screenX=100,screenY=100');
+                    the_win.moveTo(100,100);
+     }
+
+      function showChartTB5(action,title,Xname,Yname,MaxCount){
+            var query ="SELECT DISTINCT(BLOPRFURI) as DISTINCTCREATE, COUNT(BLOPRFURI) as COUNTCREATE"+
+                        " FROM CSBAMLOG"+
+                        " WHERE BLOACTION = 'CREATE'"+
+                          " AND BLOSERVICE = 'CORE'"+
+                        <if StatsUserCode && "${StatsUserCode}" != "">
+                          " AND BLOUSERCODE = '${StatsUserCode}'"+
+                        </if>
+                        <if PrfURI && PrfURI != "">
+                          " AND BLOPRFURI = '${PrfURI}'"+
+                        </if>
+                          " AND BLOTIME > '${StatsDate}'"+
+                        " GROUP BY BLOPRFURI"+
+                        " ORDER BY 2 DESC";
+
+                        var url = "ShowPage?Template=apps/bam/templates/stats/frmChart.htm&StrQry="+query+"&SrvAction="+action+"&XName="+Xname+"&YName="+Yname+"&Title="+title+"&SearchChart=false&MaxCount="+MaxCount;
+                    the_win= window.open(url,'','height=725px,width=600px, resizable=0,screenX=100,screenY=100');
+                    the_win.moveTo(100,100);
+     }
+
+     function showChartTB6(action,title,Xname,Yname,MaxCount){
+            var query ="SELECT DISTINCT(BLOPRFURI) as DISTINCTREMOVE, COUNT(BLOPRFURI) as COUNTREMOVE"+
+                        " FROM CSBAMLOG"+
+                        " WHERE BLOACTION = 'REMOVE'"+
+                        <if StatsUserCode && "${StatsUserCode}" != "">
+                          " AND BLOUSERCODE = '${StatsUserCode}'"+
+                        </if>
+                        <if PrfURI && PrfURI != "">
+                         " AND BLOPRFURI = '${PrfURI}'"+
+                        </if>
+                         " AND BLOSERVICE = 'CORE'"+
+                         " AND BLOTIME > '${StatsDate}'"+
+                        " GROUP BY BLOPRFURI"+
+                        " ORDER BY 2 DESC";
+
+                        var url = "ShowPage?Template=apps/bam/templates/stats/frmChart.htm&strQry="+query+"&SrvAction="+action+"&XName="+Xname+"&YName="+Yname+"&Title="+title+"&SearchChart=false&MaxCount="+MaxCount;
+                        the_win= window.open(url,'','height=725px,width=600px, resizable=0,screenX=100,screenY=100');
+                        the_win.moveTo(100,100);
+     }
+
+     function showChartTB7(action,title,Xname,Yname,MaxCount){
+         var query ="SELECT CSBAMLOG.BLOINFOSOUT,COUNT(CSBAMLOG.BLODKEY) as COUNTCNX"+
+                     " FROM CSBAMLOG"+
+                     " WHERE CSBAMLOG.BLOACTION = 'USERFAILEDCNX'"+
+                       "AND CSBAMLOG.BLOSERVICE = 'CORE'"+
+                       " AND CSBAMLOG.BLOTIME > '${StatsDate}'"+
+                       
+                     <if StatsUserCode && "${StatsUserCode}" != "">
+                       " AND BLOUSERCODE = '${StatsUserCode}'"+
+                     </if>
+                     " GROUP BY CSBAMLOG.BLOINFOSOUT"+
+                     " ORDER BY 2 DESC";
+
+                     var url = "ShowPage?Template=apps/bam/templates/stats/frmChart.htm&StrQry="+query+"&SrvAction="+action+"&XName="+Xname+"&YName="+Yname+"&Title="+title+"&SearchChart=false&MaxCount="+MaxCount;
+                 the_win= window.open(url,'','height=725px,width=600px, resizable=0,screenX=100,screenY=100');
+
+    }
+
+     function showChartTB8(action,title,Xname,Yname,MaxCount){
+         var query ="SELECT CSBAMLOG.BLOINFOSOUT,COUNT(CSBAMLOG.BLODKEY) as COUNTOVERLIMITSCNX"+
+                     " FROM CSBAMLOG"+
+                     " WHERE CSBAMLOG.BLOACTION = 'USERFAILEDOVERLIMITSCNX'"+
+                       "AND CSBAMLOG.BLOSERVICE = 'CORE'"+
+                       " AND CSBAMLOG.BLOTIME > '${StatsDate}'"+
+                       
+                     <if StatsUserCode && "${StatsUserCode}" != "">
+                       " AND BLOUSERCODE = '${StatsUserCode}'"+
+                     </if>
+                     " GROUP BY CSBAMLOG.BLOINFOSOUT"+
+                     " ORDER BY 2 DESC";
+
+                     var url = "ShowPage?Template=apps/bam/templates/stats/frmChart.htm&StrQry="+query+"&SrvAction="+action+"&XName="+Xname+"&YName="+Yname+"&Title="+title+"&SearchChart=false&MaxCount="+MaxCount;
+                 the_win= window.open(url,'','height=725px,width=600px, resizable=0,screenX=100,screenY=100');
+    }
+
+
+	function openFailedConnection(){
+		var url="ShowPage?Template=${sd.bamPath}/templates/stats/StatBadConnection.htm&UseFM=yes";
+		the_win= window.open(url,'','height=725px,width=600px, resizable=0,screenX=100,screenY=100');
+	}
+    </script>
+    <style>
+    th{
+        min-width:28px;
+    }
+    td table{
+        margin-top:20px;
+        border:1px solid #cccccc;
+        padding:3px;
+    }
+    a{
+        white-space:nowrap;
+    }
+    </style>
+  </head>
+  <!--
+  <params>
+    <param>
+      <DBName>${sd.bamDBName}</DBName>
+      <TableName>CSBAMLOG</TableName>
+      <command>
+        SELECT DISTINCT BLOSESSIONID,BLOUSERCODE
+        FROM CSBAMLOG
+        WHERE BLOACTION = 'USERCNX'
+          AND BLOSERVICE = 'CORE'
+        <if StatsUserCode && "${StatsUserCode}" != "">
+          AND BLOUSERCODE = '${StatsUserCode}'
+        </if>
+          AND BLOTIME > '${StatsDate}'
+      </command>
+      <rs>rsCNXCOUNT</rs>
+      <Count>no</Count>
+      <Distinct>yes</Distinct>
+      <DocCount>no</DocCount>
+      <MaxRows>1</MaxRows>
+    </param>
+    <assign bamDBName = "${sd.bamDBName}">
+    <param>
+      <DBName>${sd.bamDBName}</DBName>
+      <TableName>CSBAMLOG</TableName>
+      <command>
+      <if bamDBName != "dPortal">
+        SELECT CSBAMLOG.BLOUSERCODE,COUNT(DISTINCT(CSBAMLOG.BLOSESSIONID)) as COUNTCNX  FROM CSBAMLOG
+      <else>
+        SELECT CSBAMLOG.BLOUSERCODE,COUNT(DISTINCT(CSBAMLOG.BLOSESSIONID)) as COUNTCNX, CSUSER.FIRSTNAME, CSUSER.LASTNAME FROM CSBAMLOG, CSUSER
+      </if>
+       WHERE CSBAMLOG.BLOACTION = 'USERCNX'
+          AND CSBAMLOG.BLOSERVICE = 'CORE'
+          AND CSBAMLOG.BLOTIME > '${StatsDate}'
+          <if bamDBName == "dPortal">
+          AND CSBAMLOG.BLOUSERCODE = CSUSER.USERCODE
+          </if>
+        <if StatsUserCode && "${StatsUserCode}" != "">
+          AND BLOUSERCODE = '${StatsUserCode}'
+        </if>
+        <if bamDBName != "dPortal">
+        	GROUP BY CSBAMLOG.BLOUSERCODE
+        <else>
+            GROUP BY CSBAMLOG.BLOUSERCODE,CSUSER.FIRSTNAME,CSUSER.LASTNAME
+        </if>
+        ORDER BY 2 DESC
+      </command>
+      <rs>rsUSERCNXS</rs>
+      <Count>no</Count>
+      <DocCount>no</DocCount>
+      <MaxRows>10</MaxRows>
+    </param>
+    <param>
+      <DBName>${sd.bamDBName}</DBName>
+      <TableName>CSBAMLOG</TableName>
+      <command>
+        SELECT COUNT(*) as COUNTSEARCH
+        FROM CSBAMLOG
+        WHERE BLOACTION = 'SEARCH'
+          AND BLOSERVICE = 'CORE'
+        <if StatsUserCode && "${StatsUserCode}" != "">
+          AND BLOUSERCODE = '${StatsUserCode}'
+        </if>
+        <if PrfURI && PrfURI != "">
+          AND BLOPRFURI = '${PrfURI}'
+        </if>
+          AND BLOTIME > '${StatsDate}'
+      </command>
+      <rs>rsSEARCHCOUNT</rs>
+      <Count>no</Count>
+      <DocCount>no</DocCount>
+      <MaxRows>1</MaxRows>
+    </param>
+    <param>
+      <DBName>${sd.bamDBName}</DBName>
+      <TableName>CSBAMLOG</TableName>
+      <command>
+        SELECT DISTINCT(BLOINFOSIN) as DISTINCTSEARCH, COUNT(BLOINFOSIN) as COUNTSEARCH
+        FROM CSBAMLOG
+        WHERE BLOACTION = 'SEARCH'
+          AND BLOSERVICE = 'CORE'
+        <if StatsUserCode && "${StatsUserCode}" != "">
+          AND BLOUSERCODE = '${StatsUserCode}'
+        </if>
+        <if PrfURI && PrfURI != "">
+          AND BLOPRFURI = '${PrfURI}'
+        </if>
+          AND BLOTIME > '${StatsDate}'
+        GROUP BY BLOINFOSIN
+        ORDER BY 2 DESC
+      </command>
+      <rs>rsDISTINCTSEARCH</rs>
+      <Count>no</Count>
+      <DocCount>no</DocCount>
+      <MaxRows>10</MaxRows>
+    </param>
+    <param>
+      <DBName>${sd.bamDBName}</DBName>
+      <TableName>CSBAMLOG</TableName>
+      <command>
+        SELECT COUNT(*) as COUNTGET
+        FROM CSBAMLOG
+        WHERE BLOACTION = 'GET'
+          AND BLOSERVICE = 'CORE'
+        <if StatsUserCode && "${StatsUserCode}" != "">
+          AND BLOUSERCODE = '${StatsUserCode}'
+        </if>
+        <if PrfURI && PrfURI != "">
+          AND BLOPRFURI = '${PrfURI}'
+        </if>
+          AND BLOINFOSIN = 'show'
+          AND BLOTIME > '${StatsDate}'
+      </command>
+      <rs>rsGETCOUNT</rs>
+      <Count>no</Count>
+      <DocCount>no</DocCount>
+      <MaxRows>1</MaxRows>
+    </param>
+    <param>
+      <DBName>${sd.bamDBName}</DBName>
+      <TableName>CSBAMLOG</TableName>
+      <command>
+        SELECT DISTINCT(BLOPRFURI) as DISTINCTGET, COUNT(BLOPRFURI) as COUNTGET
+        FROM CSBAMLOG
+        WHERE BLOACTION = 'GET'
+          AND BLOSERVICE = 'CORE'
+        <if StatsUserCode && "${StatsUserCode}" != "">
+          AND BLOUSERCODE = '${StatsUserCode}'
+        </if>
+        <if PrfURI && PrfURI != "">
+          AND BLOPRFURI = '${PrfURI}'
+        </if>
+          AND BLOINFOSIN = 'show'
+          AND BLOTIME > '${StatsDate}'
+        GROUP BY BLOPRFURI
+        ORDER BY 2 DESC
+      </command>
+      <rs>rsDISTINCTGET</rs>
+      <Count>no</Count>
+      <DocCount>no</DocCount>
+      <MaxRows>5</MaxRows>
+    </param>
+    <param>
+      <DBName>${sd.bamDBName}</DBName>
+      <TableName>CSBAMLOG</TableName>
+      <command>
+        SELECT COUNT(*) as COUNTMODIFY
+        FROM CSBAMLOG
+        WHERE BLOACTION = 'MODIFY'
+        <if StatsUserCode && "${StatsUserCode}" != "">
+          AND BLOUSERCODE = '${StatsUserCode}'
+        </if>
+        <if PrfURI && PrfURI != "">
+          AND BLOPRFURI = '${PrfURI}'
+        </if>
+          AND BLOSERVICE = 'CORE'
+          AND BLOTIME > '${StatsDate}'
+      </command>
+      <rs>rsMODIFYCOUNT</rs>
+      <Count>no</Count>
+      <DocCount>no</DocCount>
+      <MaxRows>1</MaxRows>
+    </param>
+    <param>
+      <DBName>${sd.bamDBName}</DBName>
+      <TableName>CSBAMLOG</TableName>
+      <command>
+        SELECT DISTINCT(BLOPRFURI) as DISTINCTMODIFY, COUNT(BLOPRFURI) as COUNTMODIFY
+        FROM CSBAMLOG
+        WHERE BLOACTION = 'MODIFY'
+          AND BLOSERVICE = 'CORE'
+        <if StatsUserCode && "${StatsUserCode}" != "">
+          AND BLOUSERCODE = '${StatsUserCode}'
+        </if>
+        <if PrfURI && PrfURI != "">
+          AND BLOPRFURI = '${PrfURI}'
+        </if>
+          AND BLOTIME > '${StatsDate}'
+        GROUP BY BLOPRFURI
+        ORDER BY 2 DESC
+      </command>
+      <rs>rsDISTINCTMODIFY</rs>
+      <Count>no</Count>
+      <DocCount>no</DocCount>
+      <MaxRows>5</MaxRows>
+    </param>
+    <param>
+      <DBName>${sd.bamDBName}</DBName>
+      <TableName>CSBAMLOG</TableName>
+      <command>
+        SELECT COUNT(*) as COUNTCREATE
+        FROM CSBAMLOG
+        WHERE BLOACTION = 'CREATE'
+        <if StatsUserCode && "${StatsUserCode}" != "">
+          AND BLOUSERCODE = '${StatsUserCode}'
+        </if>
+        <if PrfURI && PrfURI != "">
+          AND BLOPRFURI = '${PrfURI}'
+        </if>
+          AND BLOSERVICE = 'CORE'
+          AND BLOTIME > '${StatsDate}'
+      </command>
+      <rs>rsCREATECOUNT</rs>
+      <Count>no</Count>
+      <DocCount>no</DocCount>
+      <MaxRows>1</MaxRows>
+    </param>
+    <param>
+      <DBName>${sd.bamDBName}</DBName>
+      <TableName>CSBAMLOG</TableName>
+      <command>
+        SELECT DISTINCT(BLOPRFURI) as DISTINCTCREATE, COUNT(BLOPRFURI) as COUNTCREATE
+        FROM CSBAMLOG
+        WHERE BLOACTION = 'CREATE'
+          AND BLOSERVICE = 'CORE'
+        <if StatsUserCode && "${StatsUserCode}" != "">
+          AND BLOUSERCODE = '${StatsUserCode}'
+        </if>
+        <if PrfURI && PrfURI != "">
+          AND BLOPRFURI = '${PrfURI}'
+        </if>
+          AND BLOTIME > '${StatsDate}'
+        GROUP BY BLOPRFURI
+        ORDER BY 2 DESC
+      </command>
+      <rs>rsDISTINCTCREATE</rs>
+      <Count>no</Count>
+      <DocCount>no</DocCount>
+      <MaxRows>5</MaxRows>
+    </param>
+    <param>
+      <DBName>${sd.bamDBName}</DBName>
+      <TableName>CSBAMLOG</TableName>
+      <command>
+        SELECT COUNT(*) as COUNTREMOVE
+        FROM CSBAMLOG
+        WHERE BLOACTION = 'REMOVE'
+        <if StatsUserCode && "${StatsUserCode}" != "">
+          AND BLOUSERCODE = '${StatsUserCode}'
+        </if>
+        <if PrfURI && PrfURI != "">
+          AND BLOPRFURI = '${PrfURI}'
+        </if>
+          AND BLOSERVICE = 'CORE'
+          AND BLOTIME > '${StatsDate}'
+      </command>
+      <rs>rsREMOVECOUNT</rs>
+      <Count>no</Count>
+      <DocCount>no</DocCount>
+      <MaxRows>1</MaxRows>
+    </param>
+    <param>
+      <DBName>${sd.bamDBName}</DBName>
+      <TableName>CSBAMLOG</TableName>
+      <command>
+        SELECT DISTINCT(BLOPRFURI) as DISTINCTREMOVE, COUNT(BLOPRFURI) as COUNTREMOVE
+        FROM CSBAMLOG
+        WHERE BLOACTION = 'REMOVE'
+        <if StatsUserCode && "${StatsUserCode}" != "">
+          AND BLOUSERCODE = '${StatsUserCode}'
+        </if>
+        <if PrfURI && PrfURI != "">
+          AND BLOPRFURI = '${PrfURI}'
+        </if>
+          AND BLOSERVICE = 'CORE'
+          AND BLOTIME > '${StatsDate}'
+        GROUP BY BLOPRFURI
+        ORDER BY 2 DESC
+      </command>
+      <rs>rsDISTINCTREMOVE</rs>
+      <Count>no</Count>
+      <DocCount>no</DocCount>
+      <MaxRows>5</MaxRows>
+    </param>  
+    
+    <param>
+      <DBName>${sd.bamDBName}</DBName>
+      <TableName>CSBAMLOG</TableName>
+      <command>
+        SELECT count(BLODKEY) as COUNTFAILEDCNX
+        FROM CSBAMLOG
+        WHERE BLOACTION = 'USERFAILEDCNX'
+          AND BLOSERVICE = 'CORE'
+        <if StatsUserCode && "${StatsUserCode}" != "">
+          AND BLOINFOSOUT = '${StatsUserCode}'
+        </if>
+          AND BLOTIME > '${StatsDate}'
+      </command>
+      <rs>rsFAILEDCNXCOUNT</rs>
+      <Count>no</Count>
+      <Distinct>yes</Distinct>
+      <DocCount>no</DocCount>
+      <MaxRows>1</MaxRows>
+    </param>
+    <param>
+      <DBName>${sd.bamDBName}</DBName>
+      <TableName>CSBAMLOG</TableName>
+      <command>
+        SELECT CSBAMLOG.BLOINFOSOUT,COUNT(DISTINCT(CSBAMLOG.BLODKEY)) as COUNTFAILEDCNX FROM CSBAMLOG
+        WHERE CSBAMLOG.BLOACTION = 'USERFAILEDCNX'
+          AND CSBAMLOG.BLOSERVICE = 'CORE'
+          AND CSBAMLOG.BLOTIME > '${StatsDate}'
+        <if StatsUserCode && "${StatsUserCode}" != "">
+          AND BLOINFOSOUT = '${StatsUserCode}'
+        </if>
+        GROUP BY CSBAMLOG.BLOINFOSOUT
+        ORDER BY 2 DESC
+      </command>
+      <rs>rsFAILEDCNX</rs>
+      <Count>no</Count>
+      <DocCount>no</DocCount>
+      <MaxRows>10</MaxRows>
+    </param>
+ 
+    <param>
+      <DBName>${sd.bamDBName}</DBName>
+      <TableName>CSBAMLOG</TableName>
+      <command>
+        SELECT count(BLODKEY) as COUNTFAILEDOVERLIMITSCNX
+        FROM CSBAMLOG
+        WHERE BLOACTION = 'USERFAILEDOVERLIMITSCNX'
+          AND BLOSERVICE = 'CORE'
+        <if StatsUserCode && "${StatsUserCode}" != "">
+          AND BLOINFOSOUT = '${StatsUserCode}'
+        </if>
+          AND BLOTIME > '${StatsDate}'
+      </command>
+      <rs>rsFAILEDOVERLIMITSCNXCOUNT</rs>
+      <Count>no</Count>
+      <Distinct>yes</Distinct>
+      <DocCount>no</DocCount>
+      <MaxRows>1</MaxRows>
+    </param>
+    <param>
+      <DBName>${sd.bamDBName}</DBName>
+      <TableName>CSBAMLOG</TableName>
+      <command>
+        SELECT CSBAMLOG.BLOINFOSOUT,COUNT(DISTINCT(CSBAMLOG.BLODKEY)) as COUNTFAILEDOVERLIMITSCNX FROM CSBAMLOG
+        WHERE CSBAMLOG.BLOACTION = 'USERFAILEDOVERLIMITSCNX'
+          AND CSBAMLOG.BLOSERVICE = 'CORE'
+          AND CSBAMLOG.BLOTIME > '${StatsDate}'
+        <if StatsUserCode && "${StatsUserCode}" != "">
+          AND BLOINFOSOUT = '${StatsUserCode}'
+        </if>
+        GROUP BY CSBAMLOG.BLOINFOSOUT
+        ORDER BY 2 DESC
+      </command>
+      <rs>rsFAILEDOVERLIMITSCNX</rs>
+      <Count>no</Count>
+      <DocCount>no</DocCount>
+      <MaxRows>10</MaxRows>
+    </param>
+ 
+
+  </params>
+  -->
+
+  <body>
+    <center>
+<if StatsUserCode && "${StatsUserCode}" != "">
+      <h1>
+       ${tr.StatsUserCode} : <if rsUSERCNXS && rsUSERCNXS[0]>${rsUSERCNXS[0].FIRSTNAME}&nbsp;${rsUSERCNXS[0].LASTNAME}<else>${StatsUserCode}</if>
+      </h1>
+</if>
+      <table width="100%">
+        <tr style="vertical-align:top">
+          <td align="center" width="50%">
+          
+              <div class="stat-container">
+              <table border="0"  cellpadding="0" cellspacing="0" width="90%" class="stat-innercontainer">
+                <tr>
+                  <td colspan="3">
+                    <h2>
+                     ${tr.NumberOfConnections} <if rsCNXCOUNT_RecordCount>${rsCNXCOUNT_RecordCount}</if>
+                    </h2>
+                  </td>
+                  <assign i=0>
+                  <if !StatsUserCode || "${StatsUserCode}" == "">
+                       <if rsUSERCNXS>
+                            <list rsUSERCNXS as ojbUserCnx>
+                                <assign i=i+1>
+                            </list>
+                        </if>
+                    </if>
+                  <td align="right"><if i != 1 && i != 0><a title="${tr.drawchart}" href="javascript:showChartTB1('SimpleChart','NumberOfConnections','UserCode','Count','${i}');">${tr.drawchart}</a></if></td>
+                </tr>
+<if !StatsUserCode || "${StatsUserCode}" == "">
+                <tr>
+                  <th><div class="table_topLeft_corner"></div></th>
+                  <th>${tr.Nbr}</th>
+                  <th width="100%">${tr.UserCode} </th>
+                  <th>${tr.Count}    </th>
+                  <th><div class="table_topRight_corner"></div></th>
+                </tr>
+                <if rsUSERCNXS>
+                  <list rsUSERCNXS as ojbUserCnx>
+                    <tr>
+                      <td class="table_borderLeft"></td>
+                      <td align="center">${ojbUserCnx.csRow}</td>
+                      <td align="left">&nbsp;&nbsp;&nbsp;&nbsp;
+                        <a href="#" onClick="statsUser('${ojbUserCnx.BLOUSERCODE}')" style="cursor:pointer">
+                          <b>${ojbUserCnx.BLOUSERCODE}</b>
+                        </a>
+                      </td>
+                      <td align="center">${ojbUserCnx.COUNTCNX}</td>
+                      <td class="table_borderRight"></td>
+                    </tr>
+                  </list>
+                </if>
+                <tr>
+                  <td colspan="5" align="right">(*) ${tr.MaxRows10}</td>
+                </tr>
+</if>
+              </table>
+              </div>
+              
+<div class="stat-container">
+              <table border="0"  cellpadding="0" cellspacing="0" class="stat-innercontainer">
+                <tr>
+                  <td colspan="3">
+                    <h2>
+                     ${tr.NumberOfGet} <if rsGETCOUNT>${rsGETCOUNT[0].COUNTGET}</if>
+                    </h2>
+                  </td>
+                  <assign i=0>
+                  <if rsDISTINCTGET>
+                            <list rsDISTINCTGET as ojbGET>
+                                <assign i=i+1>
+                            </list>
+                    </if>
+                  <td align="right"><if i != 0 && i != 1><a title="${tr.drawchart}" href="javascript:showChartTB3('SimpleChart','NumberOfGet','Profile','Count','${i}');">${tr.drawchart}</a></if></td>
+                </tr>
+                <tr>
+                  <th><div class="table_topLeft_corner"></div></th>
+                  <th>${tr.Nbr}</th>
+                  <th width="100%">${tr.Profile}</th>
+                  <th>${tr.Count}</th>
+                  <th><div class="table_topRight_corner"></div></th>
+                </tr>
+                <if rsDISTINCTGET>
+                  <list rsDISTINCTGET as ojbGET>
+                    <tr>
+                      <td class="table_borderLeft"></td>
+                      <td align="center">${ojbGET.csRow}</td>
+                      <td align="left">&nbsp;&nbsp;&nbsp;&nbsp;
+                        <a href="#" onClick="statsPrf('${ojbGET.DISTINCTGET}')" style="cursor:pointer">
+                          ${ojbGET.DISTINCTGET}
+                        </a>
+                      </td>
+
+
+                      <td align="center">${ojbGET.COUNTGET}</td>
+                      <td class="table_borderRight"></td>
+                    </tr>
+                  </list>
+                </if>
+                <tr>
+                  <td colspan="5" align="right">(*) ${tr.MaxRows5}</td>
+                </tr>
+              </table>
+              </div>
+              
+<div class="stat-container">
+              <table border="0"  cellpadding="0" cellspacing="0" class="stat-innercontainer">
+                <tr>
+                  <td align="center" colspan="3">
+                    <h2>
+                     ${tr.NumberOfCreate} <if rsCREATECOUNT>${rsCREATECOUNT[0].COUNTCREATE}</if>
+                    </h2>
+                  </td>
+                   <assign i=0>
+                  <if rsDISTINCTCREATE>
+                      <list rsDISTINCTCREATE as ojbCREATE>
+                        <assign i=i+1>
+                      </list>
+                  </if>
+                  <td align="right"><if i != 0 && i != 1><a title="${tr.drawchart}" href="javascript:showChartTB5('SimpleChart','NumberOfCreate','Profile','Count','${i}');">${tr.drawchart}</a></if></td>
+                </tr>
+                <tr>
+                  <th><div class="table_topLeft_corner"></div></th>
+                  <th>${tr.Nbr}</th>
+                  <th width="100%">${tr.Profile}</th>
+                  <th>${tr.Count}    </th>
+                  <th><div class="table_topRight_corner"></div></th>
+                </tr>
+                <if rsDISTINCTCREATE>
+                  <list rsDISTINCTCREATE as ojbCREATE>
+                    <tr>
+                      <td class="table_borderLeft"></td>
+                      <td align="center">${ojbCREATE.csRow}</td>
+                      <td align="left">&nbsp;&nbsp;&nbsp;&nbsp;${ojbCREATE.DISTINCTCREATE}</td>
+                      <td align="center">${ojbCREATE.COUNTCREATE}</td>
+                      <td class="table_borderRight"></td>
+                    </tr>
+                  </list>
+                </if>
+                <tr>
+                  <td colspan="5" align="right">(*) ${tr.MaxRows5}</td>
+                </tr>
+              </table>
+              </div>
+              
+<div class="stat-container">
+              <table border="0"  cellpadding="0" cellspacing="0" class="stat-innercontainer">
+                <tr>
+                  <td colspan="3">
+                    <h2>
+                     ${tr.NumberOfFailedConnections}  ${rsFAILEDCNXCOUNT[0].COUNTFAILEDCNX}
+                    </h2>
+                  </td>
+                  <assign i=0>
+                  <if !StatsUserCode || "${StatsUserCode}" == "">
+                       <if rsFAILEDCNX>
+                            <list rsFAILEDCNX as ojbFailedCnx>
+                                <assign i=i+1>
+                            </list>
+                        </if>
+                    </if>
+                  <td align="right"><if i != 1 && i != 0><a title="${tr.drawchart}" href="javascript:showChartTB7('SimpleChart','NumberOfFailedConnections','UserCode','Count','${i}');">${tr.drawchart}</a></if></td>
+                </tr>
+<if !StatsUserCode || "${StatsUserCode}" == "">
+                <tr>
+                  <th><div class="table_topLeft_corner"></div></th>
+                  <th>${tr.Nbr}</th>
+                  <th width="100%">${tr.UserCode}</th>
+                  <th>${tr.Count}</th>
+                  <th><div class="table_topRight_corner"></div></th>
+                </tr>
+                <if rsFAILEDCNX>
+                  <list rsFAILEDCNX as ojbFailedCnx>
+                    <tr>
+                      <td class="table_borderLeft"></td>
+                      <td align="center">${ojbFailedCnx.csRow}</td>
+                      <td align="left">&nbsp;&nbsp;&nbsp;&nbsp;${ojbFailedCnx.BLOINFOSOUT}</td>
+                      <td align="center">${ojbFailedCnx.COUNTFAILEDCNX}</td>
+                      <td class="table_borderRight"></td>
+                    </tr>
+                  </list>
+                </if>
+                <tr>
+                  <td colspan="5" align="right">(*) ${tr.MaxRows10}</td>
+                </tr>
+</if>
+             </table>
+             </div>
+              
+              </td>
+              <td>
+              
+              <div class="stat-container right-element">
+              <table border="0"  cellpadding="0" cellspacing="0" class="stat-innercontainer">
+                <tr>
+                  <td colspan="3">
+                    <h2>
+                     ${tr.NumberOfSearches} <if rsSEARCHCOUNT>${rsSEARCHCOUNT[0].COUNTSEARCH}</if>
+                    </h2>
+                    <a href="#" onclick="statsSearchs();">${tr.moreDetails}</a>
+                  </td>
+                  <assign i=0>
+                  <if rsDISTINCTSEARCH>
+                            <list rsDISTINCTSEARCH as ojbSearch>
+                                <assign i=i+1>
+                            </list>
+                    </if>
+                  <td align="right"><if i != 0 && i != 1><a title="${tr.drawchart}" href="javascript:showChartTB2('SimpleChart','NumberOfSearches','Query','Count','${i}');">${tr.drawchart}</a></if></td>
+                </tr>
+                <tr>
+                  <th><div class="table_topLeft_corner"></div></th>
+                  <th>${tr.Nbr}</th>
+                  <th width="100%">${tr.Request}</th>
+                  <th>${tr.Count}</th>
+                  <th><div class="table_topRight_corner"></div></th>
+                </tr>
+                <if rsDISTINCTSEARCH>
+                  <list rsDISTINCTSEARCH as ojbSearch>
+                    <tr>
+                      <td class="table_borderLeft"></td>
+                      <td align="center">${ojbSearch.csRow}</td>
+                      <td align="left">&nbsp;&nbsp;&nbsp;&nbsp;
+                        <if ojbSearch.DISTINCTSEARCH?length &gt; 50>
+                          ${ojbSearch.DISTINCTSEARCH[0..50]}...
+                        <else>
+                          ${ojbSearch.DISTINCTSEARCH}
+                        </if>
+                      </td>
+                      <td align="center">${ojbSearch.COUNTSEARCH}</td>
+                      <td class="table_borderRight"></td>
+                    </tr>
+                  </list>
+                </if>
+                <tr>
+                  <td colspan="5" align="right">(*) ${tr.MaxRows10}</td>
+                </tr>
+              </table>
+              </div>
+              
+              <div class="stat-container right-element">
+              <table border="0"  cellpadding="0" cellspacing="0" class="stat-innercontainer">
+                <tr>
+                  <td colspan="3">
+                    <h2>
+                     ${tr.NumberOfModify} <if rsMODIFYCOUNT>${rsMODIFYCOUNT[0].COUNTMODIFY}</if>
+                    </h2>
+                  </td>
+                  <assign i=0>
+                  <if rsDISTINCTMODIFY>
+                      <list rsDISTINCTMODIFY as ojbMODIFY>
+                        <assign i=i+1>
+                      </list>
+                  </if>
+                  <td align="right"><if i != 0 && i != 1><a title="${tr.drawchart}" href="javascript:showChartTB4('SimpleChart','NumberOfModify}','Profile','Count','${i}');">${tr.drawchart}</a></if></td>
+                </tr>
+                <tr>
+                  <th><div class="table_topLeft_corner"></div></th>
+                  <th>${tr.Nbr}</th>
+                  <th width="100%">${tr.Profile}  </th>
+                  <th>${tr.Count}    </th>
+                  <th><div class="table_topRight_corner"></div></th>
+                </tr>
+                <if rsDISTINCTMODIFY>
+                  <list rsDISTINCTMODIFY as ojbMODIFY>
+                    <tr>
+                      <td class="table_borderLeft"></td>
+                      <td align="center">${ojbMODIFY.csRow}</td>
+                      <td align="left">&nbsp;&nbsp;&nbsp;&nbsp;${ojbMODIFY.DISTINCTMODIFY}</td>
+                      <td align="center">${ojbMODIFY.COUNTMODIFY}</td>
+                      <td class="table_borderRight"></td>
+                    </tr>
+                  </list>
+                </if>
+                <tr>
+                  <td colspan="5" align="right">(*) ${tr.MaxRows5}</td>
+                </tr>
+              </table>
+              </div>
+              
+              <div class="stat-container right-element">
+              <table border="0"  cellpadding="0" cellspacing="0" class="stat-innercontainer">
+                <tr>
+                  <td colspan="3">
+                    <h2>
+                     ${tr.NumberOfRemove} <if rsREMOVECOUNT>${rsREMOVECOUNT[0].COUNTREMOVE}</if>
+                    </h2>
+                  </td>
+                   <assign i=0>
+                  <if rsDISTINCTREMOVE>
+                      <list rsDISTINCTREMOVE as ojbREMOVE>
+                        <assign i=i+1>
+                      </list>
+                  </if>
+                  <td align="right"><if i != 0 && i != 1><a title="${tr.drawchart}" href="javascript:showChartTB6('SimpleChart','NumberOfRemove','Profile','Count','${i}');">${tr.drawchart}</a></if></td>
+                </tr>
+                <tr>
+                  <th><div class="table_topLeft_corner"></div></th>
+                  <th>${tr.Nbr}</th>
+                  <th width="100%">${tr.Profile}</th>
+                  <th>${tr.Count}</th>
+                  <th><div class="table_topRight_corner"></div></th>
+                </tr>
+                <if rsDISTINCTREMOVE>
+                  <list rsDISTINCTREMOVE as ojbREMOVE>
+                    <tr>
+                      <td class="table_borderLeft"></td>
+                      <td align="center">${ojbREMOVE.csRow}</td>
+                      <td align="left">&nbsp;&nbsp;&nbsp;&nbsp;${ojbREMOVE.DISTINCTREMOVE}</td>
+                      <td align="center">${ojbREMOVE.COUNTREMOVE}</td>
+                      <td class="table_borderRight"></td>
+                    </tr>
+                  </list>
+                </if>
+                <tr>
+                  <td colspan="5" align="right">(*) ${tr.MaxRows5}</td>
+                </tr>
+              </table>
+              </div>
+              
+             <div class="stat-container right-element">
+             <table border="0"  cellpadding="0" cellspacing="0" class="stat-innercontainer">
+                <tr>
+                  <td colspan="3">
+                    <h2>
+                     ${tr.NumberOfFailedConnectionsOverLimits}  ${rsFAILEDOVERLIMITSCNXCOUNT[0].COUNTFAILEDOVERLIMITSCNX}
+                    </h2>
+                  </td>
+                  <assign i=0>
+                  <if !StatsUserCode || "${StatsUserCode}" == "">
+                       <if rsFAILEDOVERLIMITSCNX>
+                            <list rsFAILEDOVERLIMITSCNX as ojbFailedOverLimitsCnx>
+                                <assign i=i+1>
+                            </list>
+                        </if>
+                    </if>
+                  <td align="right"><if i != 1 && i != 0><a title="${tr.drawchart}" href="javascript:showChartTB8('SimpleChart','NumberOfFailedConnectionsOverLimits','UserCode','Count','${i}');">${tr.drawchart}</a></if></td>
+                </tr>
+<if !StatsUserCode || "${StatsUserCode}" == "">
+                <tr>
+                  <th><div class="table_topLeft_corner"></div></th>
+                  <th>${tr.Nbr}</th>
+                  <th width="100%">${tr.UserCode}</th>
+                  <th>${tr.Count}</th>
+                  <th><div class="table_topRight_corner"></div></th>
+                </tr>
+                <if rsFAILEDOVERLIMITSCNX>
+                  <list rsFAILEDOVERLIMITSCNX as ojbFailedOverLimitsCnx>
+                    <tr>
+                      <td class="table_borderLeft"></td>
+                      <td align="center">${ojbFailedOverLimitsCnx.csRow}</td>
+                      <td align="left">&nbsp;&nbsp;&nbsp;&nbsp;${ojbFailedOverLimitsCnx.BLOINFOSOUT}</td>
+                      <td align="center">${ojbFailedOverLimitsCnx.COUNTFAILEDOVERLIMITSCNX}</td>
+                      <td class="table_borderRight"></td>
+                    </tr>
+                  </list>
+                </if>
+                <tr>
+                  <td colspan="5" align="right">(*) ${tr.MaxRows10}</td>
+                </tr>
+</if>
+             </table>
+             </div>
+          </td>
+        </tr>
+     
+      </table>
+    </center>
+  </body>
+</html>
+

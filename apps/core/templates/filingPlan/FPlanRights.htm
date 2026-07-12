@@ -1,0 +1,409 @@
+<html>
+  <head>
+    <!-- Version : $Revision: 1.6 $ -->
+    <title>${tr.FPLANRight}</title>
+    <meta http-equiv="pragma" content="no-cache" />
+    <link rel="stylesheet"  id="csslink" type="text/css" href="apps/hds/css/eshds.css" />
+    <script type="text/javascript" src="ShowPage?Template=scripts/xmlextras.js"></script>
+    <script type="text/javascript" src="apps/core/scripts/filingPlan/tools.js"></script>
+    <style>
+      thead td  {background: buttonface; font: menu; border: 1px outset white;
+                 cursor: default; padding-top: 0; 
+                 border-top: 1px solid buttonhighlight;
+                 border-left: 1px solid buttonhighlight;
+                 border-right: 1px solid buttonshadow;
+                 border-bottom: 1px solid buttonshadow;
+                 height: 18px;
+                 }
+      thead .arrow      {font-family: webdings; color: black; padding: 1; font-size: 10px;
+                height: 11px; width: 10px; overflow: hidden; border-width: 0;
+                margin-bottom: 2; margin-top: -3; padding: 0; padding-top: 0; padding-bottom: 2;}
+                /*nice vertical positioning :-) */
+      .FctButton, .tlb { cursor: pointer; border: 1px solid #F0F0F0}
+    </style>
+    <SCRIPT LANGUAGE="JavaScript" SRC="scripts/tablesort.js"></SCRIPT>
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT LANGUAGE="JavaScript">
+      var firstColRight = 5;
+
+      function blankFunction() {
+      }
+
+      function doRefresh() {
+        window.location.reload();
+      }
+
+      function doAdd() {
+        var vTable = document.getElementById('tblwork');
+        var vNbr = document.getElementById('trhead').cells.length;
+        var vNumRow = vTable.rows.length;
+        var vRow = vTable.insertRow(vNumRow);
+        vRow.setAttribute("id","row"+vNumRow);
+
+        var vAdd = document.getElementById('toadd');
+        for (var i = 0; i < vAdd.cells.length; i++) {
+          var vCell = vRow.insertCell(vRow.cells.length);
+          vCell.innerHTML = vAdd.cells[i].innerHTML;
+          vCell.align = vAdd.cells[i].align;
+
+          // cdi mettre un identifiant pour l'input de l'acteur
+          if(i==2){
+            vCell.getElementsByTagName('INPUT')[0].setAttribute('name','act'+vNumRow);
+            vCell.getElementsByTagName('INPUT')[0].setAttribute('id','act'+vNumRow);
+          }
+          // end cdi
+
+          if (i >= firstColRight-1) {
+            vCell.getElementsByTagName('INPUT')[0].setAttribute('csRow',vNumRow);
+          }
+        }
+      }
+
+      function doClear() {
+        if (confirm('${tr.ConfirmClearPerms}')) {
+          var vTable = document.getElementById('tblwork');
+          for (var i = vTable.rows.length - 1; i > 0; i--) {
+            vTable.deleteRow(i);
+          }
+        }
+      }
+     
+
+      function doDelete(vObj) {
+        var vTable = document.getElementById('tblwork');
+        var vRow = vObj.parentNode.parentNode;
+        fRemoveNode(vRow, true);
+      }
+
+      function fRemoveNode(oObj, bChildren) {
+        var oParent = oObj.parentNode;
+        var lChildren = oObj.childNodes;
+        for(var i=lChildren.length-1; i>=0 ; i--) {
+          if (bChildren) {
+            fRemoveNode(lChildren[i],true);
+          } else {
+            var oTmp = oObj.removeChild(lChildren[i]);
+            oParent.appendChild(oTmp);
+          }
+        }
+        oParent.removeChild(oObj);
+      }
+
+      function prepXML() {
+        var vHead = document.getElementById('trhead');
+        var vStr = "";
+        vStr += '<XmlRights>\n';
+        var vTable = document.getElementById('tblwork');
+        for (var i = 1; i < vTable.rows.length; i++) {
+          var vRow = vTable.rows[i];
+          
+            var vOne = '<ActorRight>\n';
+            vOne += '<ActorType>' + vRow.cells[1].getElementsByTagName('SELECT')[0].value + '</ActorType>\n';
+            vOne += '<ActorName>' + vRow.cells[2].getElementsByTagName('INPUT')[0].value + '</ActorName>\n';
+            var vAcc = false;
+            vOne += '<Rights>\n';
+            for (var j = firstColRight-1; j < vRow.cells.length; j++) {
+              var vCB = vRow.cells[j].getElementsByTagName('INPUT')[0];
+              if (vCB != null && vCB.type == 'checkbox') {
+                var vAct = vHead.cells[j].getAttribute('name');
+                if (vCB.checked) {
+                  vOne += '<' + vAct + '>yes</' + vAct + '>\n';
+                }
+                else {
+                  vOne += '<' + vAct + '>no</' + vAct + '>\n';
+                }
+              }
+            }
+            vOne += '</Rights>\n';
+            vOne += '</ActorRight>\n';
+            vStr += vOne;
+          
+        }
+        vStr += '</XmlRights>';
+        return vStr;
+      }
+      
+            
+      function validateRights(){
+      	xmlNodeRights = prepXML();
+      	saveRight(xmlNodeRights);   
+      }
+      
+      function saveRight(xml) {
+		var url = "FPlanUtilities?srvAction=savePlanRights&Key=${ConfID}&TreeCode=${TreeCode}";
+	
+		var strxml=''
+		strxml+='<methodCall>'
+		strxml+='<methodName>savePlanRights</methodName>'
+			strxml+='<param>'
+			  strxml+='<value>'
+			  strxml+='<struct>'
+				strxml+='<member>'
+				 strxml+= '<name>PlanXML</name>'
+				  strxml+='<value><string><![CDATA['
+					strxml+=xml;
+				  strxml+=']]></string></value>'
+			   strxml+= '</member>  '				   
+			 strxml+= '</struct>'
+			   strxml+= '</value>'
+			strxml+='</param>'
+	
+		strxml+='</methodCall>'
+	
+		retemp = SendXmlHttp(url,strxml)
+		
+		var xmlDoc = XmlDocument.create();
+		
+		try{
+		    xmlDoc.loadXML(retemp);
+		    var result=xmlDoc.getElementsByTagName('result')[0];
+		    if(result.firstChild.nodeValue!="ok"){
+		        throw result.firstChild.nodeValue;     
+		    }
+		}catch(e){
+		    e=e.message?e.message:e;
+	    	alert("${tr.CannotSave} ${tr.Reason}: \""+e+"\"");     
+		}
+	}
+
+      function doSubmitAndClose() {
+        document.forms.send.Close.value = "True";
+        document.forms.send.NewWnd.value = "${NewWnd}";
+        document.forms.send.Refresh.value = "yes";
+        document.forms.send.submit();
+      }
+
+      function doSubmitAndShow() {
+        document.forms.send.Close.value = "False";
+        document.forms.send.NewWnd.value = "${NewWnd}";
+        document.forms.send.Refresh.value = "yes";
+        document.forms.send.submit();
+      }
+
+      // sur un double clique cocher ou decocher tous les droits
+      function onDblClick(row,col) {
+        if (row != -1) {
+          var vHead = document.getElementById('trhead');
+          var vCells = vHead.cells;
+          var vRow =  document.getElementById('row' + row);
+          if(vRow.cells[firstColRight+col-1].getElementsByTagName('INPUT')[0].checked == false || col != 0){
+            var isChecked = true; //vRow.cells[firstColRight+col-1].getElementsByTagName('INPUT')[0].checked;
+            for (var i = firstColRight; i < vCells.length; i++) {
+                vRow.cells[i].getElementsByTagName('INPUT')[0].checked = isChecked;
+            }
+          } 
+        }
+      }
+      // Verifier la coherence des droits (si non READ alors non WRITE)
+      function onChk(row,col) {
+        if (row != -1) {
+          var vHead = document.getElementById('trhead');
+          var vCells = vHead.cells;
+          var vRow =  document.getElementById('row' + row);
+
+          if (col == 1 && vRow.cells[firstColRight].getElementsByTagName('INPUT')[0].checked == false) {
+            for (var i = firstColRight; i < vCells.length; i++) {
+              vRow.cells[i].getElementsByTagName('INPUT')[0].checked = false;
+            }
+          }
+          if (col == 0 && vRow.cells[firstColRight].getElementsByTagName('INPUT')[0].checked == true) {
+            for (var i = firstColRight; i < vCells.length; i++) {
+              vRow.cells[i].getElementsByTagName('INPUT')[0].checked = false;
+            }
+          }
+          if (col != 0) {
+            vRow.cells[firstColRight-1].getElementsByTagName('INPUT')[0].checked = false;
+          }
+          if (col != 0 && col != 1 && vRow.cells[firstColRight+col-1].getElementsByTagName('INPUT')[0].checked == true) {
+            vRow.cells[firstColRight].getElementsByTagName('INPUT')[0].checked = true;
+          }
+        }
+      }
+
+      function showActorsList(vObj){
+    	  
+      	alert('FPlanRight');
+        var vTable = document.getElementById('tblwork');
+        var actorType=vObj.parentNode.parentNode.cells[1].getElementsByTagName('SELECT')[0].value;
+        var inputID=vObj.parentNode.parentNode.cells[2].getElementsByTagName('INPUT')[0].name;
+
+
+        var sUserQuery = "";
+        var sRoleQuery = "";
+
+        <assign userquery="<criteria>">;
+        <assign rolequery="<criteria>">;
+        <assign actorRight=ESFPLAN.XmlRights.ActorRight[0]>;
+		<if actorRight>
+			<if actorRight.ActorType._text=="0">
+				<assign userquery=userquery+"<criteria oper=\"AND\">">
+			</if>
+			<if actorRight.ActorType._text=="1">
+				<assign rolequery=rolequery+"<criteria oper=\"AND\">">
+			</if>
+		</if>
+        <foreach ar in ESFPLAN.XmlRights.ActorRight>
+         <if ar.ActorType._text == "0">
+          <assign userquery =userquery + "<criterion field=\"USERCODE\" oper=\"NEQ\">"+ar.ActorName._text+"</criterion>">;
+         </if>
+         <if ar.ActorType._text == "1">
+          <assign rolequery =rolequery + "<criterion field=\"NAME\" oper=\"NEQ\">"+ar.ActorName._text+"</criterion>">;
+         </if>
+        </foreach>
+        <if userquery?starts_with("<criteria><criteria")>
+        <assign userquery = userquery+"</criteria>">  
+        </if>
+        <if rolequery?starts_with("<criteria><criteria")>
+        <assign rolequery = rolequery+"</criteria>">  
+        </if>
+        <assign userquery = userquery+"</criteria>">;
+        <assign rolequery = rolequery+"</criteria>">;
+        sUserQuery='${userquery}'
+        sRoleQuery='${rolequery}'
+                var command;
+                // OpenerField
+                if(actorType=='0'){
+                  document.forms.ShowActorsListForm.Template.value = "simpleLink";
+                  document.forms.ShowActorsListForm.DBName.value = "${sd.dPortalDBName}";
+                  document.forms.ShowActorsListForm.TableName.value = "CSUSER";
+                  document.forms.ShowActorsListForm.ReturnField.value = "USERCODE";
+                  document.forms.ShowActorsListForm.sql_where.value = sUserQuery;
+                  document.forms.ShowActorsListForm.OpenerField.value = inputID;
+                }
+                else{
+                  document.forms.ShowActorsListForm.Template.value = "simpleLink";
+                  document.forms.ShowActorsListForm.DBName.value = "${sd.dPortalDBName}";
+                  document.forms.ShowActorsListForm.TableName.value = "CSROLE";
+                  document.forms.ShowActorsListForm.ReturnField.value = "NAME";
+                  document.forms.ShowActorsListForm.sql_where.value = sRoleQuery;
+                  document.forms.ShowActorsListForm.OpenerField.value = inputID;
+                }
+        window.open("", //ShowPage?Template=blank.htm
+                    "ShowActorsList",
+                    "resizable=yes, toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=500, height=400, left=200, top= 200");
+        document.forms.ShowActorsListForm.submit();
+      }
+      
+      function closeWin(){
+      	parent.__LASTWIN.close();
+      }
+    </SCRIPT>
+  </head>
+
+  <body>
+<table width="100%" border="0" cellpadding="0" cellspacing="0">
+    <tr>
+      <td  class="TreeRootHeader">
+        <table width="100%" border="0">
+          <tr>
+            <td>
+              <font color="#333333" font-size="13px;">&nbsp;&nbsp;&nbsp;<b>${tr.ManageAccessRights}</b>
+            </td>
+          </tr>
+        </table>
+    </tr>
+    <tr>
+      <td>
+    <table width="100%" cellspacing="1" cellpadding="0">
+      <tr>
+        <td>
+
+    <form id="work" method="POST" action="">
+      <input type="hidden" value="" name="reponse">
+      <!-- toolbar -->
+      <div id="header" style="background-color: #F0F0F0; margin-top:0; cursor: pointer;" onmouseover="tlbMouseOver();"
+           onmouseout="tlbMouseOut()" onmousedown="tlbMouseDown()" onmouseup="tlbMouseUp()" >
+        <img src="icons/icon16/add1.gif" class="tlb" title="${tr.Add}" unselectable="on" align="absmiddle" onclick="doAdd();" />
+        <img src="icons/icon16/refresh.gif" class="tlb" title="${tr.Refresh}" unselectable="on" align="absmiddle" onclick="doRefresh()" />
+        <img src="icons/icon16/delete.gif" class="tlb" title="${tr.Clear}" unselectable="on" align="absmiddle" onclick="doClear();" />
+        <img src="images/xmledit/Vbreak.gif" class="tlb" unselectable="on" align="absmiddle" />
+        
+          <span>${tr.Configuration} "${TreeLabel}"</span>
+        
+      </div>
+      <br/>
+      <table id="tblwork" border="0" width="98%" >
+        <thead>
+          <tr id="trhead">
+            <td align="center" width="30">${tr.Delete}</td>
+            <td align="center">${tr.Type}</td>
+            <td align="center">${tr.Actor}</td>
+            <td align="center">&nbsp;</td>
+            <td align="center" name="R_NONE">${tr.No_Category}</td>
+            <td align="center" name="R_READ">${tr.Read}</td>
+          </tr>
+        </thead>
+        <tbody>
+          <assign cnt = 0>
+         
+          <foreach ar in ESFPLAN.XmlRights.ActorRight>
+            <assign cnt = cnt + 1>
+
+            <tr id="row${cnt}">
+              <td align="center" width="30"><img border="0" src="icons/icon16/delete.gif" style="cursor: pointer" onclick="doDelete(this)"></td>
+              <td>
+                <select value="${ar.ActorType._text}" >
+                  <option value="1" <if ar.ActorType._text == "1">selected</if>>${tr.Role}</option>
+                  <option value="0" <if ar.ActorType._text == "0">selected</if>>${tr.User}</option>
+                </select>
+
+              </td>
+              <td><input type="text" size="30" value="${ar.ActorName._text}" id="act${cnt}" name="act${cnt}"/></td>
+              <td><img src="icons/icon16/application_list.gif" title="${tr.List}" onclick="showActorsList(this);"></td>
+              <td align="center"><input type="checkbox"  csRow=${cnt} onclick="javascript:onChk(${cnt},0);" ondblclick="javascript:onDblClick(${cnt},0);"/></td>
+              <td align="center"><input type="checkbox"  csRow=${cnt} onclick="javascript:onChk(${cnt},1);" ondblclick="javascript:onDblClick(${cnt},1);" <if ar.Rights.R_READ._text == "true">checked</if>/></td>
+             
+            </tr>
+            
+          </foreach>
+        </tbody>
+      </table>
+
+      <div style="display: none">
+        <table>
+          <tr id="toadd">
+            <td align="center" width="30"><img border="0" src="icons/icon16/delete.gif"  style="cursor: pointer" onclick="doDelete(this)"></td>
+            <td>
+              <select>
+                <option value="0">${tr.User}</option>
+                <option value="1">${tr.Role}</option>
+              </select>
+
+            </td>
+            <td><input type="text" size="30" /></td>
+            <td><img src="icons/icon16/application_list.gif" title="${tr.List}" onclick="showActorsList(this);"></td>
+            <td align="center"><input type="checkbox" csRow="-1" onclick="javascript:onChk(this.getAttribute('csRow'),0);" ondblclick="javascript:onDblClick(this.getAttribute('csRow'),0);"/></td>
+            <td align="center"><input type="checkbox" csRow="-1" onclick="javascript:onChk(this.getAttribute('csRow'),1);" ondblclick="javascript:onDblClick(this.getAttribute('csRow'),1);"/></td>
+            
+            
+          </tr>
+        </table>
+      </div>
+
+      <p align="center" >
+            <input type="button" id="divBtn_valid" onclick="validateRights();closeWin();" value="${tr.Submit}" />
+      </p>
+      
+    </form>
+
+    </td>
+  </tr>
+</table>
+
+    <form id="ShowActorsListForm" method="POST" action="GetRecords" target="ShowActorsList">
+      <input type="hidden" id="Template"     name="Template"     value="simpleLink" />
+      <input type="hidden" id="DBName"       name="DBName"       value="" />
+      <input type="hidden" id="TableName"    name="TableName"    value="" />
+      <input type="hidden" id="ReturnField"  name="ReturnField"  value="" />
+      <input type="hidden" id="sql_where"    name="sql_where"    value="" />
+      <input type="hidden" id="OpenerField"  name="OpenerField"  value="" />
+    </form>
+    
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language="JavaScript" src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != "">
+    <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+    </if>
+  </body>
+</html>

@@ -1,0 +1,183 @@
+<html>
+
+<head>
+<!-- Version : $Revision: 1.28 $ -->
+
+<title>${tr.EverSuite}</title>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?UseFM=yes&ContentType=text/javascript&Template=../scripts/xmlextras.js"></SCRIPT>
+<script type="text/javascript" language="JavaScript" src="apps/ihm/scripts/uiManager.js"></script>
+<script language="JavaScript1.2">
+
+// Script Source: CodeLifter.com
+// Copyright 2003
+// Do not remove this header
+
+isIE=document.all;
+isNN=!document.all&&document.getElementById;
+isN4=document.layers;
+isHot=false;
+
+function ddInit(e){
+  topDog=isIE ? "BODY" : "HTML";
+  whichDog=isIE ? document.all.theLayer : document.getElementById("theLayer");  
+  hotDog=isIE ? event.srcElement : e.target;  
+  while (hotDog.id!="titleBar"&&hotDog.tagName!=topDog){
+    hotDog=isIE ? hotDog.parentElement : hotDog.parentNode;
+  }  
+  if (hotDog.id=="titleBar"){
+    offsetx=isIE ? event.clientX : e.clientX;
+    offsety=isIE ? event.clientY : e.clientY;
+    nowX=parseInt(whichDog.style.left);
+    nowY=parseInt(whichDog.style.top);
+    ddEnabled=true;
+    document.onmousemove=dd;
+  }
+}
+
+function dd(e){
+  if (!ddEnabled) return;
+  whichDog.style.left=isIE ? nowX+event.clientX-offsetx : nowX+e.clientX-offsetx; 
+  whichDog.style.top=isIE ? nowY+event.clientY-offsety : nowY+e.clientY-offsety;
+  return false;  
+}
+
+function ddN4(whatDog){
+  if (!isN4) return;
+  N4=eval(whatDog);
+  N4.captureEvents(Event.MOUSEDOWN|Event.MOUSEUP);
+  N4.onmousedown=function(e){
+    N4.captureEvents(Event.MOUSEMOVE);
+    N4x=e.x;
+    N4y=e.y;
+  }
+  N4.onmousemove=function(e){
+    if (isHot){
+      N4.moveBy(e.x-N4x,e.y-N4y);
+      return false;
+    }
+  }
+  N4.onmouseup=function(){
+    N4.releaseEvents(Event.MOUSEMOVE);
+  }
+}
+
+function hideMe(){
+  if (isIE||isNN) whichDog.style.visibility="hidden";
+  else if (isN4) document.theLayer.visibility="hide";
+}
+
+function showMe(){
+  if (isIE||isNN) whichDog.style.visibility="visible";
+  else if (isN4) document.theLayer.visibility="show";
+}
+
+document.onmousedown=ddInit;
+document.onmouseup=Function("ddEnabled=false");
+
+function enlargeToolbar() {
+  var dd = document.getElementById("ifrPos");
+  dd.style.width = "800px";
+  dd.style.height = "600px";
+  dd.className = "";
+  
+  var dddd = document.getElementById("theTable");
+  dddd.style.width = "800px"
+  dddd.width = "800px"
+  var ddd = document.getElementById("theLayer");
+  ddd.style.width = "800px"
+  ddd.className = "";
+  
+}
+
+function xmlHTTP(){
+    var vUrl = "AisManager?Action=GetInfo&Location=${Location}&Scale=${Scale}&Format=${Format}&PageNb=${Page}&ContextParams=${URLEncode(${ContextParams})}";
+    var xmlHttp = XmlHttp.create();
+    xmlHttp.open("POST", vUrl, false);
+    xmlHttp.send(null);
+    var zXML = xmlHttp.responseText;
+    var xmlInfos = XmlDocument.create();
+    xmlInfos.loadXML(xmlHttp.responseText); 
+    var auth = xmlInfos.getElementsByTagName("extension")[0].getAttribute("authorized");
+    if(auth == "false"){
+      checkFormat();
+    }
+}
+
+function checkFormat(){
+  var zTable = document.getElementById("alertMessageDiv");
+  if(zTable.style.display == "none"){
+    zTable.style.display = "block";
+  }
+  var zDiv = document.getElementById("alertMessageTable");
+  if(zDiv.style.display == "block"){
+    zDiv.style.display = "none";
+  }else{
+    zDiv.style.display = "block";
+  }
+  setTimeout('checkFormat()', 1000);
+}
+
+function initFramesSize(){
+	var ifrHeight = (screenHeight - 5)*1;
+	var ifrWidth = screenWidth - 4;
+	var ifr = document.getElementById("mainAis");
+	var toolbarState = window.frames['tlbAis'].document.getElementById("tlbAisDiv").getAttribute("csState");
+	if(toolbarState == "opened"){
+	  ifrHeight = ifrHeight - 90;
+	}
+	ifr.style.height = ifrHeight + "px";
+	ifr.style.width = ifrWidth + "px";
+	document.getElementById("ifrPos").setAttribute("width" , ifrWidth);
+	document.getElementById("mainAis").setAttribute("height" , ifrHeight);
+}
+  
+</script>
+</head>
+<if "${se.usercode}" == "guest">
+<body onResize="doResize();initFramesSize();">
+    <font style="font-family:tahoma,arial,sans-serif;font-weight:bold;font-size:12px;color:#414141">
+      ${tr.DisconnectedAlertMessage}<br /><br />
+      <table>
+        <tr>
+          <td>
+            <input type="button" id="divBtn_cancel" onclick="window.location.href = window.location;" value="${tr.Refresh}" />
+          </td>
+          <td>
+            <input type="button" id="divBtn_lock" onclick="window.open('ShowPage?Template=disconnect.htm', '_top');" value="${tr.Connexion}" />
+          </td>
+        </tr>
+      </table>
+    </font>
+</body>
+
+<else>
+<body onLoad="xmlHTTP();initFramesSize();" onResize="doResize();initFramesSize();">
+ 
+<iframe id="ifrPos" name="tlbAis" style="position:absolute;top:0;left:0px;height:90px;z-index:10;" id="tlbAis" width="100%" frameborder="0" margin="0" scrolling="no" src="AisManager?Action=GetInfo&Template=ais/tlbAis&Location=${Location}&Scale=${Scale}&Format=${Format}&PageNb=${Page}&ContextParams=${URLEncode(${ContextParams})}"></iframe>
+<iframe name="mainAis" id="mainAis" scrolling="no" style="position:absolute;top:90;left:0px;bottom:0px;z-index:1;" height="" width="" frameborder="0" border="0" marginheight="0" framespacing="0" marginwidth="0" src="ShowPage?Template=blank"></iframe>
+ 
+<div style="position:relative;top:0px;left:50px;height:40px;display:none" id="alertMessageDiv">
+  <table border="0" cellpadding="0" cellspacing="0" id="alertMessageTable">
+    <tr>
+      <td style="background-image:url('apps/core/images/pages/alertAIS_buttonLeft.gif');background-repeat:no-repeat;width:55px;height:40px;"></td>
+      <td style="background-image:url('apps/core/images/pages/alertAIS_buttonCenter.gif');background-repeat:repeat-x;height:40px;">
+        <div style="position:relative;top:3px;font-family:Verdana,Sans-Serif;font-size:11px;color:#5F2000;font-weight:bold;">
+          &nbsp;&nbsp;&nbsp;${tr.InvalidFormat}&nbsp;&nbsp;&nbsp;
+        </div>
+      </td>
+      <td style="background-image:url('apps/core/images/pages/alertAIS_buttonRight.gif');background-repeat:no-repeat;width:16px;height:40px;"></td>
+    </tr>
+  </table>
+</div>
+	
+<div id="div_tlbHidden" style="display:none;position:absolute;top:0;left:0;z-index:1000;cursor:pointer" onClick="window.frames['tlbAis'].setToolbarScale()">
+	<img src="apps/ais/img/arrow_open_small.gif">
+</div>
+
+<div class="hide" onmouseover="this.style.cursor='pointer';" onmouseout="this.style.cursor='default';"></div>
+      
+<iframe name="messageAis" src="" width="0" height="0" ></iframe>
+  
+</body>
+</if>
+</html>

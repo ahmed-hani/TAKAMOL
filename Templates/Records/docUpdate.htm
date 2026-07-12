@@ -1,0 +1,292 @@
+<html>
+  <head>
+     <!-- Version  : $Revision: 1.38 $ -->
+     <!-- Template : ${Template}           -->
+    <title>${tr.EverSuite} - ${tr.AttachedDocuments}</title>
+    
+    <meta http-equiv="Content-Transfer-Encoding" content="8bit">
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <script type="text/javascript" src="ShowPage?Template=scripts/Records/docUpdate.js&UseFM=yes"></script>
+    <script type="text/javascript" src="scripts/Records/DocSet.js"></script>
+
+    </head>
+    <assign doc = Documents.Document.Revisions.Revision[0]>
+    <if !ModeUpdFile>
+      <assign ModeUpdFile="${sd.ModeUpdFile}">
+    </if>
+    <body onload="doOnload('D1')"
+          id                      = "Doc.D1"
+          csKey                   = "${doc.ID._text}"
+          csURI                   = "${doc.URI._text}"
+          csRecordDBName          = "${doc.Record.DBName._text}"
+          csRecordTableName       = "${doc.Record.TableName._text}"
+          csRecordCode            = "${doc.Record.Code._text}"
+          csFileName              = "${doc.File.Name._text}"
+          csATTRIBUTE_FilePath    = "${FilePath}"
+          csATTRIBUTE_ModeUpdFile = "${ModeUpdFile}">
+
+      <table width="100%" cellpadding="0" cellspacing="5" border="0">
+        <tr>
+          <td>
+            <table width="100%" border="0">
+              <tr>
+                <td>
+                  <table width="100%" cellspacing="4" cellpadding="2">
+                    <tr>
+                      <td class="pagetitle" colspan="2">${tr.DocInfos}</td>
+                   </tr>
+                    <tr>
+                      <td align="right" width="25%"><b>${tr.Name}</b>&nbsp;:&nbsp;</td>
+                      <td>${doc.File.Name._text}</td>
+                   </tr>
+                   <tr>
+                      <td align="right" width="25%"><b>${tr.Version}</b>&nbsp;:&nbsp;</td>
+                      <td>${doc.Version._text}</td>
+                   </tr>
+                   <tr>
+                      <td align="right" width="25%">
+                        <b>${tr.Description}</b>&nbsp;:&nbsp;
+                      </td>
+                      <td>
+                        <div id="metaDescShow">
+                          ${doc.File.Description._text}
+                          <if doc.Status._text!="final">
+                            <img src="icons/icon16/pencil.gif" border="0" title="${tr.Modify}" onclick="javascript:divUpdateDescription();" style="cursor:pointer"/>
+                          </if>
+                        </div>
+                        <div id="metaDescUpdate" style="display:none;">
+                          <form id="setdescription" name="setdescription" action="Doc" target="frmcontainer" method="POST">
+                            <input name="Action" type="hidden" value="SetDescription" />
+                            <input name="DocURI" type="hidden" value="${DocURI}" />
+                            <input type="hidden" name="TemplateError" value="Records/docError.htm"/>
+                            <TEXTAREA WRAP="virtual" NAME="metadata_DESCRIPTION" value="" rows="2" cols="30">${doc.File.Description._text}</TEXTAREA>
+                            <input name="redirect" type="hidden" value="" />
+                            <img src="icons/icon16/valid.gif" border="0" title="${tr.Validate}" onclick="javascript:updateDescription();" style="cursor:pointer"/>
+                          </form>
+                        </div>
+                      </td>
+                    </tr>
+                   <tr>
+                      <td align="right" width="25%"><b>${tr.Categories}</b>&nbsp;:&nbsp;</td>
+                      <td>
+						 <div id="metaCatsShow">
+                          <list doc.TAGS.TAGGED.TAG as tag><if tag.@HASRIGHT._text == "true">${tag.LABEL._text}&nbsp;;&nbsp;</if></list>
+                          <if doc.Status._text!="final">
+                            <img src="icons/icon16/pencil.gif" border="0" title="${tr.Modify}" onclick="javascript:divUpdateCategories();" style="cursor:pointer"/>
+                          </if>
+                        </div>
+						<div id="metaCatsUpdate" style="display:none;">
+							<table width="320px" border="0" cellpadding="0" cellspacing="0" >
+								<div>
+									<tr><td><b>${tr.DocCategories}</b></td><td></td><td><b>${tr.AvailableCategories}</b></td></tr>
+									<tr>
+										<td>
+											<select id="cmbTaggedCategories" size="10" style="width:150px" ondblclick="moveOption(this.id,'cmbUntaggedCategories')" >
+												<list doc.TAGS.TAGGED.TAG as tag>
+													<if tag.@HASRIGHT._text == "true">
+														<option value="${tag.DKEY._text}">${tag.LABEL._text}</option>
+													</if>
+												</list>							
+											</select>
+										</td>
+										<td>
+											<img src="icons/icon16/arrow_up.gif" style="cursor:pointer" onClick="orderCurrent('up')"title="${tr.Up}"><br/>
+											<img src="icons/icon16/arrow_down.gif" style="cursor:pointer" onClick="orderCurrent('down')"title="${tr.Down}"><br/><br/><br/>
+											<img src="icons/icon16/arrow_left.gif" style="cursor:pointer" onClick="moveOption('cmbUntaggedCategories','cmbTaggedCategories')"title="${tr.MoveLeft}"><br/>
+											<img src="icons/icon16/arrow_right.gif" style="cursor:pointer" onClick="moveOption('cmbTaggedCategories','cmbUntaggedCategories')"title="${tr.MoveRight}"><br/>
+										</td>
+										<td>
+											<div id="fieldsDiv">
+												<select id="cmbUntaggedCategories" size="10" style="width:150px"  ondblclick="moveOption(this.id,'cmbTaggedCategories')" >	
+													<list doc.TAGS.UNTAGGED.TAG as tag>
+														<if tag.@HASRIGHT._text == "true">
+															<option value="${tag.DKEY._text}">${tag.LABEL._text}</option>
+												   		</if>
+													</list>	
+												</select>
+											</div>
+										</td>
+									</tr>
+									<tr><td></td><td><img src="icons/icon16/valid.gif" border="0" title="${tr.Validate}" onclick="javascript:updateCategories();" style="cursor:pointer"/></td><td></td></tr>
+								</div>
+							</table>
+							<form name="changeDocCategory" id="changeDocCategory" Action="Doc" method="POST" target="_self">
+                            <input type="hidden" name="Action" value="ChangeCategory">
+                            <input type="hidden" name="Category" value="">
+                            <input type="hidden" name="DocURI" value="">
+                            <input type="hidden" name="redirect" value="">
+                            <input type="hidden" name="TemplateError" value="Records/docError.htm"/>
+                          </form>
+						</div>
+                      </td>
+                   </tr>
+                   <tr>
+                      <td align="right" width="25%"><b>${tr.FilePath}</b>&nbsp;:&nbsp;</td>
+                      <td id="FilePath"></td>
+                   </tr>
+                  </table>
+                </td>
+                <td width="30">
+                  <if doc.Status._text=="final">
+                    <img src="icons/icon16/flag_finish.gif" title="${tr.FinalVersion_} ${doc.LockUser._text}">
+                  </if>
+                </td>
+              </tr>
+              <if doc.Status._text=="ready">
+                <tr>
+                  <td colspan="4" align="center">
+                    <div style="display:none;margin-top:10px" id="divBtn_lock">
+                        <input type="button" value="${tr.Lock}" onclick="openCheckOut('${ModeUpdFile}')" style="padding:10px;"/>
+                    </div>
+                  </td>
+                </tr>
+
+              <elseif doc.Status._text=="locked">
+                <if doc.LockUser._text=="${se.usercode}">
+                  <tr>
+                    <td colspan="4" align="center" >
+                      <if ModeUpdFile == "Applet" || ModeUpdFile == "JApplet">
+                        <img src="icons/icon16/icn_searchOnDocs.png" border="0" title="${tr.OpenTheDocument}"
+                         onclick="javascript:openCheckOut('${ModeUpdFile}');"/>&nbsp;&nbsp;
+                      </if>
+                      <img src="icons/icon16/lock.gif" title="${tr.Unlock}"
+                       onclick="javascript:unlock();">
+                      <if doc.Status._text!="final">
+                        <img src="icons/icon16/flag_finish.gif" title="${tr.SetAsFinalVersion}"
+                         onclick="javascript:setAsFinalVersion();">
+                      </if>
+                      &nbsp;&nbsp;&nbsp;
+                      <if "${sd.ModeUpdFile}" == "Applet" || "${sd.ModeUpdFile}" == "JApplet">
+                        <if ModeUpdFile == "Applet" || ModeUpdFile == "JApplet">
+                          <img src="icons/icon16/add1.gif" title="${tr.ModeUpload}" onclick="changeUploadMode(MODEUPL_Upload)">
+                        <else>
+                          <img src="icons/icon16/add1.gif" title="${tr.ModeApplet}" onclick="changeUploadMode(MODEUPL_Applet)">
+                        </if>
+                      </if>
+                      </td>
+
+                  </tr>
+
+                <else>
+                  <tr><td>&nbsp;</td></tr>
+                  <tr>
+                    <td>${tr.DocumentIsLockedBy} ${doc.LockUser}</td>
+                  </tr>
+                </if>
+              </if>
+            </table>
+            <br/><br/>
+          </td>
+        </tr>
+        <if doc.Status._text=="locked" && doc.LockUser._text=="${se.usercode}">
+        <assign isNFZ42013="${sd.NFZ42013}">
+        <if ModeUpdFile != "Applet" && ModeUpdFile != "JApplet">
+          <tr>
+            <td align="center">
+            
+              <table width="100%" style="background-color: #FFFFFF; border-width:1px;border-style:solid;border-color:#000000;">
+                <form name="send" ENCTYPE="multipart/form-data" method="post" action="Doc" target='frmDoc_messsages'>
+                  <tr>
+                    <td>
+                      <INPUT TYPE="FILE" NAME="file1" size="30">
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <b>${tr.Description}&nbsp;:&nbsp;</b><br>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <TEXTAREA WRAP="virtual" NAME="metadata_DESCRIPTION" value="" rows="2" cols="40"></TEXTAREA>
+                    </td>
+                  </tr>
+
+                  <input type="hidden" name="DocURI"        value="${DocURI}" />
+                  <input type="hidden" name="Action"        value="" />
+                  <input type="hidden" name="Category"      value="" />
+                  <input type="hidden" name="RevisionType"  value="" />
+                  <input type="hidden" name="Sign"          value="" />
+                  <input type="hidden" name="redirect"      value="" />
+                  <input type="hidden" name="TemplateError" value="Records/docError.htm"/>
+                  <input type="hidden" name="ShuntGroup"    value="${ShuntGroup}"/>
+                  <input type="hidden" name="ShuntURI"      value="${ShuntURI}"/>
+                </form>
+
+                  <tr>
+                    <td align="center">
+                      <img src="icons/icon16/valid.gif" title="${tr.NewVersion}"
+                       style="cursor:pointer"
+                       onclick="javascript:addRevision(Doc.REVISION_MAJ);"/>
+                      <img src="icons/icon16/valid.gif" title="${tr.NewRelease}"
+                       style="cursor:pointer"
+                       onclick="javascript:addRevision(Doc.REVISION_MIN);"/>
+                      <img src="icons/icon16/treeview.gif" title="${tr.NewModif}"
+                       style="cursor:pointer"
+                       onclick="javascript:addRevision(Doc.REVISION_MDF);"/>
+                      <if isNFZ42013 != "true">
+	                      <img src="icons/icon16/alert_ok.gif" title="${tr.Overwrite}"
+	                       style="cursor:pointer"
+	                       onclick="javascript:addRevision(Doc.REVISION_REPLACE);"/>
+	                  </if>
+                    </td>
+                  </tr>
+
+              </table>
+            </td>
+          </tr>
+        <elseif FilePath>
+          <tr>
+            <td align="center">
+              <table width="100%" style="background-color: #FFFFFF; border-width:1px;border-style:solid;border-color:#000000;">
+
+                  <tr>
+                    <td>
+                      <b>${tr.Description}&nbsp;:&nbsp;</b><br>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <TEXTAREA WRAP="virtual" NAME="metadata_DESCRIPTION" value="" rows="2" cols="40"></TEXTAREA>
+                    </td>
+                  </tr>
+
+                  <input type="hidden" name="DocURI"        value="${DocURI}" />
+                  <input type="hidden" name="Action"        value="" />
+                  <input type="hidden" name="RevisionType"  value="" />
+                  <input type="hidden" name="Sign"          value="" />
+                  <input type="hidden" name="ShuntGroup"    value="${ShuntGroup}"/>
+                  <input type="hidden" name="ShuntURI"      value="${ShuntURI}"/>
+
+                  <tr>
+                    <td align="center">
+                      <img src="icons/icon16/valid.gif" title="${tr.NewVersion}"
+                       style="cursor:pointer"
+                       onclick="javascript:addRevisionFromApplet('increment', 'maj');"/>
+                      <img src="icons/icon16/valid.gif" title="${tr.NewRelease}"
+                       style="cursor:pointer"
+                       onclick="javascript:addRevisionFromApplet('increment', 'min');"/>
+                      <img src="icons/icon16/treeview.gif" title="${tr.NewModif}"
+                       style="cursor:pointer"
+                       onclick="javascript:addRevisionFromApplet('increment', 'mdf');"/>
+                      <if isNFZ42013 != "true">
+	                      <img src="icons/icon16/alert_ok.gif" title="${tr.Overwrite}"
+	                       style="cursor:pointer"
+	                       onclick="javascript:addRevisionFromApplet('replace');"/>
+                      </if>
+                    </td>
+                  </tr>
+              </table>
+            </td>
+          </tr>
+
+
+        </if>
+        </if>
+
+      </table>
+
+  </body>
+</html>

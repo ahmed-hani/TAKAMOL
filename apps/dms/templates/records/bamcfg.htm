@@ -1,0 +1,420 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision: 1.1 $  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    <title>${tr.BamCfg}</title>
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+    <style>
+      #warningNFZ42013{
+        font-size:12px;
+        color:red;
+      }
+ 
+    </style>
+    <script>
+      <list BAMDOM.BAMLogsCfg.Services.Service as service>
+        function changeSel${service.Name._text}() {
+          var objP = document.getElementById('selP${service.Name._text}');
+      var tabSel = document.getElementsByTagName('select');
+      var obj;
+      for (var i = 0; i < tabSel.length; i++) {
+        obj = tabSel[i];
+        if (obj && obj.getAttribute("name") == 'sel${service.Name._text}') {
+          obj.value = objP.value;
+        }
+      }
+        }
+        function onClick${service.Name._text}() {
+          var objP = document.getElementById('chkP${service.Name._text}');
+      var tabChk = document.getElementsByTagName('input');
+      var obj;
+      for (var i = 0; i < tabChk.length; i++) {
+        obj = tabChk[i];
+        if (obj && obj.getAttribute("name") == 'chk${service.Name._text}') {
+          obj.checked = objP.checked;
+        }
+      }
+        }
+      </list>
+      function getXml() {
+        var sXml;
+        var objSel,objChk;
+        sXml = "<BAMLogsCfg>\n";
+        sXml += "  <Services>\n";
+        <list BAMDOM.BAMLogsCfg.Services.Service as service>
+          sXml += "    <Service>\n";
+          sXml += "      <Name>${service.Name._text}</Name>\n";
+          sXml += "      <Logs>\n";
+          <list service.Logs.Log as log>
+            objSel = document.getElementById('sel${service.Name._text}${log.Action._text}');
+            objChk = document.getElementById('chk${service.Name._text}${log.Action._text}');
+            sXml += "        <Log>\n";
+            sXml += "          <Action>${log.Action._text}</Action>\n";
+            sXml += "          <Class>" + objSel.value + "</Class>\n";
+            sXml += "          <ClassArgs></ClassArgs>\n";
+            sXml += "          <IsLogged>" + objChk.checked + "</IsLogged>\n";
+            sXml += "        </Log>\n";
+          </list>
+          sXml += "      </Logs>\n";
+          sXml += "    </Service>\n";
+        </list>
+        sXml += "  </Services>\n";
+        sXml += "</BAMLogsCfg>";
+        return sXml;
+      }
+      function sendBamActions() {
+    	  //alert("sendbam");
+        var sXml = getXml();
+        document.forms.sendBamActions.XmlActions.value=sXml;
+        document.forms.sendBamActions.submit();
+      }
+
+      function showService(service){
+        var active_div = document.getElementById("div_"+active_service);
+        active_div.style.display = "none";
+        var new_active_div = document.getElementById("div_"+service);
+        new_active_div.style.display = "block";
+        active_service = service;
+
+        isConfigNFZ42013();
+      }
+
+      var selects = new Array(
+        "selcoreCREATE",
+        "selcoreMODIFY",
+        "selcoreREMOVE",
+//        "selcoreDOCGET",
+          "selcoreDOCDOWNLOAD",
+          "selcoreDOCMODIFY",
+          "selcoreDOCPUT",
+          "selcoreDOCPUT_ERROR",
+          "selcorePUTVERIFY_FAILED",
+          "selcoreDOCREMOVE",
+          "selcoreDOCCRTF_ELIM",
+          "selcoreDOCSIGN",
+          "selcoreDOCTRSF",
+          "selossOSS_EVENT_INITMARK_DONE",
+          "selossOSS_EVENT_CLOSEDMARK_DONE",
+          "selprfMANAGE",
+          "selcoreSYS_START",
+          "selcoreSYS_SHUTDOWN",
+          "selcoreUSERCNX",
+          "selcoreUSERFAILEDCNX",
+          "selcoreUSERFAILEDOVERLIMITSCNX",
+          "selcoreUSERMAINTENANCEON",
+          "selcoreUSERMAINTENANCEOFF");
+
+      var chks = new Array(
+          "chkcoreCREATE",
+          "chkcoreMODIFY",
+          "chkcoreREMOVE",
+//          "chkcoreDOCGET",
+          "chkcoreDOCDOWNLOAD",
+          "chkcoreDOCMODIFY",
+          "chkcoreDOCPUT",
+          "chkcoreDOCPUT_ERROR",
+          "chkcorePUTVERIFY_FAILED",
+          "chkcoreDOCREMOVE",
+          "chkcoreDOCCRTF_ELIM",
+          "chkcoreDOCSIGN",
+          "chkcoreDOCTRSF",
+          "chkossOSS_EVENT_INITMARK_DONE",
+          "chkossOSS_EVENT_CLOSEDMARK_DONE",
+          "chkprfMANAGE",
+          "chkcoreSYS_START",
+          "chkcoreSYS_SHUTDOWN",
+          "chkcoreUSERCNX",
+          "chkcoreUSERFAILEDCNX",
+          "chkcoreUSERFAILEDOVERLIMITSCNX",
+          "chkcoreUSERMAINTENANCEON",
+          "chkcoreUSERMAINTENANCEOFF"
+          );
+
+      function checkNFZ42013Logs() {
+        var response=confirm("${tr.ConfirmNFZ42013Check}")
+        if (response==true) {
+          var NF42013LoggerIndex = -1;
+          var refSelect = document.getElementById("selPcore");
+          for (var i=0; i<refSelect.options.length;i++) {
+            if (refSelect.options[i].value=="es.cls.bam.traces.bamNF42013") {
+              NF42013LoggerIndex = i;
+              break;
+            }
+          }
+
+          for (var i=0; i<selects.length;i++) {
+            var select = document.getElementById(selects[i]);
+            select.options[NF42013LoggerIndex].selected = true;
+            document.getElementById(chks[i]).checked = true;
+          }
+
+          sendBamActions();
+        }
+      }
+
+      function isConfigNFZ42013() {
+        var isConfNFZ42013 = true;
+        for (var i=0; i<selects.length;i++) {
+          var select = document.getElementById(selects[i]);
+          if (select.options[select.selectedIndex].value!="es.cls.bam.traces.bamNF42013") {
+            isConfNFZ42013 = false;
+          }
+          if (!document.getElementById(chks[i]).checked) {
+            isConfNFZ42013 = false;
+          }
+        }
+
+        if(document.getElementById("warningNFZ42013")){
+        	 if (!isConfNFZ42013) {
+   	          document.getElementById("warningNFZ42013").style.display = "block";
+   	        }
+   	        else {
+   	          document.getElementById("warningNFZ42013").style.display = "none";
+   	        }
+        }
+	       
+      }
+    </script>
+  </head>
+<!--
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<BAMLogsCfg>
+  <Services>
+    <Service>
+      <Name>hds</Name>
+      <Logs>
+        <Log>
+          <Action>SHARENODE</Action>
+          <Class />
+          <ClassArgs />
+          <IsLogged>false</IsLogged>
+        </Log>
+        ...
+      </Logs>
+      <Classes>
+        <Class>...</Class>
+        ...
+      </Classes>
+    </Service>
+   <Info>
+     <Command><![CDATA[getLogAction]]></Command>
+     <Return><![CDATA[true]]></Return>
+  </Info>
+</BAMLogsCfg>
+-->
+  <body onload="isConfigNFZ42013();">
+    <form id="sendBamActions" method="post" action="BAMUtilities" target="_self">
+    <input id="Template"           name="Template"           type="hidden" value="${Template}"/>
+    <input id="BAMService"         name="BAMService"         type="hidden" value="BamCfg"/>
+    <input id="Command"            name="Command"            type="hidden" value="setXmlLogsActions"/>
+    <input id="XmlActions"         name="XmlActions"         type="hidden" value=""/>
+  </form>
+               <if "${hasRight(BIS.MANAGE,bam,user,${se.usercode})}" == "yes">
+        <table>
+          <tr>
+            <td>
+              <table border="0">
+                <tr>
+                  <td>
+                    <a class="button" border="0" href="#" onclick="sendBamActions()"><span><img src="icons/icon16/valid.gif" border="0" class="icon">${tr.Valid}</span></a>
+                  </td>
+                  <td>
+                    <a class="button" border="0" href="#" onclick="document.forms.formBamCfg.reset()"><span><img src="icons/icon16/undo.gif" border="0" class="icon">${tr.Reset}</span></a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+</if>
+       
+  <form id="formBamCfg">
+
+  <!-- <div style="width:20%;float:left;">
+  <if "${sd.NFZ42013}"=="true">
+    <table border="0" cellpadding="5" cellspacing="5" style="margin-top:10px;" width="100%">
+      <tr>
+          <td style="background-color:#F0F0F0;width:350px;">
+            <div style="float: left;margin-top:5px;margin-right:20px;">${tr.ServicesCompatibleNFZ42013}</div>
+            <a class="button" href="#" onclick="checkNFZ42013Logs()"><span><img src="icons/icon16/valid.gif" border="0" class="icon">${tr.CheckNFZ42013Logs}</span></a>
+            <br/>
+          </td>
+      </tr>
+     </table>
+   </if>
+   <table border="0" cellpadding="5" cellspacing="5" width="100%" >
+    <tr>
+      <td style="background-color:#F0F0F0;">${tr.ChooseService}
+        <select onchange="showService(this.value);">
+      <list BAMDOM.BAMLogsCfg.Services.Service as service>
+        <option value="${service.Name._text}">
+           ${service.Label._text}
+        </option>
+      </list>
+         </select>
+        </td>
+      </tr>
+    </table>
+   </div> -->
+
+   <div style="/* width:79%;height:95%;float:right;overflow:auto; */" >
+      <if "${sd.NFZ42013}"=="true">
+       <p id="warningNFZ42013" style="display:block;text-align: center;">${tr.WarningConfigNotNFZ42013}</p>
+     </if>
+     <table>
+       <tr>
+        <td style="text-align: center;">
+        <center id="list_service">
+  
+<assign ModeTpl = "">
+<if "${hasRight(BIS.MANAGE,bam,user,${se.usercode})}" != "yes">
+  <assign ModeTpl = "readonly disabled">
+</if>
+
+<!--     <div id="div_hds" style="display:block;" />
+   <script>var active_service = "hds";</script>
+    <table border="0" width="100%">
+      <tr>
+        <td>
+          <div style="position:absolute;top:70px;">
+            &nbsp;
+          </div>
+        </td>
+        <td>
+          <table border="0" cellspacing="5" cellpadding="3">
+            <tr style="text-align:left;">
+              <th height="30px">hds</th>
+              <th>
+                <select id="selPhds" onchange="javascript:changeSelchkPhds();" ${ModeTpl}>
+                  <option value=""></option>
+                  <list service.Classes.Class as class>
+                    <option value="${class.Package._text}">${class.Label._text}</option>
+                  </list>
+                </select>
+              </th>
+              <th width="20px"><input id="chkPhds" onclick="javascript:onClickhds();" type="checkbox"  ${ModeTpl}/></th>
+            </tr>
+            <tr>
+              <td colspan="3">
+                <i>${tr.YouCanLogTheEntireServiceOrSelectLogBelow}</i>
+              </td>
+            </tr>
+            <list service.Logs.Log as log>
+              <tr>
+                <td style="width:300px;text-align:left;">${log.ActionLbl._text}<br/><font style="color:#919191;font-style:italic">${log.Action._text}</font></td>
+                <td align="center">
+                  <select id="selchkPhds${log.Action._text}" name="selchkPhds" ${ModeTpl}>
+                    <option value=""></option>
+                    <list service.Classes.Class as class>
+                      <option value="${class.Package._text}" <if class.Package._text == log.Class._text>selected</if>>${class.Label._text}</option>
+                    </list>
+                  </select>
+                </td>
+                <td><input type="checkbox" id="chkhds${log.Action._text}" name="chkhds" <if log.IsLogged._text == "true">checked=""</if> ${ModeTpl}/></td>
+              </tr>
+            </list>
+          </table>
+        </td>
+      </tr>
+    </table>
+    </div> -->
+   <assign cpt = 0>
+    <list BAMDOM.BAMLogsCfg.Services.Service as service>
+    <div id="div_${service.Name._text}" <if "${service.Name._text}"=="hds">style="display:block;"<else>style="display:none"</if> />
+    <if "${service.Name._text}"=="hds"><script>var active_service = "${service.Name._text}";</script></if>
+    <table border="0" width="100%">
+      <tr>
+        <td>
+          <div style="position:absolute;top:70px;">
+            &nbsp;
+          </div>
+        </td>
+        <td>
+          <table border="0" cellspacing="5" cellpadding="3" >
+            <tr style="text-align:left;display:none;">
+              <th height="30px">${service.Name._text}</th>
+              <th >
+                <select id="selP${service.Name._text}" onchange="javascript:changeSel${service.Name._text}();" ${ModeTpl}>
+                  <option value=""></option>
+                  <list service.Classes.Class as class>
+                    <option value="${class.Package._text}">${class.Label._text}</option>
+                  </list>
+                </select>
+              </th>
+              <th width="20px"><input id="chkP${service.Name._text}" onclick="javascript:onClick${service.Name._text}();" type="checkbox" ${ModeTpl}/></th>
+            </tr>
+            <tr>
+              <td colspan="3" style=" display:none;">
+                <i>${tr.YouCanLogTheEntireServiceOrSelectLogBelow}</i>
+              </td>
+            </tr>
+            <list service.Logs.Log as log>
+            <if log.Action._text == "CREATENODE" || log.Action._text == "DEPLOYEDNODE" || log.Action._text == "DUPLICNODE" || log.Action._text == "GETNODE" || log.Action._text == "GETTREENODE" || log.Action._text == "MODIFYNODE" || log.Action._text == "MOVENODE" || log.Action._text == "REMOVENODE"  >
+              <tr>
+                <td style="width:300px;text-align:left;">${log.ActionLbl._text}<br/><font style="color:#919191;font-style:italic">${log.Action._text}</font></td>
+                <td align="center">
+                  <select style="display:none;" id="sel${service.Name._text}${log.Action._text}" name="sel${service.Name._text}" ${ModeTpl}>
+                    <option value=""></option>
+                    <list service.Classes.Class as class>
+                      <option value="${class.Package._text}" <if class.Package._text == "es.cls.bam.traces.bamLogSQL">selected</if>>${class.Label._text}</option>
+                    	
+                    </list>
+                  </select>
+                </td>
+                <td><input type="checkbox" id="chk${service.Name._text}${log.Action._text}" name="chk${service.Name._text}" <if log.IsLogged._text == "true">checked=""</if> ${ModeTpl}/></td>
+              </tr>
+              <else>
+              <tr style="display:none;">
+                <td style="width:300px;text-align:left;">${log.ActionLbl._text}<br/><font style="color:#919191;font-style:italic">${log.Action._text}</font></td>
+                <td align="center">
+                  <select style="display:none;" id="sel${service.Name._text}${log.Action._text}" name="sel${service.Name._text}" ${ModeTpl}>
+                    <option value=""></option>
+                    <list service.Classes.Class as class>
+                      <option value="${class.Package._text}" <if class.Package._text == log.Class._text>selected</if>>${class.Label._text}</option>
+                    	
+                    </list>
+                  </select>
+                </td>
+                <td><input type="checkbox" id="chk${service.Name._text}${log.Action._text}" name="chk${service.Name._text}" <if log.IsLogged._text == "true">checked=""</if> ${ModeTpl}/></td>
+              </tr>
+              </if>
+            </list>
+          </table>
+        </td>
+      </tr>
+    </table>
+    </div>
+      <assign cpt = cpt+1>
+        </list>
+ 
+ <!-- <if "${hasRight(BIS.MANAGE,bam,user,${se.usercode})}" == "yes">
+        <table>
+          <tr>
+            <td colspan="2" align = "center">
+              <table border="0" cellpadding="10" cellspacing="0" style="margin-top:30px;">
+                <tr>
+                  <td>
+                    <a class="button" border="0" href="#" onclick="sendBamActions()"><span><img src="icons/icon16/valid.gif" border="0" class="icon">${tr.Valid}</span></a>
+                  </td>
+                  <td>
+                    <a class="button" border="0" href="#" onclick="document.forms.formBamCfg.reset()"><span><img src="icons/icon16/undo.gif" border="0" class="icon">${tr.Reset}</span></a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+</if> -->
+      </center>
+
+        </td>
+    </tr>
+  </table
+  </div>
+
+  </form>
+  </body>
+</html>
+

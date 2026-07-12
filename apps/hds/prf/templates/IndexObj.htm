@@ -1,0 +1,164 @@
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+	
+    <title>${tr.IndexObject}</title>
+
+    <link rel="stylesheet"  id="csslink" type="text/css" href="apps/hds/css/eshds.css" />
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language="JavaScript" src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != "">
+    <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+    </if>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/mngUri.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/HdsTpl.js"></SCRIPT>
+
+
+    <assign HdsDBName = "${sd.hdsDBName}">
+    <script language="JavaScript" type="text/javascript">
+      var vTabDkeyTyp = new Array();
+      var vTabDBNameTyp = new Array();
+      var vTabTableNameTyp = new Array();
+      var vTabCategoryTyp = new Array();
+      var vProfileURI = new Array();
+
+      <assign i = 0>
+      vTabDkeyTyp[${i}] = "";
+      vTabDBNameTyp[${i}] = "";
+      vTabTableNameTyp[${i}] = "";
+
+      <list PRFDOM.MngProfilesService.ProfilesServiceList.ProfileService as objProfileService>
+          <if "${HDSFrom}" == "AddObjToNode" || "${HDSFrom}" == "AssocObjToNode">
+            <if objProfileService.PrfServTableName._text != "" && objProfileService.Profile.ProfileDBName._text == HdsDBName>
+              <if objProfileService.PrfServType._text == "HDSDATA">
+                <assign i = i + 1>
+                vTabDkeyTyp[${i}] = "${objProfileService.PrfServiceId._text}";
+                vProfileURI[${i}] = "${objProfileService.Profile.ProfileURI._text}";
+                vTabDBNameTyp[${i}] = "${objProfileService.Profile.ProfileDBName._text}";
+                vTabTableNameTyp[${i}] = "${objProfileService.PrfServTableName._text}";
+                vTabCategoryTyp[${i}] = "${objProfileService.PrfServType._text}";
+              </if>
+            </if>
+		  <else>
+            <if objProfileService.PrfServTableName._text != "" && objProfileService.Profile.ProfileDBName._text == HdsDBName>
+              <assign i = i + 1>
+              vTabDkeyTyp[${i}] = "${objProfileService.PrfServiceId._text}";
+              vProfileURI[${i}] = "${objProfileService.Profile.ProfileURI._text}";
+              vTabDBNameTyp[${i}] = "${objProfileService.Profile.ProfileDBName._text}";
+              vTabTableNameTyp[${i}] = "${objProfileService.PrfServTableName._text}";
+              vTabCategoryTyp[${i}] = "${objProfileService.PrfServType._text}";
+            </if>
+	      </if>
+      </list>
+
+      function onSelChangeObjTyp() {
+        var selValue = document.forms.OBJECTTYPE.OBJTYPSEL.value;
+        var ComboNode = document.getElementById('ComboNode');
+        if (selValue == 0) {
+          ComboNode.style.display = "none";
+          var vURL = "ShowPage?Template=${sd.hdsPrfPath}/templates/Blank.htm";
+          window.open(vURL,'FolderFrm');
+        }
+        else {
+          if (vTabCategoryTyp[selValue] == "HDSDATA") {
+            ComboNode.style.display = "";
+          }
+          else {
+            ComboNode.style.display = "none";
+          }
+          var vURL;
+          <if "${HDSFrom}" == "AddObjToNode" || "${HDSFrom}" == "AssocObjToNode">
+            var sProfileContext = "HDS,Tree,${NodeID}";
+          <else>
+            var sProfileContext = "HDS";
+          </if>
+			if ("${sd.hdsDirectModeAdd}" == "yes" && "${Mode}" == "" && "${HDSFrom}" == "AddObjToNode") {
+              vURL = "ShowPage?Template=Records/frmInsert.htm"
+                         + "&DBName="+vTabDBNameTyp[selValue]
+                         + "&TableName="+vTabTableNameTyp[selValue]
+                         + "&Command=GetFieldsValues"
+                         + "&NodeID=${NodeID}"
+                         + "&ContextParams=R.ProfileURI="+vProfileURI[selValue]+";R.ProfileContext="+sProfileContext+";R.SERVICENAME=HDS;R.ServicesList=hds;HDS.NodeID=${NodeID};HDS.From=${HDSFrom};HDS.IndiceNodeTab=${IndiceNodeTab}"
+                         + "&PrfURI="+vProfileURI[selValue]
+                         + "&UseFM=yes";
+			
+			} else {
+            vURL = "ShowPage?Template=Search/frmSearchAndRecords.htm"
+                 + "&DBName="+vTabDBNameTyp[selValue]
+                 + "&TableName="+vTabTableNameTyp[selValue]
+                 + "&Mode=${Mode}"
+                 + "&SearchType=${sd.hdsDfltSearch}"
+                 + "&Category="+vTabCategoryTyp[selValue]
+                 + "&ServiceName=${ServiceName}"
+                 + "&Manage=yes"
+                 + "&UseFM=yes"
+                 + "&ContextParams=R.ProfileURI="+vProfileURI[selValue]+";R.ProfileContext="+sProfileContext+";R.SERVICENAME=HDS;R.ServicesList=hds;HDS.NodeID=${NodeID};HDS.From=${HDSFrom};HDS.IndiceNodeTab=${IndiceNodeTab}";
+			}
+          window.open(vURL,'FolderFrm');
+        }
+
+      }
+    </script>
+  </head>
+
+  <body>
+    <table border="0" CELLSPACING="0" cellpadding="0" width="100%">
+      <tr style="vertical-align:top;">
+        <form id="OBJECTTYPE">
+          <input id="MODE" name="MODE" type = "hidden" value="" />
+          <td>
+            ${tr.ObjectProfile_}
+            <select id="OBJTYPSEL" name="OBJTYPSEL"  onChange="javascript:onSelChangeObjTyp();">
+              <assign i = 0>
+              <option value="0"></option>
+              <list PRFDOM.MngProfilesService.ProfilesServiceList.ProfileService as objProfileService>
+                <if "${HDSFrom}" == "AddObjToNode" || "${HDSFrom}" == "AssocObjToNode">
+                  <if objProfileService.PrfServTableName._text != "" && objProfileService.Profile.ProfileDBName._text == HdsDBName>
+            	    <if objProfileService.PrfServType._text == "HDSDATA">
+                      <assign i = i + 1>
+                      <option csObjType="${objProfileService.PrfServiceId._text}"
+                              csProfileURI="${objProfileService.Profile.ProfileURI._text}"
+                              csDBName="${objProfileService.Profile.ProfileDBName._text}"
+                              csTableName="${objProfileService.PrfServTableName._text}"
+                              csCategory="${objProfileService.PrfServType._text}"
+                              value="${i}" <if DispObjectTypeID == objProfileService.PrfServiceId._text>selected</if> >
+                        ${objProfileService.Profile.ProfileLabel._text}
+                      </option>
+                    </if>
+                  </if>
+            	<else>
+                  <if objProfileService.PrfServTableName._text != "" && objProfileService.Profile.ProfileDBName._text == HdsDBName>
+                    <assign i = i + 1>
+                    <option csObjType="${objProfileService.PrfServiceId._text}"
+                            csProfileURI="${objProfileService.Profile.ProfileURI._text}"
+                            csDBName="${objProfileService.Profile.ProfileDBName._text}"
+                            csTableName="${objProfileService.PrfServTableName._text}"
+                            csCategory="${objProfileService.PrfServType._text}"
+                            value="${i}" <if DispObjectTypeID == objProfileService.PrfServiceId._text>selected</if> >
+                      ${objProfileService.Profile.ProfileLabel._text}
+                    </option>
+                  </if>
+                </if>
+              </list>
+            </select>
+            <img src="icons/icon16/icon_refresh.png" border="0" title="${tr.Refresh}" onclick="javascript:onSelChangeObjTyp();" style="cursor:pointer;position:relative;top:3px;"/>
+          </td>
+          <td>
+            <div id="ComboNode" style="display:none">
+              <if "${HDSFrom}" != "AddObjToNode" && "${HDSFrom}" != "AssocObjToNode">
+                ${tr.FolderProfile}
+                ${inc#PRFMngProfiles?PRFDBName=${PRFDBName};PRFService=MngProfilesService;Template=${sd.hdsPrfPath}/templates/ComboNode.htm;Command=getProfilesServiceList;ServiceName=HDS;#}
+              </if>
+            </div>
+          </td>
+
+        </form>
+      </tr>
+    </table>
+  </body>
+</html>
+

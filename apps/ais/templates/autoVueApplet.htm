@@ -1,0 +1,86 @@
+<html>
+	<head>
+<!-- Version : $Revision: 1.1 $ -->
+<!-- Template : ${Template} -->
+  <META HTTP-EQUIV="PRAGMA" CONTENT="NO-CACHE"/>
+		<title>${tr.EverSuite} - AutoVue</title>
+		<script type="text/javascript" src="scripts/xmlextras.js"></script> 
+		<script type="text/javascript" src="apps/ais/scripts/autoVueApplet.js"></script>
+  <script type="text/javascript" language="JavaScript"><!--
+
+  var VIEWER_NAME = "AUTOVUE";
+
+	function callXmlHttp(p_sUrl, p_sCmd) {
+		var xmlHttp = XmlHttp.create();
+		xmlHttp.open('POST', p_sUrl, false);
+		xmlHttp.setRequestHeader('Content-Type',
+				'application/x-www-form-urlencoded');
+		xmlHttp.setRequestHeader('charset', 'ISO-8859-1');
+		xmlHttp.send(p_sCmd);
+		return xmlHttp.responseXML;
+	}
+
+
+	  function setURL( uu) {
+		var ret =  callXmlHttp("Doc", "Action=GetAutoVueURL&DocURI=" + uu);
+        var serverURL = ret.firstChild.nextSibling;
+        var autoVueServerURL = serverURL.firstChild.nodeValue;
+		document.applets["JVue"].setFile(autoVueServerURL);
+	}
+	function messages() {
+		<list Documents.Document.message as msg>
+		alert ("${msg._text}");
+		</list>
+	}
+	
+//-->
+</script>
+	</head>
+<if "${hasRight(DOCUMENT_VIEWER.AUTOVUE.ALL,ihm,user,${se.usercode})}" == "yes" || "${hasRight(DOCUMENT_VIEWER.AUTOVUE.READ,ihm,user,${se.usercode})}" == "ssss" >
+	<body onLoad="messages();onBodyLoad();" onUnload="closePopupDlg();">
+	  <!-- BEGIN AutoVue for Java Applet -->
+		<APPLET
+			NAME="JVue"
+			id="JVue"
+			code="com/cimmetry/jvue/JVue.class"
+			codebase="applets/plugin/autovue"
+			archive="jvue.jar,jogl.jar,gluegen-rt.jar"
+			HSPACE="0" VSPACE="0"
+			WIDTH="100%" HEIGHT="100%" MAYSCRIPT>
+			<PARAM NAME="USERNAME"     VALUE="${se.usercode}">
+			<PARAM NAME="EMBEDDED"     VALUE="true">
+			<PARAM NAME="VERBOSE"      VALUE="true">
+			<if "${hasRight(DOCUMENT_VIEWER.AUTOVUE.ALL,ihm,user,${se.usercode})}" == "yes">
+                <PARAM NAME="GUIFILE"       VALUE="default.gui">
+            <else>  
+                <PARAM NAME="GUIFILE"       VALUE="viewonly.gui">
+            </if>
+
+	
+			<!-- Optional: To call a Javascript function after the applet has initialized -->
+			<PARAM NAME="ONINIT"       VALUE="onAppletInit();">
+
+			<if Documents.Document.DocPath>
+			<!-- Set FILENAME parameter to the file you want to view at start from server -->
+			<PARAM NAME="FILENAME"     VALUE="${Documents.Document.DocPath._text}">
+			<else>
+			<!-- Set FILENAME parameter to the file you want to view at start from applet-->
+			<PARAM NAME="FILENAME"     VALUE="${Documents.Document.httpPath._text}">
+			</if>
+			
+			<!-- Try direct socket connection  and  servlet tunnelling -->
+			<PARAM NAME="JVUESERVER"   VALUE="${Documents.Document.vueServer._text}">
+          <PARAM NAME="SessionId"     VALUE="${ca.JSESSIONID}">
+          <PARAM NAME="CSRFId"        VALUE="${se.CSRFId}">
+
+			<p><b>Requires a browser that supports Java.</b></p>
+		</APPLET>
+		<!-- END AutoVue for Java Applet -->
+	</body>
+<else>
+	<body>
+	${tr.YouCannotViewThisFilePleaseContactYourAdministrator}<br/>
+	</body>
+
+</if>
+</html>

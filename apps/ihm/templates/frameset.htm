@@ -1,0 +1,423 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+<!-- version : $Revision: 1.42.2.3 $  -->
+<!-- Template : ${Template} -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite}</title>
+<link rel="search" href="${sd.core-contexturl}/open-search.osd" type="application/opensearchdescription+xml" title="${tr.EverSuite}" />
+<link rel="shortcut icon" href="favicon.ico" type="image/x-icon" />
+<link rel="icon" type="image/png" href="favicon.png" />
+<link rel="stylesheet" type="text/css" href="apps/ihm/css/wizard.css">
+<link rel="stylesheet" type="text/css" href="css/default.css">
+<script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=apps/core/scripts/frameset/toolbar.js&CSS=${CSS}"></script>
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="scripts/jquery/jquery-1.9.0.js"></script>
+<script src="scripts/jquery-ui/js/jquery-ui-1.8.16.custom.min.js" type="text/javascript"></script>
+<script type="text/javascript" src="scripts/jquery-ui/js/jquery.json-2.3.min.js"></script>
+<script type="text/javascript" language="JavaScript" src="apps/ihm/scripts/uiManager.js"></script>
+<script>
+$( document ).ready(function() {
+    <if "${AppName}" != "">
+      <if Mode == "CONF">
+        <assign url = "GetRecords?Template=apps/ihm/templates/toolbar.htm&AppName=${AppName}&Mode=${Mode}&ParentMenu=${AppName}_TLB&CSRFId=${se.CSRFId}">
+      <else>
+        <assign url = "UserMenus?Template=apps/ihm/templates/toolbar.htm&AppName=${AppName}&Mode=${Mode}&ParentMenu=${AppName}_TLB&CSRFId=${se.CSRFId}">
+      </if>
+    <else>
+      <assign url = "GetRecords?Template=apps/ihm/templates/toolbar.htm&AppName=${AppName}&Mode=${Mode}&CSRFId=${se.CSRFId}">
+    </if>
+    jSend('${url}','IHMToolbar');
+
+    <if Mode == "CONF">
+        jSend("ShowPage?Template=apps/ihm/templates/wizard/step_1.htm&UseFM=yes&AppName=${AppName}&Mode=${Mode}&CSRFId=${se.CSRFId}","targetSubMenu");
+    <else>
+        <if records>
+            <list records as record>
+                jSend("${record.ACTION}");
+            </list>
+        </if>
+    </if>
+    
+    if("${sd.dashDisplay}" == "yes"){
+        var dashHeight = "24px";
+        enableDash();
+    }else{
+        var dashHeight = "0px";
+    }
+});
+function jSend(fURL,fTarget){
+    <if Mode == "CONF">
+        showHideLoader("block");
+    </if>
+    if(fTarget == "targetSubMenu"|| fTarget == "menu_management"){
+        <if Mode == "CONF">
+            showHideLoader("none");
+        </if>
+        window.open(fURL,fTarget);
+    }else{
+        if(!fTarget){
+            fTarget = "content";
+        }
+        if(fTarget == "_self"){
+            var cFrame = "body";
+        }else{
+            var cFrame = "#"+fTarget;
+        }
+        $(cFrame).fadeOut( "fast", function() {
+            $.ajax( {
+                type : 'POST',
+                url : fURL,
+                success : function(result) {
+                    $(cFrame).html(result);
+                    $(cFrame).fadeIn();
+                    <if Mode == "CONF">
+                        showHideLoader("none");
+                    </if>
+                },
+                dataType : "html"
+            });
+        });
+    }
+}
+/* Variables d'environnement */
+    var toolbar_frm;
+    var content_frm;
+/* Gestion du DashBoard */
+    var opened = false;
+function enableDash(){
+    <if "${sd.dashDisplay}" == "yes">
+    $.ajax( {
+        type : 'POST',
+        url : "ShowPage?action=serviceslist&Template=apps/dash/templates/tlb.htm",
+        success : function(result) {
+          $("#dash_header").html(result);
+        },
+        dataType : "html"
+    });
+    $.ajax( {
+        type : 'POST',
+        url : "ShowPage?Template=apps/dash/templates/content.htm",
+        success : function(result) {
+          $("#dash_content").html(result);
+        },
+        dataType : "html"
+    });
+    </if>
+    /*
+    var frameset = document.getElementById('frameset');
+    var isclosed = frameset.getAttribute("csClosed");
+    var connexionHeight = (isclosed=="true")?"0":"25";
+    */
+    // called from message.htm on load to show/hide dash board
+    /*
+    document.getElementById('frameset').rows="0px,0px,60px," + connexionHeight + ",*,"+dashHeight+",0px";
+    */
+}
+/* Création, Modification des menus */
+    var appDesc;
+    var menuTab = new Array("X", "X", "X", "X", "X", "X", "X", "X", "X", "X");
+function getTitle(){
+    if(appDesc){
+        return appDesc;
+    }
+}
+function setTitle(title){
+    appDesc = title;
+}
+function setMenuTitle(count, menutitle){
+    menuTab[count] = menutitle;
+}
+function getMenuTitle(count){
+    return menuTab[count];
+}
+function manageMenu(parentmenu,menuname){
+    var fURL = 'GetRecords?Template=apps/ihm/templates/menuManage.htm&Mode='+'${Mode}'+'&AppName='+'${AppName}'+'&ParentMenu='+parentmenu+'&MenuName='+menuname;
+    jSend(fURL,'content');
+}
+function manageSubmenus(parentmenu,menuname){
+    var fURL = 'GetRecords?Template=apps/ihm/templates/menuManage_form.htm&Mode='+'${Mode}'+'&AppName='+'${AppName}'+'&ParentMenu='+parentmenu+'&MenuName='+menuname;
+    jSend(fURL,'menu_management');
+}
+function deleteMenu(mName,mAction){
+    var K = confirm("${tr.ConfirmDeleteThisMenu}");
+    if(K == true){
+        if(mName != ""){
+            var sUrl="CoreMng?Category=Menu&Action=Delete&MenuName="+mName;
+            if(mAction == ''){
+                var Q=confirm("${tr.DoYouWantToDeleteChildrenMenus} ?")
+                if(Q == true){
+                    sUrl = sUrl+"&DeleteChildren=yes";
+                }
+            }else{
+                sUrl = sUrl+"&DeleteChildren=no";
+            }
+            sendURL(sUrl, null);
+            document.location = document.location.href;
+        }else{
+            alert("${tr.PleaseChooseAMenuToDelete}");
+        }
+    }
+}
+function OpenXmlHttpRpcSync(vServlet,vParam) {
+    var xmlHttpTpl = XmlHttp.create();
+    xmlHttpTpl.open("POST", vServlet, false);
+    xmlHttpTpl.setRequestHeader('charset', "UTF-8");
+    xmlHttpTpl.setRequestHeader('RequestType', 'XmlHttpStream');
+    if (vParam) {
+        xmlHttpTpl.send(vParam);
+    } else {
+        xmlHttpTpl.send('');
+    }
+}
+function save(){
+    var crFrm = window.frames["menu_management"];
+    var xSend = crFrm.document.forms.menucreation;
+    var menuname = xSend.MenuName.value;
+    var menutitle = xSend.MenuTitle.value;
+    var menucaption = xSend.MenuCaption.value;
+    var menurank = xSend.MenuRank.value;
+    var menutarget = xSend.MenuTarget.value;
+    var menuparentmenu = xSend.MenuParentMenu.value;
+    var menuaction = xSend.MenuAction.value;
+    var menuicon = xSend.MenuIcon.value;
+    var servletaction = xSend.Action.value;
+    var servletcategory = xSend.Category.value;
+    var servlet_action = crFrm.document.forms.menucreation.Action.value;
+    if(servlet_action == "Create"){
+        menuname = "${AppName}_" + menuname;
+    }
+    var xml = '';
+    xml = '<?xml version="1.0"?>\n';
+    xml += '<methodCall>\n';
+    xml += '   <methodName>insertmenu</methodName>\n';
+    xml += '   <param'+'s>\n';
+    xml += '      <param>\n';
+    xml += '         <value>\n';
+    xml += '           <struct>\n';
+    xml += '       <member>\n';
+    xml += '         <name>XmlParams</name>\n';
+    xml += '         <value><string><![CDATA[\n';
+    xml += '<Menu>\n';
+    xml += '  <MenuName>'+menuname+'</MenuName>\n';
+    xml += '  <MenuTitle>'+menutitle+'</MenuTitle>\n';
+    xml += '  <MenuCaption>'+menucaption+'</MenuCaption>\n';
+    xml += '  <MenuRank>'+menurank+'</MenuRank>\n';
+    xml += '  <MenuTarget>'+menutarget+'</MenuTarget>\n';
+    xml += '  <MenuParentMenu>'+menuparentmenu+'</MenuParentMenu>\n';
+    xml += '  <MenuApplic>${AppName}</MenuApplic>\n';
+    xml += '  <MenuAction>[[[[[['+menuaction+']]]]]]</MenuAction>\n';
+    xml += '  <MenuIcon>'+menuicon+'</MenuIcon>\n';
+    xml += '</Menu>\n';
+    xml += ']]></string></value>\n';
+    xml += '                     </member>\n';
+    xml += '                     <member>\n';
+    xml += '                       <name>insertmenu</name>\n';
+    xml += '                       <value><string>insertmenu</string></value>\n';
+    xml += '                     </member>\n';
+    xml += '           </struct>\n';
+    xml += '                </value>\n';
+    xml += '      </param>\n';
+    xml += '   </param'+'s>\n';
+    xml += '</methodCall>\n';
+
+    if(servlet_action == "Create"){
+        if(verifyDatas()){
+            var sURL = "CoreMng?Category=Menu&Action=Create";
+            OpenXmlHttpRpcSync(sURL,xml);
+            location.reload(true);
+        }else{
+            showHideLoader("none");
+        }
+    }else{
+        var Q = confirm("${tr.MenuAlreadyExistsDoYouWantToOverwrite}");
+        if (Q==true){
+            if(verifyDatas()){
+                var sURL = "CoreMng?Category=Menu&Action=Update";
+                OpenXmlHttpRpcSync(sURL,xml);
+                location.reload(true);
+            }else{
+                showHideLoader("none");
+            }
+        }else{
+            showHideLoader("none");
+        }
+    }
+}
+    var xmlHttpTmp = XmlHttp.create();
+function sendURL(sURL,data) {
+    xmlHttpTmp.open('POST', sURL , false);
+    xmlHttpTmp.setRequestHeader('charset', 'UTF-8');
+    xmlHttpTmp.setRequestHeader('RequestType', 'XmlHttpStream');
+    if (data) {
+        xmlHttpTmp.send(data);
+    } else {
+        xmlHttpTmp.send('');
+    }
+    var responseText = xmlHttpTmp.responseText;
+    return responseText;
+}
+function verifyDatas(){
+    var crFrm = window.frames['menu_management'];
+    crFrm.resetInputStyles();
+    var bret = true;
+
+    var vMenuName = crFrm.document.forms.menucreation.MenuName;
+    var vMenuTitle = crFrm.document.forms.menucreation.MenuTitle;
+    var vMenuIcon = crFrm.document.forms.menucreation.MenuIcon;
+    var vMenuRank = crFrm.document.forms.menucreation.MenuRank;
+
+    if(vMenuName.value == ""){
+        MenuName.className = "mandatory";
+        alert('${tr.MenuNameIsMandatory}');
+        bret = false;
+    } else if(vMenuName.value.indexOf(" ") != -1){
+        vMenuName.className = "mandatory";
+        alert("${tr.NoSpaceInName}");
+        bret = false;
+    } else if(vMenuTitle.value == ""){
+        vMenuTitle.className = "mandatory";
+        alert('${tr.MenuTitleIsMandatory}');
+        bret = false;
+    } else if(vMenuRank.value < 1){
+        vMenuRank.className = "mandatory";
+        alert('${tr.MustBeSupToZero}');
+        bret = false;
+    } else if(vMenuIcon.value == ""){
+        crFrm.document.getElementById("iconselection").className = "mandatory";
+        alert('${tr.MenuIconIsMandatory}');
+        bret = false;
+    }
+    return bret;
+}
+function showHideLoader(state){
+    if(state == "none"){
+        $("#glasspane").fadeOut();
+        $("#modalewindow").fadeOut();
+    }else{
+        $("#glasspane").fadeIn();
+        $("#modalewindow").fadeIn();
+    }
+}
+function checkApp(){
+    if("${AppName}" != ""){
+        var vUrl = "ShowPage?Template=apps/ihm/templates/wizard/info.htm&UseFM=yes&AppName=${AppName}&Mode=${Mode}";
+        jSend(vUrl, "targetSubMenu");
+    }else{
+        var vUrl = "ShowPage?Template=apps/ihm/templates/wizard/step_1.htm&UseFM=yes&AppName=${AppName}&Mode=${Mode}";
+        jSend(vUrl,"targetSubMenu");	
+    }
+}
+function getConnexionInfos(){
+    $.ajax( {
+        type : 'POST',
+        url : 'ESAUtilities?ESAService=Core&Command=Versions&Template=apps/ihm/templates/infoconnexion.htm&UseFM=yes&ServiceName=${AppName}',
+        success : function(result) {
+            $("#connexionInfos").html(result);
+            $("#connexionInfos").fadeIn();
+            $("#modal_bg").fadeIn();
+        },
+        dataType : "html"
+    });
+}
+function closeModal(){
+    $("#connexionInfos").fadeOut();
+    $("#modal_bg").fadeOut();
+}
+var dash_is_opened = false;
+function ShowHide(i){
+    var frameset = document.getElementById('frameset');
+    var isclosed = frameset.getAttribute("csClosed");
+    var connexionHeight = (isclosed=="true")?"0":"25";
+    document.getElementById('frameset').rows="0px,0px,60px," + connexionHeight + ",*,"+dashHeight+","+i+"px";
+}
+function showfrm() {
+    if(dash_is_opened == false){
+      $( "#dash_container" ).animate({
+        height: "250px"
+      }, 400, function() {
+        dash_is_opened = true;
+      });
+    } else {
+      $( "#dash_container" ).animate({
+        height: "30px"
+      }, 400, function() {
+        dash_is_opened = false;
+      });
+    }
+
+}
+</script>
+<style>
+#targetSubMenu{
+    float: right; 
+    width: 98%; 
+    height: 100%;
+    position:absolute;
+    z-index:1000000000;
+}
+#connexionInfos {
+    display: none;
+    z-index: 10000;
+    position: fixed;
+    top: 25%;
+    left: 25%;
+    bottom: 25%;
+    right: 25%;
+    background-color: #ffffff;
+    -webkit-box-shadow: 0 0 10px 5px #919191;
+    box-shadow: 0 0 10px 5px #919191;
+}
+
+#modal_bg {
+    display: none;
+    z-index: 9999;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    right: 0;
+    opacity: 0.9;
+    background-color: #ffffff;
+}
+
+#submenuContainer {
+    float: left; 
+    height: 100%;
+    overflow-y:auto;
+    overflow-x:hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+</style>
+</head>
+<body>
+    <div class="glasspane" id="glasspane"></div>
+    <div class="modalewindow " id="modalewindow">
+        <center>
+            <img src="images/loader2.gif">
+        </center>
+    </div>
+    <div id="connexionInfos"></div>
+    <div id="modal_bg"></div>
+    <div style="position: fixed;z-index:2; top: 0; left: 0; right: 0; height: 70px; background-color: #ffffff; display: block;overflow:visible;" id="IHMToolbar"></div>
+    <div style="position: fixed;z-index:1; top: 70px; left: 0; right: 0; bottom: 0px;overflow:auto;" id="content">
+        <div id="submenuContainer" style="width:2%"></div>
+        <iframe name="targetSubMenu" id="targetSubMenu" frameborder="0" framespacing="0" border="1" src=""></iframe>
+    </div>
+    <div id="message"></div>
+    <if "${sys.SecurityLearningMode}"=="true">
+        <div class="ihm-learning-context-container">
+            ${inc#ShowPage?UseFM=yes&Template=apps/ihm/templates/securityLearningMode.htm;#}
+        </div>
+    </if>
+    <iframe style="display:none;" frameborder="0" id="hframe" name="hframe" src=""></iframe>
+
+    <if "${sd.dashDisplay}" == "yes">
+        <div id="dash_container">
+            <iframe id="dash_header" NAME="dash_header" MARGINWIDTH="0" MARGINHEIGHT="0" SCROLLING="no" FRAMEBORDER="no" SRC="ShowPage?action=serviceslist&Template=apps/dash/templates/tlb.htm" TARGET="main" NORESIZE></iframe>
+            <iframe id="dash_details" NAME="dash_details" MARGINWIDTH="0" MARGINHEIGHT="0" SCROLLING="yes" FRAMEBORDER="no" SRC="ShowPage?Template=apps/dash/templates/content.htm" TARGET="main" NORESIZE></iframe>
+        </div>
+    </if>
+</body>
+</html>

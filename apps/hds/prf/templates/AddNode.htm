@@ -1,0 +1,133 @@
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+    <title>${tr.DispObjDocLst}</title>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="apps/hds/css/eshds.css" />
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language="JavaScript" src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != "">
+      <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+    </if>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/mngUri.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/HdsTpl.js"></SCRIPT>
+    <script language="JavaScript" type="text/javascript">
+      var vFolder = parent.frames.FolderTree;
+
+      function sendNode() {
+        var vModeSkeleton = 1;
+        <if !NodeCopy>
+          if (document.forms.work_Node.CHKSKELETON.checked == true) {
+            vModeSkeleton = 2;
+          }
+        </if>
+        var vName = document.forms.work_Node.NAME.value;
+        vName = escape(vName);
+        var vDfltAssoc = document.forms.work_Node.OBJECTTYPE_ID.value;
+        var vNodeType = document.forms.work_Node.NODE_TYPE.value;
+
+        var xmlParam = getXmlRpcHeaderHDS('ExistNode',false);
+        xmlParam += '<DefaultDBName>'+incDBName+'</DefaultDBName>\n'
+        xmlParam += '<Command>ExistNode</Command>\n'
+        xmlParam += '<ParentID>${ParentID}</ParentID>\n'
+        xmlParam += '<NodeName>'+unescape(vName)+'</NodeName>\n'
+        xmlParam += getXmlRpcFooterHDS();
+
+        if ((vName != null) && (vName != "")) {
+          var okCreat = true;
+          var tmpXMLDoc = OpenXmlHttpRpcSync("HDSTreeView?DefaultDBName="+incDBName,xmlParam);
+          if (tmpXMLDoc != null) {
+            if (tmpXMLDoc.getAttribute("NB") != "0") {
+              okCreat = confirm("${tr.FolderAlreadyExistsInFolderContinueAnyway}");
+            }
+          }
+          if (okCreat) {
+            vFolder.addNodeCallBack(${IndiceNodeTab},vName,vDfltAssoc,vNodeType,"${RootNodeSkeleton}",document.forms.work_Node.CHKRIGHTHERIT.checked,vModeSkeleton);
+          }
+        }
+        else {
+          alertES("YouMustEnterNewNameOfFolder");
+        }
+      }
+      function doOnLoad() {
+      }
+    </script>
+  </head>
+
+  <body class="insert" onload="javascript:doOnLoad();">
+    <table width="100%" border="0" cellpadding="0" cellspacing="0">
+        <tr>
+            <td>
+                <h1>${tr.AddAFolderTo} ${ParentName}</h1>
+            </td>
+        </tr>
+    </table>
+    <table border="0" width="100%" class="defaulttab">
+      <form id="work_Node">
+        <tr>
+          <td class="tdgrey">${tr.Name}</td>
+          <td>
+            <textarea id="NAME" name="NAME" type="text" rows="2" cols="50">${NodeName}</textarea>
+          </td>
+        </tr>
+        <tr>
+          <td class="tdgrey">${tr.DocumentProfile}</td>
+          <td>
+            <select id="OBJECTTYPE_ID" name="OBJECTTYPE_ID">
+              <option value="-1">${tr.NoDefaultProfile}
+              <list PRFDOM.MngProfilesService.ProfilesServiceList.ProfileService as objProfileService>
+                <if objProfileService.PrfServType._text == "HDSDATA" || objProfileService.PrfServType._text == "HDSGRP">
+                  <option value="${objProfileService.PrfServiceId._text}" <if DfltAssoc && objProfileService.PrfServiceId._text==DfltAssoc>selected</if>>${objProfileService.Profile.ProfileLabel._text}
+                </if>
+              </list>
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <assign tablename = "">
+          <td class="tdgrey">${tr.FolderProfile}</td>
+          <td>
+            <select id="NODE_TYPE" name="NODE_TYPE">
+              <option value="-1">${tr.NoTypeSpecified}
+              <list PRFDOM.MngProfilesService.ProfilesServiceList.ProfileService as objProfileService>
+                <if objProfileService.PrfServType._text == "HDSNODE">
+                  <option value="${objProfileService.PrfServiceId._text}" <if NodeType && objProfileService.PrfServiceId._text==NodeType>selected</if>>${objProfileService.Profile.ProfileLabel._text}
+                  <if NodeType && objProfileService.PrfServiceId._text==NodeType>
+                    <assign tablename = objProfileService.PrfServTableName._text>
+                  </if>
+                </if>
+              </list>
+            </select>
+          </td>
+        </tr>
+        <if !NodeCopy>
+          <tr>
+            <td colspan = 2 align = "left" >
+              <input type="checkbox" name="CHKSKELETON" <if Skeleton && Skeleton == "2">checked="checked"</if>/>&nbsp;${tr.RefFolder}
+            </td>
+          </tr>
+        </if>
+        <tr>
+          <td colspan = 2 align = "left" >
+            <input type="checkbox" name="CHKRIGHTHERIT" <if !NodeCopy>checked="checked"</if> />&nbsp;${tr.InheritRightsFromParentFolder}
+          </td>
+        </tr>
+        <tr>
+          <td colspan = 2 align = "center" >
+            <table>
+              <tr>
+                <td>
+                  <input type="button" onclick="sendNode();" value="${tr.SubmitAdd}" />
+                  <input type="button" onclick="document.location.href = document.location;" value="${tr.Reset}" style="background-color:#99999a;"/>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </form>
+    </table>
+  </body>
+</html>

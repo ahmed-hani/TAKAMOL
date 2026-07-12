@@ -1,0 +1,344 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}">
+	<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="apps/everlinked/scripts/tools.js"></script> 
+<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/blog/blogPosts.js&SpaceId=${SpaceId}"></script>
+<script type="text/javascript" src="apps/everlinked/scripts/document/doc.js"></script>
+<script type="text/javascript" src="scripts/FCKeditor/fckeditor.js"></script>
+ <style>
+ html, body {
+        font:normal 12px verdana;
+        margin:0;
+        padding:0;
+        border:0 none;       
+        height:100%;
+      scrollbar-face-color: #73A1E0;
+	scrollbar-shadow-color: #D3E1F1;
+	scrollbar-highlight-color: #D3E1F1;
+	scrollbar-3dlight-color: #D3E1F1;
+	scrollbar-darkshadow-color: #D3E1F1;
+	scrollbar-track-color: #D3E1F1;
+	scrollbar-arrow-color: #D3E1F1;}
+    }
+
+.icon_add {
+    background-image:url(apps/everlinked/images/add.gif) !important;
+	}
+.alternation {
+	background-color:#F2F2F2;
+}
+</style>
+<script language="javascript" type="text/javascript">
+
+var SPACE_ID="${SpaceId}";
+var comb;
+var docwin;
+var docswin;
+var categoryArray = new Array();
+var plainContent = ESdecode('${fmroot.el.BlogPostImpls.BlogPostImpl.tagedContent._text}');
+
+function init(){
+	oFCKeditor = new FCKeditor('textTmp','625px','400px','CWSBlogDefault') ;
+	oFCKeditor.BasePath = "scripts/FCKeditor/" ;
+	oFCKeditor.ReplaceTextarea() ;
+
+	if(plainContent!=""){
+	document.getElementById("textTmp").value=plainContent;
+	}
+	
+ var tb = new Ext.Toolbar("toolbar");	
+    tb.addButton({text: "${tr.Save}", icon: "apps/everlinked/images/save.gif", cls: "x-btn-text-icon",handler:EditBlog});
+    tb.addButton({text: "${tr.Reset}", icon: "apps/everlinked/images/table_refresh.png", cls: "x-btn-text-icon",handler:function(){document.location=location}});
+	tb.addButton({text: "${tr.AttachDocument}", icon: "apps/everlinked/images/attach.gif", cls: "x-btn-text-icon",handler:attachDocument});
+	tb.addButton({text: "${tr.SelectDocument}", icon: "apps/everlinked/images/doc_view.gif", cls: "x-btn-text-icon",handler:getSpaceDocs});
+
+
+
+$('txt_subject').value = ESdecode('${fmroot.el.BlogPostImpls.BlogPostImpl.title._text}');
+}
+
+function EditBlog() {
+	var title = document.getElementById('txt_subject').value;
+	
+	var oEditor = FCKeditorAPI.GetInstance('textTmp','','100%') ;
+	var plainContent = oEditor.GetHTML( true );
+	if(title.replace(/^\s+|\s+$/g, '') == "" || plainContent.replace(/\<br>/g, '').replace(/\<P>/g, '').replace(/\<\/P>/g, '').replace(/\&nbsp;/g, '').replace(/^\s+|\s+$/g, '') == ""){
+		alert("${tr.AllFieldsAreMandatory}")
+		return;
+	}
+	
+	var catIds = "";
+	
+	var Categories = document.getElementById('cat_body').getElementsByTagName('INPUT');
+	for (var i = 0 ; i < Categories.length ; i++){
+		var catInput = Categories[i];
+		if(catInput.checked == true){
+			catIds +=catInput.id +"/";
+		}
+	}
+	
+	if(catIds.length == 0){
+		alert("${tr.PleaseChooseACategory}")
+		return;
+	}
+
+	var frm = document.forms.work;
+	frm.action.value = "updateBlog";
+	frm.BlogId.value = '${fmroot.el.BlogPostImpls.BlogPostImpl.id._text}';
+	frm.CATEGORIES_ID.value = catIds;
+	frm.TITLE.value = title;
+	frm.PLAIN_CONTENT.value = plainContent;
+	frm.TAGED_CONTENT.value = plainContent;
+	frm.DOCUMENTS.value = getDocs();
+	
+	frm.submit();
+
+}
+
+function getMessageType(){
+	var radios=document.getElementById("tr_radios").getElementsByTagName("INPUT");
+	for(var i=0;i<radios.length;i++){
+		if(radios[i].type=="radio"){
+			if(radios[i].checked){
+				return radios[i].value;
+			}
+		}
+	}
+}
+function attachDocument(){
+
+	docwin=openNewWindow('${tr.AddDoc}',"ELUtilities?Service=Category&action=list&Template=apps/everlinked/templates/document/bloginsertdocument.htm&SpaceId=${SpaceId}&selectedCat="+'',false,'icon_users',500,400);
+} 
+
+function addDocs(docs){
+	if(docswin){
+		docswin.close();
+	}
+	if(docs){
+		for(var i=0;i<docs.length;i++){
+			var adocument=docs[i];
+			addCell(createCell(adocument.getName(),adocument.getId(),adocument.getGetDocs()))
+		}
+	}
+}
+
+function AddDoc(docId,docName,getDocs){
+	if(docwin){
+			docwin.close();
+	}
+	
+	addCell(createCell(docName,docId,getDocs))
+}
+
+function createCell(message,id,getDocs){
+	var cell;
+	var aid="doc_"+id;
+	if(!document.getElementById(aid)){
+	if(navigator.appName.indexOf("Microsoft")!=-1){
+		cell=document.createElement("<td id=doc_"+id+" csGetDocs='"+getDocs+"'>");
+	}else{
+	    cell=document.createElement("td");
+	    var aid="doc_"+id;
+     	cell.setAttribute('id',aid);
+		cell.setAttribute('csGetDocs',getDocs);
+	}
+	cell.innerHTML="<input type='image' src='apps/everlinked/images/cross.gif' title='${tr.removeDocument}' onclick='removeDoc("+id+")'/>"+message;
+	}
+	return cell;
+
+}
+
+function removeDoc(id){
+	var aid="doc_"+id;
+	getTableBody().removeChild(document.getElementById(aid));	
+}
+
+function getTableBody(){
+	var table=document.getElementById("documents");
+	if(table){
+		var body=table.getElementsByTagName("tr")[0];
+		if(body){
+			return body;
+		}
+	}
+}
+
+function addCell(cell){
+if(cell){
+	if(getTableBody()){
+		getTableBody().appendChild(cell);
+	} else {
+		document.getElementById("documents").getElementsByTagName('tr')[0].appendChild(cell);
+	}
+}
+
+}
+
+function getSpaceDocs(){
+	docswin=openNewWindow('${tr.SelectDocs}',"ELUtilities?Service=Documents&action=getDocuments&SpaceId=${SpaceId}&Template=apps/everlinked/templates/document/blogDocumentsList.htm",false,'',500,350);
+}
+
+function splitdocId(id){
+	arr=id.split("_");
+	return arr[1];
+}
+
+function getDocs(){
+	var keys=""; 
+	if(getTableBody()){
+	 var theTD = getTableBody().getElementsByTagName("TD");
+	
+		if(theTD){
+			for(var i=0;i<theTD.length;i++){
+				var key =theTD[i].getAttribute('csGetDocs');
+				keys+=key+",";
+			}
+		}
+	}
+	return keys;
+}
+</script>
+</head>
+<body onload="init()">
+<div><div id="toolbar"></div></div>
+<table id="tab" width="100%" border="0" cellspacing="0" cellpadding="2">
+	<tr>
+		<td width="100%">
+			<table width="100%">
+				<tr valign="top" id="tr_radios" height="22px">
+					<td class="alternation">${tr.MessageType}:</td>
+					<td class="alternation">
+					
+						<input type="radio" value="general" name="radio_type" id="radio_general" <if fmroot.el.BlogPostImpls.BlogPostImpl.type._text == "general">checked</if>/>
+						<label for="label_general"><img align="top" src="apps/everlinked/images/msg_general.gif" alt="General"/>${tr.General} </label>
+						<input type="radio" value="news" name="radio_type" id="radio_news" <if fmroot.el.BlogPostImpls.BlogPostImpl.type._text == "news">checked</if>/>
+						<label for="label_news"><img align="top" src="apps/everlinked/images/msg_news.gif" alt="News"/>${tr.News} </label>
+						<input type="radio" value="question" name="radio_type" id="radio_Question" <if fmroot.el.BlogPostImpls.BlogPostImpl.type._text == "question">checked</if>/>
+						<label for="label_Question"><img align="top" src="apps/everlinked/images/msg_question.gif" alt="Question"/>${tr.Question} </label>
+						<input type="radio" value="answer" name="radio_type" id="radio_answer" <if fmroot.el.BlogPostImpls.BlogPostImpl.type._text == "answer">checked</if>/>
+						<label for="label_answer"><img align="top" src="apps/everlinked/images/msg_answer.gif" alt="Answer"/>${tr.Answer} </label>
+						<input type="radio" value="joke" name="radio_type" id="radio_joke" <if fmroot.el.BlogPostImpls.BlogPostImpl.type._text == "joke">checked</if>/>
+						<label for="label_joke"><img align="top" src="apps/everlinked/images/msg_joke.gif" alt="Joke"/>${tr.Joke} </label>
+				
+					</td>
+				</tr>
+				<tr valign="top">
+					<td class="alternation">${tr.Subject}:</td>
+					<td><input type="text" style="width: 200px;" id="txt_subject" name="txt_subject" maxlength="255"/></td>
+				</tr>
+				<!--<tr>
+					<td width="10%" class="alternation" align="left">${tr.Title}</td>
+					<td class="alternation"><input id="input_title" type="text" class="input" style="width:100%"  maxlength="255"/></td>
+				</tr>-->
+				<tr>
+					<td width="10%" class="alternation" align="left">${tr.Attachements}</td>
+					<td class="alternation">
+						<div id="div_documents" style=" width: 100%; height: 32px;  overflow: auto;">
+							<table>
+								<tr>
+									<td>&nbsp;</td>
+									<td>
+										<table id="documents">
+											<tr>
+											<list fmroot.el.BlogPostImpls.BlogPostImpl.Documents.DocFile as doc>
+											<td id="doc_${doc.id._text}" csGetDocs="${doc.getDocs._text}">
+												<input type="image" src="apps/everlinked/images/cross.gif" title="${tr.removeDocument}" onclick="removeDoc('${doc.id._text}')"/>
+												${doc.name._text}
+											</td>
+											</list>	
+											</tr>	
+										</table>
+									</td>	
+								</tr>
+							</table>							
+						</div>
+					</td>
+				</tr>
+				<tr>
+					<td width="10%" valign="top" class="alternation" align="left">${tr.Content}</td>
+					<td>
+						<table>
+						<tr>
+						<td>
+							<!--<div id="div_details" style="width: 100%; height: 305px;  overflow: auto;"></div> -->
+							<textarea id="textTmp" style="width:100%;height:100%;background-color:white;" border="0"></textarea>
+						</td>
+						<td valign="top" >
+							<table class="alternation width="100%"<if isComment>style="display:none;" width="100%"</if>>
+								<tbody id = "cat_body">
+									<tr class="alphbar">
+										<td>
+										&nbsp;&nbsp;<img src="apps/everlinked/images/folder_wrench.png"><b>${tr.Categories}</b>
+										</td>
+									</tr>
+									<list fmroot.el.BlogPostImpls.BlogPostImpl.TAGS.TAGGED.TAG as tag>
+									<if tag.SYSTEM._text == "">
+										<if tag.@HASRIGHT._text=="true">
+											<tr>
+												<td>
+													&nbsp;&nbsp;<input checked id="${tag.DKEY._text}" type="checkbox" name="categories" value="${tag.DKEY._text}">
+														<assign catName = tag.LABEL._text + " "><if catName?length &gt; 11 ><span title="${catName}">${catName[0..10]}...</span><else>${catName}</if>
+													</input>
+												
+												</td>
+											</tr>
+										</if>
+									</if>
+									</list>
+									<list fmroot.el.BlogPostImpls.BlogPostImpl.TAGS.UNTAGGED.TAG as tag>
+									<if tag.SYSTEM._text == "">
+										<if tag.@HASRIGHT._text=="true">
+											<tr>
+												<td>
+													&nbsp;&nbsp;<input id="${tag.DKEY._text}" type="checkbox" name="categories" value="${tag.DKEY._text}">
+														<assign catName = tag.LABEL._text + " "><if catName?length &gt; 11 ><span title="${catName}">${catName[0..10]}...</span><else>${catName}</if>
+													</input>
+												
+												</td>
+											</tr>
+										</if>
+									</if>
+									</list>
+								</tbody>
+							</table>
+						</td>	
+					
+						</tr>
+						</table>
+					</td>
+				</tr>
+			</table>
+		</td>
+	</tr>
+	<tr><td colspan="3"></td></tr>
+	<tr><td colspan="3"></td></tr>
+
+	
+</table>
+
+<form name="work" action="ELUtilities" method="post">
+   
+	<input type="hidden" name="Service" value="Blog"/>
+	<input type="hidden" name="action" value=""/>	
+	<input type="hidden" name="BlogId" value=""/>
+	<input type="hidden" name="SpaceId" value="${SpaceId}"/>
+	<input type="hidden" name="TITLE" value=""/>
+	<input type="hidden" name="CATEGORIES_ID" value=""/>
+	<input type="hidden" name="CATEGORY_ID" value=""/>
+	<input type="hidden" name="PLAIN_CONTENT" value=""/>
+	<input type="hidden" name="TAGED_CONTENT" value=""/>
+	<input type="hidden" name="DOCUMENTS" value=""/>
+	<input type="hidden" name="Template" value="apps/everlinked/templates/done.htm"/>
+</form>
+</body>
+</html>

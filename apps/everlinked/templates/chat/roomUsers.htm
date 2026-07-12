@@ -1,0 +1,166 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+ <script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script>
+ <script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="apps/everlinked/scripts/encoding.js"></script>
+
+
+<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/chat/roomUsers.js"></script>
+ <style>
+ html, body {
+        font:normal 12px verdana;
+        margin:0;
+        padding:0;
+        border:0 none;
+        overflow:hidden;
+        height:100%;
+    }
+
+.icon_save {
+   background-image:url(apps/everlinked/images/save.gif) !important;
+	}
+.icon_users {
+    background-image:url(apps/everlinked/images/user_edit.png) !important;
+	}
+.icon_user {
+    	background-image:url(apps/everlinked/images/user.png) !important;
+	}
+.icon_user_green {
+    	background-image:url(apps/everlinked/images/user_green.png) !important;
+	}
+.icon_user_chat {
+	background-image:url(apps/everlinked/images/user_comment.png) !important;
+}
+	
+
+</style>
+<script language="javascript">
+if ((typeof Range !== 'undefined') && !Range.prototype.createContextualFragment) {
+    Range.prototype.createContextualFragment = function(html) {
+        var frag = document.createDocumentFragment(); 
+        var div = document.createElement('div');
+        frag.appendChild(div);
+        div.outerHTML = html;
+        return frag;
+    };
+}
+var tree, tree2, root, root2;
+var xml = [];
+var tbText;
+var movedNbr = 0;
+
+Ext.onReady(function(){
+	Ext.BLANK_IMAGE_URL = "apps/everlinked/css/images/default/s.gif";
+ 	Ext.QuickTips.init();
+
+var toolbar= new Ext.Toolbar({ // raw
+        id:'tbr',
+        region:'north',                   
+        items:[
+		  {text: "${tr.Save}", icon: "apps/everlinked/images/save.gif", cls: "x-btn-text-icon",handler:save},
+          {text: "${tr.Reset}", icon: "apps/everlinked/images/table_refresh.png", cls: "x-btn-text-icon",handler:function(){document.location.reload()}}
+		]
+	})	
+    var Tree = Ext.tree;
+      
+    tree = new Tree.TreePanel({
+    	id:'spaceUsers',
+    	region:'east',
+        animate:true, 
+        enableDD:true,
+        width:'50%',
+        containerScroll: true,
+        dropConfig: {appendOnly:true}
+    });
+    
+     root = new Tree.TreeNode({
+        text:"${tr.SpaceUsers}", 
+        draggable: false, 
+        id: 'users'
+    });
+    tree.setRootNode(root);    
+   
+    
+      	
+   			    	
+	//add all the users
+	 <list fmroot.el.resps.resp as f>	 
+	 <if f.@exist._text!="true">
+		 userNode = new Tree.TreeNode({
+				        text: '${f._text}', 
+				        draggable: true, 
+				        allowDrop:false,
+				        iconCls:'icon_user',
+						id: '${f._text}'
+				    });					
+	 	root.appendChild(userNode) ;	
+	 </if>
+							   
+      </list>
+
+	//tree 2
+	tree2 = new Tree.TreePanel({
+		id:'RoomUsers', 
+		region:'center',
+		 width:'50%',
+        animate:true, 
+        enableDD:true,
+        containerScroll: true
+       
+    });
+     usersNode = new Tree.TreeNode({
+        text:'${tr.RoomUsers}', 
+        draggable: false, 
+        iconCls:"icon_user_chat",
+        id: 'dest'
+    });
+    tree2.setRootNode(usersNode);    
+   
+ 
+    //add users
+	
+	<list fmroot.el.resps.resp as f>
+	   <if f.@exist._text=="true">
+			  userNode = new Tree.TreeNode({
+			        text: '${f._text}', 
+			        draggable: true, 
+			         allowDrop:false,
+			        iconCls:'icon_user_green',
+			        id: '${f._text}'
+				    });
+					
+	 usersNode.appendChild(userNode) ;	
+	  </if>
+	</list>
+	
+ 
+	
+ viewport = new Ext.Viewport({layout:'border', items:[toolbar,tree,tree2]});				   
+ root.expand(false, false); 
+ usersNode.expand(false, false);  
+});
+
+
+</script>
+</head>
+<body>
+
+
+<form name="work" action="ELUtilities" method="post">
+   
+	<input type="hidden" name="Service" value="Chat"/>
+	<input type="hidden" name="action" value="${fmroot.el.@SaveAction._text}"/>	
+	<input type="hidden" name="Id" value="${fmroot.el.resps.@id._text}"/>
+	<input type="hidden" name="xmlUsers" value=""/>
+	<input type="hidden" name="Template" value="apps/everlinked/templates/done.htm"/>
+</form>
+
+</body>
+</html>

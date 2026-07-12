@@ -1,0 +1,177 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    <title>${tr.bskIdentBasket}</title>
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+    <script>
+      function addBasket() {
+        var sURL = "BSKUtilities?BSKService=MngBasket"
+                 + "&Command=GetBasket"
+                 + "&BasketCode=Empty"
+                 + "&ModeTpl=Create"
+                 + "&Template=${sd.bskPath}/templates/mng/bskViewModifBasket.htm"
+                 + "&RefreshFrame=BskBasketLst";
+        window.open(sURL,'BskBasketMng');
+      }
+      function viewBasket(sBasketCode) {
+        <if "${hasRight(BASKET.MANAGE,bsk,user,${se.usercode})}" == "yes">
+        var sModeTpl = "Modify";
+        <else>
+        var sModeTpl = "Show";
+        </if>
+        var sURL = "BSKUtilities?BSKService=MngBasket"
+                 + "&Command=GetBasket"
+                 + "&BasketCode="+sBasketCode
+                 + "&ModeTpl="+sModeTpl
+                 + "&Template=${sd.bskPath}/templates/mng/bskViewModifBasket.htm";
+        window.open(sURL,'BskBasketMng');
+      }
+      function deleteBasket(sBasketCode,sCount) {
+        var sMsg = "${tr.SelectedBasket}" + sBasketCode + ".\n${tr.DoYouWantToRemoveThisSeclectedBasket}";
+        if (sCount != "") {
+          sMsg = sMsg + "\n${tr.NumberOfTasks} "+sCount
+        }
+        if (confirm(sMsg)) {
+          var sURL = "BSKUtilities?BSKService=MngBasket"
+                   + "&Command=DelBasket"
+                   + "&BasketCode="+sBasketCode
+                   + "&Template=${sd.bskPath}/templates/showRes.htm"
+                   + "&RefreshFrame=BskBasketLst";
+          window.open(sURL,'BskBasketMng');
+        }
+      }
+      function refreshLocal() {
+        checkAddSecurityToken();
+        document.location = window.__ESSecurity.addSecurityToken("BSKUtilities?BSKService=MngBasket&Command=GetBskList&Template=${sd.bskPath}/templates/mng/bskIdentBasket.htm");
+      }
+      function checkAddSecurityToken() {
+          if (!window.__ESSecurity){
+              window.__ESSecurity = {};
+          }
+          if (!window.__ESSecurity.addSecurityToken) {
+              window.__ESSecurity.addSecurityToken = donothing;
+          }
+      }
+      function donothing(url) {
+          return url;
+      }
+    </script>
+  </head>
+<!--
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<BskAPI>
+  <BasketList>
+    <Basket>
+      <BasketId><![CDATA[0]]></BasketId>
+      <BasketCode><![CDATA[A]]></BasketCode>
+      <BasketLabel><![CDATA[a]]></BasketLabel>
+      <BasketTypeCode><![CDATA[_MASTERTYPE]]></BasketTypeCode>
+      <BasketParams />
+      <BasketMaxRows><![CDATA[100]]></BasketMaxRows>
+    </Basket>
+  </BasketList>
+  <Info>
+    <Command><![CDATA[GetBskList]]></Command>
+    <Return><![CDATA[true]]></Return>
+  </Info>
+  <ERROR><![CDATA[ErrorMessage or ExceptionMessage]]></ERROR>
+</BskAPI>
+-->
+
+  <body>
+    <if BSKDOM.BskAPI.Info.Return._text == "true">
+      <table width="100%" border="0" cellpadding="0" cellspacing="0">
+        <tr>
+          <td align="left">
+            <table border="0" cellpadding="0" cellspacing="20">
+              <tr>
+                <TD align="center">
+                    <a class="button" border="0" href="javascript:refreshLocal();"><span><img src="icons/icon16/icon_refresh.png" border="0" class="icon">${tr.Refresh}</span></a>
+                </TD>
+                <if "${hasRight(BASKET.MANAGE,bsk,user,${se.usercode})}" == "yes">
+                <TD align="center">
+                    <a class="button" border="0" href="javascript:addBasket();"><span><img src="icons/icon16/icon_plus.png" border="0" class="icon">${tr.AddBasket}</span></a>
+                </TD>
+                </if>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td align="center">
+            <br/>
+            <table border="0" cellpadding="0" cellspacing="1" width="90%">
+              <tr>
+                <th colspan="4">${tr.BasketList}</th>
+              </tr>
+              <tr>
+                <th>${tr.Actions}</th>
+                <th>${tr.InternalName}</th>
+                <th>${tr.Label}</th>
+                <th>${tr.Charge}</th>
+              </tr>
+
+              <assign cpt = 0>
+              <list BSKDOM.BskAPI.BasketList.Basket as objBasket>
+                <assign cpt = cpt+1>
+                <tr <if cpt%2==0> class="alternation" </if>>
+                  <td align="center">
+                    <if "${hasRight(BASKET.MANAGE,bsk,user,${se.usercode})}" == "yes">
+                      <img src     = "./icons/icon16/icon_pencil.png"
+                    <else>
+                      <img src     = "./icons/icon16/icon_document.png"
+                    </if>
+                         style   = "cursor:pointer;"
+                         border  = "0"
+                         title   = "${tr.ViewModifyBasket}"
+                         onclick = "javascript:viewBasket('${objBasket.BasketCode._text}');"/>
+                    <if "${hasRight(BASKET.MANAGE,bsk,user,${se.usercode})}" == "yes">
+                    &nbsp;&nbsp;
+                    <img src     = "./icons/icon16/icon_bin.png"
+                         style   = "cursor:pointer;"
+                         border  = "0"
+                         title   = "${tr.DeleteBasket}"
+                         onclick = "javascript:deleteBasket('${objBasket.BasketCode._text}','${objBasket.Count._text}');"/>
+                    </if>
+                  </td>
+                  <td>${objBasket.BasketCode._text}</td>
+                  <td>${objBasket.BasketLabel._text}</td>
+                  
+                  <if objBasket.Count._text == "-1">
+                    <if objBasket.BasketTypeCode._text == "_MASTERTYPE"
+                     || objBasket.BasketTypeCode._text == "_MASTERTYPEWEIGHT"
+                     || objBasket.BasketTypeCode._text == "_MASTERTYPEWAIT">
+                       <assign countlabel = "${tr.NotRelevantOnGroupBasket}">
+                    <elseif objBasket.BasketTypeCode._text == "URLTYPE">
+                       <assign countlabel = "${tr.NotRelevantOnURL}">                     
+                    <else>
+                       <assign countlabel = "${tr.Error}">
+                    </if>
+                  <elseif objBasket.Count._text == "0">
+                    <assign countlabel = "${tr.Empty}">
+                  <else>
+                    <assign countlabel = objBasket.Count._text>
+                  </if>
+
+                  <td align="center"><b>${countlabel}</b></td>
+                </tr>
+              </list>
+            </table>
+          </td>
+        </tr>
+      </table>
+    <else>
+      <table width="100%" height="100%">
+        <tr valign="middle">
+          <td align="center">
+            <h3>${BSKDOM.BskAPI.ERROR._text}</h3>
+          </td>
+        </tr>
+      </table>
+    </if>
+  </body>
+</html>
+

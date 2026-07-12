@@ -1,0 +1,200 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.14 $ -->
+<title>${tr.EverSuite} - ${tr.RecordAdd}</title>
+<META http-equiv="PRAGMA" content="NO-CACHE">
+
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<script>
+
+var vFirstName = '';
+
+function fLoader() {
+  if ((parent != null) && (parent.header != null) && (parent.header.fInsertButtons != null)) {
+    parent.header.fInsertButtons();
+  }
+
+  var vElts = document.forms.work.elements;
+  for (var i = 0; i < vElts.length; i++) {
+    var vElt = vElts[i];
+    if (vElt.tagName == 'INPUT' && vElt.getAttribute('csFieldName') != null
+    && vElt.getAttribute('csFieldName') != undefined && vElt.value != '') {
+      vElt.setAttribute('csChanged', 'true');
+    }
+  }
+
+  <if "${sd.UseTabs}" != "no">
+  var vCount = 0;
+  var vFirst = true;
+  var vTabs = document.getElementsByTagName('TBODY');
+  for (var i = 0; i < vTabs.length; i++) {
+    if (vTabs[i].getAttribute('csGroup') == 'yes') {
+        var vNew = document.createElement('td');
+        var vText = document.createTextNode(vTabs[i].id);
+        vNew.appendChild(vText);
+        vNew.setAttribute('csName', vTabs[i].id);
+        vNew.id = 'tab_' + vTabs[i].id;
+        if (i == 1) vFirstName = vTabs[i].id;
+        vCount++;
+        if (vFirst) {
+          vFirst = false;
+        } else {
+          vTabs[i].style.display = 'none';
+        }
+        document.getElementById('rowtabs').appendChild(vNew);
+    }
+  }
+  if (vCount == 0) {
+    document.getElementById('tabs').style.display = 'none';
+  } else {
+    if (vFirstName != '') {
+      fSelectTab(vFirstName);
+    }
+  }
+  </if>
+}
+
+function fSelectTab(vName) {
+  var vCells = document.getElementById('rowtabs').getElementsByTagName('TD');
+  for (var i = 0; i < vCells.length; i++) {
+    vCells[i].className = '';
+  }
+
+  var vTabs = document.getElementsByTagName('TBODY');
+  for (var i = 0; i < vTabs.length; i++) {
+    if (vTabs[i].getAttribute('csGroup') == 'yes') {
+      if (vName == 'allfields') {
+        vTabs[i].style.display = '';
+      } else {
+        vTabs[i].style.display = 'none';
+      }
+    }
+  }
+  document.getElementById('tab_' + vName).className = 'seltab';
+  if (vName != 'allfields') {
+    document.getElementById(vName).style.display = '';
+  }
+}
+
+function fInitInsert() {
+  fLoader();
+  fOnLoad();
+  ${sd.AppInitScript}
+  if ("${InsertTableName}" != "" && "${redirect}" != "" )
+    document.forms.send.redirect.value = "${redirect}";
+}
+
+function addAndExit() {
+  document.forms.work.DataFlow.value = 'sysobj/AddAndExit.dfl';
+  document.forms.work.Template.value = 'Admin/so-list';
+  document.forms.work.submit();
+}
+
+function addAndNew() {
+  document.forms.work.DataFlow.value = 'sysobj/Add.dfl';
+  document.forms.work.Template.value = 'Admin/so-insert';
+  document.forms.work.submit();
+}
+
+
+    </script>
+  </head>
+<!--
+<params>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <Mode>insert</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+  </param>
+</params>
+<assign sHelpKey="${sd.HelpKey}">
+<if ("$"+"{sd.HelpKey}"==sHelpKey) || (""==sHelpKey)> <assign sHelpKey="F2"> </if>
+-->
+
+  <body class="insert" csTableName="${TableName}" csDBName="${sd.dPortalDBName}" csCounterName="${se.usercode}"
+    onload="fInitInsert();"  onkeyup="fOnKeyUpAssistant(event);" csTemplate="${Template}"
+    csCallMode="insert"
+     csDBTable="${DBTable}" csKeyCode="${sHelpKey}" csTermCount="10" csWork="work">
+
+    <form id="work" method="POST" action="Exec">
+      <!-- hidden parameters -->
+      <input type="hidden" name="DataFlow" value="sysobj/AddAndExit.dfl" />
+      <input type="hidden" name="ObjType" value="${ObjType}" />
+      <input type="hidden" name="rs" value="${ObjType}" />
+      <input type="hidden" name="Template" value="Admin/so-list" />
+      <input type="hidden" name="Prefix" value="${Prefix}" />
+      <!-- hidden parameters end -->
+
+      <assign vCtr = 0>
+      <if "${sd.UseTabs}" != "no">
+        <table id="tabs" style="cursor: pointer; border-collapse: collapse;" border="1" cellpadding="6">
+          <tr id="rowtabs" onclick="vSrc = (event.srcElement)?event.srcElement:event.target; if (vSrc.tagName == 'TD') fSelectTab(vSrc.getAttribute('csName'))">
+            <td id="tab_allfields" csName="allfields" class="seltab">**</td>
+          </tr>
+        </table>
+      </if>
+      <div style="border: 1 solid">
+      <input name="csUKValue" type="hidden" csUKValue="${record.UniqueKeyValue}" value="${record.UniqueKeyValue}" />
+      <table border="0" style="border-collapse: collapse" width="100%">
+        <caption><b>${TableDesc}</b></caption>
+        <assign ref = field.group>
+        <foreach field in fields>
+          <if field.group != ref>
+            <if (vCtr > 0) && "${sd.UseTabs}" != "no"></tbody></if>
+            <if "${sd.UseTabs}" != "no">
+              <tbody id="${field.group}" style="display:" csGroup="<if field.group != "">yes</if>">
+            </if>
+            <assign vCtr = vCtr + 1>
+            <td colspan="2" class="seltab"><b>${field.group}</b></td>
+            <assign ref = field.group>
+          </if>
+
+          <tr>
+            <td width="30%">${field.desc}</td>
+            <td width="70%">${field.htmlElement}</td>
+          </tr>
+        </foreach>
+        <if (vCtr > 0) && "${sd.UseTabs}" != "no"></tbody></if>
+      </table>
+      </div>
+      <p align="center">
+			 Validation&nbsp;:&nbsp;
+        <img src="icons/icon16/doc_go.gif" class="ImgButton" title="${tr.Submit}" onclick="addAndExit();" />&nbsp;&nbsp;
+        <img src="icons/icon16/doc_add.gif" class="ImgButton" title="${tr.SubmitAdd}" onclick="addAndNew();" />&nbsp;&nbsp;
+        <img src="icons/icon16/cancel.gif" class="ImgButton" title="${tr.Reset}" name="resetCmd" onclick="document.forms.work.reset();" />
+
+        <input type="hidden" name="DBName" value="${DBName}" />
+        <input type="hidden" name="TableName" value="${TableName}" />
+      </p>
+    </form>
+    <div id="MsgDiv" style="display: none"></div>
+
+
+
+    <form id="send" method="post" action="Modify">
+      <input id="redirect" name ="redirect" type="hidden" value="GetRecords?Template=Records/frmIdents&DBName=${DataBase}&TableName=${TableName}" />
+      <input id="xmldata" name="xmlrpc" type="hidden" value="" />
+    </form>
+
+    <form id="save" method="post" action="SetAttribute" target="hframe">
+      <input id="Template" name="Template" type="hidden" value="AutoClose" />
+      <input id="AttName" name="Name" type="hidden" value="" />
+      <input id="AttValue" name="Value" type="hidden" value="" />
+    </form>
+
+    <form id="control" method="post" action="" target="_blank">
+    </form>
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+  </body>
+</html>
+
+

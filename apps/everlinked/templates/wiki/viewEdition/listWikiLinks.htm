@@ -1,0 +1,306 @@
+<assign root=fmroot.el.Wikis>
+<assign right=root.@userRight._text>
+<assign user=root.@userCode._text>
+<assign space=root.SpaceImpl>
+
+
+<html>
+	<head>
+        <!-- version : $Revision: 1.4 $  -->
+        <!-- Template : ${Template} -->
+        <META http-equiv="PRAGMA" content="NO-CACHE" />
+		<title>${tr.Wiki} - ${tr.Links}</title>
+		<if fmroot.el.@css>
+			<link id="page-skin-1" rel="stylesheet" type="text/css" href="${fmroot.el.@css._text}" />
+		<else>
+			<link id="page-skin-1" rel="stylesheet" type="text/css" href="apps/everlinked/css/space_modules_css/default/wiki.css" />
+		</if>
+		
+		<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/wiki/viewEdition/viewEdition.js&UseFM=yes"></script>
+
+		<script>
+		_SPACEID="${SpaceId}";
+			function reloadPage(){
+				fSearch();
+			}
+			
+			function $(a){return document.getElementById(a)};
+
+			function searchWikis(){
+				document.forms.frmSearch.search.value = escape($('txt_search').value);
+				document.forms.frmSearch.SpaceId.value = $('spaces').value;
+				document.forms.frmSearch.submit();
+			}
+						
+			function search(event) {
+				var ret = true;
+				if (event == undefined) {
+					event = window.event;
+				}
+				if (event.keyCode == 13) {
+					searchWikis()
+					ret=false;
+				}
+				return ret;
+			}
+			
+			function fillSpaceId(){
+				document.forms.frmSearch.SpaceId.value=$('spaces').value;	
+			}
+			function BackgroungColorOn(id){
+				$(id).style.backgroundColor="#CEF2E0";
+			}
+			function BackgroungColorOff(id){
+				$(id).style.backgroundColor="";
+			}
+			function setWikiLink(code,wikiId){
+				var title = $('hid_'+code).value;
+				setSearchLink("javascript:openWiki(\""+$('spaces').value+"\",\""+code+"\",\""+escape(title)+"\",\""+wikiId+"\")",title);
+				
+			}
+			function setSearchParams(){
+				$('txt_search').value="${root.Filter.@key._text}";
+			}
+
+			function setSearchLink(link,title){
+			
+				try{
+					var CKEDITOR=parent.CKEDITOR;
+					editor = CKEDITOR.dialog.getCurrent()._.editor
+					var selectedText = ''; 
+					try{
+						var selection = editor.getSelection(); 
+						if (selection.getType() == CKEDITOR.SELECTION_TEXT) { 
+							if (CKEDITOR.env.ie) { 
+								selection.unlock(true); 
+								selectedText = selection.getNative().createRange().text; 
+							} else { 
+								selectedText = selection.getNative(); 
+							} 
+						}
+					}catch(ex){
+						selectedText="";
+					} 
+					if(selectedText==""){
+						selectedText=title
+					}
+					editor.insertHtml("<a href='"+link+"'>" +selectedText + "</a>");
+					CKEDITOR.dialog.getCurrent().hide();
+				}catch(e){
+					alert(e.message)
+				}
+			}
+			
+			function choose(event) {
+				var ret = true;
+				if (event == undefined) {
+					event = window.event;
+				}
+				if (event.keyCode == 13) {
+					chooseLink()
+					ret=false;
+				}
+				return ret;
+			}
+			
+			function chooseLink() {
+				var val=$('txt_link').value;	
+				setSearchLink("javascript:openURL('"+val+"','"+val+"')");			
+			}
+			function addNewWikiLink(){
+				try{
+					var CKEDITOR=parent.CKEDITOR;
+					editor = CKEDITOR.dialog.getCurrent()._.editor
+					var selectedText = ''; 
+					try{
+						var selection = editor.getSelection(); 
+						if (selection.getType() == CKEDITOR.SELECTION_TEXT) { 
+							if (CKEDITOR.env.ie) { 
+								selection.unlock(true); 
+								selectedText = selection.getNative().createRange().text; 
+							} else { 
+								selectedText = selection.getNative(); 
+							} 
+						}
+					}catch(ex){
+						selectedText="";
+					} 
+				}catch(e){
+					alert(e.message)
+				} 
+				url="ELUtilities?SpaceId=${SpaceId}&Service=Wiki&action=newWiki&removeSysCat=false&Template=apps/everlinked/templates/wiki/viewEdition/newWiki.htm&UseFM=yes&CKEDITOR="+editor.name+"&selectedText="+selectedText;
+				openWindow(url,"wiki",800,600);	
+			}
+		</script>
+		<style>
+		.cls-search{
+			   margin:1em auto 1.5em auto;
+				 padding:0.3em;
+				 text-align:center;
+				 vertical-align:middle;
+				 width:500px;
+				 background-color:#FFFFFF;
+				 border:1px solid #2956CB;
+			}
+		.Links {
+			margin:1em auto 1.5em auto;
+			border:1px solid #CEF2E0;
+			background-color:#F5FFFA;
+			width:500px;
+			padding-right:5px;
+			padding-bottom:10px
+		}
+		</style>
+	</head>
+	<body onload="setSearchParams()" class="search-body">
+		<if fmroot.el.Spaces.Space>
+			<div class="cls-search" >
+				<fieldset id="search-fieldset">
+					<b>${tr.Search}:</b>&nbsp;
+					<input type="text" onkeypress="return search(event)" id="txt_search" size="20"/>
+						<select id="spaces" name="spaces" onchange="fillSpaceId()">
+							<list fmroot.el.Spaces.Space as spaces>
+								<option value="${spaces.@id._text}"<if spaces.@id._text=="${SpaceId}">selected</if>>
+									${spaces.Name._text + " "}	
+								</option>
+							</list>
+						</select>
+					<input class="searchButton" type="button" value="${tr.Search}" name="go" onclick="searchWikis()" />
+				</fieldset>
+			</div>
+		<else>
+			<div class="error-div"><img src='apps/everlinked/images/wiki/i_warn.gif'/>
+				${fmroot.el.Spaces.@error._text}
+				<br/><br/>
+			</div>
+		</if>
+		<if root>
+			<!-- CONTENT -->
+			<div id="main">
+				<div  class="links">
+					<if root.Wiki?size&lt;1>
+						<div class="error-div"><img src='apps/everlinked/images/wiki/i_warn.gif'/><if root.@error._text!="">${root.@error._text}<else>${tr.EmptyResultSet}</if>&nbsp;<a style="color:blue;cursor:pointer" href="javascript:addNewWikiLink()">${tr.ClickHere}</a> ${tr.toAddTheArticle}</div>
+					</if>
+					<if !root.@error || root.@error._text=="">
+						<div class="info-div" id="info_div" <if root.Filter.@show._text=="false">style="display:none"</if>>
+							<img src='apps/everlinked/images/blog/i_info.gif'/>	${tr.FilteringOn} : <if root.Filter.@key._text!=""><i>${root.Filter.@key._text}</i></if>
+						</div>
+						<div class="wiki">
+							<foreach wiki in root.Wiki>
+								<input type="hidden" id="hid_${wiki.code._text}" value="${wiki.title._text}">
+								<h3 id="link_${wiki.id._text}" style="cursor:pointer" onclick="setWikiLink('${wiki.code._text}','${wiki.id._text}')" onmouseover="BackgroungColorOn(this.id)" onmouseout="BackgroungColorOff(this.id)">
+									<img src='apps/everlinked/images/wiki/icon_arrow.gif'/>
+										<span id="wiki_${wiki.id._text}">${wiki.title._plaintext + " "}</span>
+									<br/>
+									<i><b>${tr.CreatedBy}: </b>${wiki.userCode._text} &nbsp;&nbsp;&nbsp;<b>${tr.OnThe}:</b> ${wiki.creDate._text}</i>
+									<div>
+										<if wiki.TAGS.TAGGED>
+											<span class="filed-under">
+												${tr.FiledUnder} : 
+												<assign count = 0>
+												<list wiki.TAGS.TAGGED.TAG as wikiCat>
+													<assign count = count + 1 > <if count &gt; 1> , </if>
+													<span title="${catName}">${wikiCat.LABEL._text + " "}</span>
+												</list>
+											</span>
+										</if>
+									</div>
+								</h3>
+							</foreach>
+						</div>
+						<div>
+							<fieldset class="paging-div"  style="background-color:#CEDFF2;">
+								<assign CurrentPage = root.@CurrentPage._plaintext?number>
+								<assign NbrOfPages = root.@NbrOfPages._plaintext?number>
+								
+								<assign MinPageNumber = CurrentPage - 2>
+								<assign MaxPageNumber = CurrentPage + 2>
+								
+								<if MinPageNumber &lt; 1>
+									<assign MaxPageNumber = MaxPageNumber + 1 - MinPageNumber>
+									<assign MinPageNumber = 1>
+								</if>
+								<if MaxPageNumber &gt; NbrOfPages>
+									<assign MaxPageNumber = NbrOfPages>
+									<assign MinPageNumber = MaxPageNumber - 4>
+									<if MinPageNumber &lt; 1><assign MinPageNumber = 1></if>
+								</if>
+								<table>
+									<tr>
+										<td>
+											<if CurrentPage == 1>
+												<img src="apps/everlinked/images/wiki/previous2_off.gif">
+											<else>
+												<img src="apps/everlinked/images/wiki/previous2.gif" class="wiki_buttons" onClick="showPrevPage(${CurrentPage},${NbrOfPages})">
+											</if>	
+										</td>	
+										<td>
+											<table cellspacing="5">
+												<tr>
+													<if MinPageNumber != 1>
+														<td>
+															<a href="javascript:showPage('1');">1</a>
+														</td>
+														<td>..</td>
+													</if>
+													<list MinPageNumber..MaxPageNumber as i>
+														<td>
+															<if CurrentPage == i>
+																<strong>${i}</strong>
+															<else>
+																<a href="javascript:showPage('${i}');">${i}</a>
+															</if>
+														</td>
+													</list>
+													<if MaxPageNumber != NbrOfPages>
+														<td>..</td>
+														<td>
+															<a href="javascript:showPage('${NbrOfPages}');">${NbrOfPages}</a>
+														</td>
+													</if>
+												</tr>	
+											</table>
+										</td>
+										<td width="60px" align="left">
+											<if CurrentPage == NbrOfPages>
+												<img src="apps/everlinked/images/wiki/next2_off.gif">
+											<else>
+												<img src="apps/everlinked/images/wiki/next.gif" class="wiki_buttons" onClick="showNextPage(${CurrentPage},${NbrOfPages})">
+											</if>
+										</td>
+										<td>
+											${tr.LinesPerPage}:
+										</td>	
+										<td>	
+											<input id="recInPage" size="3" type="input" name="recInPage" value="${root.@MaxRows._text}" onkeypress="return verifyNumeric(event)">
+										</td>	
+										<td>	
+											<img src="apps/everlinked/images/wiki/search.gif" height="20" class="wiki_buttons" onClick="changeRecPerPage($('recInPage').value)">
+										</td>
+									</tr>				
+								</table>
+							</fieldset>	
+						</div>
+					</if>
+				</div>
+			</div>
+		</if>
+	<form name="frmSearch" action="ELUtilities" method="post">
+		<input type="hidden" name="Service" value="Wiki"/>
+		<input type="hidden" name="action" value="listWikis"/>
+		<input type="hidden" name="firstPage" value="${firstPage}"/>
+		<input type="hidden" name="SpaceId" value="${SpaceId}"/>
+		<input type="hidden" name="search" value="${search}"/>
+		<input type="hidden" name="searchBy" value="chbxTitle;chbxContent;"/>
+		<input type="hidden" name="author" value=""/>
+		<input type="hidden" name="category" value=""/>
+		<input type="hidden" name="archiveDate" value=""/>
+		<input type="hidden" name="selected" value="-1"/>
+		<input type="hidden" name="recordInPage" value=""/>
+		<input type="hidden" name="CurrentPage" value="1"/>
+		<input type="hidden" name="Template" value="apps/everlinked/templates/wiki/viewEdition/listWikiLinks.htm"/>
+		<input type="hidden" name="UseFM" value="yes"/>
+		<input type="hidden" name="CKEDITOR" value="${CKEDITOR}"/>
+	</form>	
+	</body>
+</html>

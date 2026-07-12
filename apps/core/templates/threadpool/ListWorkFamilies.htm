@@ -1,0 +1,139 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+  <HEAD>
+    <!-- Version: $Revision: 1.3.4.1 $ -->
+    <!-- Template: ${Template}
+    
+    Use example:
+    
+        ThreadPool?Action=Admin&Cmd=ListWorkFamilies&Template=/apps/core/templates/threadpool/ListWorkFamilies
+    
+    URL parameters:
+    
+        Template    Template used to show the resulting XML
+        
+    XML Result example:
+    
+        <ESThreadPoolResult>
+           <Action>Admin</Action>
+           <Cmd>ListWorkFamilies</Cmd>
+           <ResultCode>0</ResultCode>
+           <ResultMsg />
+           <APIWorkFamilies>
+              <WorkFamily>
+                 <dKey>1</dKey>
+                 <Name>Service_core</Name>
+              </WorkFamily>
+           </APIWorkFamilies>
+        </ESThreadPoolResult>
+    -->
+
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+    <link rel="stylesheet" type="text/css" href="apps/capture/css/capture.css" />
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=../scripts/xmlextras.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=../scripts/AsyncCmd.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+    <TITLE>${tr.ES-Capture}</TITLE>
+
+
+  <script>
+  
+    function fAddWorkFamily( wfname )
+    {
+        fSendCommand_Form( "ThreadPool?Action=Admin&Cmd=AddWorkFamily&WFName=" + wfname, 
+                        document.forms.Form_ListWorkFamilies, 
+                        document.forms.Form_ListWorkFamilies );
+    }
+
+    function fRemoveWorkFamily( wfname )
+    {
+        if (confirm( "${tr.ConfirmRemoveWorkFamily} " + wfname + " ?" ))
+            {
+            fSendCommand_Form( "ThreadPool?Action=Admin&Cmd=RemoveWorkFamily&WFName=" + wfname, 
+                            document.forms.Form_ListWorkFamilies, 
+                            document.forms.Form_ListWorkFamilies );
+            }
+    }
+
+		function fGetNewValues(){
+		   var newWFName = document.forms.wf_work.newWF_name.value;
+			 var inputStyle = document.getElementById("newWF_name").className;
+			 if(inputStyle == "active" && newWFName != ""){
+  			 fAddWorkFamily(newWFName);
+			 }else{
+			   alert("${tr.NameCannotBeEmpty}");
+			 }
+		}
+		
+		function fActiveInput(obj){
+		  obj.className = "active";
+			obj.value = "";
+		}
+    
+  </script> 
+
+  </HEAD>
+				
+  <BODY>
+	<form name="wf_work">
+				<table width="100%" border="0" cellpadding="0" cellspacing="0">
+					<tr>
+						<td align="center">
+  <if !FMRoot.ESThreadPoolResult>
+                            <div align="center" class="fontred">${tr.EmptyResultSet}</div>
+  <else>
+
+      <assign WORKFAMILIES = FMRoot.ESThreadPoolResult.APIWorkFamilies>
+      <assign newid = 0>
+                            <table border="0" width="500px" cellpadding="3" cellspacing="5" class="mainTable">
+														    <tr>
+																  <th colspan="2">
+																	  ${tr.ExistingWFList}
+																	</th>
+																</tr>
+      <list WORKFAMILIES._children as wf>
+                                <tr>
+                                    <td>${wf.Name._text}</td>
+                                    <td width="50px" align="center">
+																		  <img src="icons/icon16/icon_bin.png" style="cursor:pointer;" title="${tr.Remove}" onclick="fRemoveWorkFamily( '${wf.Name._text}' );">
+                                    </td>
+                                </tr>
+        <if wf.dKey._plaintext?number &gt; newid>
+            <assign newid = wf.dKey._plaintext?number>
+        </if>
+      </list>
+      <assign newid = newid + 1>
+		                    </table>
+                        </td>
+					</tr>
+				</table>
+				
+  </if>
+	
+<center>
+  <table class="mainTable" width="500px" cellpadding="3" cellspacing="5" style="margin-top:25px;">
+     <tr>
+  	    <th colspan="2"><b>${tr.InsertANewWorkFamily}</b></th>
+  	 </tr>
+     <tr>
+        <td><input type="text" size="30" value="${tr.InsertANewWorkFamily}" name="newWF_name" id="newWF_name" class="inactive" onFocus="fActiveInput(this)"/></td>
+        <td width="50px" align="center">
+  				<img src="icons/icon16/icon_plus.png" style="cursor:pointer;" onclick="fGetNewValues();">
+        </td>
+     </tr>
+  </table>
+</center>	
+
+	
+	</form>
+
+    <!-- ================================================ -->
+    <!--                Form to show this template        -->
+    <!-- ================================================ -->
+    <form id="Form_ListWorkFamilies" name="Form_ListWorkFamilies" method="POST" action="ThreadPool" target="_self">
+      <input id="Action"   name="Action"   type="hidden" value="Admin" />
+      <input id="Cmd"      name="Cmd"      type="hidden" value="ListWorkFamilies" />
+      <input id="FM"       name="FM"       type="hidden" value="yes" />
+      <input id="Template" name="Template" type="hidden" value="/apps/core/templates/threadpool/ListWorkFamilies" />
+    </form>
+  </BODY>
+</HTML>

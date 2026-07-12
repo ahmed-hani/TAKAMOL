@@ -1,0 +1,151 @@
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.8 $ -->
+<title> ${tr.EverSuite}</title>
+ <link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+ <link rel="stylesheet" type="text/css" href="apps/core/css/filingPlan/default.css" />
+
+
+	<script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script>
+	<script type="text/javascript" src="FPlanUtilities?srvAction=getNodeTypes&Template=apps/core/scripts/filingPlan/contextMenuTree.js"></script>
+    <script type="text/javascript" src="apps/core/scripts/filingPlan/configurationChooser.js"></script>
+	<script type="text/javascript" src="apps/core/scripts/filingPlan/tools.js"></script>
+	<script type="text/javascript" src="ShowPage?Template=scripts/xmlextras.js"></script>
+   
+	<script type="text/javascript">
+
+var dialog="";
+var _ParentID = "";	
+var _TreeCode = "";
+var trSelectAConfiguration = "${tr.SelectAConfiguration}";
+var trChooseAConfiguration = "${tr.ChooseAConfiguration}";
+var trConfigurations = "${tr.Configurations}"
+var trOk = "${tr.OK}";
+var trCancel = "${tr.Cancel}";
+var _DOCSQL = "${tr.DOCSQL}";
+var _LDAP = "${tr.LDAP}";
+var _REPOSITORY = "${tr.REPOSITORY}";
+var _SQL = "${tr.SQL}";
+var _STATIC = "${tr.STATIC}";
+
+var tree, root;
+var Tree = Ext.tree;
+var loader;
+Ext.BLANK_IMAGE_URL = "apps/core/scripts/lib/ext-3.4.0/resources/images/default/s.gif";
+
+    Ext.onReady(function(){
+		Ext.QuickTips.init();
+		
+		var rootLoader = new Ext.tree.TreeLoader({
+	                    			dataUrl:'FPlanUtilities?srvAction=getTreeAdmin',
+	                    			baseParams:{}
+	                    			});
+	   rootLoader.on("beforeload",function(treeLoader,node){
+						treeLoader.baseParams.ParentID = node.id;
+					  	treeLoader.baseParams.TreeCode = unescape(node.attributes.CODE);				  
+					  },this);
+					  
+	   rootLoader.on("loadexception",function(treeLoader,node, response){
+						if(response.responseText){
+                           alert("${tr.ErrorWhileLoadingTree.Reason:} " + response.responseText);
+                        }else{
+                          alert("${tr.ErrorWhileLoadingTree}");
+                        }      
+    					return true;
+						  
+					  },this);
+					  
+		tree=new Tree.TreePanel( {
+			region:'west',
+			id:'dbTree',
+			title:"${tr.AdministrationFilingPlan}",
+			split:true,
+			width: 350,
+			minSize: 175,
+			maxSize: 400,
+			collapsible: true,
+			margins:'0 0 0 5',	             
+			// these are the config options for the tree itself				
+			autoScroll:true,
+			animate:true,
+			enableDD:false,
+			containerScroll: true, 
+			root: new Tree.AsyncTreeNode({ //create the root of the tree
+                        text:"${tr.AdministrationFilingPlan}", 
+                        draggable: false, 
+                        id: "0",
+						expanded:true,
+						iconCls: 'icon_ListPlans',
+						TYPE:'TREE',
+						CODE:'',
+                        loader: rootLoader
+            }),
+            listeners: {
+							click: onnodeClick
+			},
+			plugins: new Ext.ux.ContextMenuTree()	
+			});
+         
+	var toolbar = new Ext.Toolbar({ // raw
+                    id:'tbr',
+                    region:'north',
+                    items:[
+				                new Ext.Toolbar.Button({
+					            text: '${tr.Refresh}',
+								id:'btn_refresh',
+					            handler: function (){document.location.reload()},
+					            tooltip: {text:'${tr.Refresh}', autoHide:true},
+					            iconCls: 'icon_refresh' 
+					        }),
+					        {
+								xtype: 'tbfill' // fill the space  
+							},
+							{
+							    xtype: 'box',
+							    autoEl: {tag: 'img', src:'icons/icon16/help.gif', title:'${tr.UseTheContextualMenuToChooseActions}'}
+							}
+
+					]});
+					
+	//oolbar.items.get()
+        viewport = new Ext.Viewport({
+            layout:'border',
+            items:[
+				tree,
+				new Ext.Panel({
+					id:'tabpanel',
+					region:'center',
+					deferredRender:false,
+					html:"<iframe id='ds_container' name='ds_container' src='' noresize scrolling=no  width='100%' height='100%'  frameborder=0 />"
+				}),
+				toolbar
+            ]
+		});
+	
+	     
+	})
+
+
+function onnodeClick(node) {
+	var type=node.attributes.TYPE;
+	var tbname = "CSFILINGPLAN";
+	if(type!="TREE"){
+		if(type!="ROOT" && type!="LINKED" ){
+			tbname = "CSFILINGPLAN_"+type
+		}
+		
+		var url = "GetRecords?Template=Templates/Records/frmRecord.htm&DBName=${sd.TreeDynDatabase}&TableName="+tbname+"&Code="+node.id+"&UseFM=yes&ContextParams=R.VIEW_TLB.ADDON=ShowPage?Template=apps/core/templates/addons/addon_csfplanHideTlb.htm";
+	    window.open(url,"ds_container");
+    }
+}
+	
+</script>
+
+
+</head>
+<body >
+ </body>
+</html>

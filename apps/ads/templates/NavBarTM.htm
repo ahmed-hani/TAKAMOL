@@ -1,0 +1,354 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<!-- Template : ${Template} -->
+
+<!-- group page -->
+<html>
+<head>
+<!-- Version : $Revision$ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<meta http-equiv="Content-Language" content="fr">
+<title>${tr.EverSuite} - Thesaurus</title>
+<link rel="stylesheet" href="css/default.css" type="text/css">
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/FunctionsTH.js"></SCRIPT>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<SCRIPT LANGUAGE="javascript" type="text/javascript">
+
+function closeWindow(){
+  window.parent.parent.close()
+}
+
+// Nom du navigateur
+var Nav=navigator.appName;
+// Version du navigateur
+var Ver=parseInt(navigator.appVersion);
+i = '${nElement}';
+i2 = '${nElement}_lbl';
+
+var v1 = '${ReturnField}';
+var v2 = '${OpenerField}'; 
+var v3 = '${SrcFields}';
+var v4 = '${DestFields}'; 
+
+
+function fUpdate() {
+  var elWin = window.parent.parent.opener;
+
+  fAutopost();
+  
+  if(elWin.fRepatriate) {
+    var elFra = null;
+    var sLabs = null, sKeys= null;
+    if ((Nav == "Netscape") && (Ver >= 4)) {
+      elFra = window.parent.frames[3].document.frmValeurs;
+    } else if ((Nav == "Microsoft Internet Explorer") && (Ver >= 4)) {
+      elFra = window.parent.frames[3].document.all.frmValeurs;
+    }
+    sLabs = elFra.Values.value;
+    if(elFra.KeysValues)
+      sKeys = elFra.KeysValues.value;
+    elWin.fRepatriate(sLabs, sKeys);
+    window.parent.parent.close();
+  } else {
+    if ((Nav == "Netscape") && (Ver >= 4)) {
+      var Wind = window.parent.parent.opener;
+<if "${LinkKeys}" == "YES" >
+      //Values and Keys
+      Wind.document.getElementById(v4).value = window.parent.frames[3].document.getElementById('Values').value ;
+      Wind.document.getElementById(v2).value = window.parent.frames[3].document.getElementById('KeysValues').value ;
+<else>
+      //Values
+      Wind.document.getElementById(v2).value = window.parent.frames[3].document.getElementById('Values').value ;
+</if>
+    }
+  
+    if  ((Nav == "Microsoft Internet Explorer") && (Ver >= 4)) {
+      var Wind = window.parent.parent.opener;
+<if "${LinkKeys}" == "YES" >
+      //Values and Keys
+      Wind.document.getElementById(v4).value = window.parent.frames[3].document.getElementById('Values').value ;
+      Wind.document.getElementById(v2).value = window.parent.frames[3].document.getElementById('KeysValues').value ;
+<else>
+      //Values
+      Wind.document.getElementById(v2).value = window.parent.frames[3].document.getElementById('Values').value ;
+</if>
+    }
+
+    Wind.document.getElementById(v2).setAttribute('csChanged', 'true');
+    window.parent.parent.close();
+  }
+}
+
+
+function fSubmit(){
+    var vSearchField = '${ReturnField}' ;
+    if (vSearchField != ''){
+        vSearchField += ':';
+    }
+    vField = window.parent.frames[1].document.forms[0].UserQuery.value;
+    if (vField.indexOf('*') != -1){
+        vField = vField.toLowerCase();
+    }
+    window.parent.frames[1].document.forms[0].Query.value = vSearchField + vField ;
+}
+
+function fSearch(){
+  if (window.parent.saisie.document.getElementById('crit').value != ""){
+    sendSpec(window.parent.saisie.document.getElementById('language').value);
+//    sendSpec(window.parent.saisie.document.forms.work.language.value);
+  }else{
+    switch(window.parent.saisie.document.getElementById('language').value){
+      case "FR":
+        alert('le champ de recherche est vide!')
+           window.parent.saisie.document.getElementById('crit').focus();
+        break;
+      case "EN":
+        alert('the search field is empty! ')
+        window.parent.saisie.document.getElementById('crit').focus();
+        break;
+      case "ES":
+        alert('el campo de investigación es vacío! ')
+        window.parent.saisie.document.getElementById('crit').focus();
+        break;
+      case "AL":
+        alert('das Forschungsfeld ist leer! '); // => das Suchfeld ?
+        window.parent.saisie.document.getElementById('crit').focus();
+        break;
+        }
+    }
+//  fSubmit();
+//  window.parent.frames[1].document.forms[0].submit();
+}
+
+function sendSpec(lan) {
+//Lance la recherche par la fonction "sendSpec" du template saisieTM
+    var vFrame = window.parent.saisie;
+    vFrame.sendSpec(lan);
+}
+
+
+function fViewCandidat(){
+    var windCand = window.open("GetRecords?Template=apps/ads/templates/resultatTMcand&MicroTM=${MicroTM}&lan=${lan}&DBName=${DBName}", "resultat", null);
+}
+
+function fViewMasterDesc(){
+    var windCand = window.open("GetRecords?Template=apps/ads/templates/resultatTMMasterDesc&MicroTM=${MicroTM}&lan=${lan}&DBName=${DBName}&csSep=${csSep}&CallMode=${CallMode}", "resultat", null);
+}
+
+//--------------------------------------------------//
+// Autopostage
+//--------------------------------------------------//
+//Objet de stockage des cles / valeurs / level
+function ListDesc(K, V, L){
+  this.Keys = K;
+  this.Values = V;
+  this.Level = L;
+}
+
+
+function fAutopost(){
+//Recherche des termes autopostes (Termes specifiques de vKeys, etc.)
+  var vNewKeys = "";
+  var vSep = "${csSep}";
+  if( vSep == ""){
+    vSep = "/";
+  }
+  
+  //decoupage des termes/cle selectionnes
+  <if "${LinkKeys}" == "YES" >
+  if(window.parent.frames[3].document.getElementById("KeysValues")) {
+    var strKeys = window.parent.frames[3].document.getElementById("KeysValues").value;
+    var strValues = window.parent.frames[3].document.getElementById("Values").value;
+    var arrayKeys = strKeys.split(vSep);
+    var arrayValues = strValues.split(vSep);
+  }
+  myListDesc =  new ListDesc("", "", "")
+  </if>  
+  
+  //recherche de termes autopostes et ajout aux termes selectionnes
+  for (var i = 0; i <  arrayKeys.length; i++) {
+    if(window.parent.frames[3].document.getElementById("autopost_" + arrayKeys[i]) != null){
+      if(window.parent.frames[3].document.getElementById("autopost_" + arrayKeys[i]).checked == true){
+        fGetAutoposted(arrayKeys[i], vSep, myListDesc);
+      }
+    }
+  }
+
+  //mise a jour des termes reellement selectionnees.
+  if(strKeys != "" && strKeys != myListDesc.Keys){
+    vNewKeys = strKeys + vSep + myListDesc.Keys;
+    vNewValues = strValues + vSep + myListDesc.Values;
+
+    //dedoublinage des cles indentiques par analyse de tableaux croises
+    var arKeys = vNewKeys.split(vSep);
+    var arValues = vNewValues.split(vSep);
+    var ar2Keys = new Array(arKeys.length);
+    var ar2Values = new Array(arValues.length);
+    for (var i = 0; i < arKeys.length; i++) {
+      var blFind = false;
+      for (var j = 0; j < ar2Keys.length; j++) {
+        if(arKeys[i] == ar2Keys[j]){
+          blFind = true;
+        }
+      }
+      if(blFind != true){
+      //on suppose que cles et valeurs ont le meme nbre d'occurence
+        ar2Keys[i] = arKeys[i]
+        ar2Values[i] = arValues[i]
+      }
+    }
+    var vCleanK = "";
+    var vCleanV = "";
+    for (var j = 0; j < ar2Keys.length ; j++) {
+      if(ar2Keys[j] != null && ar2Keys[j] != "" ){
+      //on suppose que cles et valeurs ont le meme nbre d'occurence
+        vCleanK = vCleanK + ar2Keys[j] + vSep;
+        vCleanV = vCleanV + ar2Values[j] + vSep;
+      }
+    }
+
+    //Suppression du separateur de fin de ligne
+    vCleanK = vCleanK.substr(0, (vCleanK.length - vSep.length));
+    vCleanV = vCleanV.substr(0, (vCleanV.length - vSep.length));
+
+  //mise a jour des champs cles / valeurs
+  <if "${LinkKeys}" == "YES" >
+    //Values and Keys
+    window.parent.frames[3].document.getElementById("KeysValues").value = vCleanK ;
+    window.parent.frames[3].document.getElementById("Values").value = vCleanV ;
+  <else>
+    //Values
+    window.parent.frames[3].document.getElementById("Values").value = vCleanV ;
+  </if>
+  }
+}
+
+
+function fGetAutoposted(vKeys, vSep , vObj) {
+//Recherche des termes autopostes (Termes specifiques de vKeys, etc.)
+/* vKeys : Cle du terme a autoposter 
+ * vSep  : separateur
+ * vObj  : Objet de stockage des cles / valeurs / level
+ * 
+ * La fonction modifie dynamiquement l'object vObj.
+ */
+  var xmlHttp = XmlHttp.create();
+  var bAsync = false;
+  var vMsgDiv;
+  if (document.getElementById('MsgDiv') == null) {
+    var vNew = document.createElement('<div id="MsgDiv" />');
+    document.body.appendChild(vNew);
+  }
+  
+  if(vKeys != "" ){
+    vMsgDiv = document.getElementById('MsgDiv');
+    vMsgDiv.innerHTML = '';
+    vMsgDiv.style.display = 'none';
+    var vExisting = false;
+    var vUrlGetRecord = "ThesAutopost.dfl?RelName=TS&DescId=" + vKeys;
+
+    /* ------------------------------------------------
+    // Structure xml renvoye par ThesAutopost.dfl
+      <results>
+        <NumberOfRecords>3</NumberOfRecords> 
+        <rootdesc>1</rootdesc> 
+        <language>FR</language> 
+        <record>
+          <id>2</id> 
+          <level>1</level> 
+          <type_>desc</type_> 
+          <name>TEST2</name> 
+        </record>
+      ...
+      </results>    
+    */
+    
+//DEBUG    
+//window.open(vUrlGetRecord,"_new");
+//alert("vUrlGetRecord : \n\n" + vUrlGetRecord);
+
+    var tmpXMLDoc = OpenXmlHttpSync(vUrlGetRecord);
+    if (tmpXMLDoc.documentElement != null) {
+        for(var i=0; i < tmpXMLDoc.documentElement.childNodes.length ; i++) {
+          if (tmpXMLDoc.documentElement.childNodes[i].nodeName + " " == "record ") {
+            var vNod = tmpXMLDoc.documentElement.childNodes[i];
+            for(var j=0; j < vNod.childNodes.length; j++) {
+              vNode = vNod.childNodes[j];
+              if (vNode.nodeName + "" == "id"){
+                vObj.Keys = vObj.Keys + vNode.firstChild.nodeValue + vSep;
+              }
+              if (vNode.nodeName + "" == "name"){
+                vObj.Values = vObj.Values + vNode.firstChild.nodeValue + vSep;
+              }
+              if (vNode.nodeName + "" == "level") {
+                vObj.Level = vObj.Level + vNode.firstChild.nodeValue + vSep;
+              }
+            }//for j
+  
+            //record
+          }
+        }//for i
+      }
+      var vStr = "";
+//      var vStr = xmlHttp.responseText;
+/*      if (vIE) {
+        vMsgBody.innerHTML = vStr;
+        vMsgPopup.show((screen.width - 600) / 2, (screen.height - 400) / 2, 600, 400);
+      } else {
+        vMsgDiv.innerHTML = vStr;
+        vMsgDiv.style.display = 'block';
+      }*/
+    }
+}
+//--------------------------------------------------//
+
+//---------------------------------
+  function OpenXmlHttpSync(urlToOpen) {
+    var xmlHttp = XmlHttp.create();
+    var async = false;
+    xmlHttp.open("POST", urlToOpen, async);
+    xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    xmlHttp.setRequestHeader('charset', 'UTF-8');
+    xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+    xmlHttp.send(null);
+    var fctXMLDoc = XmlDocument.create();
+    fctXMLDoc.async=false;
+    fctXMLDoc.loadXML(xmlHttp.responseText);
+//alert("xmlHttp.responseText \n\n" + xmlHttp.responseText);
+    return fctXMLDoc;
+  }
+//---------------------------------
+
+</SCRIPT>
+</head>
+
+<body>
+
+<div align="center">
+    <table cellspacing=0 width="100%" border="0">
+        <tr>
+            <td>
+                <input id="divBtn_search" type="button" onclick="fSearch()" value="${tr.Search}" />
+            </td>
+        <td>
+            <input id="divBtn_lot" type="button" onclick="fViewCandidat()" value="${tr.ViewCandidate}" />
+        </td>
+        <td>
+            <input id="divBtn_info" type="button" onclick="fViewMasterDesc()" value="${tr.ViewMasterDesc}" />
+        </td>
+        <if Multi != "NO" >
+        <td>
+            <input id="divBtn_save" type="button" onclick="fUpdate()" value="${tr.Save}" />
+        </td>
+        </if>
+            <td>
+                <input id="divBtn_cancel" type="button" onclick="closeWindow()" value="${tr.Cancel}" />
+            </td>
+        </tr>
+    </table>
+</div>
+</body>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+</html>
+<!-- /group page -->

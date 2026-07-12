@@ -1,0 +1,674 @@
+<html>
+    <head>
+    <!-- Version : $Revision: 1.18.2.2 $ -->
+    <!-- Template : ${Template} -->
+        <META HTTP-EQUIV="PRAGMA" CONTENT="NO-CACHE"/>
+        <TITLE>${tr.OMS-Fusion}</TITLE>
+        <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+        <link rel="stylesheet" type="text/css" href="apps/core/css/frameset/toolbar_${se.stylesheet}" />
+        <script type="text/javascript" src="scripts/jquery/jquery-1.9.0.js"></script>
+
+        <style>
+        .edit {
+           position:absolute;
+           width:200px; 
+           left:300px;
+           top:50px; 
+           z-index:1;
+        }
+        .infobulle{
+          z-index : 500;
+        }
+        legend{
+          font-weight : bold;
+          padding : 6px;
+          font-size : 16px;
+        } 
+        .divBg_sourceSQL_on{
+           background-image : url('apps/oms/images/fusion/divBg_sqlSource_on.gif');
+           background-repeat : no-repeat;        
+        }
+        .divBg_sourceSQL_off{
+           background-image : url('apps/oms/images/fusion/divBg_sqlSource_off.gif');
+           background-repeat : no-repeat;        
+        }
+        .divBg_createRecord_on{
+           background-image : url('apps/oms/images/fusion/divBg_createRecord_on.gif');
+           background-repeat : no-repeat;        
+        }
+        .divBg_createRecord_off{
+           background-image : url('apps/oms/images/fusion/divBg_createRecord_off.gif');
+           background-repeat : no-repeat;        
+        }
+        .divBg_Document_on{
+           background-image : url('apps/oms/images/fusion/divBg_Document_on.gif');
+           background-repeat : no-repeat;        
+        }
+        .divBg_Document_off{
+           background-image : url('apps/oms/images/fusion/divBg_Document_off.gif');
+           background-repeat : no-repeat;        
+        }
+        .divBg_attachRecord_on{
+           background-image : url('apps/oms/images/fusion/divBg_attachRecord_on.gif');
+           background-repeat : no-repeat;        
+        }
+        .divBg_attachRecord_off{
+           background-image : url('apps/oms/images/fusion/divBg_attachRecord_off.gif');
+           background-repeat : no-repeat;        
+        }
+        .divBg_copyRecord_on{
+           background-image : url('apps/oms/images/fusion/divBg_copyRecord_on.gif');
+           background-repeat : no-repeat;        
+        }
+        .divBg_copyRecord_off{
+           background-image : url('apps/oms/images/fusion/divBg_copyRecord_off.gif');
+           background-repeat : no-repeat;        
+        }
+        .divBg_sqlSource_on{
+           background-image : url('apps/oms/images/fusion/divBg_sqlSource_on.gif');
+           background-repeat : no-repeat;        
+        }
+        .divBg_sqlSource_off{
+           background-image : url('apps/oms/images/fusion/divBg_sqlSource_off.gif');
+           background-repeat : no-repeat;        
+        }
+        h2 {
+            text-align:left;
+        }
+        .toolbar_center img {
+            border-width:0px;
+            margin-left:20px;
+            background-color:transparent;
+            cursor:pointer;
+        }
+        </style> 
+        <script>
+            var cutedTargetId = null;
+        
+            function getCurrentTargetId() {
+                return document.forms.send.Target.value;
+            }
+        
+           
+            function displayParams(targetId) {
+                if(!targetId) {
+                    targetId = "t0";
+                }
+
+              var nowID = targetId+".divMain";
+              var nowDiv = document.getElementById(nowID);
+              var nowDivType = nowDiv.getAttribute("csType");
+              nowDiv.className = "divBg_"+nowDivType+"_on";
+              var lastDiv = getCurrentTargetId();
+              lastDiv = document.getElementById(lastDiv+".divMain");
+              if(lastDiv && lastDiv != nowDiv){
+                var lastDivType = lastDiv.getAttribute("csType");
+                lastDiv.className = "divBg_"+lastDivType+"_off";
+              }
+     
+                var currentTargetId = getCurrentTargetId();
+                if (currentTargetId) {
+                    var olddiv = document.getElementById(currentTargetId + ".divParams");
+                    olddiv.style.display = "none";
+                }
+                var div = getTargetDiv(targetId);
+                if(div) {
+                    div.className = "edit";
+                    div.style.display = "";
+                    document.forms.send.Target.value = targetId;
+
+                    var parentId = getParentIdFromDiv(div);
+                    document.forms.send.Parent.value = parentId;
+                }
+            }
+
+            function getTargetDiv(targetId) {
+                return document.getElementById(targetId + ".divParams");
+            }
+
+            function getParentId(targetId) {
+                var div = document.getElementById(targetId + ".divParams");
+                var parentId =  getParentIdFromDiv(div);
+                return parentId;
+            }
+
+            function getParentIdFromDiv(div) {
+                var parentId = null;
+                if (div) {
+                    parentId = div.getAttribute("csParentId");
+                }
+                return parentId;
+            }
+        
+            function changeType(obj, targetId) {
+                for (var i=0; i<obj.options.length; i++) {
+                        var option = obj.options[i];
+                        if (option.selected) {
+                            var objFamily = document.getElementById(targetId + ".FAMILY");
+                            var family = option.getAttribute("csFamily");
+                            objFamily.value = family;
+                            break;
+                          }
+                }
+                refresh();
+            }
+            
+
+            function refresh(subAction) {
+              var currentID = getCurrentTargetId();
+                if(currentID) {
+                 if(currentID == "t0" && subAction == "Remove"){
+                   alert("${tr.initialObjectDeletionImpossible}");
+                 }else{
+                    var form = document.forms.send;
+                    form.Action.value="UpdateMapping";
+                    form.SubAction.value=subAction;
+                    form.submit();
+                 }
+                }
+            }
+        
+            function deleteMap(mapIndex) {
+                var form = document.forms.send;
+                form.MapKey.value=mapIndex;
+                refresh('DeleteMap');
+            }
+               
+            
+            function save() {
+                var form = document.forms.send;
+                form.Action.value="StoreMapping";
+                form.SubAction.value="";
+                $.ajax( {
+                type : 'POST',
+                url : $('#send').attr('Action'),
+                data : $('#send').serialize(),
+                success : function(result) {
+                    $("#message_container").html("<h2 style='color:#00ae8d'>${tr.SuccessfullySaved}</h2>");
+                    setTimeout(function(){
+                      $("#message_container").fadeOut();
+                    }, 2000);
+                },
+                dataType : "html"
+                });
+            }
+
+            function duplicate() {
+                var form = document.forms.send;
+                form.Action.value="StoreMapping";
+                form.MappingID.value="";
+                form.SubAction.value="";
+                form.submit();
+            }
+
+            function update() {
+                var form = document.forms.send;
+                form.Action.value="UpdateMapping";
+                form.SubAction.value="";
+                form.submit();
+            }
+
+            function cut() {
+                var currentTargetId = getCurrentTargetId();
+                var parentId = getParentId(currentTargetId)
+                if(parentId) {
+                    cutedTargetId = currentTargetId;
+                    enableMoveTo(false)
+                }
+            }
+
+            function enableMoveTo() {
+                document.getElementById("btnMOVETO").src = "icons/icon16/icon_paste.png";
+                document.getElementById("btnMOVETO").setAttribute("style" , "cursor:pointer;margin-left:40px");
+            }
+
+            function isMoveIsPossible(currentTargetId, cutedTargetId) {
+                var cutimg = document.getElementById("btnMOVETO").src;
+                var bret =  false;
+                if (cutimg.indexOf("_off.gif") == -1){
+                  var currentTargetId = getCurrentTargetId();
+                  if(currentTargetId) {
+                      if (!isParent(cutedTargetId, currentTargetId)) {
+                          bret = true;
+                      }
+                  }   
+                  return bret;
+                }
+            }
+
+            function isParent(parentId, childId) {
+                var bret =  false;
+                if (parentId == childId) {
+                    bret = true;
+                }
+                childId = getParentId(childId);
+                if (childId && !bret) {
+                    bret = isParent(parentId, childId);
+                }
+                return bret;
+            }
+            
+            
+            function moveTo() {
+                var currentTargetId = getCurrentTargetId();
+                if(isMoveIsPossible(currentTargetId, cutedTargetId)) { 
+                    var form = document.forms.send;
+                    form.Action.value="UpdateMapping";
+                    form.SubAction.value="MoveTo";
+
+                    form.Parent.value=getParentId(cutedTargetId);
+                    form.Target.value=cutedTargetId;                                        
+                    form.NewParent.value=currentTargetId;
+
+                    form.submit();
+                }
+            }
+            
+            function goToWizard(){
+              var zConf = confirm("${tr.QuitWithoutSave}");
+              if(zConf == true){
+                window.open("omsManager?Action=FusionHelperGetInfos&Template=/apps/oms/templates/wizard.htm&UseFM=yes","_self");
+              }
+            }
+            
+      function tooltipShow(obj) {
+        if(obj){
+        var label;
+          if(obj.getAttribute){
+            label = "&nbsp;&nbsp;"+obj.getAttribute("csTitle")+"&nbsp;&nbsp;";
+          }else{
+            label = "&nbsp;&nbsp;"+obj+"&nbsp;&nbsp;";
+          }
+          document.getElementById("curseur").innerHTML = label;
+        }
+          document.getElementById("curseur").style.display ="table";
+      }
+      
+      function tooltipHide() {
+          document.getElementById("curseur").style.display ="none";
+      }
+      
+      function move(e) {
+          
+          if (navigator.appName!="Microsoft Internet Explorer") {
+            if(document.getElementById("curseur") != null){
+              document.getElementById("curseur").style.left=e.pageX + 5+"px";
+              document.getElementById("curseur").style.top=e.pageY + 10+"px";
+            }
+          }else {
+            if(document.getElementById("curseur") != null){
+              document.getElementById("curseur").style.left=20+event.x+document.body.scrollLeft+"px";
+              document.getElementById("curseur").style.top=10+event.y+document.body.scrollTop+"px";
+            }
+          }
+      }
+      document.onmousemove = move; 
+        </script>
+    </head>
+
+
+
+
+    <function displayParams(target, targetId)>
+            <h1>
+              ${tr.Parameters}
+              <img src="icons/icon16/icon_faq.png" style="float:left;cursor:help;" csTitle="${tr.omsContextHelp_Parameter}" onMouseOver="tooltipShow(this);" onMouseOut="tooltipHide();">
+            </h1>
+            <if target.@type._text = "sql">
+                <call displayESSource(target, targetId, "TRUE")>
+                <br/>
+                <h2>
+                    ${tr.Selection}
+                    <img src="icons/icon16/icon_faq.png" style="float:left;cursor:help;" csTitle="${tr.omsContextHelp_Selection}" onMouseOver="tooltipShow(this);" onMouseOut="tooltipHide();">&nbsp;
+                </h2>
+                    <table>
+                        <tr>
+                            <td>${tr.Group}</td>
+                            <td>
+                                <assign checked = "">
+                                <if target.Params.@group._text = "true">
+                                    <assign checked = "checked">
+                                </if>
+                                <input type="checkbox" name="${targetId}.Params.@group" ${checked} value="true">
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <td>${tr.Query}</td>
+                            <td>
+                                <textarea name="${targetId}.Params.Query" cols="60"  rows="5">${target.Params.Query._text}</textarea>
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <td>${tr.Keys}</td>
+                            <td>
+                                <input name="${targetId}.Params.Keys" value="${target.Params.Keys._text}"/>
+                            </td>
+                        </tr>
+                       </table>
+    
+    
+           <elseif target.@type._text = "create">
+                    <call displayESSource(target, targetId, "FALSE")>
+                   <br/>
+                   <call displayMapping(target.Params.Mapping, targetId + ".Params")>
+                   <br/>
+                   
+    
+    
+           <elseif target.@type._text = "copy"> 
+                   <call displayESSource(target, targetId, "TRUE")>
+                   <call displayESSource(target, targetId, "FALSE")>
+                   <table>
+                    <tr>
+                        <td>${tr.Key}</td>
+                        <td>
+                            <input name="${targetId}.Params.Key" value="${target.Params.Key._text}"/>
+                        </td>
+                    </tr>
+                    <br/>
+                    
+                   </table>
+      
+      
+           <elseif target.@type._text = "attach">
+                   <call displayESSource(target, targetId, "FALSE")>
+                   <table>
+                    
+                    <tr>
+                        <td>${tr.Key}</td>
+                        <td>
+                            <input name="${targetId}.Params.Key" value="${target.Params.Key._text}"/>
+                        </td>
+                    </tr>
+                    <br/>
+                   </table>
+        
+        
+           <elseif target._name = "Document">
+                   <table>
+                    <tr>
+                        <td>${tr.Template}</td>
+                        <td>
+                        <select name="${targetId}.Params.Template" csvalue="${target.Params.Template.value._text}" onchange="update()">
+                         
+                         <list target.Params.Template.list.item as tpl>
+                            <option value="${tpl.@value._text}"  ${tpl.@selected._text}>${tpl._text}</option>
+                         </list>
+                        </select>
+                        </td>
+                    </tr>
+                   </table>
+                <call displayMapping(target.Params.Mapping, targetId + ".Params")>
+           </if>
+      </fieldset>
+    </function>
+    
+    
+    
+    <function displayESSource(target, targetId, isSource)>
+            <if isSource = "TRUE">
+                <assign label = "${tr.Source}">
+                <assign name = targetId + ".Params.Source">
+                <assign source = target.Params.Source>
+            <else>
+                <assign label = "${tr.Target}">
+                <assign name = targetId + ".Params.Target">
+                <assign source = target.Params.Target>
+            </if>
+            <h2>
+            ${label}
+            <img src="icons/icon16/icon_faq.png" style="float:left;cursor:help;" csTitle="${tr.omsContextHelp_Target}" onMouseOver="tooltipShow(this);" onMouseOut="tooltipHide();">&nbsp;
+            </h2>
+            <table>
+                <tr>
+                    <td>${tr.ProfileURI}</td> 
+                    <td colspan="2">
+                    
+                        <select name="${name}.@ProfileURI" csvalue="${source.ProfileURI.value._text}" onchange="update()">
+                         <option value=""></option>
+                         <list source.ProfileURI.list.item as profile>
+                            <option value="${profile.@value._text}"  ${profile.@selected._text}>${profile._text}</option>
+                         </list>
+                        </select>
+                    </td>                
+                </tr>
+                <tr>
+                    <td>${tr.Table}</td> 
+                    <td>
+                        <select name="${name}.@DBName" csvalue="${source.DBName.value._text}" onchange="update()">
+                        <if source.DBName.value._text ="">
+                            <option value="">${tr.SelectADataBase}</option>
+                        </if>
+                         <list source.DBName.list.item as dbn>
+                            <option value="${dbn.@value._text}"  ${dbn.@selected._text}>${dbn._text}</option>
+                         </list>
+                        </select>
+                    </td>
+                    <td>
+                        <if source.DBName.value._text !="">
+                            <select name="${name}.@TableName" csvalue="${source.TableName.value._text}" onchange="update()">
+                            <if source.TableName.value._text ="">
+                                <option value="">${tr.SelectATableName}</option>
+                            </if>
+                            <list source.TableName.list.item as tbn>
+                                <option value="${tbn.@value._text}"  ${tbn.@selected._text}>${tbn._text}</option>
+                             </list>
+                            </select>
+                        </if>
+                    
+                    </td>
+                </tr>
+                <if isSource != "TRUE" && source.@isDocumentType._text = "true">
+                <tr>
+                    <td>${tr.CreateDemand}</td>
+                    <td>
+                        <if target.Params.@createDemand._text = "true">
+                            <assign checked = "checked">
+                        </if>
+                        <input type="checkbox" name="${targetId}.Params.@createDemand" ${checked} value="true">
+                    </td>
+               </tr>
+               </if>
+               
+                
+            </table>
+    </function>
+    
+    <function displayMapping(mapping, name)>
+            <h1>
+            ${tr.Mapping}
+            <img src="icons/icon16/icon_faq.png" style="float:left;cursor:help;" csTitle="${tr.omsContextHelp_Mapping}" onMouseOver="tooltipShow(this);" onMouseOut="tooltipHide();">&nbsp;
+            </h1>
+            <table>
+                <tr>
+                    <td>
+                        ${tr.Name}
+                    </td>
+                    <td>
+                        <input name="${name}.Mapping.@id"    value="${mapping.@id._text}" />
+                    </td>
+                </tr>
+            </table> 
+
+            <table style="float:left;"><tr><td><a class="button" border="0" href="#" onclick="refresh('AddMap')"><span><img src="icons/icon16/icon_plus.png" border="0" class="icon">${tr.AddMap}</span></a></td></tr></table>
+            <br/><br/>
+            <table>
+                <tr>
+                    <th>${tr.Source}</th>
+                    <th>${tr.Target}</th>
+                </tr>
+                
+                
+                <list mapping.Map as map>
+                    <tr>
+                        <td>
+                            <input name="${name}.Mapping[${map_index}]"    value="${map._text}" />
+                        </td>
+                
+                        <td>
+                            <select name="${name}.Mapping[${map_index}].@target">
+                                <list mapping.Target.list.item as mtarget>
+                                    <assign selected ="">
+                                    <if mtarget._text = map.@target._text><assign selected ="selected"></if>
+                                    <option value="${mtarget.@value._text}" ${selected}>${mtarget._text}</option>
+                                </list>
+                            </select>    
+                        </td>
+                        
+                        <td>
+                            <table style="float:left;"><tr><td><a class="button" border="0" href="#" onclick="deleteMap('${map.@target._text}')"><span><img src="icons/icon16/icon_bin.png" border="0" class="icon">${tr.DeleteMap}</span></a></td></tr></table>
+                        </td>
+                    </tr>
+                </list>
+            </table>
+    </function>
+    
+
+    <function displayTarget(target, parent, depth)>
+        <assign targetId = "t" + index>
+        <div style="position:absolute;
+            cursor:pointer;
+            visibility:visible;
+            width:152px; 
+            height:32px;
+            left:${depth*30}px;
+            top:${70 + index*35}px;
+            margin-top:50px;
+            z-index:1" 
+            onclick="displayParams('${targetId}')"
+            id="${targetId}.divMain"
+            class="divBg_${target.@type._text}${target._name}_off"
+            csType="${target.@type._text}${target._name}"
+            >
+            <table width="140px">
+                <tr>
+                    <td style="font-weight:bold;">
+                        <div style="margin-left:30px;margin-top:6px">${target.@name._text}</div>
+                    </td>
+                    
+                </tr>
+            </table>
+         </div>
+                
+         <div  id="t${index}.divParams" style="display:none;width:650px;" csParentId = "${parent}">
+                    <h1>
+                    ${tr.General}
+                    <img src="icons/icon16/icon_faq.png" style="float:left;cursor:help;" csTitle="${tr.omsContextHelp_General}" onMouseOver="tooltipShow(this);" onMouseOut="tooltipHide();">&nbsp;
+                    </h1>
+                    <table border="0" width="100%">
+                        <tr>
+                            <td>${tr.Type}</td>
+                            <td>
+                                <input type="hidden" id="${targetId}.FAMILY" name="${targetId}.FAMILY" value="${target._name}"/>
+                                <select name="${targetId}.TYPE" onchange="changeType(this, '${targetId}')">
+                                    <optgroup label="${tr.Source}">
+                                        <if target.@type._text = "sql"><assign selected ="selected"><else><assign selected =""></if>
+                                        <option value="sql" ${selected} csFamily="Source">${tr.SourceSQL}</option>
+                                    </optgroup>
+                                    
+                                    <optgroup label="${tr.Record}">
+                                        <if target.@type._text = "create"><assign selected ="selected"><else><assign selected =""></if> 
+                                        <option value="create" ${selected} csFamily="Record">${tr.RecordCREATE}</option>
+                                        
+                                        <if target.@type._text = "copy"><assign selected ="selected"><else><assign selected =""></if>
+                                        <option value="copy" ${selected} csFamily="Record">${tr.RecordCOPY}</option>
+                                        
+                                        <if target.@type._text = "attach"><assign selected ="selected"><else><assign selected =""></if>
+                                        <option value="attach" ${selected} csFamily="Record">${tr.RecordATTACH}</option>
+                                    </optgroup>
+                                    
+                                    <optgroup label="${tr.Document}">
+                                        <if target._name = "Document"><assign selected ="selected"><else><assign selected =""></if>
+                                        <option value="" ${selected} csFamily="Document">${tr.Document}</option>
+                                    </optgroup>
+                                    
+                                </select>
+                            <td>
+                       </tr>
+                       
+                       <tr>
+                               <td>${tr.Name}</td>
+                               <td>    
+                                <input name="${targetId}.Name" value="${target.@name._text}"/>&nbsp;<img src="icons/icon16/icon_check.png" style="cursor:pointer;" onClick="update()">
+                            </td>
+                        </tr>
+                        <tr>
+                             <td>${tr.Description}</td>
+                            <td>
+                                <textarea name="${targetId}.Description" cols="60"  rows="5" >${target.Description._text}</textarea>
+                            </td>
+                        </tr>
+                    </table>
+                <br/>
+                
+                <call displayParams(target, targetId)>
+                   
+         </div>
+        
+        <local parent = targetId> 
+        <assign index = index +1>
+        <list target.Targets._children as child>
+                <input type="hidden" name="${parent}.Targets[${child_index}]"   value="t${index}"/>
+                <call displayTarget(child, parent, depth+1)>
+        </list>
+    
+    </function>
+
+
+    <body onload="displayParams('${Target}')">
+        <form name="send" id="send" action="omsManager" method="POST">
+            <assign index = 0>
+            <div style="position:absolute;visibility:visible;height:40px;left:0px;top:0px;border:1px none #000000;z-index:1">
+              <div class="toolbar_center">
+                        <img src="icons/icon16/icon_save.png" onclick="save();" onMouseOver="tooltipShow(this);" onMouseOut="tooltipHide();" csTitle="${tr.Save}">
+                        <img src="icons/icon16/icon_clipboard.png" onclick="duplicate()" onMouseOver="tooltipShow(this);" onMouseOut="tooltipHide();" csTitle="${tr.duplicate}">
+                        <img src="icons/icon16/icon_plus.png" onclick="refresh('Add')" onMouseOver="tooltipShow(this);" onMouseOut="tooltipHide();" csTitle="${tr.Insert}">
+                        <img src="icons/icon16/icon_bin.png" onclick="refresh('Remove')" onMouseOver="tooltipShow(this);" onMouseOut="tooltipHide();" csTitle="${tr.Remove}">
+                        <img src="icons/icon16/icon_cut.png" onclick="cut()" onMouseOver="tooltipShow(this);" onMouseOut="tooltipHide();" csTitle="${tr.Cut}">
+                        <img id="btnMOVETO" src="icons/icon16/icon_synchro.png" onclick="moveTo()" onMouseOver="tooltipShow(this);" onMouseOut="tooltipHide();" csTitle="${tr.MoveTo}" disabled>
+                        <img src="icons/icon16/icon_arrowTop.png" onclick="refresh('MoveUp')" onMouseOver="tooltipShow(this);" onMouseOut="tooltipHide();" csTitle="${tr.MoveUp}">
+                        <img src="icons/icon16/icon_arrowBottom.png" onclick="refresh('MoveDown')" onMouseOver="tooltipShow(this);" onMouseOut="tooltipHide();" csTitle="${tr.MoveDown}">
+                </div>
+
+                <div class="toolbar_center">
+                    ${tr.Description} &nbsp;&nbsp;
+                    <input  name="Description" value="${root.Mapping.Description._text}" size="36"/>
+                </div>
+        
+                <div style="position:relative;margin-top:10px"> 
+                    <call displayTarget(root.Mapping.XML._children[0], "", 0)>
+                </div>
+                
+                <div id="curseur" class="infobulle"><i></i></div>
+
+            </div>
+            <center>
+                <div style="margin-top:50px;" id="message_container"></div>
+            </center>
+            <input type="hidden" name="Action" value=""/>
+            <input type="hidden" name="SubAction" value=""/>
+            <input type="hidden" name="Root" value="t0"/>
+            
+            <!-- Action = Save -->
+            <input type="hidden" name="ClassName" value="no_class"/>
+            <input type="hidden" name="TemplateId" value="${root.Mapping.TemplateId._text}"/>
+            <input type="hidden" name="MappingID" value="${root.Mapping.Id._text}"/>
+            
+            <!-- SubAction =  Add/Remove -->
+            <input type="hidden" name="NewParent" value=""/>
+            <input type="hidden" name="Parent" value=""/>
+            <input type="hidden" name="Target" value=""/>
+            <input type="hidden" name="Family" value="Source"/>
+            <input type="hidden" name="Type" value="sql"/>
+            
+            <!-- SubAction =  RemoveMap -->
+            <input type="hidden" name="MapKey" value=""/>
+            
+            <input type="hidden" name="Template" value="${Template}"/>
+        
+        </form>
+        
+    </body>
+</html>

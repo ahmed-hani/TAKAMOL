@@ -1,0 +1,386 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+
+<head>
+   <!-- version : $Revision: 1.7 $   -->
+   <!-- Template : ${Template} -->
+
+   <meta http-equiv="pragma" content="no-cache">
+   <link rel="stylesheet" id="csslink" type="text/css" href="css/${se.stylesheet}">
+   <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+   <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=apps/core/scripts/service/paramsupdate.js"></script>
+   <script type="text/javascript" src="scripts/dynamic.js"></script>
+   <script type="text/javascript" src="scripts/window.js"></script>
+   <script type="text/javascript" src="scripts/HtmlArea/htmlarea.js"></script>
+   <script type="text/javascript" src="scripts/HtmlArea/htmlarea-lang-en.js"></script>
+   <script type="text/javascript" src="scripts/HtmlArea/dialog.js"></script>
+
+
+   <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+   <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/assistants/Assistants.js"></script>
+   <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/assistants/genUtils.js"></script>
+   <script type="text/javascript" src="scripts/Records/Context.js"></script>
+   <script type="text/javascript" src="scripts/Records/recordSetUtils.js"></script>
+
+   <script type="text/javascript" src="scripts/date.js"></script>
+   <if "${sd.AppScript}" != "">
+      <script type="text/javascript" src="${sd.AppScript}"></script>
+   </if>
+
+   <script language="JAVASCRIPT">
+   var RECORD;
+   var CURRENT;
+
+   function getRecord() {
+	return RECORD;
+   }
+
+   function init() {
+      RECORD = new Record();
+      RECORD.init('R1', Record.MODE_VIEW);
+			var userrole_active = userRoleSelected();
+   }
+
+
+function getSelectValue(selectId)
+{
+	var elmt = document.getElementById(selectId);
+	if(elmt.multiple == false)
+	{
+		return elmt.options[elmt.selectedIndex].value;
+	}
+	var values = new Array();
+	for(var i=0; i< elmt.options.length; i++)
+	{
+		if(elmt.options[i].selected == true)
+		{
+			values[values.length] = elmt.options[i].value;
+		}
+	}
+	return values;
+}
+
+function selectOption(selectId, value)
+{
+	var elmt = document.getElementById(selectId);
+	for(var i=0; i< elmt.options.length; i++)
+	{
+		if(elmt.options[i].value == value)
+		{
+			elmt.options[i].selected = true;
+		}
+	}
+}
+
+function getOption(selectId, value)
+{
+	var elmt = document.getElementById(selectId);
+	for(var i=0; i< elmt.options.length; i++)
+	{
+		if(elmt.options[i].value == value)
+		{
+			return elmt.options[i];
+		}
+	}
+	return null;
+}
+
+
+function getSelectedOption(selectId)
+{
+	var elmt = document.getElementById(selectId);
+	for(var i=0; i< elmt.options.length; i++)
+	{
+		if(elmt.options[i].selected == true)
+		{
+			return elmt.options[i];
+		}
+	}
+	return null;
+}
+
+function getUserOption(selectId, value)
+{
+	return getOptionType(selectId, "user",value);
+}
+
+function getRoleOption(selectId, value)
+{
+	return getOptionType(selectId, "role",value);
+}
+
+function getOptionType(selectId, type, value)
+{
+	var elmt = document.getElementById(selectId);
+	for(var i=0; i< elmt.options.length; i++)
+	{
+		if(elmt.options[i].value == value)
+		{
+			if(elmt.options[i].getAttribute("type") == type)
+			{
+				return elmt.options[i];
+			}
+		}
+	}
+	return null;
+}
+
+
+
+
+
+function addPref() {
+	var opt = getSelectedOption("listUserRole");
+	var key = opt.getAttribute("prefKey");
+	var type = opt.getAttribute("type");
+	var val = opt.value;
+	var value = document.getElementById("TO").value;
+
+	if (key == "") {
+		var vurl = "ServiceManager?action=addservicepreferences&paramname=${paramseq}&prefvalue=" + value;
+		if (type == "user") {
+			vurl += "&usercode=" + val
+		}
+		else {
+			vurl += "&rolekeys=" + val
+		}
+		window.open(vurl + getRedirect(), '_self');
+   }
+
+}
+
+function updatePref() {
+	var opt = getSelectedOption("listUserRole");
+	var key = opt.getAttribute("prefKey");
+	var val = opt.value;
+	getSelectedOption('listUserRole')
+
+	var value = document.getElementById(CURRENT).value;
+	var vurl = "ServiceManager?action=updateservicepreferences&prefkey="+key+"&prefvalue=" + value;
+	
+	document.body.setAttribute("onbeforeunload","");
+	
+	window.open(vurl + getRedirect(), '_self');
+
+
+}
+
+function deletePref() {
+	var opt = getSelectedOption("listUserRole");
+	var key = opt.getAttribute("prefKey");
+	var type = opt.getAttribute("type");
+	var val = opt.value;
+
+	var vurl = "ServiceManager?action=deleteservicepreferences&prefkey="+key;
+	window.open(vurl + getRedirect(), '_self');
+}
+
+
+
+function getRedirect() {
+    return "&redirect=GetRecords?DBName=${DBName};TableName=${TableName};Template=${Template};mode=${mode};servicename=${servicename};paramseq=${paramseq}";
+}
+
+function fReloadOpener() {
+  window.open("ServiceManager?action=getserviceparams&servicename=${servicename}&Template=/apps/core/templates/service/paramsupdate.htm","targetSubMenu");
+}
+
+</script>
+</head>
+<!--
+<params>
+  <param>
+    <DBName>dPortal</DBName>
+    <TableName>CSPARAMS</TableName>
+    <command>select * from CSPARAMS where (PARAMSEQ like '${paramseq}')</command>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <rs>RSPAR</rs>
+    <LinkType>both</LinkType>
+    <MaxRows>999999999</MaxRows>
+    <FieldDescType>FieldDesc2</FieldDescType>
+    <Mode>query</Mode>
+  </param>
+  <param>
+    <DBName>dPortal</DBName>
+    <TableName>CSPREFERENCES</TableName>
+    <command>select DKEY, ROLEKEY, USERCODE, VALUE from CSPREFERENCES where (CATEGORY = 'CSPARAMS' and NAME = '${paramseq}')</command>
+    <FieldList>min</FieldList>
+    <generic>yes</generic>
+    <rs>RSPRE</rs>
+    <MaxRows>999999999</MaxRows>
+  </param>
+  <param>
+    <DBName>dPortal</DBName>
+    <TableName>CSROLE</TableName>
+    <FieldList>min</FieldList>
+    <generic>yes</generic>
+    <rs>RSROL</rs>
+    <LinkType>both</LinkType>
+    <MaxRows>999999999</MaxRows>
+  </param>
+  <param>
+    <DBName>dPortal</DBName>
+    <TableName>CSUSER</TableName>
+    <FieldList>min</FieldList>
+    <generic>yes</generic>
+    <rs>RSUSE</rs>
+    <LinkType>both</LinkType>
+    <MaxRows>999999999</MaxRows>
+  </param>
+</params>
+-->
+<body onload="init()" onbeforeunload="fReloadOpener();">
+
+<foreach record in RSPAR>
+<assign paramvalue = record.CONTENT>
+<assign paramdesc = "${tr.Param${paramseq}}">
+<assign paramctrl = record.CONTROL>
+</foreach>
+
+<table border="0" width="100%">
+  <tr style="vertical-align:top">
+	  <td colspan="2" align="center">
+        <h1>${paramseq}&nbsp;:&nbsp;${tr.addAPreference}</h1>
+				<div>${paramdesc}</div>
+		</td>
+	</tr>
+	<tr>
+		<td>
+			<select id="listUserRole" size="19" style="color:#777777;font-size:12px"  onchange="userRoleSelected()">
+				<optgroup label="${tr.Role}" style="color:black">
+					<foreach record in RSROL>
+						<option value="${record.DKEY}" csName="${record.NAME}" <if selection == record.NAME>selected=true</if> style="color:#777777;" prefKey="" type="role">${record.NAME}</option>
+					</foreach>
+				</optgroup>
+				<optgroup label="${tr.User}" style="color:black">
+					<foreach record in RSUSE>
+						<option value="${record.USERCODE}" csName="${record.USERCODE}" <if selection == record.USERCODE>selected=true</if> style="color:#777777;" prefKey="" type="user">${record.USERCODE}</option>
+					</foreach>
+				</optgroup>
+			</select>
+		</td>
+		<td>
+			<div id="Record.R1" >
+			<!--  this div allow to add preférence -->
+			          <div id="Record.R1.F1" csName="TO" csDesc="${tr.Destinataire}" csMandatory="checked" csMulti="checked" csSep=","  csControl="${paramctrl}" csPrefKey="" style="display: none;">
+								<div style="width:100%;float:left">
+			          <br/>
+			          <textarea id="TO" name="to" type="text" cols="60" row="10" style="float:left;margin-left:40px;">${paramvalue}</textarea>
+    					<if paramctrl != "">
+			            <img onclick="executeControl(this);" src="images/assist_thes.gif" align="absBottom" /><br/>
+    					</if>
+							  </div>
+								<div style="float:left;margin-top:25px;margin-left:110px">
+       						<a class="button" border="0" style="" id="divBtn_add" href="javascript:addPref()"><span><img src="icons/icon16/add.gif" border="0" class="icon">${tr.Insert}</span></a>
+								</div>
+			          </div>
+
+			<assign index_r = 2>
+			<foreach record in RSPRE>
+			          <div id="Record.R1.F${index_r}" csName="TO${index_r}" csDesc="${tr.Destinataire}" csMandatory="checked" csMulti="checked" csSep=","  csControl="${paramctrl}" csPrefKey="${record.DKEY}" style="display: none;">
+			          <br/>
+			            <textarea id="TO${index_r}" name="to${index_r}" type="text" cols="60" row="10" >${record.VALUE}</textarea>
+    					<if paramctrl != "">
+			            <img onclick="executeControl(this);" src="images/assist_thes.gif" align="absBottom" />
+    					</if>
+			          </div>
+			          <assign index_r = index_r + 1>
+			</foreach>
+
+				<table style="margin-left:70px;margin-top:25px">
+					<tr>
+						<td>
+  						<a class="button" border="0" id="divBtn_valid" href="javascript:updatePref()" style="display:none"><span><img src="icons/icon16/valid.gif" border="0" class="icon">${tr.Valid}</span></a>
+						</td>
+						<td>
+  						<a class="button" border="0" id="divBtn_delete" href="javascript:deletePref()" style="display:none"><span><img src="icons/icon16/delete.gif" border="0" class="icon">${tr.Delete}</span></a>
+						</td>
+					</tr>
+				</table>
+			</div>
+		</td>
+	</tr>
+</table>
+ </div>
+
+
+<div id="assist_title">
+</div>
+
+<script>
+var elt;
+<foreach record in RSPRE>
+<if record.USERCODE !=  "">
+elt = getUserOption("listUserRole","${record.USERCODE}");
+if (elt) {
+	elt.style.color= "black";
+	elt.setAttribute("prefKey", "${record.DKEY}");
+}
+</if>
+</foreach>
+
+<foreach record in RSPRE>
+   <if record.ROLEKEY != "">
+   elt = getRoleOption("listUserRole","${record.ROLEKEY}");
+//   elt.selected = true;
+if (elt) {
+   elt.style.color= "black";
+   elt.setAttribute("prefKey", "${record.DKEY}");
+}
+   </if>
+</foreach>
+
+
+function userRoleSelected() {
+	var elt = document.getElementById("listUserRole");
+	var opt = getSelectedOption("listUserRole");
+	if(opt){
+  	var cskey = opt.getAttribute("prefKey");
+      var divs = document.getElementsByTagName("DIV");
+      for(var i = 0; i < divs.length; i++) {
+      	var d = divs[i];
+      	var cskeyD = d.getAttribute("csPrefKey");
+      	if (cskeyD != null) {
+              if (cskeyD == cskey) {
+      		    d.style.display = "block";
+      		    CURRENT = d.getAttribute("csName");
+      		    if (cskeyD == "") {
+      		    	document.getElementById("divBtn_valid").style.display = "none";
+      		    	document.getElementById("divBtn_delete").style.display = "none";
+      		    }
+      		    else {
+      		    	document.getElementById("divBtn_valid").style.display = "block";
+      		    	document.getElementById("divBtn_delete").style.display = "block";
+      		    }
+  
+      		}
+      		else {
+      			d.style.display = "none";
+      		}
+         }
+      }
+	}
+}
+
+</script>
+
+      <form name="refresh" action="GetRecords" method="GET" style="display:none">
+            <input name="DBName" type="text" size="100" value="${DBName}" />
+            <input name="TableName" type="text" size="100" value="${TableName}" />
+            <input name="Template" type="text" size="100" value="${Template}" />
+            <input name="mode" type="text" size="100" value="${mode}" />
+            <input name="servicename" type="text" size="100" value="${servicename}" />
+            <input name="paramseq" type="text" size="100" value="${paramseq}" />
+      </form>
+
+
+      <form id="fupdatePref" name="fupdatePref" method="POST" action="ServiceManager" target="_self" style="display:none">
+		  <input id="action" name="action" type="text" value="setservicepreferences" />
+		  <input id="servicename" name="servicename" type="text" value="${servicename}" />
+          <input name="paramseq" type="text" size="100" value="${paramseq}" />
+          <input name="rolekeys" type="text" size="100" value="" />
+		  <input id="Template" name="Template" type="text" value="apps/core/templates/service/paramsupdate" />
+	  </form>
+</body>
+</html>

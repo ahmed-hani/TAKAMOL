@@ -1,0 +1,455 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision: 1.58.2.7 $  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    <title>${tr.dfltMenus}</title>
+    <link rel="stylesheet" type="text/css" href="css/default.css">
+    <link rel="stylesheet" type="text/css" href="apps/core/css/frameset/toolbar_default.css" />
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=apps/core/scripts/frameset/toolbar.js"></script>
+    <script type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></script>
+    <script type="text/javascript" language="JavaScript" src="GetRecords?ContentType=text/javascript&Template=apps/ihm/scripts/submenus.js&Mode=${Mode}"></script>
+    <!--
+    <params>
+      <param>
+        <Mode>query</Mode>
+        <command>select * from CSMENU where PARENTMENU='${ParentMenu}' ORDER BY RANK</command>
+        <TableName>CSMENU</TableName>
+        <rs>CSMENU</rs>
+      </param>
+    </params>
+    -->
+    <script>
+    /* Variables d'environnement */
+    var target = window.parent;
+    var actualTDSel = "";
+    var bShow = true;
+
+    var homepage_action = "";
+    var homepage_logo = "";
+    var firstmenu_action = "";
+    var firstmenu_name = "";
+    var firstmenu_ID = "";
+
+
+    var menusLibrairy = {
+            openMenu : function(url, target) {
+                jSend(url, target);
+            }
+    }
+    <if CSMENU[0]>
+        <if CSMENU[0].NAME == "${AppName}_START">
+            homepage_action = "${CSMENU[0].ACTION}";
+           <if CSMENU[1]>
+                firstmenu_action = "${CSMENU[1].ACTION}";
+                firstmenu_name = "${CSMENU[1].NAME}";
+            </if>
+        <else>
+            firstmenu_action = "${CSMENU[0].ACTION}";
+            firstmenu_name = "${CSMENU[0].NAME}";
+        </if>
+    </if>
+
+/* Gestion de l'affichage */
+      function checkHomePage(){
+          if(homepage_action != ""){
+              /* L'application possède une page d'accueil */
+              if(homepage_action.indexOf("url:") != -1){
+                homepage_action = homepage_action.substring(4);
+              }
+              menusLibrairy.openMenu(homepage_action,"targetSubMenu");
+          }
+          else{
+              firstmenu_ID = document.getElementById(firstmenu_name);
+              if (firstmenu_ID) {
+                  setActiveImage(firstmenu_ID);
+                  var vIcon = firstmenu_ID.getAttribute("csIcon");
+                  var vIconPath = "images/toolbar/${CSS}/"+vIcon+"_on.gif";
+                  buttonAction('click', firstmenu_ID);
+                  /* L'application n'a pas de page d'accueil : on lance l'URL du premier menu */
+                  if(firstmenu_action != ""){
+                      /* Le premier menu a une action */
+                      if(firstmenu_action.indexOf("url:") != -1){
+                          firstmenu_action = firstmenu_action.substring(4);
+                      }
+
+        if(firstmenu_action.indexOf("esci") != -1) {
+            var iframeParent = $("#targetSubMenu").parent();
+            $("#targetSubMenu").remove();
+            iframeParent.append("<iframe frameborder='0' src='' style='float: right; width: 98%; height: 100%;' border='1' framespacing='0' id='targetSubMenu' name='targetSubMenu'></iframe>");
+<if "${se.CSRFId}" != "">
+            var idx  = firstmenu_action.indexOf( '?' );
+            if(idx >= 0) { // firstmenu_action with a #
+                var urlTmp = firstmenu_action.substring(0, idx); 
+                urlTmp += "?CSRFId=${se.CSRFId}&"; 
+                urlTmp += firstmenu_action.substring(idx+1, firstmenu_action.length); 
+                firstmenu_action = urlTmp; 
+            } 
+            else { 
+                firstmenu_action = firstmenu_action + "?CSRFId=${se.CSRFId}";
+            }
+</if>
+            $("#targetSubMenu").attr("src",firstmenu_action);
+        }
+        else {
+
+                      menusLibrairy.openMenu(firstmenu_action,"targetSubMenu");
+        }
+                  }
+                  else {
+                      /* Le premier menu n'a pas d'action, mais des sous-menus */
+                        var menuWidth = document.getElementById("submenuContainer").style.width;
+                        if(menuWidth == "2%"){
+                            doShowMenu();
+                        }
+                        firstmenu_action = "UserMenus?Template=apps/ihm/templates/submenus.htm&ParentMenu="+firstmenu_name+"&AppName=${AppName}";
+                        
+                        jSend(firstmenu_action,"submenuContainer");
+                  }
+              }else {
+                  /* L'utilisateur est déconnecté */
+//                   alert("${tr.SessionTimeOut}");
+                  fAlert("${tr.DisconnectedAlertMessage}");
+                  //window.parent.document.getElementById("frameset").rows = "0,0,*,0,0,0,0,0";
+              }
+          }
+      }
+      function checkConnexion() {
+    	  var xmlHttp = XmlHttp.create();
+          xmlHttp.open('POST', 'ShowPage?Template=apps/ihm/templates/checkConnexion.txt&UseFM=yes' , false);
+          xmlHttp.setRequestHeader('charset', 'UTF-8');
+          xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+          xmlHttp.send('');
+          var userConnected = xmlHttp.responseText;
+//           debugger;
+          // in secure mode we get a 403 error
+          // or we can have 500 server eror in non secure mode
+          if (xmlHttp.status==403) {
+              // then we put it in all page
+              document.open('text/html');
+              document.write(xmlHttp.responseText);
+              document.close();
+          }
+          // in not secure mode we can have two diffrent answers
+          else {
+              if(userConnected.indexOf("##usercode##") == -1) {
+                  /* License blocks user */
+                  fAlertDiv(xmlHttp.responseText);
+                  throw "${tr.LicenseErrorDisconnexion}";
+              }
+              else if (userConnected.indexOf("guest") != -1) {
+                  /* Session TimeOut : User is disconnected */
+                  throw "${tr.DisconnectedAlertMessage}";
+              }
+          }
+      }
+      function doMenu(url){
+          var menuWidth = $("#submenuContainer").css("width");
+          if(menuWidth != "17%"){
+              doShowMenu();
+          }
+          try{
+              checkConnexion();
+              /* User is connected, action is done */
+              jSend(url,"submenuContainer");
+          }
+          catch (err) {
+              fAlert(err);
+          }
+      }
+      function doAction(obj) {
+        var menuVisibility = $("#div_menulist").css('opacity');
+        if(menuVisibility == "1"){
+            doHideMenu();
+        }
+        
+        try{
+            checkConnexion();
+            /* User is connected, action is done */
+            var vURL = obj.getAttribute("csAction");
+            var vTarget = obj.getAttribute("csTarget");
+            var vTr;
+            if(vTarget == "_top"){
+                vTr = vTarget;
+            }else{
+                vTr = "targetSubMenu";
+            }
+            if(vURL.indexOf('url:') != -1){
+              vURL = vURL.substring(4);
+            }
+
+          if(vURL.indexOf("esci") != -1) {
+              var iframeParent = $("#targetSubMenu").parent();
+              $("#targetSubMenu").remove();
+              iframeParent.append("<iframe frameborder='0' src='' style='float: right; width: 98%; height: 100%;' border='1' framespacing='0' id='targetSubMenu' name='targetSubMenu'></iframe>");
+  <if "${se.CSRFId}" != "">
+              var idx  = vURL.indexOf( '?' );
+              if(idx >= 0) { // vURL with a #
+                  var urlTmp = vURL.substring(0, idx); 
+                  urlTmp += "?CSRFId=${se.CSRFId}&"; 
+                  urlTmp += vURL.substring(idx+1, vURL.length); 
+                  vURL = urlTmp; 
+              } 
+              else { 
+                  vURL = vURL + "?CSRFId=${se.CSRFId}";
+              }
+  </if>
+              $("#targetSubMenu").attr("src",vURL);
+          }
+          else {
+            if ($("#targetSubMenu").attr('src') && $("#targetSubMenu").attr('src').indexOf('esci') != -1) {
+                var iframeParent = $("#targetSubMenu").parent();
+                $("#targetSubMenu").remove();
+                iframeParent.append("<iframe frameborder='0' src='' style='float: right; width: 98%; height: 100%;' border='1' framespacing='0' id='targetSubMenu' name='targetSubMenu'></iframe>");
+            }
+            vURL = addSecurityTokenMenu(vURL);
+            $("#targetSubMenu").attr('src',vURL);
+          }
+        }
+        catch (err) {
+            fAlert(err);
+        }
+      }
+      function addSecurityTokenMenu( url ) {
+            if (url.length != 0) {
+                var sep = url.indexOf( '?' ) >= 0 ? '&' : '?';
+                url = url + sep + "CSRFId=${se.CSRFId}";
+            }
+            return url;
+      }
+      
+      function fAlert(msg){
+          $( "body" ).append( "<div class='modalwindow'>"+msg+"<br/><br/><input type='button' value='${tr.Restart}' onclick='fStart();'>&nbsp;<input type='button' value='${tr.Close}' onclick='closemodal();' style='background-color:#99999a;'></div>" );
+          $( "body" ).append( "<div class='modalwindow-bg'></div>" );
+          $(".modalwindow-bg").fadeIn();
+          $(".modalwindow").fadeIn();
+      }
+      function fAlertDiv(div){
+          $( "body" ).append( "<div class='modalwindow'>"+div+"</div>" );
+          $( "body" ).append( "<div class='modalwindow-bg'></div>" );
+          $(".modalwindow-bg").fadeIn();
+          $(".modalwindow").fadeIn();
+      }
+      function closemodal(){
+          $(".modalwindow-bg").fadeOut();
+          $(".modalwindow").fadeOut();
+      }
+      function fStart(){
+          menusLibrairy.openMenu('start','_top');
+      }
+      function goToHome(){
+            $.ajax( {
+                type : 'POST',
+                url : 'ShowPage?UseFM=yes&Template=apps/ihm/templates/frameset.htm&AppName=${AppName}',
+                success : function(result) {
+                    $("body").html(result);
+                    $("body").fadeIn();
+                },
+                dataType : "html"
+            });
+      }
+      $.ajax( {
+          type : 'POST',
+          url : 'ServiceManager?action=getserviceserrors&Template=/apps/core/templates/inc_licenseError.htm&AppName=${AppName}',
+          success : function(result) {
+              $("#license_error_container").html(result);
+          },
+          dataType : "html"
+      });
+    </script>
+    <style>
+        .modalwindow{
+            position:absolute;
+            top:20%;
+            left:20%;
+            bottom:20%;
+            right:20%;
+            background-color:#ffffff;
+            z-index:500;
+            display:none;
+            -webkit-box-shadow: 0 0 10px 3px #333333;
+            box-shadow: 0 0 10px 3px #333333;
+            text-align:center;
+            padding-top:5%;
+        }
+        .modalwindow-bg{
+            position:absolute;
+            top:0;
+            left:0;
+            bottom:0;
+            right:0;
+            background-color:#000000;
+            z-index:499;
+            display:none;
+            opacity:0.8;
+        }
+        .conf-icons img{
+            -webkit-transition: all 0.5s ease;
+            -moz-transition: all 0.5s ease;
+            -o-transition: all 0.5s ease;
+            -ms-transition: all 0.5s ease;
+            transition: all 0.5s ease;
+            opacity:0.4;
+        }
+        .conf-icons img:hover{
+            opacity:1;
+        }
+        #home{
+            float:right;
+            position:relative;
+            top:8px;
+            left:-5px;
+            -webkit-transition: all 0.3s ease;
+            -moz-transition: all 0.3s ease;
+            -o-transition: all 0.3s ease;
+            -ms-transition: all 0.3s ease;
+            transition: all 0.3s ease;
+            opacity:0.7;
+            cursor:pointer;
+            width:16px;
+            height:16px;
+            margin:2px;
+        }
+        #home:hover{
+            width:20px;
+            height:20px;
+            margin:0px;
+            opacity:1;
+        }
+        #menuTable td.icon-cell{
+            max-width: 160px;
+            min-width: 160px;
+            width: 160px;
+        }
+    </style>
+</head>
+<body>
+    <div id="divInformation" style="display:none;">
+      <div id="divTipsMenu">
+        ${tr.ClickOnAMenuToEditChildren}
+      </div>
+    </div>
+    <div id="DispToolBar" style="display:none;">
+      <table border="0" cellspacing="0" cellpadding="0" width="100%">
+        <tr style="vertical-align:top;" >
+          <td align="left">
+              <span id="dispImg">
+                <img src     = "./apps/ihm/images/default.css/tlb_show.gif"
+                     alt     = "${tr.DisplayToolBar}"
+                     title   = "${tr.DisplayToolBar}"
+                     onClick = "hideShowToolbar();"
+                     style   = "cursor:pointer;position:relative;top:-3px" />
+              </span>
+          </td>
+        </tr>
+      </table>
+    </div>
+    <div id="NoDispToolBar" style="display:block;">
+      <table border="0" cellspacing="0" cellpadding="0" width="100%" height="60px" id="tlbMnu_background_table">
+        <tr class="tlbMnu_background" id="tlbMnu_background">
+          <td>
+            <div>
+                <img src="images/toolbar/tlb_menuHide.png" title="${tr.tlb_menuHide}" onClick="hideShowToolbar();" id="icon_hide_menu" style="float:left;position:absolute;top:5px;left:5px;cursor:pointer;" />
+                <img src="images/toolbar/tlb_menuInfo.png" title="${tr.tlb_menuInfo}" onClick="window.parent.getConnexionInfos();" style="float:left;position:absolute;left:5px;top:31px;cursor:pointer;" />
+            </div>
+            <table cellspacing="0" cellpadding="0" border="0" style="margin-left:30px;" id="menuTable" width="100%">
+              <tr>
+<!-- Affichage des menus existants d'une application en configuration -->
+          <if "${AppName}" != "">
+          <if "${Mode}" == "CONF">
+             <assign count = 1>
+              <foreach record in CSMENU>
+                <if record.RANK != "0" && record.NAME != "${AppName}_START">
+                    <script>window.parent.setMenuTitle("${count}", "${record.TITLE}")</script>
+                    <if record.ACTION == "">
+                        <assign Submenus = "true" />
+                        <assign onClick = "doMenu('UserMenus?Template=/apps/ihm/templates/submenus.htm&ParentMenu="+record.NAME+"&AppName=${AppName}');buttonAction('click', this);" />
+                    <else>
+                        <assign Submenus = "false">
+                        <assign onClick = "doAction(this);buttonAction('click', this);">
+                    </if>
+                    <td align="center" class="icon-cell" >
+                        <div style="float:left;position:relative;top:4px;z-index:15;" class="conf-icons">
+                            <img src="images/toolbar/icn_wizard_edit.png" style="cursor:pointer;margin-top:4px;" onclick="window.parent.manageMenu('${record.PARENTMENU}','${record.NAME}','true');buttonAction('click', this.parentNode.parentNode.childNodes[3].childNodes[1]);"><br />
+                            <img src="images/toolbar/icn_wizard_delete.png" style="cursor:pointer;margin-top:4px;" onclick="window.parent.deleteMenu('${record.NAME}','${record.ACTION}')">
+                        </div>
+                        <div class="menu-image-container">
+                            <img src="images/toolbar/icons/${record.ICON}.png" csDefinition="button" id="${record.NAME}" csIcon="${record.ICON}" csTarget="${record.TARGET}" class="menu_unselected" csAction="${record.ACTION}" onClick="${onClick}" csApplic="${AppName}" csTitle="${record.TITLE}" onMouseOver = "tooltipShow(this);" onMouseOut = "tooltipHide();" csRank="${record.RANK}"/>
+                        </div>
+                    </td>
+                    <assign count = count + 1>
+                </if>
+              </foreach>
+<!-- Affichage des icones + pour création de menus supplémentaires -->
+              <if count &lt; 9>
+                  <td align="center" style="width:120px;">
+                    <div class="menu-image-container" >
+                        <img src="images/toolbar/icons/icn_add.png" onMouseOver="buttonAction('over', this);tooltipShow(this);" onMouseOut="buttonAction('out', this);tooltipHide(this);" name="AddNewMenu" id="AddNewMenu" class="menu_unselected" onClick="window.parent.manageMenu('${AppName}_TLB','AddNewMenu','false');buttonAction('click', this)" csTitle="${tr.CreateMenuHere}" csIcon="wizard_add" csApplic="${AppName}"/>
+                    </div>
+                  </td>
+              </if>
+          <else>
+<!-- Affichage des menus d'une application en visualisation -->
+          <assign counter = 0>
+              <foreach record in CSMENU>
+              <if record.RANK != "0">
+                  <if record.ACTION == "">
+                    <assign onClick = "doMenu('UserMenus?Template=/apps/ihm/templates/submenus.htm&ParentMenu="+record.NAME+"');buttonAction('click', this);">
+                    <assign counter = counter + 1>
+                    <assign csTitle = record.TITLE>
+                    <assign onMouseOver = "tooltipShow(this);">
+                    <assign onMouseOut = "tooltipHide();">
+                    <assign csTarget = record.TARGET>
+                  <else>
+                    <assign onClick = "doAction(this);buttonAction('click', this);">
+                    <assign counter = counter + 1>
+                    <assign csAction = record.ACTION>
+                    <assign csTitle = record.TITLE>
+                    <assign onMouseOver = "tooltipShow(this);">
+                    <assign onMouseOut = "tooltipHide();">
+                    <assign csTarget = record.TARGET>
+                  </if>
+                  <td align="center">
+                    <div class="menu-image-container">
+                        <img src="images/toolbar/icons/${record.ICON}.png" name="menu${counter}" id="${record.NAME}" csIcon="${record.ICON}" csRank="${record.RANK}" onMouseOver="tooltipShow(this);" onMouseOut="tooltipHide();" class="menu_unselected" onClick="${onClick}" csTitle="${csTitle}" csTarget="${csTarget}" csApplic="${AppName}" csAction="${csAction}"/>
+                    </div>
+                  </td>
+                </if>
+              </foreach>
+<!-- Fin de l'affichage des menus -->
+          </if>
+          </if>
+               <td  style="text-align:right;cursor:pointer;padding-right:30px;">
+                   ${inc#UserMenus?Template=apps/ihm/templates/inc_exitMenu.htm;Menus='PRJ_EXIT','PRJ_DISCONNECT'#}
+                   <div class="logoES" onclick="goToHome();" style="float:right" csTitle=" ${tr.startPage}" onMouseOver="tooltipShow(this);" onMouseOut="tooltipHide();">
+                       ${tr.${AppName}}
+                   </div>
+                   ${inc#MaintenanceManager?Action=GetInfos&Template=apps/ihm/templates/inc_maintenancemode.htm#}
+                   <div id="license_error_container"></div>
+              </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </div>
+    <div id="curseur" style="display:none;" class="infobulle"><i></i></div>
+    <div style="display:none">
+      <iframe src="" name="callMenus"></iframe>
+    </div>
+    <script>
+    <if "${Mode}" != "CONF">
+        checkHomePage();
+    <else>
+        window.parent.checkApp();
+    </if>
+    function menuAction(obj) {
+        var vURL = obj.getAttribute("csAction");
+        vURL = vURL.substring(4);
+        menusLibrairy.openMenu(vURL, obj.getAttribute("csTarget"));
+    }
+    </script>
+  </body>
+</html>
+

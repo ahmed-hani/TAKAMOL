@@ -1,0 +1,320 @@
+<html>
+  <head>
+    <!-- Version : $Revision$ -->
+    <!-- Template : ${Template}      -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    <title>${tr.EverSuite} - ${tr.prfViewConsult}</title>
+
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+    <style>
+    h3{
+        margin-left:0px;
+    }
+    </style>
+    <script>
+      function showAndHide(obj) {			  
+        var dbName = obj.id.substr(4);
+        var tbody = document.getElementById('tb-' + dbName);
+				var img = document.getElementById('img-' + dbName);
+        if (tbody.style.display == 'none') {
+          tbody.style.display = '';					
+          img.src = 'images/other/minus.gif';
+        } else {
+          tbody.style.display = 'none';
+          img.src = 'images/other/plus.gif';
+        }
+      }
+
+      function getOpenDBs() {
+        var dbs = '';
+        <if ServiceName && ServiceName != "">
+          dbs = '${ServiceName}';
+        <else>
+          var cookies = document.cookie.split(';');
+          for (var i = 0; i < cookies.length; i++) {
+            var str = cookies[i];
+            if (str.indexOf('prfdbs=') > -1) {
+              var p = str.indexOf('=');
+              dbs = str.substr(p + 1);
+              break;
+            }
+          }
+        </if>
+        var dbNames = dbs.split(',');
+        if (dbs) {
+          for (var i = 0; i < dbNames.length; i++) {
+            var img = document.getElementById('img-' + dbNames[i]);
+            if (img) {
+              img.src = 'images/other/minus.gif';
+            }
+            var tb = document.getElementById('tb-' + dbNames[i]);
+            if (tb) {
+              tb.style.display = '';
+            }
+          }
+        }
+      }
+
+      function setOpenDBs() {
+        var col = document.getElementById('tableList').getElementsByTagName('TBODY');
+        var dbs = '';
+        for (var i = 0; i < col.length; i++) {
+          var tb = col[i];
+          if (tb.id.substr(0, 3) == 'tb-' && tb.style.display != 'none') {
+            if (dbs != '') {
+              dbs += ',';
+            }
+            dbs += tb.id.substr(3);
+          }
+        }
+        document.cookie = 'prfdbs=' + dbs;
+      }
+    </script>
+  </head>
+<!--
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<MngProfiles>
+  <XmlProfilesView>
+    <ProfilesList>
+      <Profile PRFProfile="OK">
+        <ProfileId><![CDATA[]]></ProfileId>
+        <ProfileCode><![CDATA[]]></ProfileCode>
+        <ProfileLabel><![CDATA[]]></ProfileLabel>
+        <ProfileDBName><![CDATA[]]></ProfileDBName>
+        <ProfileDBTable><![CDATA[]]></ProfileDBTable>
+        <ProfileURI><![CDATA[]]></ProfileURI>
+        <Rights>
+          <QueryPerm>true/false</QueryPerm>
+          <InsertPerm>true/false</InsertPerm>
+          <UpdatePerm>true/false</UpdatePerm>
+          <DeletePerm>true/false</DeletePerm>
+        </Rights>
+      </Profile>
+      ...
+    </ProfilesList>
+    <Services>
+      <Service>
+        <ServiceName><![CDATA[]]></ServiceName>
+        <ProfilesServiceList>
+          <ProfileService PRFService="OK">
+            <Profile PRFProfile="OK">
+              <ProfileId><![CDATA[]]></ProfileId>
+              <ProfileCode><![CDATA[]]></ProfileCode>
+              <ProfileLabel><![CDATA[]]></ProfileLabel>
+              <ProfileDBName><![CDATA[]]></ProfileDBName>
+              <ProfileDBTable><![CDATA[]]></ProfileDBTable>
+              <ProfileURI><![CDATA[]]></ProfileURI>
+              <Rights>
+                <QueryPerm>true/false</QueryPerm>
+                <InsertPerm>true/false</InsertPerm>
+                <UpdatePerm>true/false</UpdatePerm>
+                <DeletePerm>true/false</DeletePerm>
+              </Rights>
+            </Profile>
+            <PrfServiceId><![CDATA[]]></PrfServiceId>
+            <PrfServProfileCode><![CDATA[]]></PrfServProfileCode>
+            <PrfServTableName><![CDATA[]]></PrfServTableName>
+            <PrfServType><![CDATA[]]></PrfServType>
+            <Rights>
+              <QueryPerm>true/false</QueryPerm>
+              <InsertPerm>true/false</InsertPerm>
+              <UpdatePerm>true/false</UpdatePerm>
+              <DeletePerm>true/false</DeletePerm>
+            </Rights>
+          </ProfileService>
+          ...
+        </ProfilesServiceList>
+      </Service>
+    </Services>
+  </XmlProfilesView>
+</MngProfiles>
+-->
+
+  <if PRFDOM.MngProfiles.XmlProfilesView.ProfilesList.Profile>
+  <body class="insert" csTableName="CSTABLES" csDBName="" onLoad="getOpenDBs();" onUnload="setOpenDBs();">
+    <form name="work" id="work" method="POST" action="">
+
+      <table id="tableList"
+             border="0"
+             width="100%"
+             style="border-collapse:collapse;border-color:white;margin:5px;padding:5px"
+             cellpadding="1" 
+             cellspacing="3">
+
+        <tr>
+          <td width="32px">&nbsp;</td>
+          <td width="25%"><h3>${tr.ProfileCode}</h3></td>
+          <td width="25%"><h3>${tr.DataBase}</h3></td>
+          <td width="25%"><h3>${tr.Description}</h3></td>
+          <if TableAction && TableAction != "">
+          <else>
+          <td><h3>${tr.Actions}</h3></td>
+          </if>
+        </tr>
+
+        <assign cpt = 0>
+        <if !ServiceName || ServiceName =="">
+          <!-- Service : Profiles -->
+          <tr>
+            <th onclick="showAndHide(this);" id="headProfiles" <if TableAction && TableAction != "">colspan="4"<else>colspan="5"</if> style="cursor:pointer">
+                <div style="float:left;width:25px">
+                <if PRFDOM.MngProfiles.XmlProfilesView.ProfilesList.Profile>
+                    <img src="images/other/plus.gif" title="${tr.Expand}" style="margin-left:7px;" id="img-Profiles" />
+                    &nbsp;
+                </if>
+                </div>
+                <b>${tr.Profiles}</b>
+            </th>
+          </tr>
+          <tbody id="tb-Profiles" style="display:none">
+            <list PRFDOM.MngProfiles.XmlProfilesView.ProfilesList.Profile as profile>
+              <if profile.ProfileDBTable._text != "">
+                <assign cpt = cpt + 1>
+                <tr <if (cpt?number)%2==0> class="alternation" </if>>
+                  <td width="32px"></td>
+                  <td class="GridContentLeft">
+                    <i>${profile.ProfileCode._text}</i>
+                  </td>
+                  <td class="GridContentLeft">
+                    ${profile.ProfileDBName._text}
+                  </td>
+                  <if TableAction && TableAction != "">
+                  <td>
+                    <if TableAction == "INSERT" && profile.Rights.InsertPerm._text == "true">
+                      <a href="ShowPage?UseFM=yes&Template=Records/frmRecordsInsert.htm&DBName=${profile.ProfileDBName._text}&TableName=${profile.ProfileDBTable._text}&ContextParams=R.ProfileURI=${profile.ProfileURI._text};R.ProfileContext=PRF;R.SERVICENAME=&UseFM=yes&ServiceName=" target="_self">${profile.ProfileLabel._text}</a>
+                    </if>
+                    <if TableAction == "LIST" && profile.Rights.QueryPerm._text == "true">
+                      <a href="ShowPage?Template=Search/frmSearchAndRecords.htm&DBName=${profile.ProfileDBName._text}&TableName=${profile.ProfileDBTable._text}&ContextParams=R.ProfileURI=${profile.ProfileURI._text};R.ProfileContext=PRF;R.SERVICENAME=&UseFM=yes&Origin=Profile&ServiceName=" target="_self">${profile.ProfileLabel._text}</a>
+                    </if>
+                    <if TableAction == "SEARCH" && profile.Rights.QueryPerm._text == "true">
+                      <a href="ShowPage?Template=Search/frmSearchAndRecords.htm&Mode=search&DBName=${profile.ProfileDBName._text}&TableName=${profile.ProfileDBTable._text}&ContextParams=R.ProfileURI=${profile.ProfileURI._text};R.ProfileContext=PRF;R.SERVICENAME=&UseFM=yes&ServiceName=${ServiceName}" target="_self">${profile.ProfileLabel._text}</a>
+                    </if>
+                  </td>
+                  <else>
+                  <td><b>${profile.ProfileLabel._text}</b></td>
+                  <td align="left">
+                    <if profile.Rights.InsertPerm._text == "true">
+                      <a href="ShowPage?UseFM=yes&Template=Records/frmRecordsInsert.htm&DBName=${profile.ProfileDBName._text}&TableName=${profile.ProfileDBTable._text}&ContextParams=R.ProfileURI=${profile.ProfileURI._text};R.ProfileContext=PRF;R.SERVICENAME=&UseFM=yes&ServiceName=" target="_self"><img src="icons/icon16/icon_plus.png" border="0" title="${tr.Insert}"></a>
+                    </if>
+                    <if profile.Rights.QueryPerm._text == "true">
+                      <a href="ShowPage?Template=Search/frmSearchAndRecords.htm&DBName=${profile.ProfileDBName._text}&TableName=${profile.ProfileDBTable._text}&ContextParams=R.ProfileURI=${profile.ProfileURI._text};R.ProfileContext=PRF;R.SERVICENAME=&UseFM=yes&Origin=Profile&ServiceName=" target="_self"><img src="icons/icon16/icon_hamburger.png" border="0" title="${tr.ViewList}"></a>
+                    </if>
+                    <if profile.Rights.QueryPerm._text == "true">
+                      <a href="ShowPage?Template=Search/frmSearchAndRecords.htm&Mode=search&DBName=${profile.ProfileDBName._text}&TableName=${profile.ProfileDBTable._text}&ContextParams=R.ProfileURI=${profile.ProfileURI._text};R.ProfileContext=PRF;R.SERVICENAME=&UseFM=yes&ServiceName=" target="_self"><img src="icons/icon16/icon_search.png" border="0" title="${tr.Search}"></a>
+                    </if>
+                  </if>
+                  </td>
+                </tr>
+              </if>
+            </list>
+          </tbody>
+        </if>
+        <!-- Services : HDS ,....-->
+        <assign cpt = 0>
+        <list PRFDOM.MngProfiles.XmlProfilesView.Services.Service as service>
+          <tr>
+            <th id="head${service.ServiceName._text}" <if service.ProfilesServiceList.ProfileService>onclick="showAndHide(this);" style="cursor:pointer"</if> <if TableAction && TableAction != "">colspan="4"<else>colspan="5"</if>>
+                <div style="float:left;width:25px">
+                <if service.ProfilesServiceList.ProfileService>
+                    <img id="img-${service.ServiceName._text}" src="images/other/plus.gif" style="margin-left:7px;" title="${tr.Expand}" />
+                </if>
+                &nbsp;
+                </div>
+                <b>${service.ServiceName._text}</b>
+            </th>
+          </tr>
+          <assign servicename = ""+service.ServiceName._text>
+          <assign servicenamelowercase = servicename?lower_case>
+
+          <tbody id="tb-${service.ServiceName._text}" style="display:none">
+            <list service.ProfilesServiceList.ProfileService as prfSrv>
+              <assign bOK = 1>
+              <if FilterDBName && FilterDBName != "">
+                <if prfSrv.Profile.ProfileDBName._text != FilterDBName>
+                  <assign bOK = 0>
+                </if>
+              </if>
+              <if prfSrv.PrfServTableName._text != "" && bOK == 1>
+                <assign cpt = cpt + 1>
+                <tr <if (cpt?number)%2==0> class="alternation" </if>>
+                  <td width="32px"></td>
+                  <td class="GridContentLeft">
+                    <i>${prfSrv.Profile.ProfileCode._text}</i>
+                  </td>
+                  <td class="GridContentLeft">
+                    ${prfSrv.Profile.ProfileDBName._text}
+                  </td>
+                  <if TableAction && TableAction != "">
+                  <td>
+                    <if TableAction == "INSERT" && prfSrv.Rights.InsertPerm._text == "true">
+                      <a href="ShowPage?UseFM=yes&Template=Records/frmRecordsInsert.htm&DBName=${prfSrv.Profile.ProfileDBName._text}&TableName=${prfSrv.PrfServTableName._text}&ContextParams=R.ProfileURI=${prfSrv.Profile.ProfileURI._text};R.ProfileContext=${ProfileContext};R.SERVICENAME=${servicename};R.ServicesList=${servicenamelowercase}&UseFM=yes&ServiceName=${servicename}" target="_self">
+                        ${prfSrv.Profile.ProfileLabel._text}
+                      </a>
+                    </if>
+                    <if TableAction == "LIST" && prfSrv.Rights.QueryPerm._text == "true">
+                      <a href="ShowPage?Template=Search/frmSearchAndRecords.htm&DBName=${prfSrv.Profile.ProfileDBName._text}&TableName=${prfSrv.PrfServTableName._text}&ContextParams=R.ProfileURI=${prfSrv.Profile.ProfileURI._text};R.ProfileContext=${ProfileContext};R.SERVICENAME=${servicename};R.ServicesList=${servicenamelowercase}&UseFM=yes&Origin=Profile&ServiceName=${servicename}" target="_self">
+                        ${prfSrv.Profile.ProfileLabel._text}
+                      </a>
+                    </if>
+                    <if TableAction == "SEARCH" && prfSrv.Rights.QueryPerm._text == "true">
+                      <a href="ShowPage?Template=Search/frmSearchAndRecords.htm&Mode=search&DBName=${prfSrv.Profile.ProfileDBName._text}&TableName=${prfSrv.PrfServTableName._text}&ContextParams=R.ProfileURI=${prfSrv.Profile.ProfileURI._text};R.ProfileContext=${ProfileContext};R.SERVICENAME=${servicename};R.ServicesList=${servicenamelowercase}&UseFM=yes&ServiceName=${servicename}" target="_self">
+                        ${prfSrv.Profile.ProfileLabel._text}
+                      </a>
+                    </if>
+                  </td>
+                  <else>
+                  <td class="GridContentCenter">
+                    <b>${prfSrv.Profile.ProfileLabel._text}</b>
+                  </td>
+                  <td align="left">
+                    <if prfSrv.Rights.InsertPerm._text == "true">
+                      <a href="ShowPage?UseFM=yes&Template=Records/frmRecordsInsert.htm&DBName=${prfSrv.Profile.ProfileDBName._text}&TableName=${prfSrv.PrfServTableName._text}&ContextParams=R.ProfileURI=${prfSrv.Profile.ProfileURI._text};R.ProfileContext=${servicename};R.SERVICENAME=${servicename};R.ServicesList=${servicenamelowercase}&UseFM=yes&ServiceName=${servicename}" target="_self"><img src="icons/icon16/icon_plus.png" border="0" title="${tr.Insert}"></a>
+                    </if>
+                    <if prfSrv.Rights.QueryPerm._text == "true">
+                      <a href="ShowPage?Template=Search/frmSearchAndRecords.htm&DBName=${prfSrv.Profile.ProfileDBName._text}&TableName=${prfSrv.PrfServTableName._text}&ContextParams=R.ProfileURI=${prfSrv.Profile.ProfileURI._text};R.ProfileContext=${servicename};R.SERVICENAME=${servicename};R.ServicesList=${servicenamelowercase}&UseFM=yes&Origin=Profile&ServiceName=${servicename}" target="_self"><img src="icons/icon16/icon_hamburger.png" border="0" title="${tr.ViewList}"></a>
+                    </if>
+                    <if prfSrv.Rights.QueryPerm._text == "true">
+                      <a href="ShowPage?Template=Search/frmSearchAndRecords.htm&Mode=search&DBName=${prfSrv.Profile.ProfileDBName._text}&TableName=${prfSrv.PrfServTableName._text}&ContextParams=R.ProfileURI=${prfSrv.Profile.ProfileURI._text};R.ProfileContext=${servicename};R.SERVICENAME=${servicename};R.ServicesList=${servicenamelowercase}&UseFM=yes&ServiceName=${servicename}" target="_self"><img src="icons/icon16/icon_search.png" border="0" title="${tr.Search}"></a>
+                    </if>
+                  </td>
+                  </if>
+                </tr>
+              </if>
+            </list>
+          </tbody>
+        </list>
+      </table>
+    </form>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+  </body>
+  <else>
+    <script>
+      function doInitPrf() {
+	      window.open("ShowPage?Template=/apps/prf/templates/prfProfileFrame.htm&UseFM=yes","_self");
+      }
+    </script>
+  <body>
+  <table width="100%" height="100%" border="0">
+    <tr style="vertical-align:middle;">
+      <td align="center">
+        <table height="150px" width="400px" border="0" class="tabledefault">
+          <tr>
+            <td align="center">
+              <img src="icons/icon48/alert.gif" onclick="javascript:doInitPrf();" style="cursor:pointer">
+            </td>
+            <td align="center">
+              <font style="color:#AE3737;font-weight:bold;">${tr.ConfigurationHasNotBeenCompletedYet}</font><br/>
+              <font>${tr.PleaseConfigureProfiles}</font>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+  </body>
+  </if>
+</html>
+
+
+

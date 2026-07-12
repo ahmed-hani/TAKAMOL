@@ -1,0 +1,395 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    <title>${tr.bskViewModifType}</title>
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+    <script src="apps/core/templates/frameset/home/js/jquery-2.1.1.js"></script>
+    <script>
+    
+    function viewBasket(sBasketCode) {
+        <if "${hasRight(BASKET.MANAGE,bsk,user,${se.usercode})}" == "yes">
+        var sModeTpl = "Modify";
+        <else>
+        var sModeTpl = "Show";
+        </if>
+        var sURL = "BSKUtilities?BSKService=MngBasket"
+                 + "&Command=GetBasket"
+                 + "&BasketCode="+sBasketCode
+                 + "&ModeTpl="+sModeTpl
+                 + "&Template=${sd.bskPath}/templates/mng/bskViewModifBasket.htm";
+        window.open(sURL,'BskBasketMng');
+      }
+    function refreshFrame(sParentFrame) {
+        
+        if (sParentFrame != "") {
+          var objParentFrame = window.parent.frames[sParentFrame];
+          if (objParentFrame && objParentFrame.refreshLocal) {
+            window.parent.frames[sParentFrame].refreshLocal();
+            
+          }
+        }
+    }
+      function getBegTag() {
+        return "<";
+      }
+      function getEndTag() {
+        return ">";
+      }
+      function doOnLoad() {
+    	  
+    	refreshFrame("${RefreshFrame}");
+        // prohibit the basket creation if the type of the basket is URL and we are in https context
+        var coreContexturl = "${sd.core-contexturl}".match(/https/gi);
+        if(coreContexturl != null){
+             $("#BasketTypeCode option[value=" + 'URLTYPE' + "]").text($("#BasketTypeCode option[value=" + 'URLTYPE' + "]").text() +"[https]");
+             $("#BasketTypeCode option[value=" + 'URLTYPE' + "]").remove();
+        }
+      }
+      function validBskType() {
+        document.getElementById("trValid").style.display = "none";
+        document.getElementById("trWait").style.display = "";
+        <if ModeTpl == "Create">
+          createBskType();
+        </if>
+        <if ModeTpl == "Modify">
+          modifyBskType();
+        </if>
+      }
+      
+      function submitBskForm(command) {
+          
+          document.forms.sendBasket.Command.value=command;
+          
+          var form = $("#"+document.forms.sendBasket.id);
+          var formData = form.serialize();
+          
+          $.ajax({
+              type: 'POST',
+              url: $(form).attr('action'),
+              data: formData,
+              success:function(){
+                  
+                  refreshFrame("BskBasketLst");
+                  viewBasket(document.forms.sendBasket.BasketCode.value);
+              },
+              error:function(e){
+                  alert(e);
+              }
+          })
+      }
+      function createBskType() {
+        prepareForm();
+        submitBskForm("CreateBasket");
+      }
+      function modifyBskType() {
+        prepareForm();
+        submitBskForm("ModifyBasket");
+      }
+      function prepareForm() {
+        var sBasketCode      = document.forms.formBskType.BasketCode.value;
+        var sBasketLabel     = document.forms.formBskType.BasketLabel.value;
+        var sBasketTypeCode  = document.forms.formBskType.BasketTypeCode.value;
+        var sBasketMaxRows   = document.forms.formBskType.BasketMaxRows.value;
+
+        var sMin   = document.forms.formBskType.Min.value;
+        var sMax   = document.forms.formBskType.Max.value;
+
+        document.forms.sendBasket.BasketCode.value    = sBasketCode;
+        document.forms.sendBasket.BasketLabel.value   = sBasketLabel;
+        document.forms.sendBasket.BskTypeCode.value   = sBasketTypeCode;
+        document.forms.sendBasket.Parameters.value    = getBasketParams();
+        document.forms.sendBasket.MaxRows.value       = sBasketMaxRows;
+
+        document.forms.sendBasket.Min.value   = sMin;
+        document.forms.sendBasket.Max.value   = sMax;
+
+        var sMonitorSQL = "SELECT COUNT(JTI.ID_) FROM JBPM_TASKINSTANCE JTI WHERE JTI.ESBASKET_ = '${BSKDOM.BskAPI.Basket.BasketCode._text}'";
+        var sMonitorDB = "${sd.DeployDBName}";
+        if (sMonitorDB == "") {
+          sMonitorDB = "${sd.dPortalDBName}";
+        }
+        var sMonitorMsgMin = "${BSKDOM.BskAPI.Basket.BasketLabel._text} ${tr.LessThan} " + sMin + " : sqlvalue";
+        var sMonitorMsgMax = "${BSKDOM.BskAPI.Basket.BasketLabel._text} ${tr.MoreThan} " + sMax + " : sqlvalue";
+        var sMonitorExpressionMin = "( sqlvalue < "+sMin+" )";
+        var sMonitorExpressionMax = "( sqlvalue > "+sMax+" )";
+        var sMonitorActions = ",";
+        if (document.forms.formBskType.MonitorActionMail.checked) {
+          sMonitorActions += "mail,";
+        }
+        if (document.forms.formBskType.MonitorActionLog.checked) {
+          sMonitorActions += "log,";
+        }
+        if (document.forms.formBskType.MonitorActionBIS.checked) {
+          sMonitorActions += "bam,";
+        }
+        if (document.forms.formBskType.MonitorActionJDBC.checked) {
+          sMonitorActions += "jdbc,";
+        }
+        var sMonitorTo      = document.forms.formBskType.MonitorTo.value;
+        var sMonitorXml     = '<?xml version="1.0" encoding="UTF-8"?>'
+                            + "<action><name>"+sMonitorActions+"</name>"
+                            + "<attributes><to>"+sMonitorTo+"</to></attributes></action>";
+        var sMonitorEnabled = document.forms.formBskType.MonitorEnabled.checked;
+
+        document.forms.sendBasket.MonitorSQL.value           = sMonitorSQL;
+        document.forms.sendBasket.MonitorDB.value            = sMonitorDB;
+        document.forms.sendBasket.MonitorMsgMin.value        = sMonitorMsgMin;
+        document.forms.sendBasket.MonitorMsgMax.value        = sMonitorMsgMax;
+        document.forms.sendBasket.MonitorExpressionMin.value = sMonitorExpressionMin;
+        document.forms.sendBasket.MonitorExpressionMax.value = sMonitorExpressionMax;
+        document.forms.sendBasket.MonitorXml.value           = sMonitorXml;
+        document.forms.sendBasket.MonitorEnabled.value       = sMonitorEnabled;
+
+      }
+    function checkAlphaNum(evt){
+      var bReturn = true;
+      if (evt) {
+        var charCode = (evt.which) ? evt.which : evt.keyCode;
+        if ((charCode >=  97 && charCode <= 122) || (charCode >=  65 && charCode <= 90) || (charCode >=  48 && charCode <= 57) || (charCode == 8) || (charCode == 9) || (charCode == 46) || (charCode >=  37 && charCode <= 40)) {
+          bReturn = true;
+        } else {
+          bReturn = false;
+        }
+      }
+      return bReturn;
+    }
+function checkLabel(evt) {
+    var bReturn = true;
+    var charCode = (evt.which) ? evt.which : evt.keyCode;
+    if (charCode !=  34) {
+       bReturn = true;
+    } else {
+       bReturn = false;
+    }    
+    return bReturn;
+}
+
+    </script>
+  </head>
+<!--
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<BskAPI>
+  <Basket>
+    <BasketId><![CDATA[0]]></BasketId>
+    <BasketCode><![CDATA[A]]></BasketCode>
+    <BasketLabel><![CDATA[a]]></BasketLabel>
+    <BasketTypeCode><![CDATA[_MASTERTYPE]]></BasketTypeCode>
+    <BasketParams />
+    <XmlBasketParams />
+    <BasketMaxRows><![CDATA[100]]></BasketMaxRows>
+  </Basket>
+  <TypeList>
+    <Type ReadOnly="true">
+      <TypeId><![CDATA[-10]]></TypeId>
+      <TypeCode><![CDATA[_MASTERTYPE]]></TypeCode>
+      <TypeLabel><![CDATA[_MASTERTYPE]]></TypeLabel>
+    </Type>
+  </TypeList>
+  <Info>
+    <Command><![CDATA[GetBskList]]></Command>
+    <Return><![CDATA[true]]></Return>
+  </Info>
+  <ERROR><![CDATA[ErrorMessage or ExceptionMessage]]></ERROR>
+</BskAPI>
+-->
+
+  <body onload="javascript:doOnLoad();">
+    <if BSKDOM.BskAPI.Info.Return._text == "true">
+      <p class="pagetitle">
+        ${tr.Basket}&nbsp;:&nbsp;<i>${BSKDOM.BskAPI.Basket.BasketLabel._text}</i>
+      </p>
+      <form id="formBskType">
+        <table border="0" width="100%" cellpadding="5" cellspacing="7">
+          <tr>
+            <td class="tdgrey" width="30%">${tr.BasketCode}</td>
+            <td>
+              <input id    = "BasketCode"
+                     name  = "BasketCode"
+                     type  = "text"
+                     size  = "40"
+                     maxlength = "20"
+                     onkeypress="return checkAlphaNum(event);"
+                     value = "${BSKDOM.BskAPI.Basket.BasketCode._text}"
+                     <if ModeTpl != "Create">readonly disabled</if>/>
+              <if ModeTpl == "Create">&nbsp;[A-Z;a-z;0-9]</if>
+            </td>
+          </tr>
+          <tr>
+            <td class="tdgrey" width="30%">${tr.BasketLabel}</td>
+            <td>
+              <input id    = "BasketLabel"
+                     name  = "BasketLabel"
+                     type  = "text"
+                     value = "${BSKDOM.BskAPI.Basket.BasketLabel._text}"
+                     size  = "40"
+                     maxlength = "200"
+                     onkeypress="return checkLabel(event);"
+                     <if ModeTpl == "Show">readonly disabled</if>/>
+            </td>
+          </tr>
+          <tr>
+            <td class="tdgrey" width="30%">${tr.BasketTypeCode}</td>
+            <td>
+              <select id="BasketTypeCode" <if ModeTpl == "Show">readonly disabled</if> style="width:255px">
+                <list BSKDOM.BskAPI.TypeList.Type as objTyp>
+                  <option value="${objTyp.TypeCode._text}" <if BSKDOM.BskAPI.Basket.BasketTypeCode._text == objTyp.TypeCode._text>selected</if>>
+                    ${objTyp.TypeLabel._text}
+                  </option>
+                </list>
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <td class="tdgrey" width="30%">${tr.BasketParams}</td>
+            <td>
+              <if BSKDOM.BskAPI.Basket.BasketParams._text != "">
+                ${BSKDOM.BskAPI.Basket.BasketParams._plaintext}
+              <else>
+                <if BSKDOM.BskAPI.Basket.XmlBasketParams._text != "">
+                  <script>
+                    function getBasketParams() {
+                      var sBasketParams = document.forms.formBskType.BasketParams.value;
+                      return sBasketParams;
+                    }
+                  </script>
+                  <textarea id   = "BasketParams"
+                            name = "BasketParams"
+                            rows = "10"
+                            cols = "50"
+                            <if ModeTpl == "Show">readonly disabled</if>
+                             style="width:400px"
+                  >${BSKDOM.BskAPI.Basket.XmlBasketParams._text}</textarea>
+                <else>
+	              <script>
+	                function getBasketParams() {
+	                  var sBasketParams = "";
+	                  return sBasketParams;
+	                }
+	              </script>
+	            </if>
+              </if>
+            </td>
+          </tr>
+          <tr <if BSKDOM.BskAPI.Basket.BasketTypeCode._text != "WKFTYPE">style="display:none;"</if>>
+            <td class="tdgrey">${tr.Min}</td>
+            <td>
+              <input id    = "Min"
+                     name  = "Min"
+                     type  = "text"
+                     value = "${BSKDOM.BskAPI.Basket.Min._text}"
+                     size  = "5"
+                     maxlength = "5"
+                     <if ModeTpl == "Show">readonly disabled</if>/>
+            </td>
+          </tr>
+          <tr <if BSKDOM.BskAPI.Basket.BasketTypeCode._text != "WKFTYPE">style="display:none;"</if>>
+            <td class="tdgrey">${tr.Max}</td>
+            <td>
+              <input id    = "Max"
+                     name  = "Max"
+                     type  = "text"
+                     value = "${BSKDOM.BskAPI.Basket.Max._text}"
+                     size  = "5"
+                     maxlength = "5"
+                     <if ModeTpl == "Show">readonly disabled</if>/>
+            </td>
+          </tr>
+          <tr style="display:none;">
+            <td class="tdgrey" width="30%">${tr.BasketMaxRows}</td>
+            <td>
+              <input id    = "BasketMaxRows"
+                     name  = "BasketMaxRows"
+                     type  = "text"
+                     value = "${BSKDOM.BskAPI.Basket.BasketMaxRows._text}"
+                     <if ModeTpl == "Show">readonly disabled</if>/>
+            </td>
+          </tr>
+          <tr <if BSKDOM.BskAPI.Basket.BasketTypeCode._text != "WKFTYPE">style="display:none;"</if>>
+            <td class="tdgrey">${tr.Events}</td>
+            <td>
+              <table>
+                <tr>
+                  <td><INPUT <if ModeTpl == "Show">readonly disabled</if> type="checkbox" id="MonitorActionMail" name="MonitorActionMail" <if BSKDOM.BskAPI.MonitorActionMail._text == "true">checked="checked"</if>/>${tr.Mails}</td>
+                </tr>
+                <tr>
+                  <td>
+                    <input id    = "MonitorTo"
+                           name  = "MonitorTo"
+                           type  = "text"
+                           value = "${BSKDOM.BskAPI.MonitorTo._text}"
+                           <if ModeTpl == "Show">readonly disabled</if>/>
+                  </td>
+                </tr>
+                <tr>
+                  <td><INPUT <if ModeTpl == "Show">readonly disabled</if> type="checkbox" id="MonitorActionLog" name="MonitorActionLog" <if BSKDOM.BskAPI.MonitorActionLog._text == "true">checked="checked"</if>/>${tr.Logs}</td>
+                </tr>
+                <tr>
+                  <td><INPUT <if ModeTpl == "Show">readonly disabled</if> type="checkbox" id="MonitorActionJDBC" name="MonitorActionJDBC" <if BSKDOM.BskAPI.MonitorActionJDBC._text == "true">checked="checked"</if>/>${tr.MonitorLogs}</td>
+                </tr>
+                <tr>
+                  <td><INPUT <if ModeTpl == "Show">readonly disabled</if> type="checkbox" id="MonitorActionBIS" name="MonitorActionBIS" <if BSKDOM.BskAPI.MonitorActionBAM._text == "true">checked="checked"</if>/>${tr.BIS}</td>
+                </tr>
+                <tr>
+                  <td><INPUT type="checkbox" id="MonitorEnabled" name="MonitorEnabled" <if BSKDOM.BskAPI.MonitorEnabled._text == "true">checked="checked"</if>/>${tr.Activated}</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <if ModeTpl != "Show">
+            <tr id="trValid">
+              <td colspan=2 align = "center">
+							  <div style="padding:10px">
+  								<a class="button" border="0" href="javascript:validBskType();"><span><img src="icons/icon16/add.gif" border="0" class="icon">${tr.SubmitAdd}</span></a>
+  								<a class="button second-style" border="0" href="javascript:document.forms.formBskType.reset();"><span><img src="icons/icon16/undo.gif" border="0" class="icon">${tr.Reset}</span></a>
+								</div>											
+              </td>
+            </tr>
+            <tr id="trWait" style=display:none;">
+              <td colspan=2 align="center" HEIGHT="150">
+                <img src="./images/loader_big.gif" style="cursor:wait" border="0" />
+              </td>
+            </tr>
+          </if>
+        </table>
+      </form>
+      <if ModeTpl != "Show">
+        <form id="sendBasket" method="post" action="BSKUtilities">
+          <input id="Template"             name="Template"             type="hidden" value="${sd.bskPath}/templates/mng/bskViewModifBasket.htm"/>
+          <input id="BSKService"           name="BSKService"           type="hidden" value="MngBasket"/>
+          <input id="Command"              name="Command"              type="hidden" value=""/>
+          <input id="ModeTpl"              name="ModeTpl"              type="hidden" value="Modify"/>
+          <input id="BasketCode"           name="BasketCode"           type="hidden" value=""/>
+          <input id="BasketLabel"          name="BasketLabel"          type="hidden" value=""/>
+          <input id="BskTypeCode"          name="BskTypeCode"          type="hidden" value=""/>
+          <input id="Parameters"           name="Parameters"           type="hidden" value=""/>
+          <input id="MaxRows"              name="MaxRows"              type="hidden" value=""/>
+          <input id="Min"                  name="Min"                  type="hidden" value=""/>
+          <input id="Max"                  name="Max"                  type="hidden" value=""/>
+          <input id="MonitorSQL"           name="MonitorSQL"           type="hidden" value=""/>
+          <input id="MonitorDB"            name="MonitorDB"            type="hidden" value=""/>
+          <input id="MonitorMsgMin"        name="MonitorMsgMin"        type="hidden" value=""/>
+          <input id="MonitorMsgMax"        name="MonitorMsgMax"        type="hidden" value=""/>
+          <input id="MonitorExpressionMin" name="MonitorExpressionMin" type="hidden" value=""/>
+          <input id="MonitorExpressionMax" name="MonitorExpressionMax" type="hidden" value=""/>
+          <input id="MonitorXml"           name="MonitorXml"           type="hidden" value=""/>
+          <input id="MonitorEnabled"       name="MonitorEnabled"       type="hidden" value=""/>
+          <input id="RefreshFrame"         name="RefreshFrame"         type="hidden" value="<if ModeTpl == "Create">${RefreshFrame}</if>"/>
+        </form>
+      </if>
+    <else>
+      <table width="100%" height="100%">
+        <tr style="vertical-align:middle">
+          <td align="center">
+            <h3>${BSKDOM.BskAPI.ERROR._text}</h3>
+          </td>
+        </tr>
+      </table>
+    </if>
+		
+		
+  </body>
+</html>
+

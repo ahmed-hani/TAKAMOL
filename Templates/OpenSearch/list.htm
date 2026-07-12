@@ -1,0 +1,798 @@
+<HTML>
+<HEAD>
+<!-- Version : $Revision$ -->
+<META HTTP-EQUIV="PRAGMA" CONTENT="NO-CACHE" />
+<META HTTP-EQUIV="X-UA-Compatible" CONTENT="IE=edge" />
+<TITLE>${tr.EverSuite} - ${tr.FullTextSearch}</TITLE>
+<link rel="stylesheet" type="text/css" href="css/default.css" />
+<link rel="stylesheet" type="text/css" href="scripts/jquery.tooltipster/tooltipster.css" />
+<script type="text/javascript" src="scripts/jquery/jquery-1.11.0.min.js"></script>
+<script src="scripts/jquery.KnobMaster/dist/jquery.knob.min.js"></script>
+<script src="scripts/jquery.tooltipster/jquery.tooltipster.min.js"></script>
+
+<function subnString(src,beg,len)><compress>
+  <if (len &gt; 0) && (beg &lt; src?length)>
+    <assign dest=dest+src[beg]>
+    <call subnString(src,beg+1,len-1)>
+  </if>
+</compress></function>
+
+<function subString(src,beg)><compress>
+  <call subnString(src,beg,src?length-beg)>
+</compress></function>
+
+<assign ext="">
+<function getExt(str,len,i)>
+  <if len &gt; 0>
+    <if str[(len-i)]==".">
+      <assign ext = str[(len-i)..len] />
+    <elseif i &lt; str?length-1>
+      <call getExt(str,zlen,(i+1))>
+    </if>
+  </if>
+</function>
+
+<assign formcount = 0>
+<function docType(key,src)>
+    <assign zlen = src?length-1>
+    <call getExt(src,zlen,1)>
+    <TD ALIGN="center" width="128px">
+    <assign acttion = "AisManager">
+    <if answer.hitsrc?length &gt; 7>
+        <if answer.hitsrc[0..7] = "GetPart?">
+            <assign nop ="true">
+            <assign acttion = answer.hitsrc >
+            <if Query_Simple != "" && ext == ".pdf">
+                <assign acttion = answer.hitsrc + "&fi=filt.pdf#search=%22" + Query_Simple + "%22">
+            </if>	      
+        </if>
+    </if>
+    <!-- POST method allow to handle file with more than one consecutive space -->
+    <form name="doclink_${formcount}" method="POST" action="${acttion}" target="_blank"> 
+    <if nop != "true" >
+        <input type="hidden" name="Action" value="ViewDoc" />
+        <input type="hidden" name="Location" value="${answer.hitsrc}" />
+        <input type="hidden" name="Words" value="${Query_Simple}" />
+    </if>
+      <ul class="icons">
+      <li id="demos"> 
+          <compress>
+            <switch ext>
+            <case ".doc"><case ".DOC"><case ".docx"><case ".DOCX">
+                <assign label = "DOC">
+                <assign color = "#2372ba">
+            <break>
+            <case ".xls"><case ".xlx"><case ".XLS"><case ".XLX">
+                <assign label = "XLS">
+                <assign color = "#08743b">
+            <break>
+            <case ".ppt"><case ".PPT"><case ".pptx"><case ".PPTX">
+                <assign label = "PPT">
+                <assign color = "#dd5b26">
+            <break>
+            <case ".pdf"><case ".PDF">
+                <assign label = "PDF">
+                <assign color = "#ea4c3a">
+            <break>
+            <case ".txt"><case ".TXT">
+                <assign label = "TXT">
+                <assign color = "#99999a">
+            <break>
+            <case ".xml"><case ".XML">
+                <assign label = "XML">
+                <assign color = "#99999a">
+            <break>
+            <case ".TIF"><case ".TIFF">
+                <assign label = "TIF">
+                <assign color = "#00ae8d">
+            <break>
+            <case ".htm"><case ".HTM"><case ".html"><case ".HTML">
+                <assign label = "HTML">
+                <assign color = "#99999a">
+            <break>
+            <case ".eml"><case ".EML"><case ".msg">
+                <assign label = "MSG">
+                <assign color = "#99999a">
+            <break>
+            <default>
+                <assign label = "doc">
+                <assign color = "#99999a">
+            <break>
+            </switch>
+          </compress>
+          <span id="demo-events" class="tooltip" csKey="${key}" csURL="${answer.hitsrc}" ONCLICK="document.forms.doclink_${formcount}.submit()" class="tooltip" title="${src}" style="background-color:${color};border:3px solid ${color}">${label}</span>
+      </li>
+      </ul>
+    </form>  
+  </TD>
+<assign formcount = formcount+1>
+</function>
+
+<SCRIPT LANGUAGE="JavaScript" TYPE="text/javascript">
+    var modalopened = "no";
+    var activeline = "";
+
+    function fSubmit(sType) {
+        var strTextBoxVal = document.getElementById('Query_Simple').value;
+        if (strTextBoxVal == "" && strTextBoxVal.length == 0) {
+            alert("${tr.PleaseEnterASearchCriteria}");
+            document.getElementById("work").onsubmit = function() {
+                return false;
+            }
+        } else {
+            var vQuery = "";
+            var queryText = "";
+            var vForm = document.forms.work;
+            queryText = document.getElementById('Query_Simple').value.replace(/\s\s+/g, " ").replace(/(^\s+|\s+$)/, "");
+            if (document.getElementById("radio_ShowRecord").checked) {
+                vQuery = '(((cs_contents:(' + queryText + ')) OR (cs_docs:('
+                        + queryText + ')) OR (cs_annots:(' + queryText
+                        + '))) AND (-(TableName:(CSDOCS)) AND (cs_type:(db))))';
+            } else if (document.getElementById("radio_ShowDocument").checked) {
+                vQuery = '(((cs_contents:(' + queryText + ')) OR (cs_docs:('
+                        + queryText + ')) OR (cs_annots:(' + queryText
+                        + '))) AND ((TableName:(CSDOCS)) OR (cs_type:(fs))))';
+            } else {
+                vQuery = '(cs_contents:(' + queryText + ')) OR (cs_docs:('
+                        + queryText + ')) OR (cs_annots:(' + queryText + '))';
+            }
+            if (vForm.Query) {
+                vForm.Query.value = vQuery;
+            }
+            vForm.submit();
+        }
+    }
+
+    function fGetTitle(vKey, vTableName, vDBName) {
+        var vTitle = null;
+        var strURL = "GetRecords?DBName=" + vDBName + "&TableName=" + vTableName + "&Code=" + vKey + "&FieldList=all";
+        var xmlHttp = XmlHttp.create();
+        xmlHttp.open("POST", strURL, false);
+        xmlHttp.send(null);
+        var doc = xmlHttp.responseXML;
+        if (doc.documentElement) {
+            var elts = doc.getElementsByTagName("record");
+            if (elts.length > 0) {
+                var vFields = elts.item(0).childNodes;
+                if (vFields.length > 0) {
+                    for (j = 0; j < vFields.length; j++) {
+                        var vFieldName = vFields.item(j).nodeName;
+                        if (vFieldName.substr(0, 3) == 'TIT') {
+                            vTitle = vFields.item(j).firstChild.nodeValue;
+                            return vTitle;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    function fSend(vPage) {
+        var vForm = document.forms.work;
+        vForm.Page.value = vPage;
+        vForm.submit();
+    }
+
+    function fShowRecord(vObj, vAnchor) {
+        var vUrl = "";
+        if (vAnchor) {
+            var sTable = vObj.getAttribute("csTableName");
+            var sKey = vObj.getAttribute("csKey");
+            var sDBName = vObj.getAttribute("csDBName");
+        } else {
+            var sTable = $(vObj).find('a').attr("csTableName");
+            var sKey = $(vObj).find('a').attr("csKey");
+            var sDBName = $(vObj).find('a').attr("csDBName");
+        }
+        if (sTable == "MMSFILES") {
+            vUrl = "MMSAPI?Action=getMailInfos&uri=esmms://repository/" + sKey
+                    + "&Template=mms/viewmail.htm&edit=false&mode=HTML";
+        } else {
+            vUrl = "GetRecords?Template=OpenSearch/record&DBName=" + sDBName
+                    + "&TableName=" + sTable + "&DBTable=" + sTable + "&Code="
+                    + sKey + "&Words=${Query_Simple}";
+        }
+        vUrl = vUrl + "#" + vAnchor;
+        // Animation complete
+        fOpenModal(vUrl);
+    }
+
+    function fShowFile(vObj) {
+        if (vObj.getAttribute('csKey') != "")
+            window.open('GetDoc?UniqueKeyValue=' + vObj.getAttribute('csKey') + '&ShowPath=false&Download=false', '_self');
+        else
+            window.open('GetDoc?FilePath=' + vObj.getAttribute('csURL'),'_self');
+    }
+
+    function fOpenModal(vURL) {
+        modalopened = "yes";
+        $.ajax({
+            type : 'POST',
+            url : vURL,
+            success : function(result) {
+                $("#modalwindow").html(result);
+                $(".os-scroll-container").css("width","60%");
+                $("#modalwindow").fadeIn();
+                $("#modalwindow").css("left","60%");
+            },
+            dataType : "html"
+        });
+    }
+
+    function fCloseModal() {
+        $('#modalwindow').fadeOut('fast', function() {
+            modalopened = "no";
+            $(".os-scroll-container").css("width","100%");
+            $("#modalwindow").css("left","100%");
+            $("#modalwindow").fadeOut();
+        });
+    }
+
+    function fManageLines(zState, zObj) {
+        if (activeline != zObj) {
+            if (zState == "over") {
+                zObj.className = "line_" + zState;
+            } else if (zState == "out") {
+                zObj.className = "line_" + zState;
+            } else if (zState == "active") {
+                var rowlist = document.getElementsByTagName('TR');
+                for (var i = 0; i < rowlist.length; i++) {
+                    if (rowlist[i].className.indexOf("line") != -1) {
+                        rowlist[i].className = "line_out";
+                    }
+                }
+                zObj.className = "line_active";
+                activeline = zObj;
+            }
+        }
+    }
+
+    function getRecInfos(obj) {
+        var recLink = $(obj).find('a');
+        alert(recLink);
+    }
+</SCRIPT>
+<STYLE>
+  body, html {
+    padding:0;
+    margin:0;
+  }
+  ul {
+    width:50px;
+  }
+  .noborder{
+    border:0px;
+  }
+  .icons{
+    list-style-type: none;
+    margin: 0px;
+    margin-left:20px;
+    padding: 0px;
+    cursor:pointer;
+  }
+  .icons li{
+    float: left;
+    height: 60px;
+    padding: 10px 0px 0px 0px;
+  }
+  .icons li img{
+    display: block;
+    border: 0px;
+    background-color:#FFFFFF;
+  }
+  .icons li img{
+    transition-property: margin-top;
+    transition-duration: .2s;
+    -moz-transition-property: margin-top; /* Firefox 4 */
+    -moz-transition-duration: .2s; /* Firefox 4 */
+    -webkit-transition-property: margin-top; /* Safari and Chrome */
+    -webkit-transition-duration: .2s; /* Safari and Chrome */
+    -o-transition-property: margin-top; /* Opera */
+    -o-transition-duration: .2s; /* Opera */
+  }
+  .icons li img:hover{
+    margin-top: -10px;
+    opacity: .65;
+  } 
+
+  .highlight_text{
+    background-color:#FFFF88; 
+    font-weight:bold;
+  }
+  .line_active {
+    background:#f9f9f9;
+    
+  }
+  .line_active > td > div > a {
+    /*color:#ffffff;*/
+  }
+  .line_out {
+    background:#ffffff;
+  }
+  #modalwindow{
+    background: #f9f9f9;
+    border-radius: 5px;
+    margin: 0;
+    padding: 1%;
+    position: fixed !important;
+    position: absolute;
+    top: 100px;
+    margin-top: 0;
+    left: 100%;
+    width: 38%;
+    height: 77%;
+    z-index: 500;
+    overflow: auto;
+    display: none;
+    -webkit-transition: all 0.4s ease;
+    -moz-transition: all 0.4s ease;
+    -o-transition: all 0.4s ease;
+    -ms-transition: all 0.4s ease;
+    transition: all 0.4s ease;
+  }
+  #worktable tr{
+    cursor:pointer;
+    -webkit-transition: all 0.4s ease;
+    -moz-transition: all 0.4s ease;
+    -o-transition: all 0.4s ease;
+    -ms-transition: all 0.4s ease;
+    transition: all 0.4s ease;
+  }
+  #worktable td {
+    padding-bottom:15px;
+  }
+  .os-container{
+    background:#f9f9f9;
+    border-radius:5px;
+    margin:0;
+    height:95px;
+  }
+  .os-scroll-container{
+    position: fixed;
+    top: 95px;
+    left: 0;
+    width: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    margin: 0;
+    padding: 0;
+    -webkit-transition: all 0.4s ease;
+    -moz-transition: all 0.4s ease;
+    -o-transition: all 0.4s ease;
+    -ms-transition: all 0.4s ease;
+    transition: all 0.4s ease;
+    /* Need 'height' for IE9 compatibility, 'bottom' for other browser */
+    height:80%;
+    bottom: 20 !important;
+  }
+  td.logo-container {
+    width:180px;
+  }
+  td.result-count-container {
+    width:200px;
+  }
+  td.result-count-container table tr {
+    vertical-align: middle; 
+    margin: auto;
+  }
+  td.result-count {
+    color:#666666;
+  }
+  td.result-count h3 {
+    margin:0;
+  }
+  td.result-options-container {
+    text-align:left;
+  }
+  #Query_Simple {
+    font-size:1.5em;
+    font-family:Segoe UI;
+    color:#99999a;
+    width:500px;
+    -webkit-transition: all 0.4s ease;
+    -moz-transition: all 0.4s ease;
+    transition: all 0.4s ease;    
+    display:inline;
+    position:relative;
+    top:2px;
+  }
+  #pageresult{
+    position:absolute;
+    bottom:0px;
+    left:0;
+    right:40%;
+    text-align:center;
+    margin:auto; 
+    z-index:500;
+    background-color:#f2f2f2;
+    font-size:13px;
+  }
+  a.button {
+    display: inline; 
+    padding: 8px;
+    -webkit-transition: all 0.4s ease;
+    -moz-transition: all 0.4s ease;
+    transition: all 0.4s ease;
+  }
+  a.button span {
+    margin:0;
+    padding-top:0;
+    padding-bottom:0;
+  }
+  #work {
+    margin:0;
+    padding:0;
+  }
+  .field-container {
+    float:left;
+    width:100%;
+  }
+  .field-container div:first-child {
+    float:left;
+    width:30%;
+    overflow:hidden;
+  }
+  .field-container div:last-child {
+     float:left;
+     width:70%;
+     overflow:hidden;
+  }
+  @media all and (max-width: 1100px) {
+    #Query_Simple {
+        width:300px;
+    }
+  }
+  @media all and (max-width: 850px) {
+    #Query_Simple {
+        width:200px;
+        font-size:1em;
+        top:0;
+    }
+    a.button {
+        font-size:1em;
+        padding:5px;
+    }
+  }
+  @media all and (max-width: 730px) {
+    td.result-count-container {
+        width:90px;
+    }
+    td.result-count {
+        font-size:0.7em;
+    }
+    td.result-options-container {
+        font-size:0.7em;
+    }
+    td.logo-container {
+        width:100px;
+    }
+    td.logo-container img {
+        width:100px;
+    }
+    .os-container {
+        height:80px;
+    }
+    .os-scroll-container {
+        top:80px;
+    }
+  }
+  @media all and (max-width: 540px) {
+    #Query_Simple {
+        width:120px;
+    }
+    a.button span {
+        padding-left:3px;
+        padding-right:3px;
+    }
+  }
+</STYLE>
+</HEAD>
+
+<if Query && Query!=""> <compress> <comment> <!--
+Répartition des enregistrement entre enregistrements et documents
+</comment>
+<assign docums=[]>
+<assign usedDocums=[]>
+<assign enregs=[]>
+<assign counter=0>
+<foreach answer in answers>
+ <if answer.TableName=="CSDOCS" || answer.type=="fs">
+  <assign docums=docums+[counter]>
+ <else>
+  <assign enregs=enregs+[counter]>
+ </if>
+ <assign counter=counter+1>
+</foreach>
+<comment>
+--> </comment> </compress>
+<BODY>
+
+    <div id="modalwindow"></div>
+
+    <FORM NAME="work" ID="work" METHOD="get" ACTION="FTSearch" TARGET="_self">
+        <INPUT TYPE="hidden" ID="Template" NAME="Template" VALUE="OpenSearch/list.htm" />
+        <INPUT TYPE="hidden" ID="Query" NAME="Query" VALUE="${Query}" />
+        <INPUT TYPE="hidden" ID="Page" NAME="Page" VALUE="${Page}" />
+
+        <!-- Nouvelle recherche -->
+        <div class="os-container">
+            <table border="0" width="100%">
+                <tr>
+                    <td class="logo-container"><img src="images/logo/logo_everteam_thumb.png"></td>
+                    <td align="left">
+                        <INPUT ID="Query_Simple" NAME="Query_Simple" VALUE="${Query_Simple}" ONKEYPRESS="if (event.keyCode==13) fSubmit();" />
+                        <a class="button" border="0" href="#" onclick="fSubmit();"><span>${tr.Search}</span></a>
+                    </td>
+                    <td rowspan="2" class="result-count-container">
+                        <table cellpadding="0" cellspacing="0" width="100%">
+                            <tr>
+                                <td class="result-count">
+                                    <h3>${tr.Results} :</h3>
+                                    <if searchtype== "ShowRecord" || searchtype=="ShowAll">
+                                        &nbsp;&nbsp;&nbsp;&nbsp;<if enregs?size &gt; 0>${enregs?size} ${tr.ResultRecord}<else>${tr.No_HitsRecord}</if><br/>
+                                    </if>
+                                    <if searchtype== "ShowDocument" || searchtype=="ShowAll">
+                                        &nbsp;&nbsp;&nbsp;&nbsp;<if docums?size &gt; 0>${docums?size} ${tr.ResultDocument}<else>${tr.No_HitsDocument}</if><br/>
+                                    </if>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td class="result-options-container">
+                        <input id="radio_ShowRecord" type="radio" name="searchtype" value="ShowRecord" class="noborder" <if searchtype=="ShowRecord">checked="checked"</if> />${tr.Record}
+                        <input id="radio_ShowDocument" type="radio" name="searchtype" value="ShowDocument" class="noborder" <if searchtype=="ShowDocument">checked="checked"</if> />${tr.Document}
+                        <input id="radio_ShowAll" type="radio" name="searchtype" value="ShowAll" class="noborder" <if searchtype=="ShowAll">checked="checked"</if> />${tr.All}
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </FORM>
+
+    <if searchtype== "ShowRecord" || searchtype=="ShowAll">
+    <div class="os-scroll-container">
+        <!-- Affichage de la pertinence -->
+        <h3>${tr.ResultInRecords}</h3>
+        <TABLE id="worktable" class="os-container" border="0" cellspacing="0" cellpadding="0" onkeyup="doKeyUp()" width="100%" style="min-height:100px">
+            <assign counter=1>
+            <assign count=0>
+            <foreach enreg in enregs>
+                <assign answer=answers[enreg]>
+                    <if answer.UKValue[0]=="'">
+                        <assign dest="">
+                        <callsubnString(answer.UKValue,1,answer.UKValue?length-2)>
+                    <else>
+                        <assign dest=answer.UKValue>
+                    </if>
+            <TR style="vertical-align: top;">
+                <TD width="180px" align="center">
+                    <h3 style="margin-top: 15px;">${tr.pertinence}</h3>
+                    <assign pertinence=(answer.hitscore?number)*100>
+                    <input class="relevance-chart" data-fgColor="#00ae8d" data-thickness=".4" readonly value="${pertinence}" data-width="60" data-height="60" data-bgColor="#99999a">
+                </TD>
+                <TD>
+                    <!-- Affichage des résultats -->
+                    <TABLE BORDER="0" WIDTH="100%" cellpadding="3" cellspacing="0" style="vertical-align: top; z-index: 5000; margin-top: 5px; min-height:100px;">
+                        <TR style="vertical-align: middle; min-height: 100px;" onclick="fShowRecord(this);fManageLines('active',this);" class="line_out">
+                            <TD width="40%">
+                                <assign RecLevel=0>
+                                <assign FieldCount=0>
+                                <foreach field in answer.fields>
+                                    <if FieldCount &lt; 6>
+                                        <if RecLevel==0>
+                                            <if field.name?upper_case != "DESCRIPTION"  && field.name?upper_case != "TABLENAME" && field.hl_value?length &gt; 2>
+                                                <div style="width:100%;float:left;">
+                                                    <a title="${answer.DBName}.${answer.TableName}" csDBName="${answer.DBName}" csTableName="${answer.TableName}" csKey="${dest}" onClick="fManageLines('active',this.parentNode.parentNode.parentNode);fShowRecord(this,'${count}');" href="#${count}" style="font-size:1.6em;font-weight:300;" >
+                                                        ${answer.Description}
+                                                    </a>
+                                                </div>
+                                                <assign RecLevel = RecLevel+1>
+                                            </if>
+                                        <else>
+                                            <if field.name?upper_case!="DBNAME" && field.name?upper_case!="TABLENAME"&& field.hl_value?length &gt; 2>
+                                                <div class="field-container">
+                                                    <div>
+                                                        <font><b>${field.label}</b></font>
+                                                    </div>
+                                                    <div>
+                                                        <font>${field.hl_value}</font>
+                                                    </div>
+                                                </div>
+                                                <assign RecLevel = RecLevel+1>
+                                            </if>
+                                        </if>
+                                        <assign FieldCount = FieldCount+1>
+                                        <assign count = count+1>
+                                    </if>
+                                </foreach>
+                            </TD>
+                        </TR>
+                        <foreach docum in docums>
+                            <assign fileName="">
+                            <assign tableName="">
+                            <assign dbName="">
+                            <assign recordKey="'-1'">
+                            <foreach field in answers[docum].fields>
+                                <if field.name=="RECORDKEY">
+                                    <assign recordKey=field.value>
+                                </if>
+                                <if field.name=="DOCNAME">
+                                    <assign fileName=field.value>
+                                </if>
+                                <if field.name=="TABLENAME">
+                                    <assign tableName=field.value>
+                                </if>
+                                <if field.name=="DBNAME">
+                                    <assign dbName=field.value>
+                                </if>
+                            </foreach>
+                        <if (dbName==answer.DBName) && (tableName==answer.TableName) && ((recordKey==answer.UKValue) || ("'"+recordKey+"'"==answer.UKValue))>
+                            <assign usedDocums=usedDocums+[docum]>
+                        <TR style="vertical-align: top">
+                            <TD>
+                                <TABLE BORDER="0" height="100%" cellspacing="0" cellpadding="0">
+                                    <TR>
+                                        <TD WIDTH="1%">(</TD>
+                                        <!-- call docType(answers[docum].UKValue,fileName)> -->
+                                        <TD><B>${fileName}</B> )</TD>
+                                    </TR>
+                                </TABLE>
+                            </TD>
+                        </TR>
+                        </if>
+                        </foreach>
+                    </TABLE>
+                    <assign counter=counter+1>
+            </foreach>
+        </if>
+
+        <comment> <!-- Enregistrements de CSDOCS restant non affectés --></comment>
+
+        <if searchtype=="ShowDocument">
+            <TABLE id="worktable" border="0" cellspacing="0" cellpadding="0" onkeyup="doKeyUp()" width="60%">
+        </if>
+
+        <if searchtype== "ShowDocument" || searchtype=="ShowAll">
+        <if docums?size!=usedDocums?size>
+            <TR>
+                <TD colspan="2">
+                    <h3>${tr.ResultInDocuments}</h3>
+                </TD>
+            </TR>
+
+            <foreach docum in docums>
+                <assign answer=answers[docum]>
+                <if answer.type=="fs">
+                    <table width="100%">
+                        <TR>
+                            <if answer.error==""> <call docType("",answer.FileName)></if>
+                            <TD>
+                                <TABLE BORDER="0" WIDTH="100%">
+                                    <TR>
+                                        <TD width="20%"><B>${tr.FileName}:</B></TD>
+                                        <TD><B>${answer.FileName}</B></TD>
+                                    </TR>
+                                    <TR>
+                                        <TD><B>${tr.CreatedOn}:</B></TD>
+                                        <TD>${answer.created}</TD>
+                                    </TR>
+                                    <TR>
+                                        <TD><B>${tr.LastModified}:</B></TD>
+                                        <TD>${answer.modified}</TD>
+                                    </TR>
+                                    <TR>
+                                        <TD><B>${tr.Size}:</B></TD>
+                                        <TD>${answer.size}</TD>
+                                    </TR>
+                                </TABLE>
+                            </TD>
+                            <TD>
+                                <if answer.error !="">
+                                ${tr.UnableToAccessFile}&nbsp;:&nbsp;<i>${answer.FileName}</i>
+                                </if>
+                            </TD>
+                        </TR>
+                        <TR>
+                            <TD>&nbsp;</TD>
+                        </TR>
+                    </table>
+                <else>
+                    <assign boolContinue="true">
+                    <foreach UsedDocum in usedDocums>
+                        <if UsedDocum==docum>
+                            <assign boolContinue="false">
+                            <break>
+                        </if>
+                    </foreach>
+                    <if boolContinue=="true">
+                        <assign fileName="">
+                        <assign recordKey="'-1'">
+                        <assign tableName="">
+                        <assign dbName="">
+                        <foreach field in answers[docum].fields>
+                            <if field.name=="DKEY">
+                                <assign recordKey=field.value>
+                            </if>
+                            <if field.name=="DOCNAME">
+                                <assign fileName=field.value>
+                            </if>
+                            <if field.name=="TABLENAME">
+                                <assign tableName=field.value>
+                            </if>
+                            <if field.name=="DBNAME">
+                                <assign dbName=field.value>
+                            </if>
+                        </foreach>
+                        <table>
+                            <TR>
+                                <TD>
+                                    <TABLE BORDER="0" WIDTH="100%">
+                                        <TR>
+                                            <TD COLSPAN="3"><B>${tr.FileName}:</B></TD>
+                                            <TD COLSPAN="3"><B>${fileName}</B></TD>
+                                        </TR>
+                                        <TR>
+                                            <TD COLSPAN="3"><B>${tr.RecordKey}:</B></TD>
+                                            <TD COLSPAN="3">${recordKey}</TD>
+                                        </TR>
+                                        <TR>
+                                            <TD COLSPAN="3"><B>${tr.TableName}:</B></TD>
+                                            <TD COLSPAN="3">${tableName}</TD>
+                                        </TR>
+                                        <TR>
+                                            <TD COLSPAN="3"><B>${tr.DatabaseName}:</B></TD>
+                                            <TD COLSPAN="3">${dbName}</TD>
+                                        </TR>
+                                    </TABLE>
+                                </TD>
+                                <call docType(answer.UKValue,fileName)>
+                                <TD></TD>
+                            </TR>
+                            <TR>
+                                <TD>&nbsp;</TD>
+                            </TR>
+                        </table>
+                    </if>
+                </if>
+            </foreach>
+                </if>
+            </if>
+        </TABLE>
+    </TABLE>
+    </div>
+    
+    <if !Page><assign Page=1 /></if>
+    <div id="pageresult">
+        <font> ${tr.PageResults}&nbsp;:&nbsp; 
+            <assign NextFunc=Page?number+1>
+            <assign PrevFunc=Page?number-1>
+            <assign MaxPage=0>
+            <if Page?number !=1>
+                <A HREF="javascript: fSend('${PrevFunc}')"><<&nbsp;${tr.Previous}</A>&nbsp;&nbsp;&nbsp;
+            </if>
+            <foreach page in pages>
+                <if page.PageNbr== Page>
+                    <b>${Page}</b>&nbsp;&nbsp;
+                <else>
+                    <A HREF="javascript: fSend('${page.PageNbr}')">${page.PageNbr}</A>&nbsp;&nbsp;
+                </if>
+                <assign MaxPage=MaxPage?number+1>
+            </foreach>
+            <if MaxPage &gt; 1> 
+                <if Page?number !=MaxPage?number> &nbsp;<A HREF="javascript: fSend('${NextFunc}')">${tr.Next}&nbsp;>></A></if>
+            </if> 
+        </font>
+    </div>
+</if>
+<script>
+    $(function($) {
+        $(".relevance-chart").knob();
+    });
+	$(document).ready(function() {
+        $('.tooltip').tooltipster();
+    });
+</script>
+</BODY>
+</HTML>

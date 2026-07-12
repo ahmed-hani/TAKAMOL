@@ -1,0 +1,132 @@
+       <script> 
+
+       showML = function () {
+           $('BodyML').show();
+           $('BodyCL').hide();
+       }
+
+       showCL = function () {
+           $('BodyCL').show();
+           $('BodyML').hide();
+       }
+
+       initListener = function(messagetType) {
+           if (messagetType == "MessageListener") {
+               $('RadioML').checked=true;
+               showML();
+           }
+           else {
+               $('RadioCL').checked=true;
+               showCL();
+           }
+       } 
+
+       storeListener =  function() {
+           var params = $('send').serialize();
+           var action  = "AddListener"; 
+           if ($F("Id")) {
+               action  = "UpdateListener";
+           }
+           var url = "EMSManager?Action=" + action + "&" + params;
+           ajaxR(url, refreshConfiguration);    
+       }
+       
+       </script>
+       
+       
+       <assign destinations=EMS.Destinations>
+       <if EMS.Listener.@id._text>
+          <assign destinations=EMS.Listener.Helper.Destinations>
+       </if>
+       <if ReadOnly == "false">
+            <assign readonly= "">
+            <assign  readonlyMT= "readonly">
+       </if>    
+    
+    
+       <form id="send" method="POST" action="EMSManager">  
+        <table>
+            <input type="hidden" id="Service"  name="Service" value="${Service}"/>
+            <input type="hidden" id="Id" name="Id" value="${EMS.Listener.@id._text}"/>
+            <tr>
+                <td>
+                <input id="RadioML" ${readonly} type="radio" name="Listener.Type" value="MessageListener" onchange="showML()"></input>${tr.MessageListener}  
+                </td>
+                <td>
+                <input id="RadioCL"  ${readonly} type="radio" name="Listener.Type" value="CustomListener" onchange="showCL()"></input>${tr.CustomListener}
+                </td>
+            </tr>
+        
+            <tr>
+                <td>${tr.NoLocal}</td>
+                <td>
+                <if EMS.Listener.@nolocal._text == "true">
+                    <assign nolocalChecked = "checked"> 
+                </if>
+                
+                <input type="checkbox"   ${readonly} ${nolocalChecked} name="Listener.NoLocal" value="true"></input>
+                </td>
+            </tr>
+        
+            <tr>
+                <td>${tr.Description}</td>
+                <td>
+                <textarea  ${readonly} name="Listener.Description">${EMS.Listener.Description._text}</textarea>
+                </td>
+            </tr>
+        
+            <tbody id="BodyML">
+            <tr>
+                <td>${tr.MessageType}</td>
+                <td>
+                <input  ${readonly} name="Listener.MessageType"  size="60" value="${EMS.Listener.MessageType._text}"></input>
+                </td>
+            </tr>
+            
+            </tbody>
+        
+            <tbody id="BodyCL">
+            <tr>
+                <td>${tr.Filter}</td>
+                <td>
+                <textarea   ${readonly} name="Listener.Filter">${EMS.Listener.Filter._text}</textarea>
+                </td>
+            </tr>
+
+            <tr>
+                <td>${tr.Destination}</td>
+                <assign destinationId = EMS.Listener.Destination._text>
+                <select  ${readonly} name="Listener.Destination">
+                <option value=""></option>
+                <list destinations.Destination as destination>
+                        <assign selected="">
+                        <if destination.Id._text == destinationId>
+                            <assign selected = "selected">
+                        </if>
+
+                        <option ${selected} value="${destination.Id._text}">${destination.Label._text}</option>
+                </list>
+                </select> 
+            </tr>
+            
+            </tbody>
+            
+            <tr>
+                <td>${tr.Class}</td>
+                <td>
+                <input ${readonly}  name="Listener.Handler" size="60" value="${EMS.Listener.Handler._text}"></input>
+                </td>
+            </tr>  
+        
+        </table>
+        </form>
+        
+        
+        <center>
+        <if ReadOnly == "false">
+            <a class="button" border="0" href="#" onclick="storeListener()"><span><img src="icons/icon16/ok01.gif" border="0" class="icon">${tr.Valid}</span></a>
+            ${EMS.Listener.@type._text}
+        </if>
+        <a class="button" border="0" href="#" onclick="hideModaleWind()" csAction="${action}" csTarget="_self"><span><img src="icons/icon16/cancel.gif" border="0" class="icon">${tr.Cancel}</span></a>
+
+        <script>initListener('${EMS.Listener.Type.@id._text}');</script>

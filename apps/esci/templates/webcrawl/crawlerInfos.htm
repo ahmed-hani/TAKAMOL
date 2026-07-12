@@ -1,0 +1,178 @@
+<html>
+  <head>
+     <!-- Version  : $Revision: 1.8.2.1 $ -->
+     <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <link rel="stylesheet" type="text/css" href="apps/ARCHIVES/css/archives_core_ui.css">
+    <script>
+<compress>
+    <if webc>
+      <foreach rec in webc>
+      <if rec.W_LAST_STARTED != "">
+        <assign wasStarted = "1">
+      </if>
+      <if rec.W_LAST_INDEXED != "">
+        <assign wasIndexed = "1">
+      </if>
+      </foreach>
+    </if>
+</compress>
+
+    /********************************************/
+    /* **************** sendXmlHttp *************** */
+    function sendXmlHttp( vUrl) {
+    	var xmlHttp = XmlHttp.create();
+      	var bAsync = false;
+
+      	xmlHttp.open('POST', vUrl, bAsync);
+      	xmlHttp.send(null);
+
+      	return xmlHttp.responseText;
+    }
+
+    /* **************** sendXmlHttpToDIV *************** */
+    function sendXmlHttpToDIV( vUrl, div) {
+      	var vDestDiv = document.getElementById(div);
+    	var vStr = sendXmlHttp( vUrl);
+
+    	if ( vDestDiv) {
+    		//vDestDiv.style.display = 'none';
+    		vDestDiv.innerHTML = vStr;
+    		//vDestDiv.style.display = 'block';
+    	}
+    }
+
+
+function fonload() {
+	<if webc>
+	<if wasStarted == "1">
+	  var vUrl = "Exec?DataFlow=esci/webcrawler/simple.dfl&webcrawlerAction=getCrawledUrls&DBName="+"${DBName}"+"&Key="+"${Code}"+"&Template=apps/esci/templates/webcrawl/listUrl&id=listid&onclick=listonclick";
+	  sendXmlHttpToDIV( vUrl, "lisUrl");
+	</if>
+	<if "no" == "yes">
+	  vUrl = "Exec?DataFlow=esci/webcrawler/simple.dfl&webcrawlerAction=getCrawledUrls&DBName="+"${DBName}"+"&Key="+"${Code}"+"&Mode=added&Template=apps/esci/templates/webcrawl/listUrl&id=listid&onclick=";
+	  sendXmlHttpToDIV( vUrl, "lisUrlAdded");
+	  vUrl = "Exec?DataFlow=esci/webcrawler/simple.dfl&webcrawlerAction=getCrawledUrls&DBName="+"${DBName}"+"&Key="+"${Code}"+"&Mode=removed&Template=apps/esci/templates/webcrawl/listUrl&id=listid&onclick=";
+	  sendXmlHttpToDIV( vUrl, "lisUrlRemoved");
+	  vUrl = "Exec?DataFlow=esci/webcrawler/simple.dfl&webcrawlerAction=getCrawledUrls&DBName="+"${DBName}"+"&Key="+"${Code}"+"&Mode=mofidied&Template=apps/esci/templates/webcrawl/listUrl&id=listid&onclick=";
+	  sendXmlHttpToDIV( vUrl, "lisUrlModified");
+    </if>
+    </if>
+}
+
+function listonclick( list) {
+	if (confirm("${tr.ViewPageFromCache} ?\n\n"+list.value)) {
+	    window.open("Exec?DataFlow=esci/webcrawler/getUrlContent.dfl&Key="+"${Code}"+"&Template=&ContentType=text/html&URL=" + list.value, "_blank" );
+	}
+}
+
+function doAction( actionName) {
+	var loc = "" + document.location;
+	loc = loc.replace(/&/g, ";");
+	
+	var elt = document.getElementById("infos");
+	elt.style.display = "none";
+	var eltw = document.getElementById("iwait");
+	eltw.style.display = "block";
+	window.open("Exec?DataFlow=esci/webcrawler/simple.dfl&Key="+"${Code}"+"&Template=&webcrawlerAction=" + actionName + "&redirect=" + loc, "_self" );
+}
+function doActionMode( actionName) {
+	var loc = "" + document.location;
+	loc = loc.replace(/&/g, ";");
+	var md = document.getElementById('Mode');
+	var mod = "&Mode=update";
+	if (md.checked) {
+		mod = "&Mode=all";
+	}
+	var elt = document.getElementById("infos");
+	elt.style.display = "none";
+	var eltw = document.getElementById("iwait");
+	eltw.style.display = "block";
+	window.open("Exec?DataFlow=esci/webcrawler/simple.dfl&Key="+"${Code}"+"&Template=&webcrawlerAction=" + actionName + "&redirect=" + loc + mod, "_self" );
+}
+
+
+
+</script>
+  </head>
+<!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <Keys>${Code}</Keys>
+    <Mode>show</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <rs>webc</rs>
+    <Count>yes</Count>
+    <FieldDescType>FieldDesc2</FieldDescType>
+    <command>select * from CSWEBCRAWL where W_KEY = ${Code}</command>
+    <LinkType>both</LinkType>
+  </param>
+</params>
+-->
+  <body csTableName="${TableName}" csDBName="${DBName}" csDBTable="${DBTable}" csUKType="${records_UKType}"
+        csTemplate="${Template}" csFirstRec="${records_FirstRecNbr}"
+        csLastRec="${records_LastRecNbr}" onLoad="fonload();">
+<center>
+<if webc>
+  <foreach rec in webc>
+  <table width="550px">
+      <caption>${rec.W_NAME}</caption>
+      <tbody id="infos">
+      <tr>
+          <td width="50%">
+          
+          <a target="_self" class="button" style="margin-top:15px" border="0" href="#" onclick="doAction('startCrawl')" csTarget="_self"><span><img src="icons/icon16/doc_view.gif" border="0" class="icon">${tr.StartCrawl}</span></a></td>
+          <td style="text-align: right"><if wasStarted == "1">${tr.LastCrawlDate} ${rec.W_LAST_STARTED}</if></td>
+      </tr>
+      <if wasStarted == "1">
+      <tr>
+          <td>
+          <a target="_self" class="button" style="margin-top:15px" border="0" href="#" onclick="doActionMode('indexResult')" csTarget="_self"><span><img src="icons/icon16/doc_view.gif" border="0" class="icon">${tr.IndexDatas}</span></a>
+          <div><input type="checkbox" <if wasIndexed != "1">checked="checked" disabled="disabled"</if> id="Mode" />${tr.indexAll}</div></td>
+          <td style="text-align: right;"><if wasIndexed == "1">${tr.LastIndexDate} ${rec.W_LAST_INDEXED}</if>
+          <p  style="color: gray;">(${tr.Index} : ${rec.W_INDEX_NAME})</p></td>
+      </tr>
+      <tr>
+          <td><a target="_self" class="button" style="margin-top:15px" border="0" href="#" onclick="doAction('clearDatas')" csTarget="_self"><span><img src="icons/icon16/doc_view.gif" border="0" class="icon">${tr.clearDatas}</a> </td>
+          <td style="text-align: right"></td>
+      </tr>
+      <tr>
+          <td colspan="2">
+			  <div style="display:<if wasStarted == "1">block<else>none</if>;">
+			   <p style="text-align:center; font-style: italic;">${tr.PagesInCache}</p>
+			      
+			  <div style="height: 300px;  overflow: auto;" id="lisUrl"></div>
+			  </div>
+          </td>
+      </tr>
+      </if>
+      </tbody>
+  </table>
+  </div>
+  <div style="display:none;" id="iwait">
+    <img alt="" src="images/loader_big.gif"/>
+  </div>
+  </foreach>
+<else>
+${tr.NotFound}
+</if>
+
+
+<div style="display: none;" id="lisUrlAdded">
+</div>
+<div style="display: none;" id="lisUrlRemoved">
+</div>
+<div style="display: none;" id="lisUrlModified">
+</div>
+
+
+  </body>
+</html>
+
+

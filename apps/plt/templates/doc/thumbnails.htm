@@ -1,0 +1,519 @@
+<script>
+  function DisplayAttach(){
+    showDiv('docUpdate','none');
+    ShowAttach('');
+  }
+
+  function ShowAttach(display){
+    showDiv('docView',display)
+  }
+
+  function showDiv(divId,Mode){
+    var div=document.getElementById(divId);
+    if(div){
+      div.style.display=Mode;
+    }
+  }
+
+  function getDivDisplay(divId){
+    var div=document.getElementById(divId);
+    if(div){
+      return div.style.display;
+    }
+  }
+</script>
+
+<!-- Template : ${Template} -->
+<table>
+  <thead>
+    <tr>
+      <th align="center" colspan="2">
+        <font size="+1" color="navy">
+          <b>${tr.Thumbnails}</b>
+        </font>
+      </th>
+      <th>
+        <img src="${esportlet.Documents.contextinfos.contextpath._text}icons/icon16/attach.gif" title="${tr.Attach}" onclick="DisplayAttach();" style="cursor:pointer">
+      </th>
+    </tr>
+  </thead>
+</table>
+
+
+<script>
+  function showDoc(sURI, sExt) {
+    var url = 'ShowPage?UseFM=yes&Template=ais/frmAis.htm&Location=' + sURI + '&Scale=FULLWIDTH';
+    url += "&Page=1";
+    var page = "1";
+    switch (sExt) {
+      case "SVG" :
+        url += '&Format=application/pdf';
+      case "SVG" :
+      case "PDF" :
+      case "TIF" :
+      case "TIFF" :
+        break;
+    }
+
+    window.open("${esportlet.Documents.contextinfos.contextpath._text}" + url);
+  }
+
+  function UploadandAttach(){
+    sendBrowseFile("","")
+  }
+
+  function sendBrowseFile(DocURI,RevisionType){
+	var browse=document.getElementById("Browse");
+    var textarea=document.getElementById('metadata_DESCRIPTION');
+    if (DocURI && DocURI != "") {
+      browse=document.getElementById("revisionBrowse");
+      textarea=document.getElementById('revision_metadata_DESCRIPTION');
+    }
+
+	var filename=browse.value;
+	if(filename){
+      if(textarea && textarea.value){
+        document.forms.attachDocument.Description.value=textarea.value;
+      }
+      if (DocURI && DocURI != "") {
+        document.forms.attachDocument.RevisionType.value=RevisionType;
+        document.forms.attachDocument.DocURI.value=DocURI;
+        document.forms.attachDocument.Command.value="revision";
+      } else {
+        document.forms.attachDocument.Command.value="attach";
+      }
+      document.forms.attachDocument.Filename.value=filename;
+      document.forms.attachDocument.submit();
+	}
+  }
+
+  function UpdateDoc(docURI){
+	ShowAttach('none');
+	document.forms.updateDocument.Action.value="SelectDoc";
+	document.forms.updateDocument.URI.value=docURI;
+	document.forms.updateDocument.submit();
+  }
+
+  function UpdateDocDescription(docURI){
+	var textarea=document.getElementById('metadata_Update_DESCRIPTION');
+	if(textarea){
+		var newdesc=textarea.value;
+		if(newdesc){
+			ShowAttach('none');
+			document.forms.updateDocument.Action.value="UpdateDocDesc";
+			document.forms.updateDocument.URI.value=docURI;
+			document.forms.updateDocument.Desc.value=newdesc;
+			document.forms.updateDocument.submit();
+		}
+	}
+
+  }
+
+
+  function refreshThumbnails(){
+  document.forms.refreshThumbnails.submit();
+  }
+
+  function divUpdateDescription(){
+  var textdiv=getDivDisplay('docDesc');
+  if(textdiv && textdiv!=""){
+	showDiv('docDesc','');
+	showDiv('docDescButton','');
+  }else{
+	showDiv('docDesc','none');
+	showDiv('docDescButton','none');
+  }
+
+  }
+
+function LockDoc(docURI){
+	document.forms.updateDocument.Action.value="Lock";
+	document.forms.updateDocument.URI.value=docURI;
+	document.forms.updateDocument.submit();
+}
+
+function unLockDoc(docURI){
+	document.forms.updateDocument.Action.value="unLock";
+	document.forms.updateDocument.URI.value=docURI;
+	document.forms.updateDocument.submit();
+}
+
+function setAsFinalVersion(docURI){
+	document.forms.updateDocument.Action.value="FinalVersion";
+	document.forms.updateDocument.URI.value=docURI;
+	document.forms.updateDocument.submit();
+}
+function addRevision(docURI,revision){
+    sendBrowseFile(docURI,revision);
+}
+
+function getDocHistory(docURI){
+
+
+var textdiv=getDivDisplay('DocHistory');
+  if(textdiv && textdiv!=""){
+	document.forms.updateDocument.Action.value="DocHistory";
+	document.forms.updateDocument.URI.value=docURI;
+	document.forms.updateDocument.submit();
+  }else{
+	showDiv('DocHistory','none');
+
+  }
+}
+function DeleteDoc(docURI){
+	document.forms.updateDocument.Action.value="DeleteDoc";
+	document.forms.updateDocument.URI.value=docURI;
+	document.forms.updateDocument.submit();
+
+}
+
+function fillAttachment(fileName,inputID){
+
+document.getElementById(inputID).value=fileName;
+}
+
+</script>
+<table width="100%" cellpadding="0" cellspacing="0">
+<tr><td>
+  <table width="60%" cellpadding="0" cellspacing="5" >
+  <list esportlet.Documents.Document as Document>
+  <assign lastestRevision = Document.Revisions.Revision[0]>
+    <tr  csURI="${lastestRevision.URI._text}"
+         csKey="${lastestRevision.ID._text}"
+         csExt="${lastestRevision.File.Extension._text}"
+         csFileName="${lastestRevision.File.Name._text}"
+         csIndex="${Document_index+1}">
+      <td>
+        <table width="100%" cellpadding="0" cellspacing="1">
+          <if lastestRevision.@isVerified._text == "1">
+            <tr>
+              <td height="16" align="right" colspan="3">
+                <img title = "${tr.ImageIsNotVerified}"
+                     src   = "${esportlet.Documents.contextinfos.contextpath._text}images/Records/exclam.gif"
+              </td>
+            </tr>
+          <elseif lastestRevision.@isVerified._text == "2">
+            <tr>
+              <td height="16" align="right" colspan="3">
+                <img title = "${tr.ImageIsVerified}"
+                       src = "${esportlet.Documents.contextinfos.contextpath._text}icons/icon16/ok01.gif"/>
+              </td>
+            </tr>
+          </if>
+          <tr>
+            <td height="16" width="16" align="center">
+              <if lastestRevision.File.Extension._text == "TIF"  ||
+                  lastestRevision.File.Extension._text == "TIFF" ||
+                  lastestRevision.File.Extension._text == "BMP"  ||
+                  lastestRevision.File.Extension._text == "JPG"  ||
+                  lastestRevision.File.Extension._text == "JPEG" ||
+                  lastestRevision.File.Extension._text == "GIF"  ||
+                  lastestRevision.File.Extension._text == "PNG"  ||
+                  lastestRevision.File.Extension._text == "SVG">
+                <assign ImgSrc=esportlet.Documents.contextinfos.contextpath._text+"icons/icon16/docType_img.gif">
+              <elseif lastestRevision.File.Extension._text == "DOC">
+                <assign ImgSrc=esportlet.Documents.contextinfos.contextpath._text+"icons/icon16/docType_doc.gif">
+              <elseif lastestRevision.File.Extension._text == "XLS">
+                <assign ImgSrc=esportlet.Documents.contextinfos.contextpath._text+"icons/icon16/docType_xls.gif">
+              <elseif lastestRevision.File.Extension._text == "PDF">
+                <assign ImgSrc=esportlet.Documents.contextinfos.contextpath._text+"icons/icon16/docType_pdf.gif">
+              <elseif lastestRevision.File.Extension._text == "PPT">
+                <assign ImgSrc=esportlet.Documents.contextinfos.contextpath._text+"icons/icon16/docType_ppt.gif">
+              <elseif lastestRevision.File.Extension._text == "TXT">
+                <assign ImgSrc=esportlet.Documents.contextinfos.contextpath._text+"icons/icon16/docType_txt.gif">
+              <else>
+                <assign ImgSrc=esportlet.Documents.contextinfos.contextpath._text+"icons/icon16/docType_mime.gif">
+              </if>
+              <img   title = "${lastestRevision.File.Name._text}"
+                       src = "${ImgSrc}"
+                   onclick = "showDoc('${lastestRevision.URI._text}','${lastestRevision.File.Extension._text}');"/>
+            </td>
+            <td>&nbsp;</td>
+            <td height="16" width="100%" align="left">
+              <assign FileDescription=lastestRevision.File.Description._plaintext>
+              <if FileDescription == "">
+                <assign FileDescription=lastestRevision.File.Name._text>
+              </if>
+              <div onclick="showDoc('${lastestRevision.URI._text}','${lastestRevision.File.Extension._text}');">
+                <a title="${FileDescription}" href="#">${FileDescription}</a>
+              </div>
+            </td>
+            <td height="16" width="100%" align="left">
+            <if esportlet.Documents.SDocument.Revision.URI._text != lastestRevision.URI._text>
+              <img src="${esportlet.Documents.contextinfos.contextpath._text}icons/icon16/doc_write.gif" title="${tr.Modify}" onclick="UpdateDoc('${lastestRevision.URI._text}');" style="cursor:pointer" />
+            </if>
+            </td>
+
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </list>
+  </table>
+  </td>
+  <td>
+  <div id="docView" style="display:none">
+  <table width="40%" cellpadding="0" cellspacing="0">
+   <tr>
+     <td><b>${tr.DataObject}</b></td>
+     <td>${esportlet.Documents.Params.TBName._text}</td>
+   </tr>
+   <if esportlet.Documents.Params.Code._text>
+     <tr>
+      <td><b>${tr.UniqueKey}</b></td>
+      <td>${esportlet.Documents.Params.Code._text}</td>
+     </tr>
+    </if>
+  <tr>
+  <td colspan="2">
+  <applet
+		  name="AppletUpLoad"
+          id="AppletUpLoad"
+          codebase="${esportlet.Documents.contextinfos.contextpath._text}applets"
+          title="ES applet tool"
+          code="applet/files/browse/ESBrowseFile.class"
+          archive="tools.jar"
+          width="250px" height="50px" MAYSCRIPT>
+		  <PARAM NAME="DCharset"          VALUE="${se.dcharset}">
+		  <PARAM NAME="FctJavaScript"     VALUE="fillAttachment">
+          <PARAM NAME="IdBrowse"     	  VALUE="Browse">
+          <PARAM NAME="SessionId"     VALUE="${ca.JSESSIONID}">
+          <PARAM NAME="CSRFId"        VALUE="${se.CSRFId}">
+  </applet>
+  <input type="hidden" id="Browse" name="Browse" value=""/>
+  </td>
+  </tr>
+  <tr>
+	<td colspan="2">
+       <b>${tr.Description}</b><br>
+       <TEXTAREA id="metadata_DESCRIPTION" WRAP="virtual" NAME="metadata_DESCRIPTION" rows="4" cols="30"></TEXTAREA>
+     </td>
+  </tr>
+  <tr>
+  <td colspan="2"><br/><input type="button" value="${tr.attach}" onclick="UploadandAttach();"/></td>
+  </tr>
+  </table>
+  </div>
+  </td>
+  <td>
+
+  <div id="docUpdate" <if esportlet.Documents.SDocument.Revision.URI._text> style="display:"<else>style="display:none" </if> >
+  <table width="40%" height="100%">
+	<tr>
+		<table>
+			<tr><th>${tr.DocInfos}</th></tr>
+			<tr>
+				 <td width="25%">${tr.Name}</td>
+				 <td>${esportlet.Documents.SDocument.Revision.File.Name._text}</td>
+			</tr>
+			<tr>
+				 <td width="25%">${tr.Version}</td>
+				 <td>${esportlet.Documents.SDocument.Revision.Version._text}</td>
+				 <td>
+                  <if esportlet.Documents.SDocument.Revision.Status._text=="final">
+                    <img src="${esportlet.Documents.contextinfos.contextpath._text}icons/icon16/flag_finish.gif" title="${tr.FinalVersion_} ${esportlet.Documents.SDocument.Revision.LockUser._text}">
+                  </if>
+                 </td>
+			</tr>
+			<tr>
+				 <td width="25%">${tr.Description}</td>
+				 <td>
+				 ${esportlet.Documents.SDocument.Revision.File.Description._text}
+				 </td>
+				 <td>
+				 <img src="${esportlet.Documents.contextinfos.contextpath._text}icons/icon16/pencil.gif" border="0" title="${tr.Modify}" onclick="javascript:divUpdateDescription();" style="cursor:pointer"/>
+				 </td>
+
+			</tr>
+			<tr>
+
+					<td>
+					<div id="docDesc" style="display:none">
+						<TEXTAREA id="metadata_Update_DESCRIPTION" WRAP="virtual" NAME="metadata_Update_DESCRIPTION" value="" rows="2" cols="30">${esportlet.Documents.SDocument.Revision.File.Description._text}</TEXTAREA>
+					</div>
+					</td>
+					<td>
+					<div id="docDescButton" style="display:none">
+					<input type="button" value="${tr.updateDesc}" onclick="UpdateDocDescription('${esportlet.Documents.SDocument.Revision.URI._text}');">
+					</div>
+					</td>
+				</div>
+			</tr>
+			 <if esportlet.Documents.SDocument.Revision.Status._text=="ready">
+				<tr align="center">
+					<td>
+					 <div id="divBtn_lock">
+					 <img src="${esportlet.Documents.contextinfos.contextpath._text}icons/icon16/lock_open.gif" title="${tr.lock}"
+						onclick="LockDoc('${esportlet.Documents.SDocument.Revision.URI._text}');" style="cursor:pointer">
+
+
+					 </div>
+					</td>
+					<td colspan="2">
+
+					<img src="${esportlet.Documents.contextinfos.contextpath._text}icons/icon16/doc_update.gif" title="${tr.DocHistory}"
+						onclick="getDocHistory('${esportlet.Documents.SDocument.Revision.URI._text}');" style="cursor:pointer">
+
+
+					<img src="${esportlet.Documents.contextinfos.contextpath._text}icons/icon24/doc_delete.gif" title="${tr.Delete}"
+                        onclick="DeleteDoc('${esportlet.Documents.SDocument.Revision.URI._text}');" style="cursor:pointer">
+					</td>
+				</tr>
+			<elseif esportlet.Documents.SDocument.Revision.Status._text=="locked">
+                <if esportlet.Documents.SDocument.Revision.LockUser._text=="${se.usercode}">
+					<tr>
+					<td>
+					<img src="${esportlet.Documents.contextinfos.contextpath._text}icons/icon16/lock.gif" title="${tr.Unlock}"
+                       onclick="javascript:unLockDoc('${esportlet.Documents.SDocument.Revision.URI._text}');" style="cursor:pointer">
+
+
+					  <img src="${esportlet.Documents.contextinfos.contextpath._text}icons/icon24/finish.gif" title="${tr.SetAsFinalVersion}"
+                         onclick="javascript:setAsFinalVersion('${esportlet.Documents.SDocument.Revision.URI._text}');" style="cursor:pointer">
+					 </td>
+					 <td>
+					<img src="${esportlet.Documents.contextinfos.contextpath._text}icons/icon16/doc_update.gif" title="${tr.DocHistory}"
+						onclick="getDocHistory('${esportlet.Documents.SDocument.Revision.URI._text}');" style="cursor:pointer">
+
+					<img src="${esportlet.Documents.contextinfos.contextpath._text}icons/icon24/doc_delete.gif" title="${tr.Delete}"
+                        onclick="DeleteDoc('${esportlet.Documents.SDocument.Revision.URI._text}');" style="cursor:pointer">
+					</td>
+					</tr>
+				 <else>
+                  <tr><td>&nbsp;</td></tr>
+                  <tr>
+                    <td colspan="3">${tr.DocumentIsLockedBy} ${esportlet.Documents.SDocument.Revision.LockUser._text}</td>
+
+					<img src="${esportlet.Documents.contextinfos.contextpath._text}icons/icon16/doc_update.gif" title="${tr.DocHistory}"
+						onclick="getDocHistory('${esportlet.Documents.SDocument.Revision.URI._text}');" style="cursor:pointer">
+
+
+					<img src="${esportlet.Documents.contextinfos.contextpath._text}icons/icon24/doc_delete.gif" title="${tr.Delete}"
+                        onclick="DeleteDoc('${esportlet.Documents.SDocument.Revision.URI._text}');" style="cursor:pointer">
+
+
+                  </tr>
+                </if>
+			</if>
+			<tr>
+			<td>
+			 <if esportlet.Documents.SDocument.Revision.Status._text=="locked" && esportlet.Documents.SDocument.Revision.LockUser._text=="${se.usercode}">
+			 <table width="100%">
+                  <tr>
+                    <td>
+					  <applet name="AppletUpLoad"
+						id="AppletUpLoad"
+						codebase="${esportlet.Documents.contextinfos.contextpath._text}applets"
+						title="ES applet tool"
+						code="applet/files/browse/ESBrowseFile.class"
+						archive="tools.jar"
+						width="250px" height="50px" MAYSCRIPT>
+						<PARAM NAME="DCharset"          VALUE="${se.dcharset}">
+						<PARAM NAME="FctJavaScript"     VALUE="fillAttachment">
+					    <PARAM NAME="IdBrowse"     VALUE="revisionBrowse">
+          <PARAM NAME="SessionId"     VALUE="${ca.JSESSIONID}">
+          <PARAM NAME="CSRFId"        VALUE="${se.CSRFId}">
+				</applet>
+					<input type="hidden" id="revisionBrowse" name="revisionBrowse" value=""/>
+
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      ${tr.Description}&nbsp;:&nbsp;<br>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <TEXTAREA id="revision_metadata_DESCRIPTION" WRAP="virtual" NAME="revision_metadata_DESCRIPTION" value="" rows="2" cols="40"></TEXTAREA>
+                    </td>
+                  </tr>
+
+
+
+
+                  <tr>
+                    <td align="center">
+                      <img src="${esportlet.Documents.contextinfos.contextpath._text}icons/icon16/valid.gif" title="${tr.NewVersion}"
+                       style="cursor:pointer"
+                       onclick="addRevision('${esportlet.Documents.SDocument.Revision.URI._text}','MAJ');"/>
+                      <img src="${esportlet.Documents.contextinfos.contextpath._text}icons/icon16/valid.gif" title="${tr.NewRelease}"
+                       style="cursor:pointer"
+                       onclick="addRevision('${esportlet.Documents.SDocument.Revision.URI._text}','MIN');"/>
+                      <img src="${esportlet.Documents.contextinfos.contextpath._text}icons/icon16/treeview.gif" title="${tr.NewModif}"
+                       style="cursor:pointer"
+                       onclick="addRevision('${esportlet.Documents.SDocument.Revision.URI._text}','MDF');"/>
+                      <img src="${esportlet.Documents.contextinfos.contextpath._text}icons/icon16/alert_ok.gif" title="${tr.Overwrite}"
+                       style="cursor:pointer"
+                       onclick="addRevision('${esportlet.Documents.SDocument.Revision.URI._text}','REPLACE');"/>
+                    </td>
+                  </tr>
+
+              </table>
+			 </if>
+			</td>
+			</tr>
+
+			<tr>
+			<td colspan="2">
+  <div id="DocHistory" <if esportlet.Documents.DocHistory.Document.Revisions> style="display:"<else>style="display:none" </if> >
+	<table>
+
+	<foreach revision in esportlet.Documents.DocHistory.Document.Revisions.Revision>
+        <tr>
+          <td>
+            <a href="${esportlet.Documents.contextinfos.contextpath._text}ShowPage?UseFM=yes&Template=ais/frmAis.htm&Location=${revision.URI._text}&Scale=FULLWIDTH"
+             target="_blank"
+             title="${revision.File.Description._text}" >${revision.File.Name._text}</a>
+          </td>
+          <td>
+            ${revision.Version._text}
+          </td>
+          <td>
+            <if revision.Status._text=="final">
+              <img src="${esportlet.Documents.contextinfos.contextpath._text}icons/icon16/doc.gif" title="${tr.FinalVersion_} ${revision.LockUser._text}">
+            </if>
+          </td>
+        </tr>
+      </foreach>
+	</table>
+  </div>
+  </td>
+			</tr>
+
+
+		</table>
+	</tr>
+  </table>
+  </div>
+  </td>
+
+  </tr>
+
+  </table>
+  <form id="refreshThumbnails" name="refreshThumbnails" method="post" action="${esportlet.Documents.portleturls.actionurlview._text}">
+    <input id="DBName"   name="DBName"   type="hidden" value="${esportlet.Documents.Params.DBName._text}" />
+    <input id="TBName"   name="TBName"   type="hidden" value="${esportlet.Documents.Params.TBName._text}" />
+    <input id="Code"     name="Code"     type="hidden" value="${esportlet.Documents.Params.Code._text}" />
+  </form>
+  <form id="updateDocument" name="updateDocument" method="post" action="${esportlet.Documents.portleturls.actionurlview._text}">
+    <input id="DBName"   name="DBName"   type="hidden" value="${esportlet.Documents.Params.DBName._text}" />
+    <input id="TBName"   name="TBName"   type="hidden" value="${esportlet.Documents.Params.TBName._text}" />
+    <input id="Code"     name="Code"     type="hidden" value="${esportlet.Documents.Params.Code._text}" />
+	<input id="Action"   name="Action"   type="hidden" value="" />
+	<input id="URI"      name="URI"      type="hidden" value="" />
+	<input id="Desc"     name="Desc"     type="hidden" value="" />
+  </form>
+
+  <form id="attachDocument" name="attachDocument" method="post" action="${esportlet.Documents.contextinfos.contextpath._text}ShowPage" target="upload">
+    <input id="Template"      name="Template"     type="hidden" value="apps/plt/templates/doc/applet/uploadFile.htm" />
+    <input id="DBName"        name="DBName"       type="hidden" value="${esportlet.Documents.Params.DBName._text}" />
+    <input id="TBName"        name="TBName"       type="hidden" value="${esportlet.Documents.Params.TBName._text}" />
+    <input id="Code"          name="Code"         type="hidden" value="${esportlet.Documents.Params.Code._text}" />
+    <input id="Command"       name="Command"      type="hidden" value="attach" />
+    <input id="RevisionType"  name="RevisionType" type="hidden" value="" />
+    <input id="DocURI"        name="DocURI"       type="hidden" value="" />
+    <input id="Description"   name="Description"  type="hidden" value="" />
+    <input id="Filename"      name="Filename"     type="hidden" value="" />
+
+  </form>
+

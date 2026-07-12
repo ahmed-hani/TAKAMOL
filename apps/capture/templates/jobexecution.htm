@@ -1,0 +1,192 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+  <HEAD>
+    <!-- Version : $Revision: 1.28.2.1 $ -->
+    <!-- Template : ${Template} -->
+    
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+    <link rel="stylesheet" type="text/css" href="apps/capture/css/capture.css" />
+    <script type="text/javascript" src="scripts/jquery-ui/js/jquery-1.6.2.min.js"></script>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=../scripts/xmlextras.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=/apps/capture/scripts/common.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=/apps/capture/scripts/jobexecution.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+    <TITLE>${tr.ES-Capture}</TITLE>
+  <assign jobheight = 35>
+  <assign jobGrey = 30>
+    <style>
+      tr{
+       height : ${jobheight}px;
+      }
+      .bgJob{
+        background-color:#D3D3D3;
+      }
+      .bgJob_left{
+        background-image:url('apps/capture/images/jobpanel/bgJob_left.gif');
+        background-repeat:no-repeat;
+        width:4px;
+        height:${jobheight}px;
+      }
+      .bgJob_right{
+        background-image:url('apps/capture/images/jobpanel/bgJob_right.gif');
+        background-repeat:no-repeat;
+        width:4px;
+        height:${jobheight}px;
+      }
+      .bgStepY_center{
+        background-image:url('apps/capture/images/jobpanel/step_yellow_center.gif');
+        background-repeat:repeat-x;
+        cursor:pointer;
+      }
+      .bgStepG_center{
+        background-image:url('apps/capture/images/jobpanel/step_green_center.gif');
+        background-repeat:repeat-x;
+        cursor:pointer;
+      }
+      .bgStepR_center{
+        background-image:url('apps/capture/images/jobpanel/step_red_center.gif');
+        background-repeat:repeat-x;
+        cursor:pointer;
+      }
+      .bgStepGrey_center{
+        background-image:url('apps/capture/images/jobpanel/step_grey_center.gif');
+        background-repeat:repeat-x;
+        cursor:pointer;
+      }
+      .tooltip{
+          position: absolute;   
+          display : none;
+          border: 1px solid Black;
+          padding: 10px;
+          font-family: Verdana, Arial;
+          font-size: 10px;
+          background-color: #FFFFCC;
+      }
+      .tdHour{
+        background-image:url('apps/capture/images/jobpanel/bg_hour.gif');
+        background-repeat:repeat-y;
+        background-position : left;
+        color : #8D8D8D;
+      }
+      .tdHourNight{
+        background-image:url('apps/capture/images/jobpanel/bg_hour.gif');
+        background-repeat:repeat-y;
+        background-position : left;
+        color : #8D8D8D;
+        background-color:#F4FAFF;      
+      }
+    </style>
+    
+    <script type="text/javascript">
+        function ResumeJob( jobid, stepname )
+        {
+            if (confirm( "${tr.AreYouSureYouWantToRestartJobWithID} " + jobid + " ${tr.FromTheErrorStep}" ))
+                {
+			    fSendCommand_Form( "Capture?Action=Run&Cmd=Resume&JobId=" + jobid + "&StepName=" + stepname, null, null );
+                }
+        }
+    </script>
+    
+  </HEAD>
+
+  <BODY onUnload="fGetScrollPos();" onLoad="doOnload();" >
+      <div style="position:absolute;top:0px;left:0px;z-index:0;height:100%">
+        <table width="100%" height="100%" border="0" cellpadding="0" cellspacing="0" id="hoursTable">
+          <tr style="vertical-align:top;" id="hours">
+            <td align="left" class="tdHourNight">0h00</td><td align="left" class="tdHourNight">1h00</td><td align="left" class="tdHourNight">2h00</td><td align="left" class="tdHourNight">3h00</td><td align="left" class="tdHourNight">4h00</td><td align="left" class="tdHourNight">5h00</td><td align="left" class="tdHourNight">6h00</td>
+            <td align="left" class="tdHour">7h00</td><td align="left" class="tdHour">8h00</td><td align="left" class="tdHour">9h00</td><td align="left" class="tdHour">10h00</td><td align="left" class="tdHour">11h00</td><td align="left" class="tdHour">12h00</td><td align="left" class="tdHour">13h00</td>
+            <td align="left" class="tdHour">14h00</td><td align="left" class="tdHour">15h00</td><td align="left" class="tdHour">16h00</td><td align="left" class="tdHour">17h00</td><td align="left" class="tdHour">18h00</td><td align="left" class="tdHourNight">19h00</td><td align="left" class="tdHourNight">20h00</td>
+            <td align="left" class="tdHourNight">21h00</td><td align="left" class="tdHourNight">22h00</td><td align="left" class="tdHourNight">23h00</td>
+          </tr>
+        </table>
+      </div>
+
+  <if !FMRoot.CaptureResult>
+                    <div align="center" class="fontred">${tr.EmptyResultSet}</div>
+  <else>
+
+      <assign JOBS = FMRoot.CaptureResult.Queue.Jobs>
+      
+                    <table id="maintable" width="100%" border="0" class="mainTable" cellpadding="0" cellspacing="0" style="border-collapse:collapse" height="100%">
+                      <tr>
+                        <td>
+
+      <list JOBS._children as runjob>
+        <assign top = (runjob_index*jobheight) + 8>
+        <assign left = (runjob.SecSubmitOffset._plaintext?number)>
+
+                  <div csName="jobdiv" eswidth="${runjob.SecSubmitOffset._plaintext}" 
+       <if runjob.Failure._text>
+                        onclick="javascript: ResumeJob( '${runjob.DKey._text}', '' );"
+       </if>                
+                        style="position : absolute; top : ${top}; left: ${left}; height : ${jobGrey}px;"
+       <if !runjob.RunInfo>
+          onmouseover="fShow('<b>${runjob.JobName._text}</b><br/>${runjob.Failure._text}');" onmouseout="fHide();"
+       </if>                
+       />
+                            <font style="font-size:10px;position:relative;top:8px;color:#585858">${runjob.JobName._text}</font>
+                            <table border="0" cellpadding="0" cellspacing="0" height="${jobGrey}px">
+                              <tr>
+                                <!-- DELAI D'ATTENTE (2) -->
+        <if runjob.SecSubmitOffset._plaintext?number!=0 || !runjob.StartDate._plaintext>
+                                <td csName="resizeme" eswidth="${runjob.SecStartOffset._text}" width="" style="background-image:url('apps/capture/images/jobpanel/step_bg.gif');background-repeat:repeat-x"></td>
+        </if>                   
+
+        <list runjob.RunInfo._children as step>
+          <if step.State._text == "0">
+            <assign STEPCLASS = "bgStepGrey_center">
+            <assign STEPTITLE = "<b>"+step.Name._text+"</b>">
+          <elseif step.State._text == "1">
+            <assign STEPCLASS = "bgStepY_center">
+            <assign STEPTITLE = "<b>"+step.Name._text+"</b><br/>"+step.DateStarted._text>
+          <elseif step.State._text == "2">
+            <assign STEPCLASS = "bgStepG_center">
+            <assign STEPTITLE = "<b>"+step.Name._text+"</b><br/>"+step.DateStarted._text +" <br/> "+ step.DateEnded._text>
+          <elseif step.State._text == "3">
+            <assign STEPCLASS = "bgStepR_center">
+            <assign STEPTITLE = "<b>"+step.Name._text+"</b><br/>"+step.DateStarted._text +" <br/> "+ step.DateEnded._text +" <br/> "+step.ErrorMessage._text>
+          </if >
+
+                                <!-- TEMPS DU STEP (3) : MODIFIER LA WIDTH -->
+                                <td class="${STEPCLASS}" csName="stepCell" eswidth="${step.SecStepLength._text}" width="" onmouseover="fShow('${STEPTITLE}');" onmouseout="fHide();">&nbsp;</td>
+                                <td width="5px" style="background-image:url('apps/capture/images/jobpanel/step_bg.gif');background-repeat:repeat-x"><img src="apps/capture/images/jobpanel/pix.gif" height="1px" width="2px"></td>
+
+        </list>
+                                <td></td>
+                              </tr>            
+                            </table>
+                  
+                          </div>
+
+      </list>
+                        </td>
+                      </tr>                                       
+                    </table>
+                    <!-- Stockage de la hauteur globale, apres listing des jobs -->
+                    <div id="globalHeight" style="display:none">
+                      <assign tableHeight = top+200>${tableHeight}
+                    </div>
+                    <!-- TEMPS PRESENT : AJUSTER L'ATTRIBUT LEFT -->
+                    <div width="3px" style="position:absolute;top:0;z-index:5;background-color:#0093FE;cursor:pointer;<if "${AxisDisplay}" == "none">display:none</if>" onMouseOver="document.getElementById('YaxisLegend').style.display='block';" onMouseOut="document.getElementById('YaxisLegend').style.display='none';" id="YaxisDiv">
+                      <img id="pix" src="apps/capture/images/jobpanel/pix.gif" height="" width="2px">
+                    </div>
+                    <!-- LEGENDE DU DIV PRECEDENT, ACTIVE PAR MOUSEOVER -->
+                    <div esPosition="${FMRoot.CaptureResult.Queue.SecCurrentMarker._text}" style="position:absolute;top:0;z-index:5;display:none;background-color:#FFFFFF;border-width:1px;border-color:#000000;border-style:solid;width:175px;" id="YaxisLegend">
+                      &nbsp;
+                    </div>  
+                    
+                    <div id="cursor" class="tooltip"></div>
+  </if>
+   <script>
+   function doOnload() {
+       fGetWinSize();
+       fTimeAndScale( '${FMRoot.CaptureResult.Queue.SecTimeDuration._text}', ${FMRoot.CaptureResult.Queue.SecCurrentMarker._text} );
+       <if "${AxisDisplay}" != "none">timedRefresh('${Cmd}');</if>;fResizeCells();
+       fScrollToSavedPos();
+   }
+   // This is the same code as executed in the onload event, because when fDoRefresh() does
+   //   call $(window).html(result), the page is reloaded but the onload event is not fired
+   doOnload();
+   </script>
+  </BODY>
+
+</HTML>

@@ -1,0 +1,187 @@
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+    <title>${tr.IndexObject}</title>
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+    <if "${sd.AppScript}" != "">
+      <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+    </if>
+
+<if TableAction == "">
+  <assign TableAction = "SEARCH">
+</if>
+
+    <script language="JavaScript" type="text/javascript">
+      function forceSelObjTyp(i) {
+        document.forms.OBJECTTYPE.OBJTYPSEL.value = i;
+        onSelChangeObjTyp();
+      }
+      function onSelChangeObjTyp() {
+         var objSel   = document.forms.OBJECTTYPE.OBJTYPSEL;
+         var objOptionSelected = objSel.options[objSel.options.selectedIndex];
+         var sDBName     = objOptionSelected.getAttribute('csDBName');
+         var sDBTable    = objOptionSelected.getAttribute('csDBTable');
+         var sProfileURI = objOptionSelected.getAttribute('csProfileURI');
+         var sCategory   = objOptionSelected.getAttribute('csCategory');
+         var sTableName  = objOptionSelected.getAttribute('csTableName');
+         var sServiceName  = objOptionSelected.getAttribute('csServiceName');
+
+
+
+        var selValue = document.forms.OBJECTTYPE.OBJTYPSEL.value;
+        if (selValue == 0) {
+          var vURL = "ShowPage?Template=${sd.prfPath}/templates/blank.htm";
+          window.open(vURL,'InsFrm');
+        } else {
+          var vURL;
+
+        <if TableAction == "INSERT">
+          vURL = "ShowPage?Template=Records/frmRecordsInsert.htm"
+               + "&DBName="+sDBName
+               + "&DBTable=" + sDBTable
+               + "&TableName="+sTableName
+               + "&Category="+sCategory
+               + "&ServiceName=${ServiceName}"
+               + "&Manage=yes"
+               + "&UseFM=yes"
+               + "&TableAction=INSERT"
+               + "&ContextParams=R.ProfileURI="+sProfileURI+";R.ProfileContext=${ServiceName};R.SERVICENAME=${ServiceName}";
+        </if>
+        <if TableAction == "LIST">
+          vURL = "ShowPage?Template=Search/frmSearchAndRecords.htm"
+               + "&UseFM=yes"
+          <if ServiceName == "HDS">
+               + "&SearchType=${sd.hdsDfltSearch}"
+          </if>
+               + "&DBName="+sDBName
+               + "&DBTable=" + sDBTable
+               + "&TableName="+sTableName
+               + "&TableAction=LIST"
+               + "ContextParams=R.ProfileURI="+sProfileURI+";R.ProfileContext=${ServiceName};R.SERVICENAME=${ServiceName}&ServiceName=${ServiceName}";
+        </if>
+        <if TableAction == "SEARCH">
+          if ( sTableName == "all" ) {
+            vURL = "ShowPage?UseFM=yes&Template=Search/frmSearchAndRecords&Mode=searchMulti&ServiceName=${ServiceName}&ContextParams=R.UsePRF=yes;R.SERVICENAME=${ServiceName}";
+          } else {
+            vURL = "ShowPage?Template=Search/frmSearchAndRecords.htm"
+                 + "&UseFM=yes"
+            <if ServiceName == "HDS">
+                 + "&SearchType=${sd.hdsDfltSearch}"
+            </if>
+                 + "&Mode=search"
+                 + "&DBName="+sDBName
+                 + "&TableName="+sTableName
+                 + "&TableAction=SEARCH"
+                 + "&ContextParams=R.ProfileURI="+sProfileURI+";R.ProfileContext=${ServiceName};R.SERVICENAME=${ServiceName}&ServiceName=${ServiceName}";
+          }
+        </if>
+
+              window.open(vURL,'InsFrm');
+
+        }
+      }
+    </script>
+  </head>
+
+  <body>
+    <table border="0" CELLSPACING="0" cellpadding="0" width="100%">
+      <tr style="vertical-align:top;">
+        <form id="OBJECTTYPE">
+          <td>
+            <select id="OBJTYPSEL" name="OBJTYPSEL"  onChange="javascript:onSelChangeObjTyp();">
+              <assign i = 0>
+              <option value="0" selected>${tr.PleaseChooseObjectProfile}</option>
+              <if ServiceName && ServiceName != "">
+                <if ServiceName == "PRF" || ServiceName == "CORE">
+                  <list PRFDOM.MngProfiles.XmlProfilesView.ProfilesList.Profile as profile>
+
+        <assign rightOK = "0">
+        <if TableAction == "INSERT" && profile.Rights.InsertPerm._text == "true">
+          <assign rightOK = "1">
+        </if>
+        <if TableAction == "LIST" && profile.Rights.QueryPerm._text == "true">
+          <assign rightOK = "1">
+        </if>
+        <if TableAction == "SEARCH" && profile.Rights.QueryPerm._text == "true">
+          <assign rightOK = "1">
+        </if>
+
+                    <if rightOK == "1" && profile.ProfileDBName._text != "" && profile.ProfileDBTable._text != "">
+                      <assign i = i + 1>
+                      <option csObjType    = ""
+                              csProfileURI = "${profile.ProfileURI._text}"
+                              csDBName     = "${profile.ProfileDBName._text}"
+                              csDBTable    = "${profile.ProfileDBTable._text}"
+                              csTableName  = "${profile.ProfileDBTable._text}"
+                              csCategory   = ""
+                              csServiceName = "PRF"
+                              value        = "${i}">
+                       ${profile.ProfileLabel._text}
+                      </option>
+                    </if>
+                  </list>
+                </if>
+              </if>
+              <list PRFDOM.MngProfiles.XmlProfilesView.Services.Service as service>
+                <if service.ServiceName._text == ServiceName>
+                  <list service.ProfilesServiceList.ProfileService as prfSrv>
+
+        <assign rightOK = "0">
+        <if TableAction == "INSERT">
+          <assign rightOK = "1">
+        </if>
+        <if TableAction == "LIST">
+          <assign rightOK = "1">
+        </if>
+        <if TableAction == "SEARCH">
+          <assign rightOK = "1">
+        </if>
+
+                    <if rightOK == "1" && prfSrv.Profile.ProfileDBName._text != "" && prfSrv.Profile.ProfileDBTable._text != "">
+                      <assign i = i + 1>
+                      <option csObjType    = "${prfSrv.PrfServiceId._text}"
+                              csProfileURI = "${prfSrv.Profile.ProfileURI._text}"
+                              csDBName     = "${prfSrv.Profile.ProfileDBName._text}"
+                              csDBTable    = "${prfSrv.Profile.ProfileDBTable._text}"
+                              csTableName  = "${prfSrv.PrfServTableName._text}"
+                              csCategory   = "${prfSrv.PrfServType._text}"
+                              csServiceName = "${service.ServiceName._text}"
+                              value        = "${i}">
+                        ${prfSrv.Profile.ProfileLabel._text}
+                      </option>
+                    </if>
+                  </list>
+                </if>
+              </list>
+              <if TableAction == "SEARCH">
+              <assign i = i + 1>
+              <option csObjType    = ""
+                      csProfileURI = "all"
+                      csDBName     = "all"
+                      csDBTable    = "all"
+                      csTableName  = "all"
+                      csCategory   = ""
+                      csServiceName = "PRF"
+                      value        = "${i}">
+              ${tr.MultiTableSearch}
+              </option>
+              </if>
+
+                <if i == 1>
+                  <script>
+                      forceSelObjTyp("${i}");
+                      if (window.parent && window.parent.hideCombo) {
+	                      window.parent.hideCombo();
+                      }
+                  </script>
+              </if>
+            </select>
+          </td>
+        </form>
+      </tr>
+    </table>
+  </body>
+</html>
+

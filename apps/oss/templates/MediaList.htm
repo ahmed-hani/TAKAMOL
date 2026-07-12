@@ -1,0 +1,237 @@
+<html>
+<!-- template ${Template} -->
+  <head>
+<!-- Version : $Revision: 1.22 $ -->
+    <title>${tr.EverSuite} - ${tr.DeviceList}</title>
+    
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+	<if "${sd.AppCSS}" != "">
+	  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+	</if>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/DragDrop.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=/apps/oss/scripts/common.js"></SCRIPT>
+
+	<script>
+
+function fViewRecord( dkey )
+{
+	document.forms.ViewRecord.MediumId.value = dkey;
+	document.forms.ViewRecord.submit();
+}
+
+function fDeleteRecord( dkey )
+{
+	if (confirm( "${tr.OSSConfirmMediumDeletion}" ))
+		{
+		fSendCommand_Form( "Exec?TransferToServer="+"${TransferToServer}"+"&MainDBName="+"${MainDBName}"+"&Action=OSSAdmin&Cmd=LocalSiteDeleteMedium&DBName="+"${DBName}"+"&SiteId="+"${SiteId}"+"&PartId="+"${PartId}"+"&MediumId=" + dkey, document.forms.MediaList );
+		}
+}
+
+function fUpdateRecord( dkey )
+{
+	document.forms.UpdateRecord.MediumId.value = dkey;
+	document.forms.UpdateRecord.submit();
+}
+
+function fInsertRecord()
+{
+	document.forms.InsertRecord.submit();
+}
+
+function fChangeActiveState( dkey, state )
+{
+	fSendCommand_Form( "Exec?TransferToServer="+"${TransferToServer}"+"&MainDBName="+"${MainDBName}"+"&Action=OSSAdmin&Cmd=LocalSiteUpdateMedium&DBName="+"${DBName}"+"&SiteId="+"${SiteId}"+"&PartId="+"${PartId}"+"&MediumId=" + dkey + "&MEIsActive=" + state, document.forms.MediaList );
+}
+
+function fChangeMediumState( dkey, state )
+{
+	fSendCommand_Form( "Exec?TransferToServer="+"${TransferToServer}"+"&MainDBName="+"${MainDBName}"+"&Action=OSSAdmin&Cmd=LocalSiteUpdateMedium&DBName="+"${DBName}"+"&SiteId="+"${SiteId}"+"&PartId="+"${PartId}"+"&MediumId=" + dkey + "&MEMediumState=" + state, document.forms.MediaList );
+}
+
+function fCloseMedium( partid, mediumid )
+{
+	fSendCommand_Form( "Exec?TransferToServer="+"${TransferToServer}"+"&MainDBName="+"${MainDBName}"+"&Action=OSSLocal&Cmd=CloseMedium&DBName="+"${DBName}"+"&SiteId="+"${SiteId}"+"&PartId=" + partid + "&MediumId=" + mediumid, document.forms.MediaList );
+}
+
+	</script>
+  </head>
+
+  <body class="insert">
+
+    <form id="work" method="POST" action="">
+
+      <if !results.OSSCMD_RESPONSEHEADER.Medium>
+        <div align="center" class="fontred">${tr.EmptyResultSet}</div>
+      <else>
+      <center>
+      <table id="worktable" border="0" cellspacing="2" onkeyup="doKeyUp()" ${sd.width100};>
+        <caption style="font-size: 120%"><b>${tr.DeviceList}</b></caption>
+        <thead>
+          <tr>
+            <th width=20>${tr.ID}</th>
+            <th width=20>${tr.View}</th>
+            <th width=20>${tr.Modification_Abbr}</th>
+            <th width=20>${tr.Delete_Abbr}</th>
+            <assign fields = [
+              {"tr":"${tr.DeviceBrand}"   	},
+              {"tr":"${tr.DeviceType}"    	},
+              {"tr":"${tr.DeviceState}"   	},
+              {"tr":"${tr.UsageThreshold}"	},
+              {"tr":"${tr.UsageSize}"     	},
+              {"tr":"${tr.FileCount}"    	},
+              {"tr":"${tr.ReadCount}"     	},
+              {"tr":"${tr.StoragePath}"   	}]>
+            <foreach field in fields>
+            <th align="center">
+              <table width="100%" cellpadding="0" cellspacing="0" >
+                <tr><th >${field.tr}</th></tr>
+              </table>
+            </th>
+            </foreach>
+            <th width="20">&nbsp;&nbsp;&nbsp;&nbsp;</th>
+            <th width="20">&nbsp;&nbsp;&nbsp;&nbsp;</th>
+            <th width="20">&nbsp;&nbsp;&nbsp;&nbsp;</th>
+          </tr>
+        </thead>
+        <tbody>
+          <foreach medium in results.OSSCMD_RESPONSEHEADER.Medium>
+			<if medium.MEIsActive._text != "3">
+			  <tr <if medium_index % 2 == 0>class="alternation"</if>>
+
+				  <td align="center" width="20">
+					${medium.dKey._text}
+				  </td>
+				  <td width="20" class="GridContentCenter">
+					<a href="javascript:fViewRecord(${medium.dKey._text});"><img border="0" src="icons/icon16/doc.gif" title="${tr.View}"></a>
+				  </td>
+				  <td width="20" class="GridContentCenter">
+					<a href="javascript:fUpdateRecord(${medium.dKey._text});"><img border="0" src="icons/icon16/pencil.gif" title="${tr.Edit}"></a>
+				  </td>
+				  <td width="20" class="GridContentCenter">
+					<if medium.MEMediumState._text == "0">
+					<a href="javascript:fDeleteRecord(${medium.dKey._text});"><img border="0" src="icons/icon16/delete1.gif" title="${tr.Delete}"></a>
+					</if>
+				  </td>
+
+				  <td> ${medium.MEMediumBrand._text} </td>
+				  <td> ${medium.MEMediumType._text} </td>
+				  <td> ${medium.MEMediumState._text} </td>
+				  <td> ${medium.MEUsageThreshold._text} </td>
+				  <td> ${medium.MEUsageSize._text} </td>
+				  <td> ${medium.MEFilesCount._text} </td>
+				  <td> ${medium.MEReadCount._text} </td>
+				  <td> ${medium.MEStoragePath._text} </td>
+
+				  <!-- start / stop -->
+				  <td align="center">
+					<if medium.MEIsActive._text == "1">
+					  <img src="icons/icon16/stop.gif" title="${tr.DisableDevice}" onclick="javascript: fChangeActiveState(${medium.dKey._text},'0');"</img>
+					<else>
+					  <if medium.MEIsActive._text == "0">
+						<img src="icons/icon16/next.gif" title="${tr.EnableDevice}" onclick="javascript: fChangeActiveState(${medium.dKey._text},'1');" </img>
+					  </if>
+					</if>
+				  </td>
+				  <!-- Close or attach / detach -->
+				  <td align="center">
+					<if medium.MEMediumState._text == "1" && medium.MEIsActive._text == "1">
+					  <img class="ImgButton" src="icons/icon16/delete1.gif" title="${tr.CloseDevice}" onclick="fCloseMedium('${medium.MEPartId._text}','${medium.dKey._text}');" />
+					</if>
+				  </td>
+				  <!-- online / offline -->
+				  <td align="center">
+					<if medium.MEIsActive._text == "2">
+					  <img class="ImgButton" src="icons/icon16/plug.gif" title="${tr.ConnectDevice}" onclick="javascript: fChangeActiveState(${medium.dKey._text},'1');"/>
+					<else>
+					  <if medium.MEMediumState._text != "1">
+						<img class="ImgButton" src="icons/icon16/plug_remove.gif" title="${tr.DisconnectDevice}"  onclick="javascript: fChangeActiveState(${medium.dKey._text},'2');" />
+					  </if>
+					</if>
+				  </td>
+
+				</tr>
+			  </if>
+			</foreach>
+		  </tbody>
+		</table>
+    </center>
+
+      </if>
+
+      <table align="center">
+        <tr>
+          <td>
+					  <a class="button" border="0" href="#" onclick="javascript:fInsertRecord();"><span><img src="icons/icon16/add.gif" border="0" class="icon">${tr.Add}</span></a>
+      			<br/>
+        <tr>
+      </table>
+
+    </form>
+
+
+	<!-- =============================================================================  -->
+	<!--                Form to reload itself                                           -->
+	<!-- =============================================================================  -->
+	<form id="MediaList" name="MediaList" method="POST" action="Exec" target="_self">
+	  <input id="TransferToServer" name="TransferToServer" type="hidden" value="${TransferToServer}" />
+      <input id="MainDBName" name="MainDBName" type="hidden" value="${MainDBName}" />
+	  <input id="Action" name="Action" type="hidden" value="OSSLocal" />
+	  <input id="Cmd" 	 name="Cmd" type="hidden" value="ReportMedia" />
+	  <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+	  <input id="SiteId" name="SiteId" type="hidden" value="${SiteId}" />
+	  <input id="PartId" name="PartId" type="hidden" value="${PartId}" />
+	  <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/MediaList" />
+	</form>
+
+	<!-- =============================================================================  -->
+	<!--                Form to view a record                                           -->
+	<!-- =============================================================================  -->
+	<form id="ViewRecord" name="ViewRecord" method="POST" action="Exec" target="_self">
+	  <input id="TransferToServer" name="TransferToServer" type="hidden" value="${TransferToServer}" />
+      <input id="MainDBName" name="MainDBName" type="hidden" value="${MainDBName}" />
+	  <input id="Action" name="Action" type="hidden" value="OSSLocal" />
+	  <input id="Cmd" 	 name="Cmd" type="hidden" value="ReportMedia" />
+	  <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+	  <input id="SiteId" name="SiteId" type="hidden" value="${SiteId}" />
+	  <input id="PartId" name="PartId" type="hidden" value="${PartId}" />
+	  <input id="MediumId" name="MediumId" type="hidden" value="" />
+	  <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/ViewMedium" />
+	</form>
+
+	<!-- =============================================================================  -->
+	<!--                Form to Update a record                                           -->
+	<!-- =============================================================================  -->
+	<form id="UpdateRecord" name="UpdateRecord" method="POST" action="Exec" target="_self">
+	  <input id="TransferToServer" name="TransferToServer" type="hidden" value="${TransferToServer}" />
+      <input id="MainDBName" name="MainDBName" type="hidden" value="${MainDBName}" />
+	  <input id="Action" name="Action" type="hidden" value="OSSLocal" />
+	  <input id="Cmd" 	 name="Cmd" type="hidden" value="ReportMedia" />
+	  <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+	  <input id="SiteId" name="SiteId" type="hidden" value="${SiteId}" />
+	  <input id="PartId" name="PartId" type="hidden" value="${PartId}" />
+	  <input id="MediumId" name="MediumId" type="hidden" value="" />
+	  <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/InsertMedium" />
+	</form>
+
+	<!-- =============================================================================  -->
+	<!--                Form to Insert a record                                           -->
+	<!-- =============================================================================  -->
+	<form id="InsertRecord" name="InsertRecord" method="POST" action="ShowPage" target="_self">
+	  <input id="TransferToServer" name="TransferToServer" type="hidden" value="${TransferToServer}" />
+      <input id="MainDBName" name="MainDBName" type="hidden" value="${MainDBName}" />
+	  <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+	  <input id="SiteId" name="SiteId" type="hidden" value="${SiteId}" />
+	  <input id="PartId" name="PartId" type="hidden" value="${PartId}" />
+	  <input id="MediumId" name="MediumId" type="hidden" value="" />
+	  <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/InsertMedium" />
+	  <input id="UseFM" name="UseFM" type="hidden" value="yes" />
+	</form>
+
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+	<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+  </body>
+</html>
