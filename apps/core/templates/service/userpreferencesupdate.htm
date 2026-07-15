@@ -1,0 +1,235 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+
+<head>
+<!-- Version  : $Revision: 1.5 $  -->
+<!-- Template : ${Template} -->
+<meta http-equiv=Content-Language content=fr>
+<meta http-equiv="pragma" content="no-cache"/>
+<link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}">
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=apps/core/scripts/service/paramsupdate.js"></script>
+
+<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/assistants/Assistants.js"></script>
+<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/assistants/genUtils.js"></script>
+<script type="text/javascript" src="scripts/Records/Context.js"></script>
+<script type="text/javascript" src="scripts/Records/recordSetUtils.js"></script>
+
+<script language="JAVASCRIPT">
+   var RECORD;
+
+   function getRecord() {
+	return RECORD;
+   }
+
+   function init() {
+      RECORD = new Record();
+      RECORD.init('R1', Record.MODE_VIEW);
+   }
+
+   function addPref(prefname, idctrl) {
+	   var elt = document.getElementById(idctrl);
+	   var val = elt.value;
+	   var frm = document.forms.doaction;
+	   frm.action.value="adduserpreference";
+	   frm.prefname.value=prefname;
+	   frm.prefvalue.value=val;
+          $.ajax( {
+            type : 'POST',
+            url : $('#doaction').attr('Action'),
+            data : $('#doaction').serialize(),
+            contentType: "application/x-www-form-urlencoded;charset=UTF-8",
+            success : function(result) {
+                fMyPreferences();
+            },
+            dataType : "html"
+          });
+   }
+
+   function modifPref(prefname, idctrl) {
+	   var elt = document.getElementById(idctrl);
+       var val = elt.value;
+	   var frm = document.forms.doaction;
+	   frm.action.value="updateuserpreference";
+	   frm.prefname.value=prefname;
+	   frm.prefvalue.value=val;
+          $.ajax( {
+            type : 'POST',
+            url : $('#doaction').attr('Action'),
+            data : $('#doaction').serialize(),
+            contentType: "application/x-www-form-urlencoded;charset=UTF-8",
+            success : function(result) {
+                fMyPreferences();
+            },
+            dataType : "html"
+          });
+   }
+
+   function deletePref(prefname) {
+	   var frm = document.forms.doaction;
+	   frm.action.value="deleteuserpreference";
+	   frm.prefname.value=prefname;
+          $.ajax( {
+            type : 'POST',
+            url : $('#doaction').attr('Action'),
+            data : $('#doaction').serialize(),
+            contentType: "application/x-www-form-urlencoded;charset=UTF-8",
+            success : function(result) {
+                fMyPreferences();
+            },
+            dataType : "html"
+          });
+   }
+</script>
+</head>
+
+<body onload="init()">
+
+	<if fmroot.message>
+		<list fmroot.message._children as value>
+		==&gt; ${value._name} : <if value._name == "error">${value.@text._text}<else>${value._text}</if><br/>
+		</list>
+		<br/>
+		<p>
+		 ${tr.ReturnToList}&nbsp;:&nbsp;
+		  <img src="icons/icon16/icon_check.png" style="cursor:pointer;" title="${tr.Return}" onclick="javascript:document.forms.ServicesList.submit();" />&nbsp;&nbsp;
+		</p>
+	<else>
+	<form id="UpdateParams" name="UpdateParams" method="POST" action="ServiceManager" target="_self">
+
+		<table width="100%" id="Record.R1" border="0">
+			<thead>
+			  <tr>
+				<td><h1>${fmroot.service.@name._text}</h1></td>
+			  </tr>
+			</thead>
+			<tbody>
+			  <tr>
+			  <td>
+				<table width="100%" id="worktable" border="0" cellpadding="2" style="border-collapse: collapse">
+				<tbody>
+					<if fmroot.service.objects.errormsg>
+					<tr>
+						<td></td>
+						<td style="color:#FF0000">
+							<br>
+							${fmroot.service.objects.errormsg._text}<br>
+							<br>
+						</td>
+					</tr>
+					</if>
+					<assign current_index = 0>
+					<list fmroot.service.objects.object as object>
+                    <if object.values.CUSTOMISABLE._text == "user">
+     					<assign current_index = current_index + 1>
+
+
+                    </if>
+					<tr <if current_index % 2 == 0> class="alternation" <else> style="background-color:#FFFFFF;" </if> >
+						<td width=20 class="GridContentCenter" align="center">
+							${current_index}
+						</td>
+						<td>
+
+							<table width="100%">
+							<tbody>
+								<tr>
+									<td>
+										<table width="100%">
+										<tbody>
+											<td width="1%">
+												<b>${object.id._text}</b>
+											</td>
+											<td width="20">&nbsp;:&nbsp;
+
+											</td>
+											<td>
+												<if object.values.DESCRIPTION._text != object.id._text>${object.values.DESCRIPTION._text}</if>
+											</td>
+										</tbody>
+										</table>
+									</td>
+									<td style="align:right;" rowspan="2">
+									<if object.preference>
+     									<div style="border:0px dotted green;padding:5px;text-align: right;" >
+						 	  		    <assign pref = object.preference>
+										${tr.definedAsPreferenceFor}&nbsp; <if pref.@usercode><span style="font-weight:bold;" >${tr.User}</span> "${pref.@usercode._text}"<else><span style="font-weight:bold;" >${tr.Role}</span> "${pref.@rolename._text}"</if>
+										</div>
+									</if>
+									</td>
+								</tr>
+								<tr>
+								    <compress><assign value = object.values.CONTENT._text>
+								    <if object.preference>
+								    <assign value = object.preference._text>
+								    </if></compress>
+									<td id="Record.R1.F${current_index}" csName="content${current_index}" csControl="${object.values.CONTROL._text}">
+										<if object.values.CONTENT.@multilines._text == "true">
+											<textarea id="content${current_index}" cols="75" rows="4" maxlength="999999" name="content">${value}</textarea>
+										<else>
+											<input id="content${current_index}" size="100" class="tbmunchecked" name="content" value='${value}' />
+										</if>
+										<input id="paramcontent${current_index}" csObjectId="${object.id._text}" name="paramcontent" type="hidden"  />
+										<if object.values.CONTROL._text != "">
+			                            <img onclick="executeControl(this);" src="images/assist_thes.gif" align="absBottom" />
+										</if>
+	  								&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                    <if object.preference && object.preference.@usercode>
+                    <img border=0 src="icons/icon16/icon_pencil.png" title="${tr.ModifyMyPreference}" onclick="<if pref.@usercode>modifPref<else>addPref</if>('${object.id._text}', 'content${current_index}');" style="cursor:pointer;"/>
+                    <img border=0 src="icons/icon16/icon_bin.png" title="${tr.RemoveMyPreferenceAndRestoreDefaultValue}" onclick="deletePref('${object.id._text}');" style="cursor:pointer;"/>
+                    <else>
+                    <img border=0 src="icons/icon16/icon_check.png" title="${tr.SetMyPreference}" onclick="addPref('${object.id._text}', 'content${current_index}');" style="cursor:pointer;"/>
+                    </if>
+									</td>
+								</tr>
+								<list object.errormsg as errormsg>
+								<tr>
+									<td style="color:#FF0000">
+										${errormsg._text}
+									</td>
+								</tr>
+								</list>
+							</tbody>
+							</table>
+						</td>
+					</tr>
+					</list>
+					<if current_index = 0>
+					<tr>
+						<td style="width:100% text-align: center;vertical-align: middle;font-size: large;">${tr.NoAvailablePreferenceForThisService}</td>
+					</tr>
+					</if>
+
+				</tbody>
+				</table>
+				</td>
+				</tr>
+				<tr>
+  				<td align="center">
+  					<table border="0" cellpadding="10" cellspacing="0">
+            </table>
+  				</td>
+				</tr>
+			</tbody>
+		</table>
+
+	  <input id="action" name="action" type="hidden" value="setserviceparams" />
+	  <input id="servicename" name="servicename" type="hidden" value="${fmroot.service.@name._text}" />
+	  <input id="Template" name="Template" type="hidden" value="apps/core/templates/service/paramsupdate" />
+	</form>
+
+	<form id="doaction" name="doaction" method="POST" action="ServiceManager" style="display:none;" target="_self">
+	  <input id="action" name="action"  type="text" size="150" value="" /><br/>
+	  <input id="servicename" name="servicename" type="text" size="150"  value="${servicename}" />
+	  <input id="prefkey" name="prefkey"  type="text" size="150" value="" /><br/>
+	  <input id="prefname" name="prefname"  type="text" size="150" value="" /><br/>
+	  <input id="prefvalue" name="prefvalue"  type="text" size="150" value="" /><br/>
+	  <input id="redirect" name="redirect" type="text" size="150" value="ServiceManager?action=getservicepreferences&servicename=${servicename}&Template=${Template}" />
+	</form>
+	</if>
+<div id="assist_title" style="display:none">
+</div>
+
+</body>
+</html>

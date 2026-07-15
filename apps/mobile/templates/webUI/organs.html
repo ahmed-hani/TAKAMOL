@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset='utf-8' />
+<title>everteam.board</title>
+<link rel="SHORTCUT ICON" href="favicon.ico">
+<link rel="stylesheet" type="text/css" href="apps/mobile/templates/webUI/css/webui-style.css" />
+<link rel="stylesheet" type="text/css" href="apps/mobile/css/tooltip.css" />
+<script src="apps/mobile/scripts/jquery-1.10.2.js"></script>
+<script src="apps/mobile/scripts/jquery-ui.js"></script>
+<script type="text/javascript" src="scripts/jquery-ui/js/jquery.json-2.3.min.js"></script>
+<script type="text/javascript" src="apps/mobile/templates/webUI/js/main.js"></script>
+</head>
+<body style="overflow:hidden;">
+    <div id="modal-window-frame"></div>
+    <div id="modal-window-bg" onclick="closemodal();"></div>
+    <header class="codrops-header" style="height:40px;">
+        <div class="logotypo">everteam.board</div>
+        <div class="icon-container">
+            <span><div id="webui-icn-meeting" onclick="goToMeeting();"><img src="apps/mobile/images/webui-icn-meeting.png" title="${tr.NextMeeting}"></div>
+            <span><div id="webui-icn-calendar" onclick="goToCalendar();"><img src="apps/mobile/images/webui-icn-calendar.png" title="${tr.MeetingCalendar}"></div>
+            <span><div id="webui-icn-organ" style="background-color:#ffab4b;"><img src="apps/mobile/images/webui-icn-organ.png" title="${tr.YourOrgans}"></div>
+        </div>
+        <div>
+            <img src="apps/mobile/images/webui-icn-params.png" onclick="openmodal('configuration')" title="${tr.Parameters}" id="webui-tools-params"/>
+            <img src="apps/mobile/images/webui-icn-disconnect.png" onclick="window.open('start','_self');" title="${tr.Disconnect}" id="webui-tools-disconnect"/>
+        </div>
+    </header>
+    <div id="meeting-main-container">
+        <table border="0" cellpadding="5" cellmargin="2" width="100%">
+            <tr>
+                <td colspan="2"></td>
+                <td>
+                    <button type="button" class="contextual-button" onclick="openmodal('holdingCompanySearch','${companyId}')">${tr.SearchOnCompanyHolding}</button>
+                </td>
+            </tr>
+        <list IBDOM.Result.Organs.Organ as organ>
+            <tr>
+                <td width="35%" align="center">
+                    <img src="" id="organ-logo-${organ.Id._text}" style="max-height:128px;max-width:128px;"/><br/>
+                    ${organ.LabelEN._text}
+                </td>
+                <td >
+                    ${organ.street1._text}<br/>
+                    <if "${organ.street2._text}" != "">
+                        ${organ.street2._text}<br/>
+                    </if>
+                    ${organ.zipCode._text} ${organ.city._text}<br/>
+                    ${organ.country._text}
+                </td>
+                <td>
+                    <button type="button" class="contextual-button" onclick="getOrganMeetings('${organ.Id._text}');">${tr.AllMeetings}</button>
+                    <button type="button" class="contextual-button" onclick="openmodal('holdingOrganSearch','${organ.Id._text}')">${tr.DocumentHolding}</button>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="3">
+                    <div id="meeting_list_${organ.Id._text}" style="display:none;"></div>
+                    <script>
+                        var docURI;
+                        $.ajax( {
+                            type : 'POST',
+                            url : "Doc?Action=SearchFromRecord&DBName=dPortal&TableName=IBORGAN&Code=${organ.Id._text}",
+                            success : function(result) {
+                                docURI = $(result).find("URI").text();
+                                if(docURI != ""){
+                                    var imgSrc = "AisManager?Action=ViewThumbnail&Location="+docURI+"&Page=0";
+                                }else{
+                                    var imgSrc = "apps/mobile/images/nopreview.png";
+                                }
+                                $("#organ-logo-${organ.Id._text}").attr('src',imgSrc)
+                            },
+                            dataType : "xml"
+                        });
+                    </script>
+                </td>
+            </tr>
+        </list>
+    </table>
+</body>
+</html>

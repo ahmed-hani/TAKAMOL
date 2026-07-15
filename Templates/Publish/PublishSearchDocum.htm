@@ -1,0 +1,483 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.21 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<meta name=vs_defaultClientScript content="JavaScript">
+<meta http-equiv="Content-Language" content="fr">
+
+<title>${tr.EverSuite} - ${tr.SelectDocumentsForPublication}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<style>
+input {border-style: solid; border-width: 1}
+.selectedFlag {
+   border: 2px solid silver;
+   cursor: pointer;
+   filter: alpha(opacity=100);
+}
+.unSelectedFlag {
+   cursor: pointer;
+   filter: alpha(opacity=20);
+}
+</style>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<script>
+
+var gWhere = "";
+var gMod = "";
+var gType = "";
+
+function fChangeTypePub (obj) {
+  var vForm = document.forms.work;
+  var tplOut = vForm.TemplateOut;
+  var fileExt = vForm.FileExtension;
+  var docType =document.getElementById("doctype").value;
+  if (obj.value == 1) {
+       tplOut.value = "Publish/Csdocum_37.xsl";
+       fileExt.value = "htm";
+	}
+  else {
+		 if (docType == 'PAGE'){
+        tplOut.value = "Publish/CsdocumFO_37.xsl";
+        fileExt.value = "pdf";
+		 }
+	   else {
+			  tplOut.value = "Publish/CsdocumFOSystem_37.xsl";
+        fileExt.value = "pdf";
+		 }
+  }
+}
+
+
+
+function fSetWhere(){
+  var ret = "";
+  var docType =document.getElementById("doctype").value;
+  var langAbbreviation = document.getElementById("Lang").value;
+  var obj = null;
+  switch (docType){
+    case "PAGE":
+      obj = document.getElementById("MODULES_"+langAbbreviation);
+      break;
+    case "SERVLET":
+      obj = document.getElementById("PACKAGES_"+langAbbreviation);
+      break;
+    case "TABLE":
+      obj = document.getElementById("MODULESTAB_"+langAbbreviation);
+      break;
+	}
+  if (obj) {
+    var selections = obj.getElementsByTagName('TR');
+    var  allChecked = selections[0].getElementsByTagName('INPUT')[0].checked;
+    if (!allChecked) {
+
+      for (var i=1; i<selections.length; i++) {
+        var selection=selections[i];
+        var checkBox = selection.getElementsByTagName('INPUT')[0];
+        if (checkBox.checked) {
+          if (ret != "")
+						ret += ", ";
+          ret += "'" + checkBox.value + "'";
+        }
+      }
+    }
+  }
+  if (obj && ret) {
+    var field = obj.getAttribute('csField');
+    ret = escape(" AND " + field + " in (" + ret + ")");
+  }
+  return ret;
+}
+
+
+function fSendResult()
+{
+  var vForm = document.forms.work;
+  var vParams =  gWhere + fSetWhere();
+  for (i=0; i < vForm.elements.length; i++) {
+    var obj = vForm.elements[i];
+    if ((obj.tagName == 'SELECT' | obj.tagName == 'INPUT')
+          && !obj.getAttribute('csParse'))
+    {
+      var vValue = "";
+      if (obj.type == 'checkbox') {
+        if (obj.checked)
+          vValue = "yes";
+        else
+          vValue = "no";
+      }
+      else
+        vValue = escape(obj.value);
+
+    if (vValue != "")
+      if (vParams =="")
+        vParams = obj.name + "=" + vValue;
+      else
+        vParams += "&" + obj.name + "=" + vValue;
+    }
+  }
+  var vCmd = "Publish?" + vParams;
+  //alert(vCmd);
+  window.open (vCmd, "_blank");
+}
+
+
+function showSelection(selectionId) {
+  var obj = document.getElementById(selectionId);
+  if (obj)
+    obj.style.display="";
+}
+
+function hideSelection(selectionId) {
+  var obj = document.getElementById(selectionId);
+  if (obj)
+    obj.style.display="none";
+}
+
+function changeLang(langAbbreviation){
+  var value =document.getElementById("doctype").value;
+  var objLang = document.getElementById("Lang");
+	var oldLang = objLang.value;
+  switch (value){
+    case "PAGE":
+      hideSelection("MODULES_"+oldLang);
+      break;
+    case "SERVLET":
+      hideSelection("PACKAGES_"+oldLang);
+      break;
+    case "TABLE":
+      hideSelection("MODULESTAB_"+oldLang);
+      break;
+	}
+  objLang.value = langAbbreviation;
+  document.getElementById("flag_"+oldLang).className="unSelectedFlag";
+  document.getElementById("flag_"+langAbbreviation).className="selectedFlag";
+  fChangeTypeDoc();
+}
+
+
+function onclickOption(selectionId) {
+  var obj = document.getElementById(selectionId);
+  var selections = obj.getElementsByTagName('TR');
+  var  allChecked = true;
+  for (var i=1; i<selections.length; i++) {
+    var selection=selections[i];
+    var checkBox = selection.getElementsByTagName('INPUT')[0];
+    if (!checkBox.checked) {
+      allChecked = false;
+      break;
+    }
+  }
+  selections[0].getElementsByTagName('INPUT')[0].checked = allChecked;
+}
+
+function fChangeTypeDoc() {
+  var value =document.getElementById("doctype").value;
+	//alert("type = "+value)
+  var currentLang = document.getElementById("Lang").value;
+  var rank = "";
+	var order = "";
+	var elementId = "MODULES_"+currentLang;
+  var elmodId = "MODULESTAB_"+currentLang;
+  var elpackId = "PACKAGES_"+currentLang;
+  switch (value) {
+		 case "PAGE":
+				gWhere = "Where=CTYPE='Page'";
+				gMod = "1";
+				rank = "DMODULE";
+				order = "DORDER";
+          showSelection(elementId);
+          hideSelection(elmodId);
+				hideSelection(elpackId);
+			  break;
+		case "SERVLET":
+				gWhere = "Where=CTYPE='Servlet'";
+				gMod = "2";
+				rank = "PACKAGE";
+				order = "OBJNAME";
+        hideSelection(elementId);
+        hideSelection(elmodId);
+				showSelection(elpackId);
+				break;
+      case "SERVLET_MODULE":
+				gWhere = "Where=CTYPE='Servlet'";
+				gMod = "2";
+				rank = "DMODULE";
+				order = "OBJNAME";
+        document.forms.work.FieldLabel.value = "OBJNAME";
+        hideSelection(elementId);
+        hideSelection(elmodId);
+				hideSelection(elpackId);
+				break;
+		case "TABLE":
+				gWhere = "Where=CTYPE='Table'";
+				gMod = "1";
+				rank = "DMODULE";
+				order = "TITLE";
+          hideSelection(elementId);
+          showSelection(elmodId);
+				hideSelection(elpackId);
+			  break;
+	  case "CLASS":
+				gWhere = "Where=CTYPE='Classe'";
+				gMod = "0";
+				rank = "PACKAGE";
+				order = "TITLE";
+          hideSelection(elementId);
+          hideSelection(elmodId);
+				hideSelection(elpackId);
+			  break;
+	  case "TEMPLATE":
+				gWhere = "Where=CTYPE=Template'";
+				gMod = "0";
+				rank = "";
+				order = "TITLE";
+				hideSelection(elementId);
+          hideSelection(elmodId);
+				hideSelection(elpackId);
+			  break;
+	  case "GLOBAL_PARAMETER":
+				gWhere =  "Where="+ escape("CTYPE like 'Param&egrave;tre Global'");
+				gMod = "0";
+				rank = "CTYPE";
+				order = "TITLE";
+				hideSelection(elementId);
+        hideSelection(elmodId);
+				hideSelection(elpackId);
+			  break;
+	  case "NO_TYPE":
+				gWhere = "Where=CTYPE=''";
+				gMod = "0";
+				rank = "";
+				order = "TITLE";
+				hideSelection(elementId);
+          hideSelection(elmodId);
+				hideSelection(elpackId);
+			  break;
+	  case "ALL":
+				gWhere = "";
+				gMod = "0";
+				rank = "DMODULE";
+				order = "OBJNAME";
+        document.forms.work.FieldLabel.value = "OBJNAME";
+				hideSelection(elementId);
+          hideSelection(elmodId);
+				hideSelection(elpackId);
+			  break;
+	}
+  gWhere+=" And LANG='"+currentLang+"'";
+  document.forms.work.ClassField.value = rank;
+  document.forms.work.OrderBy.value = order;
+}
+
+</script>
+
+
+<!--
+<params>
+	<param>
+    <command>
+      Select distinct(DMODULE), LANG From CSDOCUM Where CTYPE='Page' order by LANG, DMODULE</command>
+    <TableName>CSDOCUM</TableName>
+    <rs>DOCS</rs>
+  </param>
+  <param>
+    <command>
+      Select distinct(DMODULE), LANG From CSDOCUM Where CTYPE='Table' order by LANG, DMODULE</command>
+    <TableName>CSDOCUM</TableName>
+    <rs>DOCSmod</rs>
+  </param>
+  <param>
+    <command>
+      Select distinct(PACKAGE), LANG From CSDOCUM Where CTYPE='Servlet' order by LANG, PACKAGE</command>
+    <TableName>CSDOCUM</TableName>
+    <rs>DOCSpack</rs>
+  </param>
+</params>
+-->
+
+<body>
+<center>
+<if !Lang><assign Lang="${se.language1}"></if>
+<form id="work" method="POST" action="">
+	<!-- Table générale -->
+	<table border="0" width="100%"  >
+
+  <caption style="align: center word-spacing: 1; margin-top: 2; margin-bottom: 1" ><br /><font size="5" color="Teal"><b>${tr.EverSuiteDocumentation}</b></font>
+  <br /><br /></caption>
+
+				 <input type="hidden" id="DBName" name="DBName" value ="${sd.dPortalDBName}">
+				 <input type="hidden" id="TableName" name="TableName"  value ="CSDOCUM">
+
+				 <input type="hidden" id="Lang" name="Lang" value ="${Lang}">
+				 <input type="hidden" id="OrderBy" name="OrderBy" value ="TITLE">
+				 <input type="hidden" id="Template" name="Template" value ="Publish">
+				 <input type="hidden" id="TemplateOut" name="TemplateOut"  value ="Publish/Csdocum_37.xsl">
+				 <input type="hidden" id="FileExtension" name="FileExtension" value ="htm">
+				 <input type="hidden" id="TemplateProgress" name="TemplateProgress" value ="PublishProgress">
+				 <input type="hidden" id="FieldLabel" name="FieldLabel" value ="TITLE">
+				 <input type="hidden" id="Where" name="Where" value ="">
+         <input type="hidden" id="ClassField" name="ClassField" value ="DMODULE">
+    <tr>
+      <td colspan="2" align="center">
+        <img id="flag_FR" height="30" src="images/flags/france.gif"
+         class="<if Lang=="FR">selectedFlag<else>unSelectedFlag</if>"
+         onclick="changeLang('FR');"/>
+        <img id="flag_EN" height="30" src="images/flags/geatbritain.gif"
+         class="<if Lang=="EN">selectedFlag<else>unSelectedFlag</if>"
+         onclick="changeLang('EN');"/>
+        <img id="flag_ES" height="30" src="images/flags/spain.gif"
+         class="<if Lang=="ES">selectedFlag<else>unSelectedFlag</if>"
+         onclick="changeLang('ES');"/>
+      </td>
+    </tr>
+
+
+		<tr>
+		<td width="50%">
+		<!-- Liste des modules -->
+
+
+        <foreach DOC in DOCS>
+          <if languageDOC !=DOC.LANG>
+          <if languageDOC></table></if>
+          <table width="90%" align="center"  csField="DMODULE" id="MODULES_${DOC.LANG}" style="display:none" border=2  bordercolor="teal"   rules="groups"   >
+					  <caption  align="right" ><font size="2" color="black"><b>&nbsp;${tr.Modules}</b></font>
+						<tr>
+								<td width="85%" align="right"><i>${tr.SelectAll}</i></td>
+								<td width="15%" align="center">
+                  <input type="checkbox" onclick="checkAll(this);" csParse="no"/>
+                </td>
+						</tr>
+					</if>
+						<tr>
+								<td><font size="2" color="black">${DOC.DMODULE}</font></td>
+								<td align="center">
+                  <input  type="checkbox" id="DMODULE" name="DMODULE"
+                    value ="${DOC.DMODULE}" csParse="no" onclick="onclickOption('MODULES_${DOC.LANG}');"
+                   csAction="select"/>
+                </td>
+						</tr>
+            <if !DOC_has_next></table></if>
+          <assign languageDOC=DOC.LANG>
+				</foreach>
+
+        <foreach DOCmod in DOCSmod>
+          <if DOCmod.LANG != languageDOCmod>
+          <if languageDOCmod></table></if>
+				  <table width="90%"  align="center"  csField="DMODULE" id="MODULESTAB_${DOCmod.LANG}" style="display:none"  border=2  bordercolor="teal"   rules="groups"   >
+					  <caption  align="right" ><font size="2" color="black"><b>&nbsp;${tr.Modules}_${language}</b></font>
+						<tr>
+								<td width="85%" align="right"><i>${tr.SelectAll}</i></td>
+								<td width="15%" align="center">
+                 <input type="checkbox" onclick="checkAll(this);" csParse="no"/>
+                </td>
+						</tr>
+          </if>
+						<tr>
+								<td><font size="2" color="black">${DOCmod.DMODULE}</font></td>
+								<td align="center"><input  type="checkbox" id="DMODULETAB"
+                 name="DMODULETAB" value ="${DOCmod.DMODULE}" csParse="no"
+                 csAction="select" onclick="onclickOption('MODULESTAB_${DOCmod.LANG}');">
+                </td>
+						</tr>
+            <if !DOCmod_has_next></table></if>
+            <assign languageDOCmod=DOCmod.LANG>
+
+        </foreach>
+
+
+        <foreach PACK in DOCSpack>
+          <if PACK.LANG != languagePACK>
+          <if languagePACK></table></if>
+  				<table width="90%"  align="center" csField="PACKAGE" id="PACKAGES_${PACK.LANG}" style="display:none"  border=2 bordercolor="teal"   rules="groups" >
+					  <caption  align="right" ><font size="2" color="black"><b>&nbsp;${tr.JavaPackages}</b></font>
+						<tr>
+								<td width="85%" align="right"><i>${tr.SelectAll}</i></td>
+								<td width="15%" align="center">
+                 <input type="checkbox"  onclick="checkAll(this);" csParse="no"/>
+                </td>
+						</tr>
+					 </if>
+						<tr>
+								<td><font size="2" color="black">${PACK.PACKAGE}</td>
+								<td align="center"><input  type="checkbox" id="PACKAGE"
+                 name="PACKAGE" value ="${PACK.PACKAGE}" csParse="no"
+                 csAction="select" onclick="onclickOption('PACKAGES_${PACK.LANG}');">
+                </td>
+						</tr>
+            <if !PACK_has_next></table></if>
+						<assign languagePACK=PACK.LANG>
+
+        </foreach>
+
+
+		</td>
+
+		<td width="50%" valign="top">
+			<!-- Liste des options et boutons -->
+
+			<table border="0" >
+        <tr><td height="100"></td><td></td></tr>
+        <tr>
+				<td   width="70%" align="left" style="font-size: 11pt; margin-top: 2; margin-bottom: 1"><b>${tr.SelectTypeOfDocumentation}</b></td>
+      	<td  width="30%" align="right" >
+      	  <select id="doctype" size="1" name="doctype" csParse="no"
+            onchange="fChangeTypeDoc();">
+	          <option value="ALL">${tr.All_Types}</option>
+            <option value="NO_TYPE"></option>
+	        	<option value="CLASS">${tr.Classe}</option>
+            <option value="PAGE">${tr.Page}</option>
+            <option value="GLOBAL_PARAMETER">${tr.Param&eacute;tre Global}</option>
+            <option value="SERVLET">${tr.Servlet} (${tr.par package})</option>
+            <option value="SERVLET_MODULE">${tr.Servlet} (${tr.par module})</option>
+            <option value="TABLE">${tr.Table}</option>
+            <option value="TEMPLATE">${tr.Template}</option>
+          </select>
+				</td>
+				</tr>
+        <tr><td height="70"></td><td></td></tr>
+    <tr>
+        <td  width="70%" align="right" style="font-size: 9pt;margin-left: 2; margin-right: 2; margin-top: 2; margin-bottom: 1"><br /><b>${tr.TypeOfPublication}</b><br />${tr.FormatHtmlPdf}</td>
+        <td  width="30%"  align="left">
+          <select id="TypePub" size="1" name="TypePub"
+            csValue="" csMulti="unchecked" csSep="" csParse="no"
+            onchange="javascript:fChangeTypePub(this);">
+          <option value="1">HTML</option>
+          <option value="2">PDF</option>
+        </td>
+    </tr>
+	  <tr>
+      <td  width="70%" align="right" style="font-size: 9pt;margin-left: 2; margin-right: 2; margin-top: 2; margin-bottom: 1"><br /><b>${tr.ConsolidateFiles}</b><br />${tr.FilesConsolidatedByGroupByField}</td>
+      <td  width="30%"  align="left" > <input checked type="checkbox" id="Group" name="Group" value =""> </td>
+    </tr>
+	  <tr>
+      <td  width="70%" align="right" style="font-size: 9pt;margin-left: 2; margin-right: 2; margin-top: 2; margin-bottom: 1"><br /><b>${tr.ZipFile}</b><br />${tr.LocalZipFile}</td>
+      <td  width="30%" align="left"> <input  type="checkbox" id="ZipFile" name="ZipFile" value =""> </td>
+    </tr>
+  <tr><td height="40"></td><td></td></tr>
+	  <tr>
+      <td  width="70%" align="right"> <input type="button" value="${tr.Submit}" name="submit" class="button" onclick="fSendResult();" csParse="no" >&nbsp;&nbsp;</td>
+      <td  width="30%" align="left"><input type="reset" value="${tr.Reset}" name="resetCmd" class="button" csParse="no" ></td>
+    </tr>
+   </table>
+  	<br />
+<!--
+  <p align="center">
+    <input type="button" value="${tr.Submit}" name="submit" class="button" onclick="fSendResult();" csParse="no" >&nbsp;&nbsp;
+    <input type="reset" value="${tr.Reset}" name="resetCmd" class="button" csParse="no" >
+  </p>
+		-->
+			</td>
+    </tr>
+</table>
+</form>
+
+
+</center>
+</body>
+</html>
+
+
+
+

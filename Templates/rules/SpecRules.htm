@@ -1,0 +1,163 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.11 $ -->
+<!-- Template : ${Template} -->
+<title>${tr.SpecificRules}</title>
+
+<meta http-equiv="pragma" content="no-cache">
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<style>
+.FctButton, .tlb { cursor: pointer; border: 1px solid #F0F0F0}
+</style>
+<script>
+
+function doCheck(vLine, vAction, vValue) {
+  var vHead = document.getElementById('trhead');
+  var vCells = vHead.cells;
+  var vRow =  document.getElementById('row' + vLine);
+  for (var i = 2; i < vCells.length; i++) {
+    if (vAction == vCells[i].getAttribute('name') && vValue == 'yes') {
+      vRow.cells[i].getElementsByTagName('INPUT')[0].checked = true;
+      break;
+    }
+  }
+}
+
+function doRefresh() {
+  window.location.reload();
+}
+
+function doAdd() {
+  var vTable = document.getElementById('tblwork');
+  var vNbr = document.getElementById('trhead').cells.length;
+  var vRow = vTable.insertRow(vTable.rows.length);
+  var vAdd = document.getElementById('toadd');
+  for (var i = 0; i < vAdd.cells.length; i++) {
+    var vCell = vRow.insertCell(vRow.cells.length);
+    vCell.innerHTML = vAdd.cells[i].innerHTML;
+    vCell.align = vAdd.cells[i].align;
+  }
+}
+
+function doClear() {
+  if (confirm('${tr.ConfirmClearPerms}')) {
+    var vTable = document.getElementById('tblwork');
+    for (var i = vTable.rows.length - 1; i > 0; i--) {
+      vTable.deleteRow(i);
+    }
+  }
+}
+
+function doDelete(vObj) {
+  var tbody = document.getElementById('tbodywork');
+  tbody.removeChild(vObj.parentNode.parentNode);
+}
+
+function prepXML() {
+  var vHead = document.getElementById('trhead');
+  var vStr = '<URIRules>\n';
+  var vTable = document.getElementById('tblwork');
+  for (var i = 1; i < vTable.rows.length; i++) {
+    var vRow = vTable.rows[i];
+    var vOne = '  <record>\n';
+    vOne += '    <action>' + vRow.cells[1].getElementsByTagName('SELECT')[0].value + '</action>\n';
+    vOne += '    <rules>' + vRow.cells[2].getElementsByTagName('SELECT')[0].value + '</rules>\n';
+    vOne += '  </record>\n';
+    vStr += vOne;
+  }
+  vStr += '</URIRules>';
+  // alert(vStr);
+  document.forms.send.XML.value = vStr;
+}
+
+function doSubmitAndClose() {
+  document.forms.send.redirect.value = 'ShowPage?Template=AutoClose';
+  document.forms.send.submit();
+}
+
+function doSubmitAndShow() {
+  document.forms.send.redirect.value = "Exec?Template=rules/SpecRules&DataFlow=rules/getURIRules.dfl&URI=${URI}";
+  document.forms.send.submit();
+}
+
+</script>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+</head>
+
+<body csURI="${URI}">
+  <form id="work" method="POST" action="">
+
+<!-- toolbar -->
+<div id="header" style="background-color: #F0F0F0; margin-top:0; cursor: pointer;" onmouseover="tlbMouseOver();"
+     onmouseout="tlbMouseOut()" onmousedown="tlbMouseDown()" onmouseup="tlbMouseUp()">
+  <img src="images/xmledit/insertnode.gif" class="tlb" title="${tr.Add}" unselectable="on" align="absmiddle" onclick="doAdd();" />
+  <img src="images/xmledit/reload.gif" class="tlb" title="${tr.Refresh}" unselectable="on" align="absmiddle" onclick="doRefresh()" />
+  <img src="images/xmledit/clear.gif" class="tlb" title="${tr.Clear}" unselectable="on" align="absmiddle" onclick="doClear();" />
+  <img src="images/xmledit/Vbreak.gif" class="tlb" unselectable="on" align="absmiddle" />
+  <span>${URI}</span>
+</div>
+
+  <br/>
+  <table id="tblwork" border="1" style="border-collapse: collapse;border-color:white;" width="98%">
+    <thead>
+      <tr id="trhead">
+        <th width="50">${tr.Delete}</th>
+        <th>${tr.Action}</th>
+        <th>${tr.Rules}</th>
+      </tr>
+    </thead>
+    <tbody id="tbodywork">
+      <assign cnt = 0>
+      <foreach rec in results.SpecRules.record>
+        <assign cnt = cnt + 1>
+        <tr id="row${cnt}">
+          <td align="center"><img border="0" src="icons/icon16/delete.gif" style="cursor: pointer" onclick="doDelete(this)"></td>
+          <td>
+            ${select("RE_Actions", rec.action._text)}
+          </td>
+          <td>
+            ${select("RE_Rules", rec.rules._text)}
+          </td>
+        </tr>
+      </foreach>
+    </tbody>
+  </table>
+
+  <div style="display: none">
+  <table>
+    <tr id="toadd">
+      <td align="center"><img border="0" src="icons/icon16/delete.gif"  style="cursor: pointer" onclick="doDelete(this)"></td>
+      <td>
+          ${select("RE_Actions", "")}
+      </td>
+      <td>
+          ${select("RE_Rules", "")}
+      </td>
+    </tr>
+  </table>
+  </div>
+
+  <p align="center" >
+    <img src="icons/icon16/doc_go.gif" class="ImgButton" title="${tr.Submit}" name="submit" onclick="prepXML(); doSubmitAndClose();">&nbsp;&nbsp;
+    <img src="icons/icon16/doc_refresh.gif" class="ImgButton" title="${tr.SubmitMod}" name="submit" onclick="prepXML(); doSubmitAndShow();">&nbsp;&nbsp;
+    <img src="icons/icon16/cancel.gif" class="ImgButton" title="${tr.Reset}" name="resetCmd" onclick="document.forms.work.reset();" />
+  </p>
+
+
+  </form>
+
+  <form id="send" method="POST" action="Exec">
+    <input type="hidden" id="URI" name="URI" value="${URI}" />
+    <input type="hidden" name="DataFlow" value="rules/updateURIRules.dfl" />
+    <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=AutoClose" />
+    <input type="hidden" id="XML" name="XML" value="" />
+  </form>
+  <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+  <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+</body>
+</html>

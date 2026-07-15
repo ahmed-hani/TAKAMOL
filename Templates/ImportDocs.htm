@@ -1,0 +1,209 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.13 $ -->
+<title>${tr.IMPORTDOCS}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+
+<script type="text/javascript" src="scripts/xmlextras.js"></script> 
+<script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+
+<script language="JavaScript" src="scripts/Records/impexp/tools.js"></script>
+
+<script>
+
+var path = "";
+function setPath(sendPath){
+	path= sendPath;
+}
+
+function fSendResult(cmd)
+{
+  var vFormWork = document.forms.work;
+  if (vFormWork.FolderId.value == "" || vFormWork.TableName.value == "") {
+        alert("${tr.PleaseFillRequiredFields}");
+  }
+  else {
+  	vFormWork.heureFin.value = "";
+  	vFormWork.CRmig.value = "OPERATION EN COURS";
+  	vFormWork.heureDeb.value = fGetDateTime('HH:mm:ss');
+  	window.setTimeout("fSendXmlHttp('"+cmd+"')", 100);
+  }
+}
+
+function fSendXmlHttp(cmd)
+{
+  var vFormWork = document.forms.work;
+	var stopOnError = "false";
+	if (document.getElementById('StopOnError').checked) {
+	  stopOnError = "true";
+	}
+
+  var saveVersion = "false";
+  if (document.getElementById('SaveVersion').checked) {
+    saveVersion ="true"
+  }
+  var keepDkey = "false";
+  if (document.getElementById('KeepDkey').checked) {
+    keepDkey ="true"
+  }
+  var strURL = "";
+  strURL=
+      'Import'
+      + '?Action=' + cmd
+      + '&DBNameSys=' + vFormWork.DBNameSys.value
+      + '&DBName=' + vFormWork.DBName.value
+      + '&TableName=' + vFormWork.TableName.value
+      + '&FolderId=' + vFormWork.FolderId.value
+      + '&LogPath=' + path
+      + '&ExportPath=' + path
+      + '&StopOnError=' + stopOnError
+      + '&SaveVersion=' + saveVersion
+      + '&KeepDkey=' + keepDkey
+      + '&FileName=' + vFormWork.FileName.value;
+	var xmlHttp = XmlHttp.create();
+  var bAsync = false;
+  xmlHttp.open('POST', strURL, bAsync);
+  xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+  xmlHttp.setRequestHeader('charset', 'UTF-8');
+  xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+  xmlHttp.send(null);
+  var vStr = xmlHttp.responseText;
+  vFormWork.CRmig.value = vStr;
+  vFormWork.heureFin.value = fGetDateTime('HH:mm:ss');
+}
+
+function fReadFile(Filename)
+{
+  var vFormWork = document.forms.work;
+  if (vFormWork.FolderId.value == "" || vFormWork.TableName.value == "") {
+        alert("${tr.PleaseFillRequiredFields}");
+  }
+  else {
+    var strURL=
+               'Import'
+              + '?Action=' + Filename
+              + '&TableName=' + vFormWork.TableName.value
+              + '&FolderId=' + vFormWork.FolderId.value
+              + '&LogPath=' + path
+              + '&ExportPath=' + path
+              + '&FileType=.ZIP'
+              + '&FileName=' + vFormWork.FileName.value;
+    window.open(strURL, '_blank');
+  }
+}
+
+
+</script>
+
+<body>
+<form id="work" method="POST" action="">
+  <table border="0" style="border-collapse: collapse ;"  width="800" >
+    <br/>
+    <tbody>
+      <tr>
+		<th width=47%><u><b>${tr.IMPORTDOCS} </b></u></th>
+		<td width=53%><a class="button" style="margin-left:20%;margin-top:15px" border="0" href="#" onclick="listImportFiles('ImportDocs');"><span><img src="icons/icon16/search.gif" border="0" class="icon">${tr.Browse}</span></a></td>		
+	  </tr>
+	  <tr>
+        <th>${tr.DataBaseSys}</th>
+        <td>
+          <input type="text"  id="DBNameSys" name="DBNameSys" size=50% value="" />
+        </td>
+      </tr>
+      <tr>
+        <th>${tr.DataBase}</th>
+        <td>
+          <input type="text"  id="DBName" name="DBName" size=50% value="" />
+        </td>
+      </tr>
+      <tr>
+        <th>${tr.TableName}</th>
+        <td>
+          <input type="text"  id="TableName" name="TableName" size=50% style="border-width: 1px;border-style: solid;border-color:#FF0000;" value="" />
+        </td>
+      </tr>
+      <tr>
+        <th>${tr.NodeID}</th>
+        <td>
+          <input type="text"  id="FolderId" name="FolderId" size=50% style="border-width: 1px;border-style: solid;border-color:#FF0000;" value="" />
+        </td>
+      </tr>
+    </tbody>
+  </table>
+	<FIELDSET>
+	<LEGEND align="left" ><b>${tr.ImportOptions}</b></LEGEND>
+	<table border="0" style="border-collapse: collapse ;"  width="800" >
+  	<tr>
+        <td valign="left" width=25%>${tr.StopOnFirstError}</td>
+        <td valign="left" width=5%>
+          <input type="checkbox" id="StopOnError" name="StopOnError" >
+        </td>
+        <td valign="left" width=15%>
+        </td>
+        <td valign="left" width=55%>
+        </td>
+	  </tr>
+	  <tr>
+        <td valign="left" width=25%>${tr.KeepDkey}</td>
+        <td valign="left" width=5%>
+          <input type="checkbox" id="KeepDkey" name="KeepDkey" checked>
+        </td>
+        <td valign="left" width=15%>
+        </td>
+        <td valign="left" width=55%>
+        </td>
+	  </tr>
+	  <tr>
+      <td valign="left">
+        ${tr.ImportDirectory}
+      </td>
+      <td valign="left" align="left">
+        <input type="text"  id="FileName" name="FileName" size=50% value="" />
+      </td>
+	  </tr>
+	  <tr>
+      <td valign="left">${tr.SaveVersionToDescription}</td>
+      <td valign="left">
+        <input type="checkbox" id="SaveVersion" name="SaveVersion" >
+      </td>
+      <td valign="left">
+      </td>
+      <td valign="left">
+      </td>
+	  </tr>
+    </table>
+    </FIELDSET>
+  <FIELDSET>
+  	<LEGEND align="left" ><b>${tr.Information}</b></LEGEND>
+  	<table border="0" style="border-collapse: collapse ;"  width="800" >
+    	<tr>
+        <td valign="left">${tr.BeginningHour}</td>
+        <td valign="left">
+          <input type="text"  id="heureDeb" name="heureDeb" size="10"  value="" readonly/>
+        </td>
+  			<td valign="left">${tr.EndHour}</td>
+        <td valign="left">
+          <input type="text"  id="heureFin" name="heureFin" size="10"  value="" readonly/>
+        </td>
+    	</tr>
+  	<tr>
+  	  <td valign="left">${tr.TreatmentReport}</td>
+      <td valign="left" colspan="3">
+        <textarea id="CRmig" name="CRmig" cols="60" rows="3" value="" readonly></textarea>
+      </td>
+    </tr>
+  	</table>
+		<a class="button" style="margin-left:10%;margin-top:15px" border="0" href="#" onclick="fSendResult('Import');" csTarget="_self"><span><img src="icons/icon16/ok01.gif" border="0" class="icon">${tr.LaunchTreatment}</span></a>
+		<a class="button" style="margin-top:15px" border="0" href="#" onclick="fSendResult('Rimport');" csTarget="_self"><span><img src="icons/icon16/dbase_go.gif" border="0" class="icon">${tr.TreatErrors}</span></a>
+		<a class="button" style="margin-top:15px" border="0" href="#" onclick="fReadFile('ReadLog');" csTarget="_self"><span><img src="icons/icon16/command.gif" border="0" class="icon">${tr.Log}</span></a>
+		<a class="button" style="margin-top:15px" border="0" href="#" onclick="fReadFile('ReadFile');" csTarget="_self"><span><img src="icons/icon16/doc_go.gif" border="0" class="icon">${tr.LastFileExport}</span></a>
+		<a class="button" style="margin-top:15px" border="0" href="#" onclick="fReadFile('ReadReimport');" csTarget="_self"><span><img src="icons/icon16/doc_view.gif" border="0" class="icon">${tr.FileReimport}</span></a>
+	</FIELDSET>
+</form>
+
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/xmlextras.js"></SCRIPT>
+</body>
+</html>
+
+

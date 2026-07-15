@@ -1,0 +1,128 @@
+<html>
+  <!-- template ${Template} -->
+  <head>
+  <!-- Version : $Revision: 1.19 $ -->
+  <title>${tr.EverSuite} - ${tr.ChooseStorageServer}</title>
+  <meta http-equiv="pragma" content="no-cache"/>
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/>
+  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+  <script language=JavaScript src="apps/core/scripts/frameset/adminconsole.js"></script>
+   <script>
+    var xmlHttpTmp = XmlHttp.create();
+    function sendURL(sURL,data) {
+      xmlHttpTmp.open('POST', sURL , false);
+      xmlHttpTmp.setRequestHeader('charset', 'UTF-8');
+      xmlHttpTmp.setRequestHeader('RequestType', 'XmlHttpStream');
+      if (data) {
+        xmlHttpTmp.send(data);
+      } else {
+        xmlHttpTmp.send('');
+      }
+      var responseText = xmlHttpTmp.responseText;
+      if(responseText.indexOf('yes') == -1 ){
+        alert(responseText);
+      }
+      return responseText;
+    }
+
+     function removeMenu(){
+       var ifrUserMenu = window.frames['ifr_usermenus'];
+       var ifrUserMenuList = ifrUserMenu.document.getElementsByTagName('input');
+       var zUrl = "CoreMng?Category=User&Action=RestrictMenu&UserCode=${UserCode}";
+       for( var i = 0 ; i < ifrUserMenuList.length ; i++ ) {
+         if(ifrUserMenuList[i].checked == true){
+           var zVal = ifrUserMenuList[i].getAttribute('csValue');
+           if(zVal != null && zVal != ""){
+             var xmlURL = zUrl+"&MenuName="+zVal;
+             sendURL(xmlURL, '');
+           }
+         }
+       }    
+       document.location = document.location.href;
+     }
+     
+     function addMenu(){
+       var ifrAllMenu = window.frames['ifr_allmenus'];     
+       var ifrAllMenuList = ifrAllMenu.document.getElementsByTagName('input');
+       var zUrl = "CoreMng?Category=User&Action=AffectMenu&UserCode=${UserCode}";
+       for( var i = 0 ; i < ifrAllMenuList.length ; i++ ) {
+         if(ifrAllMenuList[i].checked == true){
+           var zVal = ifrAllMenuList[i].getAttribute('csValue');
+           if(zVal != null && zVal != ""){
+             var xmlURL = zUrl+"&MenuName="+zVal;
+             sendURL(xmlURL, '');
+           }
+         }
+       }  
+       document.location = document.location.href;
+     }  
+     
+     function hideAffectedMenus(){
+      var userMenuList = window.frames['ifr_usermenus'].document.getElementsByTagName('input');
+      var allMenuList = window.frames['ifr_allmenus'].document.getElementsByTagName('input');   
+
+        for(var i = 0 ; i < userMenuList.length ; i++){
+           var zValue = userMenuList[i].getAttribute('csValue');
+           if(zValue != null && zValue != ""){
+            for(var j = 0 ; j < allMenuList.length ; j++){
+              if(allMenuList[j].getAttribute('csValue') == zValue){
+                window.frames['ifr_allmenus'].document.getElementById("div_"+zValue).style.display = "none";
+              }   
+            }
+          }
+        }
+      } 
+     
+   </script>
+
+</head>
+
+<body onLoad="hideAffectedMenus();resizeIframe('ifr_usermenus','130',true);resizeIframe('ifr_allmenus','130',true);loaderManage();" onResize="resizeIframe('ifr_usermenus','130',true);resizeIframe('ifr_allmenus','130',true);">
+<center>
+<div id="container_loading" style="display:block;">
+  <img src="images/loadingbar.gif" style="margin-top:15%">
+</div>
+
+<div id="container_loaded" style="display:none;">
+  <table width="95%" border="0" cellpadding="0" cellspacing="0" style="border:1px solid #CACACA;">
+    <tr>
+      <th>
+        <img src="icons/icon32/menu_tree.png" style="float:left"><div class="frametitle">${UserCode}&nbsp;:&nbsp;${tr.adminConsole_EditMenu}</div>
+      </th>
+    </tr>
+    <tr>
+      <td>
+        <table width="100%" border="0" cellpadding="0" cellspacing="0"> 
+          <tr style="vertical-align:top;">
+            <td>
+              <h3>${tr.UserMenu}</h3>
+              <iframe src="CoreMng?Template=apps/core/templates/security/adminConsole/user_ifr_usermenu.htm&Category=User&Action=GetMenus&UserCode=${UserCode}&UseFM=yes&FieldName=NAME" style="width:100%;" target="_self" frameborder="0" id="ifr_usermenus" name="ifr_usermenus"></iframe>         
+            </td>
+            <td>
+              <div style="position:relative;top:1px;" id="iconPos">
+                <img src="icons/icon16/vector_arrowRight.png" onClick="removeMenu();" style="cursor:pointer" title="${tr.RemoveMenus}"><br /><br /><br />
+                <img src="icons/icon16/vector_arrowLeft.png" onClick="addMenu();" style="cursor:pointer" title="${tr.AddMenus}">
+              </div>
+            </td>
+            <td>
+              <h3>${tr.OtherMenu} *</h3>
+              <iframe src="CoreMng?Template=apps/core/templates/security/adminConsole/user_ifr_restrictedmenus.htm&Category=User&Action=GetRestrictMenus&UserCode=${UserCode}&FieldName=NAME" style="width:100%;" target="_self" frameborder="0" id="ifr_allmenus" name="ifr_allmenus"></iframe>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <div>
+          <i>* ${tr.OnlyMenuFromRoleShown}&nbsp;${UserCode}. ${tr.IfMenuMissCheckRole}</i>
+        </div>
+        <a class="button" border="0" href="#" onclick="window.open('ShowPage?Template=apps/core/templates/security/adminConsole/adminConsole.htm&UseFM=yes&AppName='+'${AppName}'+'&AppKey='+'${AppKey}'+'&RoleName='+'${RoleName}'+'&RoleKey='+'${RoleKey}'+'&UserCode='+'${UserCode}'+'&MaxSize='+'${MaxSize}','_self');" csTarget="_self"><span><img src="icons/icon16/arrow_left.gif" border="0" class="icon">${tr.Back}</span></a> 
+      </td>
+    </tr>
+  </table>
+  </div>
+</center>
+</body>
+
+</html>

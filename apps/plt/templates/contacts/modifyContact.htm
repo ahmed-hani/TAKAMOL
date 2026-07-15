@@ -1,0 +1,286 @@
+<assign root=esportlet.cbo>
+<assign espath=esportlet.cbo.contextinfos.contextpath._text>
+<assign id=esportlet.cbo.contextinfos.portletidname._text>
+<assign actions=esportlet.cbo.actionurl>
+<script>
+
+function mailCheck(email)
+{	
+if(email.value!=""){
+	var test = CheckEmail(email.value);
+	if (!test)
+	   alert("${tr.Youre-mailadresshasinvalidformat}!");
+	   }
+}
+	function CheckEmail(emailStr)
+		{
+		emailStr=emailStr.toLowerCase();
+		var checkTLD=1;
+		var knownDomsPat=/^(com|net|org|edu|int|mil|gov|arpa|biz|aero|name|coop|info|pro|museum)$/;
+		var emailPat=/^(.+)@(.+)$/;var specialChars="\\(\\)><@,;:\\\\\\\"\\.\\[\\]";
+		var validChars="\[^\\s"+specialChars+"\]";
+		var quotedUser="(\"[^\"]*\")";
+		var ipDomainPat=/^\[(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\]$/;
+		var atom=validChars+'+';var word="("+atom+"|"+quotedUser+")";
+		var userPat=new RegExp("^"+word+"(\\."+word+")*$");
+		var domainPat=new RegExp("^"+atom+"(\\."+atom+")*$");
+		var matchArray=emailStr.match(emailPat);
+		if(matchArray==null)
+		   return false;
+		
+		var user=matchArray[1];var domain=matchArray[2];
+		for(i=0;i<user.length;i++)
+		{
+		 if(user.charCodeAt(i)>127)
+			return false;
+		}
+		for(i=0;i<domain.length;i++)
+		{
+			if(domain.charCodeAt(i)>127)
+			return false;
+		}
+		if(user.match(userPat)==null)
+			return false;
+		var IPArray=domain.match(ipDomainPat);
+		if(IPArray!=null)
+		{
+		for(var i=1;i<=4;i++)
+		{	
+			if(IPArray[i]>255)
+				return false;
+		}
+		return true;
+		}
+		var atomPat=
+		new RegExp("^"+atom+"$");
+		var domArr=domain.split(".");
+		var len=domArr.length;
+		for(i=0;i<len;i++)
+		{
+		if(domArr[i].search(atomPat)==-1)
+			return false;
+		}
+		if(checkTLD&&domArr[domArr.length-1].length!=2&&domArr[domArr.length-1].search(knownDomsPat)==-1)
+			return false;
+		
+		if(len<2)
+			return false;
+		
+			return true;
+		
+	}
+	
+var phonesCount=1;
+function insertOnePhone() {
+	phonesCount++;
+    var curTBody = document.getElementById('phonesTBody');
+	var tabRows = curTBody.getElementsByTagName('TR');
+    var td1 = document.createElement("td");
+    td1.style.color="#000080"   
+    td1.innerHTML = "<img id='img' src='${espath}/icons/icon16/phone.gif'>&nbsp;&nbsp;&nbsp;<b>${tr.BusinessPhone}&nbsp;"+phonesCount+" :</b> <img id='img' src='${espath}/icons/icon16/toggle_minus.gif'  style='cursor: pointer;' title='${tr.DeleteBuisnessPhone}' onclick='removePhone(this);'> "
+	var td2 = document.createElement("td");
+    td2.innerHTML = "<input class='alternation' id='buisnessPhone_"+phonesCount+"' type='text' > "
+ 	row=document.createElement("tr");
+ 	row.appendChild(td1);
+	row.appendChild(td2);    
+	curTBody.appendChild(row);
+  }
+  
+  function removePhone(obj) {
+   	var curTBody = document.getElementById('phonesTBody');
+   	curTBody.removeChild(obj.parentNode.parentNode)
+  }
+
+  
+var emailCount=1;
+function insertOneEmail() {
+	emailCount++;
+    var curTBody = document.getElementById('emailsTbody');
+	var tabRows = curTBody.getElementsByTagName('TR');
+    var td1 = document.createElement("td");
+    td1.style.color="#000080"   
+    td1.innerHTML = "<img id='img' src='${espath}/icons/icon16/email.gif'>&nbsp;&nbsp;&nbsp;<b>${tr.E-mail}&nbsp;"+emailCount+" :</b> <img id='img' src='${espath}/icons/icon16/toggle_minus.gif'  style='cursor: pointer;' title='${tr.DeleteEmail}' onclick='removeEmail(this);'> "
+	var td2 = document.createElement("td");
+    td2.innerHTML = "<input class='alternation' id='email_"+emailCount+"' type='text' onblur='mailCheck(this)' > "
+ 	row=document.createElement("tr");
+ 	row.appendChild(td1);
+	row.appendChild(td2);    
+	curTBody.appendChild(row);
+  }
+  
+  function removeEmail(obj) {
+   	var curTBody = document.getElementById('emailsTbody');
+   	curTBody.removeChild(obj.parentNode.parentNode)
+  }
+  
+   
+
+
+
+	
+function ${id}save(){
+	if(document.forms.AddContact.DISPLAYNAME.value==""){
+		alert("${tr.YouMustEnterAName}");
+		document.forms.AddContact.DISPLAYNAME.focus();
+		return;
+	}
+	var Nums = document.getElementById('phonesTBody').getElementsByTagName('INPUT');
+	var Num = "";
+	for (var i = 0 ; i <Nums.length ; i++){
+	if (i!=0){
+	   Num += ";";
+	}
+		Num += Nums[i].value;
+	}
+	document.forms.AddContact.BusinessPhone.value = Num;
+	var mails = document.getElementById('emailsTbody').getElementsByTagName('INPUT');
+	var mail = "";
+	for (var i = 0 ; i <mails.length ; i++){
+	if (i!=0){
+	   mail += ";";
+	}
+		mail += mails[i].value;
+	}
+	document.forms.AddContact.Emails.value =mail;
+	document.forms.AddContact.submit();
+}
+
+function ${id}cancel(){
+	document.forms.${id}cancelForm.submit();
+}
+
+
+
+</script>
+
+<form id="AddContact" action="${actions.savecontacturl._text}" method="post">		
+	<table border=0 name="fields" id="fields" width=40%>		
+			<tr>
+				<td style="color:#000080">
+					<img src="${espath}/icons/icon16/group.gif"/>&nbsp;&nbsp;&nbsp;<b>${tr.Name}:&nbsp;</b>
+				</td>
+				<td>
+					<input type="text" id="DispName" name="DISPLAYNAME" maxlength="100" value="${root.Contacts.Contact.DispName._text}"/>
+				</td>
+			</tr>
+			<tr>
+				<td style="color:#000080">
+					<img src="${espath}/apps/org/images/company.bmp"/>&nbsp;<b>${tr.Company}:&nbsp;</b>
+				</td>
+				<td>
+					<input type="text" id="Company" name="COMPANY" maxlength="100" value="${root.Contacts.Contact.Company._text}"/>
+				</td>
+			</tr>
+			<tr>
+				<td style="color:#000080">
+					<img src="${espath}/icons/icon16/computer.gif"/>&nbsp;&nbsp;&nbsp;<b>${tr.JobTitle}:&nbsp;</b>
+				</td>
+				<td>
+					<input type="text" id="JobTitle" name="JOBTITLE" maxlength="50" value="${root.Contacts.Contact.JobTitle._text}"/>
+				</td>
+			</tr>
+			<assign row=1>
+			<tbody id="emailsTbody">
+			<list root.Contacts.Contact.Emails.Email as mail>
+			<tr id="Email">
+				<td style="color:#000080"><img src ="${espath}/icons/icon16/email.gif"/>&nbsp;&nbsp;&nbsp;<b>${tr.E-mail} ${row} :</b>
+				<if row==1>
+					<img src="${espath}/icons/icon16/toggle_plus.gif" onclick="insertOneEmail()" style="cursor:pointer;" title="${tr.EnteranotherE-mail}"/>
+				<else>
+					<img src='${espath}/icons/icon16/toggle_minus.gif'  style='cursor: pointer;' title='${tr.DeleteEmail}' onclick='removeEmail(this);'>
+				</if>
+				
+				</td>
+				<td><input type="text" id="mailId_${row}"  name="mailId_${row}" onblur="mailCheck(this)" maxlength="200"  value="${mail._text}"/>
+					
+				</td>
+			</tr>
+			<assign row=row+1>
+			</list>
+			<if row==1>
+			<tr>
+				<td style="color:#000080"><img src ="${espath}/icons/icon16/email.gif"/>&nbsp;&nbsp;&nbsp;<b>${tr.E-mail} ${row} :</b>
+				
+				<img src="${espath}/icons/icon16/toggle_plus.gif" onclick="insertOneEmail()" style="cursor:pointer;" title="${tr.EnteranotherE-mail}"/>
+				</td>
+				<td><input type="text" id="mailId_${row}"  name="mailId_${row}" onblur="mailCheck(this)" maxlength="200"/>
+					
+				</td>
+			</tr>
+			<else>
+			<script>
+				emailCount=${row}-1;
+			</script>
+			</if>
+			</tbody>			
+			<tr><td style="color:#000080"><img src="${espath}/icons/icon16/computer.gif"/>&nbsp;&nbsp;&nbsp;<b>${tr.WebPage}:&nbsp;</b></td><td><input type="text" id="WebPage" name="WEBPAGE" maxlength="50" value="${root.Contacts.Contact.WebPage._text}"/>&nbsp;</td></tr>
+			<tr><td style="color:#000080"><img src="${espath}/apps/org/images/messenger.gif"/>&nbsp;&nbsp;<b>${tr.MessengerAddress}:&nbsp;</td><td><input type="text" id="ImAddress" name="IMADDRESS"  maxlength="100" value="${root.Contacts.Contact.ImAddress._text}"/>&nbsp;</td></tr>
+			<assign row=1>
+			<tbody id="phonesTBody">
+			<list root.Contacts.Contact.BusinessPhones.BusinessPhone as phone>
+			<tr >
+				<td style="color:#000080"><img src ="${espath}/icons/icon16/phone.gif"/>&nbsp;&nbsp;&nbsp;<b>${tr.BusinessPhone} ${row} :</b>									
+					<if row==1>
+					<img src="${espath}/icons/icon16/toggle_plus.gif" onclick="insertOnePhone()" style="cursor:pointer;" title="${tr.EnteranotherBusinessPhone}"/>
+				<else>
+					<img src='${espath}/icons/icon16/toggle_minus.gif'  style='cursor: pointer;' title='${tr.DeleteEmail}' onclick='removePhone(this);'>
+				</if>
+				</td>
+				<td><input type="text" id="order_${row}"  maxlength="25" value="${phone._text}"/>
+					
+				</td>
+			</tr>
+			<assign row=row+1>
+			</list>
+			<if row==1>
+			<tr >
+				<td style="color:#000080"><img src ="${espath}/icons/icon16/phone.gif"/>&nbsp;&nbsp;&nbsp;<b>${tr.BusinessPhone} 1 :</b>									
+					<img src="${espath}/icons/icon16/toggle_plus.gif" onclick="insertOnePhone()" style="cursor:pointer;" title="${tr.Enteranotherphonenumber}"/>
+				</td>
+				<td><input type="text" id="order_${row}" value="" maxlength="25"/>
+					
+				</td>
+			</tr>
+			<else>
+			<script>
+				phonesCount=${row}-1;
+			</script>
+			</if>
+			</tbody>
+			<tr><td style="color:#000080"><img src="${espath}/icons/icon16/phone.gif"/>&nbsp;&nbsp;<b>${tr.HomePhone}:</b>&nbsp;</td><td><input type="text" id="HomePhone" name="HOMEPHONE" maxlength="25" value="${root.Contacts.Contact.HomePhone._text}"/>&nbsp;</td></tr>
+			<tr><td style="color:#000080"><img src="${espath}/icons/icon16/fax.gif"/>&nbsp;&nbsp;&nbsp;&nbsp;<b>${tr.Fax}:</b>&nbsp;</td><td><input type="text" id="Fax" name="FAXPHONE" maxlength="25" value="${root.Contacts.Contact.Fax._text}"/>&nbsp;&nbsp;</td></tr>
+			<tr><td style="color:#000080"><img src="${espath}/icons/icon16/phone.gif"/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>${tr.Mobile}:</b>&nbsp;</td><td><input type="text" id="MobilePhone" name="MOBILEPHONE" maxlength="22" value="${root.Contacts.Contact.MobilePhone._text}"/></td></tr>
+			<tr>
+				<td style="color:#000080">
+					<img src="${espath}/icons/icon16/computer.gif"/>&nbsp;&nbsp;&nbsp;<b>${tr.Address}:</b>&nbsp;
+				</td>
+				<td>
+					<textarea id="Address" name="ADDRESS" cols="18" rows="4">${root.Contacts.Contact.Address._text}</textarea> &nbsp;
+				</td>
+			</tr>
+	<tr>
+		<td colspan="2" align="center">
+		<if ("${hasRight(ACTIONS.CONTACT.UPDATE,cbo,user,${se.usercode},${DBName},${TableName})}" == "yes" && root.Contacts.Contact.@ContactDKey._text!="")||root.Contacts.Contact.@ContactDKey._text=="">
+			<img src="${espath}/icons/icon16/valid.gif"     
+			 style="cursor:pointer" 
+			 title="${tr.Save}"
+			 onclick="${id}save()"
+			 />&nbsp;&nbsp;&nbsp;
+		</if> 
+			 <img src="${espath}/icons/icon16/undo.gif"     
+			 style="cursor:pointer" 
+			 title="${tr.Cancel}"
+			 onclick="${id}cancel()"
+			 />
+		 </td>
+	 </tr>
+</table>	
+	<input id = "folderId" name="FOLDERID" type="hidden" value="${root.@folderID._text}">
+	<input id = "Emails" name="EMAILS" type="hidden" value="">
+	<input id = "BusinessPhone" name="BUSINESSPHONE" type="hidden" value="">
+	<input id = "contactID" name="contactID" type="hidden" value="${root.Contacts.Contact.@ContactDKey._text}">
+</form>
+<form name="${id}cancelForm" action="${actions.listurl._text}" method="post">
+	<input type="hidden" name="folderid" value="${root.@folderID._text}"/>
+</form>
+

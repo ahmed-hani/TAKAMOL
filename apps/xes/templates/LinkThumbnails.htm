@@ -1,0 +1,289 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+	<!-- Version  : $Revision: 1.7.2.1 $ -->
+	<!-- Template : ${Template} -->
+	<title>${tr.EverSuite} - ${tr.Thumbnails}</title>
+	<meta http-equiv="pragma" content="no-cache">
+	<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <script type="text/javascript" src="ShowPage?UseFM=yes&Template=scripts/Records/Thumbnails.js"></script>
+	<script type="text/javascript" src="scripts/Records/recordSetUtils.js"></script>
+	<script type="text/javascript" src="scripts/Records/Context.js"></script>
+	<script type="text/javascript" src="scripts/Records/DocSet.js"></script>
+	<script type="text/javascript" src="scripts/xmlextras.js"></script>
+	<script type="text/javascript" src="scripts/TTFunctions.js"></script>
+	
+	<if "${sd.appScriptDir}" != "">
+	<script type="text/javascript" src="${sd.appScriptDir}/Records/Thumbnails.js"></script>
+	</if>
+</head>
+
+<script>
+
+
+function setLink(e, docIndex, openWay) {
+
+	var currentDoc = DS.setCurrentDoc(docIndex);
+	var url=getUrlViewDoc(currentDoc);
+	window.opener.document.getElementById("image-path").value = url;
+	window.opener.es.xml.obj.editor.insertEdocPJ();
+	close();
+	
+}
+
+function setLink(url, docIndex) {
+
+	var action = "${decode(ContextParams, OpenerAction)}";
+	
+	
+	if (action=="IMG"){ // insertion de l'image directement
+		// recup image ou icon pour les type de PJ non image
+		elem = url.split("&");
+		url=elem[0];
+		for (i=1;i<elem.length;i++){
+		
+			if (!(elem[i].indexOf("MaxSize")==0)){
+				url=url+"&"+elem[i];
+			}
+		}
+		window.opener.es.xml.obj.editor.insertImage(url);
+	}
+	if (action=="LINK"){ // insertion de l'image directement
+		// recup lien vers image ou doc joint 
+		var currentDoc = DS.setCurrentDoc(docIndex);
+		var url=getUrlViewDoc(currentDoc);	
+		window.opener.es.xml.obj.editor.insertLink(url,"");
+	}
+	close();
+}
+
+
+
+
+function getUrlViewDoc(doc) {
+
+	var extension = doc.getExtension();
+	
+	var url = 'AisManager?Action=ViewDoc&Location=' + doc.getURI();
+	
+	var page = "1";
+	switch (extension) {
+		case "SVG" :
+			url += '&Format=application/pdf';
+		case "SVG" :
+		case "PDF" :
+		case "TIF" :
+		case "TIFF" :
+			page = doc.getAutoPage();
+			break;
+	}
+
+	url += "&Page="+ page;
+
+	switch (extension) {
+		case "MOV" :
+		case "AVI" :
+		case "WMA" :
+			url = "GetVideo?UniqueKeyValue="+ doc.getKey();
+		break;
+
+	}
+	
+	var context = doc.getContext();
+	if (context) {
+	url += '&ContextParams=' + escape(context.getAllParamsString());
+	}
+	
+	switch (extension) {
+		case "ODS" :
+		case "SXC" :
+		case "ODT" :
+		case "SXW" :
+		case "ODP" :
+		case "SXI" :
+		case "ODG" :
+		case "SXD" :
+		case "DOC" :
+		case "XLS" :
+		case "PPT" :
+		case "PPS" :
+			url = "AisManager?Action=ViewDoc&Location="+ doc.getURI();
+		break;
+	}
+	checkAddSecurityToken();
+	url=window.__ESSecurity.addSecurityToken(url);
+	return url;
+}
+  function checkAddSecurityToken() {
+     if (!window.__ESSecurity){
+        window.__ESSecurity = {};
+     }
+    if (!window.__ESSecurity.addSecurityToken) {
+        window.__ESSecurity.addSecurityToken = donothing;
+    }
+  }
+  function donothing(url) {
+     return url;
+  }
+</script>
+
+
+<assign L_FirstDoc="${decode(ContextParams, R.DOC.FirstDoc, FirstDoc)}">
+
+
+<body onload="initThumbnails('${Refresh}');">
+<form>
+
+
+<table id="DocSet.DS1" csDBName="${DBName}" csTableName="${TableName}" csCode="${Code}"
+csCount="${Documents.Documents.Document?size}" csATTRIBUTE_AutoLoad="${sd.DocAutoLoad}"
+width="100%" cellpadding="0" cellspacing="5" >
+
+<list Documents.Documents.Document as Document>
+<if L_FirstDoc != "yes" ||  Document_index == 0>
+
+<assign lastestRevision = Document.Revisions.Revision[0]>
+<!-- DocSet.DS1.D${Document_index+1}-->
+	<tr id="DocSet.DS1.D${Document_index+1}"
+	csURI="${lastestRevision.URI._text}"
+	csKey="${lastestRevision.ID._text}"
+	csExt="${lastestRevision.File.Extension._text}"
+	csFileName="${lastestRevision.File.Name._text}"
+	csDocPath="${lastestRevision.File.Path._text}"
+	csRight_DELETE="${lastestRevision.Rights.Delete._text}"
+	csRight_UPDATE="${lastestRevision.Rights.Update._text}"
+	csIndex="${Document_index+1}"
+	csParams="${ContextParams}"
+	class="thumbnail_off" style="cursor:pointer;"
+	onclick="selectDoc(event, '${Document_index+1}');">
+	<td class="thumbnail_off">
+		<table width="100%" cellpadding="0" cellspacing="1">
+		<if "${sd.ThumbnailsSmall}" != "yes">
+		<tr>
+			<td height="15" align="right">
+			<if lastestRevision.File.Extension._text == "PDF">
+				<img title="${tr.PDFToolbox}"
+				onclick="openPDFToolbox('${lastestRevision.URI._text}', '${lastestRevision.File.Description._text}','${Document_index+1}')" 
+				src="images/Records/pdftool.gif"/>
+			</if>
+			
+			<if lastestRevision.@isVerified._text == "1">
+				<img title="${tr.ImageIsNotVerified}"
+				src="images/Records/exclam.gif"/>
+
+			<elseif lastestRevision.@isVerified._text == "2">
+				<img title="${tr.ImageIsVerified}"
+				src="images/ok01.gif"/>
+			</if>
+
+			</td>
+		</tr>
+		</if>
+		<tr>
+			<if "${sd.ThumbnailsSmall}" == "yes">
+				<td>
+				<img title="${tr.Select}" src="images/arrow.right.png" />
+				</td>
+				<td align="right">
+				<if lastestRevision.File.Extension._text == "TIF"  ||
+					lastestRevision.File.Extension._text == "TIFF" ||
+					lastestRevision.File.Extension._text == "BMP"  ||
+					lastestRevision.File.Extension._text == "JPG"  ||
+					lastestRevision.File.Extension._text == "JPEG" ||
+					lastestRevision.File.Extension._text == "GIF"  ||
+					lastestRevision.File.Extension._text == "PNG"  ||
+					lastestRevision.File.Extension._text == "SVG">
+					<assign ImgSrc="icons/icon16/docType_img.gif">
+				<elseif lastestRevision.File.Extension._text == "DOC">
+					<assign ImgSrc="icons/icon16/docType_doc.gif">
+				<elseif lastestRevision.File.Extension._text == "XLS">
+					<assign ImgSrc="icons/icon16/docType_xls.gif">
+				<elseif lastestRevision.File.Extension._text == "PDF">
+					<assign ImgSrc="icons/icon16/docType_pdf.gif">
+				<elseif lastestRevision.File.Extension._text == "PPT">
+					<assign ImgSrc="icons/icon16/docType_ppt.gif">
+				<elseif lastestRevision.File.Extension._text == "TXT">
+					<assign ImgSrc="icons/icon16/docType_txt.gif">
+				<elseif lastestRevision.File.Extension._text == "MSG">
+					<assign ImgSrc="icons/icon16/docType_msg.gif">
+				<elseif lastestRevision.File.Extension._text == "MPP">
+					<assign ImgSrc="icons/icon16/docType_mpp.gif">
+				<elseif lastestRevision.File.Extension._text == "ZIP">
+					<assign ImgSrc="icons/icon16/docType_zip.gif">
+				<else>
+					<assign ImgSrc="icons/icon16/docType_mime.gif">
+				</if>
+			<else>
+				<td align="center">
+				<if lastestRevision.File.Extension._text == "TIF"  ||
+					lastestRevision.File.Extension._text == "TIFF" ||
+					lastestRevision.File.Extension._text == "BMP"  ||
+					lastestRevision.File.Extension._text == "JPG"  ||
+					lastestRevision.File.Extension._text == "JPEG" ||
+					lastestRevision.File.Extension._text == "GIF"  ||
+					lastestRevision.File.Extension._text == "PNG"  ||
+					lastestRevision.File.Extension._text == "SVG">
+					<assign ImgSrc="AisManager?Action=ViewDoc&Page=1&Format=image/jpeg&MaxSize=100&Location=" + lastestRevision.URI._text>
+				<elseif lastestRevision.File.Extension._text == "DOC">
+					<assign ImgSrc="icons/icon48/docType_doc.gif">
+				<elseif lastestRevision.File.Extension._text == "XLS">
+					<assign ImgSrc="icons/icon48/docType_xls.gif">
+				<elseif lastestRevision.File.Extension._text == "PDF">
+					<if "${sd.PDFThumbnail}" == "yes">
+						<assign ImgSrc="AisManager?Action=ViewDoc&Page=1&Format=image/jpeg&MaxSize=100&Location=" + lastestRevision.URI._text>
+					<else>
+						<assign ImgSrc="icons/icon48/docType_pdf.gif">
+					</if>
+				<elseif lastestRevision.File.Extension._text == "PPT">
+					<assign ImgSrc="icons/icon48/docType_ppt.gif">
+				<elseif lastestRevision.File.Extension._text == "TXT">
+					<assign ImgSrc="icons/icon48/docType_txt.gif">
+					<elseif lastestRevision.File.Extension._text == "MSG">
+					<assign ImgSrc="icons/icon48/docType_msg.gif">
+				<elseif lastestRevision.File.Extension._text == "MPP">
+					<assign ImgSrc="icons/icon48/docType_mpp.gif">
+				<elseif lastestRevision.File.Extension._text == "ZIP">
+					<assign ImgSrc="icons/icon48/docType_zip.gif">
+				<elseif lastestRevision.File.Extension._text == "MOV">
+					<assign ImgSrc="icons/icon48/docType_mov.gif">
+				<elseif lastestRevision.File.Extension._text == "WMA">
+					<assign ImgSrc="icons/icon48/docType_wma.gif">
+				<elseif lastestRevision.File.Extension._text == "AVI">
+					<assign ImgSrc="icons/icon48/docType_avi.gif">
+				<elseif lastestRevision.File.Extension._text == "FLV">
+					<assign ImgSrc="icons/icon48/docType_flv.gif">
+				<else>
+					<assign ImgSrc="icons/icon48/docType_mime.gif">
+				</if>
+			</if>
+			<!--img title="${lastestRevision.File.Name._text}"
+				src="${ImgSrc}" onclick="setLink(event, '${Document_index+1}', '${sd.DocOpenWay}');"/-->
+		
+			<img title="${lastestRevision.File.Name._text}"
+				src="${ImgSrc}" onclick="setLink('${ImgSrc}', '${Document_index+1}');"/>
+			</td>
+			<if "${sd.ThumbnailsSmall}" == "yes">
+				<td align="left" width="100%">
+			<else>
+				</tr>
+				<tr>
+				<td height="15" align="center">
+			</if>
+			<assign FileDescription=lastestRevision.File.Description._plaintext>
+			<div id="DocSet.DS1.D${Document_index+1}.File.Description" style="display:none">${FileDescription}</div>
+			<!--div onClick="setLink(event, '${Document_index+1}', '${sd.DocOpenWay}');"-->
+			<div onClick="setLink('${ImgSrc}', '${Document_index+1}');">
+				<a title="${FileDescription}" href="#"><if FileDescription><if FileDescription?length&gt;15>${FileDescription[0..13]}...<else>${FileDescription}</if></if></a>
+			</div>
+			</td>
+		</tr>
+		</table>
+	</td>
+	</tr>
+</if>
+</list>
+</table>
+</form>
+</body>
+<script>createDocSet("DS1")</script>
+</html>

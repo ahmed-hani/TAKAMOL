@@ -1,0 +1,197 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+<head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+<title>${tr.WizardDocTypeStep}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+
+<script>
+var docName;
+var docId;
+var docProc;
+
+function sendRecord(){
+    var bRet = false;
+    var key = null;
+
+    var recId    = document.getElementById("recId").value;
+    var recLabel = document.getElementById("recLabel").value;
+    var recProc  = document.getElementById("recProc").value;
+    docName = recLabel;
+    docId = recId;
+    docProc = recProc;
+
+    var xmlModify = '<?xml version="1.0"?>\n'
+                    +'<methodCall>\n'
+                    +'<methodName>INSERTDATA</methodName>\n'
+                    +'  <'+'params>\n'
+                    +'    <param>\n'
+                    +'      <value>\n'
+                    +'      <struct>\n'
+                    +'        <member>\n'
+                    +'          <name>Data</name>\n'
+                    +'          <value><string><![CDATA[\n'
+                    +'<CASE_TYPE_DOCUMENT>\n'
+                    +'  <record UniqueKeyValue="">\n'
+                    +'    <ID>[[[[[['+ recId +']]]]]]</ID>\n'
+                    +'    <LABEL>[[[[[['+ recLabel +']]]]]]</LABEL>\n'
+                    +'    <PROCESS_NAME>[[[[[['+ recProc +']]]]]]</PROCESS_NAME>\n'
+                    +'   </record>\n'
+                    +'</CASE_TYPE_DOCUMENT>\n'
+                    +'          ]]></string></value>\n'
+                    +'        </member>\n'
+                    +'        <member>\n'
+                    +'          <name>TableName</name>\n'
+                    +'	        <value><string>CASE_TYPE_DOCUMENT</string></value>\n'
+                    +'        </member>\n'
+                    +'        <member>\n'
+                    +'          <name>DBName</name>\n'
+                    +'          <value><string>${sd.cfsDBName}</string></value>\n'
+                    +'        </member>\n'
+                    +'      </struct>\n'
+                    +'	    </value>\n'
+                    +'    </param>\n'
+                    +'  </params>\n'
+                    +'</methodCall>\n';
+    var xmlHttp = XmlHttp.create();
+
+    var servlet="Modify?";
+
+    xmlHttp.open('POST', servlet + 'DBName=${sd.cfsDBName}&Mode=INSERT&TableName=CASE_TYPE_DOCUMENT' , false);
+    xmlHttp.setRequestHeader('charset', 'UTF-8');
+    xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+    xmlHttp.send(xmlModify);
+    var responseText = xmlHttp.responseText;
+    if (responseText.substr(0, 2) == 'OK' || responseText.substr(0, 6) == 'NewKey') {
+      if (responseText.substr(0, 6) == 'NewKey') {
+        key = responseText.substr(7);
+      }
+      gotoNext();
+    } else {
+      document.write(responseText);
+    }
+}
+
+function gotoNext(){
+   var procName = document.getElementById("recProc").value;
+
+        var objSel   = document.getElementById("SELVIEWS");
+        var objOptionSelected = objSel.options[objSel.options.selectedIndex];
+        var sDBName       = objOptionSelected.getAttribute('csDBName');
+        var sDBTable      = objOptionSelected.getAttribute('csDBTable');
+        var sProfileURI   = objOptionSelected.getAttribute('csProfileURI');
+        var sCategory     = objOptionSelected.getAttribute('csCategory');
+        var sTableName    = objOptionSelected.getAttribute('csTableName');
+        var sServiceName  = objOptionSelected.getAttribute('csServiceName');
+
+   var zUrl = "ShowPage?Template=apps/cfs/templates/wizard/frmstep2.htm"
+            + "&UseFM=yes"
+            + "&DocName="+docName
+            + "&DocId="+docId
+            + "&DocTypeDBName="+sDBName
+            + "&DocTypeTBName="+sTableName
+            + "&ProcessName="+procName;
+   window.open(zUrl, "_self");
+}
+function showPross(obj){
+  if(obj.checked == true){
+    document.getElementById('prossNameLab').style.display = 'block';
+    document.getElementById('prossNameIn').style.display = 'block';
+  }else{
+    document.getElementById('prossNameLab').style.display = 'none';
+    document.getElementById('prossNameIn').style.display = 'none';
+  }
+}
+</script>
+<style>
+  font{
+    font-size:13px;
+    line-height:17px;
+  }
+  .fontBig{
+    font-size:50px;
+    color:#959595;
+  }
+  .title{
+    background-color:#F2F2F2;
+    font-weight:bold;
+    font-size:16px;
+  }
+</style>
+</head>
+<body>
+  <div id="step1" style="display:block;">
+    <table border="0" width="100%" style="margin-top:60px;">
+      <tr>
+        <td align="center">
+          <table cellpadding="20" cellspacing="5" border="0" style="border:1px solid #999999;">
+            <tr>
+              <td colspan="3" align="center" class="title">
+                 ${tr.WelcomeCfsWizard}
+              </td>
+            </tr>
+            <tr>
+              <td rowspan="5" class="fontBig">1.</td>
+              <td width="200px"><font>${tr.DocumentTypeCode}</font>&nbsp;</td>
+              <td><input type="text" id="recId" value="" maxlength="9" size="9"></td>
+            </tr>
+            <tr>
+              <td width="200px"><font>${tr.DocumentTypeLabel}</font>&nbsp;</td>
+              <td><input type="text" id="recLabel" value="" size="20"></td>
+            </tr>
+
+            <tr>
+              <td width="200px"><font>${tr.DocumentTable}</font>&nbsp;</td>
+              <td>
+            <select id="SELVIEWS" name="SELVIEWS">
+              <list ESADOM.Views.View as view>
+                  <option csProfileURI  = "${view.ProfileURI._text}"
+                          csDBName      = "${view.DBName._text}"
+                          csDBTable     = "${view.DBTable._text}"
+                          csTableName   = "${view.TBName._text}"
+                          csCategory    = "${view.Category._text}"
+                          csServiceName = "${view.ServiceName._text}"
+                          value         = "${i}">
+                    ${view.Description._text}
+                  </option>
+              </list>
+            </select>
+              </td>
+            </tr>
+
+            <tr>
+              <td width="200px"><font>${tr.AssociateProcessus}</font></td>
+              <td><input type="checkbox" id="chkProc" onclick="showPross(this);"></td>
+            </tr>
+            <tr>
+              <td width="200px">
+                <div style="display:none" id="prossNameLab">
+                  <font>${tr.AssociatedProcessusName}</font>
+                </div>
+              </td>
+              <td>
+                <div style="display:none" id="prossNameIn">
+                  <input type="text" id="recProc" value="" size="20">
+                </div>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td align="center">
+          <br/><br/>
+          <a class="button" border="0" href="javascript:sendRecord();"><span><img src="icons/icon16/orderRight.gif" border="0" class="icon">${tr.Next}</span></a>
+        </td>
+      </tr>
+    </table>
+  </div>
+
+</head>
+<body>
+
+</body>
+</html>

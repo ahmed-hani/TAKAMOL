@@ -1,0 +1,193 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+
+<head>
+<!-- Version  : $Revision: 1.6 $  -->
+<!-- Template : ${Template} -->
+<title>${tr.EverSuite} - ${tr.Parameters}</title>
+<meta http-equiv="pragma" content="no-cache"/>
+<base target='_self'> 
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+
+</head>
+
+<script type="text/javascript">
+function fUpdateParams(index) {
+	var frm = document.forms.UpdateParams;
+	var i;
+	var ctrl_content, content;
+	var ctrl_param, param;
+	
+	ctrl_content = document.getElementById('content'+index);
+    content = ctrl_content.value;
+	ctrl_param = document.getElementById('paramcontent'+index);
+	param = ctrl_param.getAttribute("csObjectId") + "=" + content;
+	ctrl_param.value = param;
+	frm.submit();
+	window.close();
+}
+
+function fCopyXmlParamToDB( paramname, index ) {
+	var xmlhttp = XmlHttp.create();
+	var frm = document.forms.CopyXmlParamToDB;
+	var url = 'ServiceManager?action=copyxmlparamtodb&servicename=${fmroot.service.@name._text}&paramname=' + paramname;
+
+	try {
+        xmlhttp.open( "POST", url, true );
+        xmlhttp.setRequestHeader('charset', '${se.dcharset}');
+        xmlhttp.setRequestHeader('RequestType','XmlHttpStream');
+		xmlhttp.onreadystatechange = function() {
+		
+				if (xmlhttp.readyState == 4) {
+					fUpdateParams(index);
+				}
+			}
+			
+		xmlhttp.send( null );
+	}
+	catch (e) {
+		alert( "Cannot connect to server" );
+		fUpdateParams(index);
+	}
+}
+
+function getTags(paramIndex,serviceName){
+	
+	var ctrl_param, ctrl_paramid, param;
+    	 
+	ctrl_param = document.getElementById("paramcontent"+paramIndex);
+	param = ctrl_param.value ;
+	ctrl_paramid = 	param.substring(0,param.length-1);
+    var uri = "escont:///"+serviceName+"/param/"+ctrl_paramid;
+    var url = 'ESTAG?srvAction=getCategories&Template=apps/core/templates/tags/taggedCategories.htm&uri='+uri;;
+	var left = (screen.width - 500)/2;
+	var top =  (screen.height - 500)/2;
+	var width = '440';
+	var height = '350';
+	modalWin(url,'Categories', left, top, width, height);
+}
+
+function modalWin(url, winName, left, top, width, height) {
+    if (window.showModalDialog) {
+        var features = 'dialogHeight:' + height + 'px';
+        features += ';dialogLeft:' + left + 'px';
+        features += ';dialogTop:' + top + 'px';
+        features += ';dialogWidth:' + width + 'px';
+        features += ';status:no';
+        features += ';help:no';
+		features += ';scroll:off';
+        wd = window.showModalDialog(url, this, features);
+    } else {
+        var features = 'left=' +left+ ',top='+ top;
+        features+= ',width=' + width + ',height=' + height;
+        features+= ',toolbar=no,menubar=no,status=no,resizable=no,modal=yes';
+        wd = window.open(url, winName, features);
+        wd.focus();
+    }
+}  
+</script>
+<body>
+	<form id="UpdateParams" name="UpdateParams" method="POST" action="ServiceManager">
+
+		<table width="100%">
+			<thead>
+			  <tr>
+				<th>${fmroot.service.@name._text}</th>
+			  </tr>
+			</thead>
+			<tbody>
+			  <tr>
+			  <td>
+				<table width="100%" id="worktable" border="1" style="border-collapse: collapse">
+				<tbody>
+					<assign counter = 0>
+					<list fmroot.service.objects.object as object>
+				    <if object.id._text == "${paramName}">
+					<assign counter = counter + 1 >
+					<tr class="alternation">
+						<td width=20 class="GridContentCenter" align="center">
+							${object_index+1}
+						</td>
+						<td>
+				
+							<table width="100%">
+							<tbody>
+								<tr>
+									<td>
+										<table width="100%">
+										<tbody>
+											<td width="1%">
+												<b>${object.id._text}</b>
+											</td>
+											<td width="20">&nbsp;:&nbsp;
+
+											</td>
+											<td>
+											<if object.values.DESCRIPTION._text != object.id._text>${object.values.DESCRIPTION._text}</if>
+											</td>
+										</tbody>
+										</table>
+									</td>
+								</tr>
+								<tr>
+									<td>
+										<if "${hasRight(RECORD.UPDATE.TAG,ihm,user,${se.usercode})}" == "yes" >
+										<img border=0 src="icons/iconSpec/editTags.gif" title="${tr.Tags}" onclick="javascript:getTags('${object_index}','${fmroot.service.@name._text}');" style="cursor:pointer;"/>
+										</if>
+										&nbsp;&nbsp;&nbsp;
+										<if object.values.CONTENT.@multilines._text == "true">
+											<textarea id="content${object_index}" cols="75" rows="4" maxlength="0" name="content">${object.values.CONTENT._text}</textarea>
+										<else>
+											<input id="content${object_index}" size="100" class="tbmunchecked" name="content" value='${object.values.CONTENT._text}' />
+										</if>
+										<input id="paramcontent${object_index}" name="paramcontent" type="hidden" csObjectId="${object.id._text}" />
+	  								&nbsp;&nbsp;&nbsp;
+                    <if object.referer._text == "0"><img border=0 src="icons/iconSpec/sendXML.gif" title="${tr.CopyXmlParamToDB}" onclick="javascript:fCopyXmlParamToDB('${object.id._text}','${object_index}');" style="cursor:pointer;"/></if>
+									
+									</td>
+								</tr>
+								<tr>
+									<td align="center">
+									<table border="0" cellpadding="10" cellspacing="0">
+									<tr>
+										<td>
+											<input type="button" id="divBtn_valid" onclick="fUpdateParams('${object_index}')" value="${tr.validate}" />
+										</td>
+									</tr>
+									</table>
+									</td>
+								</tr>
+								<list object.errormsg as errormsg>
+								<tr>
+									<td style="color:#FF0000">
+										${errormsg._text}
+									</td>
+								</tr>
+								</list>
+							</tbody>
+							</table>
+						</td>
+					</tr>
+					</if>
+					</list>
+					<if counter==0>
+					<tr class="alternation">
+						<td width=20 class="GridContentCenter" align="center">${tr.ParameterNotFoundInThisService}
+						</td>
+					</tr>
+					</if>
+				</tbody>
+				</table>
+				</td>
+				</tr>
+			</tbody>
+		</table>
+
+	  <input id="action" name="action" type="hidden" value="setserviceparams"/>
+	  <input id="servicename" name="servicename" type="hidden" value="${fmroot.service.@name._text}" />
+	  <input id="paramName" name="paramName" type="hidden" value="${paramName}" />
+	  <input id="Template" name="Template" type="hidden" value="apps/core/templates/tags/taggedParameters.htm" />
+	</form>
+</body>
+</html>

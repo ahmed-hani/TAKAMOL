@@ -1,0 +1,271 @@
+<html>
+  <head>
+  <!-- Version : $Revision$ -->
+  <!-- Template : ${Template} -->
+  <title>${tr.EverSuite} - ${tr.RecordAdd}</title>
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+  <link rel="stylesheet"  id="csslink" type="text/css" href="css/default.css">
+
+  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+  <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+  <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/recordSetUtils.js"></script>
+  <script type="text/javascript" src="scripts/Records/Context.js"></script>
+
+  <script type="text/javascript" src="scripts/Search/qbe.js"></script>
+  <script type="text/javascript" src="scripts/Records/tabs.js"></script>
+  <script type="text/javascript" src="scripts/date.js"></script>
+  <script type="text/javascript" src="scripts/Search/utils.js"></script>
+  <script type="text/javascript" src="scripts/assistants/showHelp.js"></script>
+
+  <if "${sd.AppScript}" != "">
+    <script type="text/javascript" src="${sd.AppScript}"></script>
+  </if>
+  </head>
+  <script>
+  function genericSend() {
+    if (window.parent.doBeforeGenericSend) {
+      window.parent.doBeforeGenericSend();
+    }
+    try {
+       
+      window.open("ShowPage?Template=blank", "templateResult"),
+      setTimeout("afterClean()", 100);
+    }
+    catch (e) {
+      alert(e);
+    }
+  }
+
+ function getSearchQuery() {
+  var query = "";
+ 
+  var query = getSaveQuery();
+  query =  "<CRITERIA><INTEROPERATOR>AND</INTEROPERATOR>" + query;
+  query += "<CRITERION><FIELD>DEMAND_KEY</FIELD><OPERATOR><![CDATA[NEQ]]></OPERATOR><VALUE>${DemandKey}</VALUE></CRITERION>";
+  query += "</CRITERIA>"
+  return query;
+}
+
+function afterClean() {
+  try {
+    query = getSearchQuery();
+  }
+  catch (e) {
+    alert(e);
+  }
+  try {
+    setContextParams();
+  }
+  catch (e) {
+    alert("Missing (or error into) setContextParams() - " + e);
+  }
+  sendQuery(query);
+}
+
+
+
+
+function openSearch(){
+  var frameParent = window.parent;
+  if(document.all){
+     frameParent.frames['mainFrame'].cols="100%,0";
+     frameParent.frames['frmSearch'].rows="60%,40%";
+  }else{
+    window.parent.document.getElementById('frmFusion_main').setAttribute('cols','100%,0');
+    window.parent.document.getElementById('frmSearch').setAttribute('rows','60%,40%');
+  }
+  frameParent.document.getElementById('templateQBE').setAttribute('scrolling', 'yes');
+  frameParent.frames['templateQBE'].document.getElementById('genDivForm').style.display = "block";
+  frameParent.frames['templateQBE'].document.getElementById('genDivFormSumUp').style.display = "none";
+
+}
+  </script>
+  <style>
+  .icn_label{
+    font-family:Verdana,Verdana,Arial,Sans-Serif;
+    font-size:10px;
+    color:#393939;
+    font-weight:bold;
+    position:relative;
+    top:-30px;
+    cursor:pointer;
+  }
+  </style>
+<!--
+<params>
+  <assign Mode = "search">
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <Mode>${Mode}</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+  </param>
+</params>
+-->
+
+  <body id="Record.R1" csQueryMode="FullText" onload="doOnload('${QueryMode}', '${QueryKey}')"
+    csDBName="${DataBase}"
+    csTableName="${TableName}"
+    csDBTable="${DBTable}"
+    csInternalDateFormat="${sd.InternalDateFormat}"
+    csVisibleDateFormat="${sd.VisibleDateFormat}"
+    csParams = "${ContextParams}"
+    onkeyup="doOnkeyUp(event)" onmouseup="closeDiv();">
+
+    ${inc#ShowPage?UseFM=yes;Template=webcomp/inc_assistants.htm;#}
+
+
+    <input type="hidden" id="InterOperator" value="AND"/>
+    <input type="hidden" id="IntraOperator" value="OR"/>
+        <form id="work" onsubmit="return false">
+
+<div id="genDivForm" style="display:block">
+      <table cellpadding="0" cellspacing="0" valign="top" border="0">
+
+        <tr valign="top">
+          <td align="left" valign="top">
+	   <table height="100%" align="center" valign="top" style="border-collapse: collapse;background-color:#F0F0F0;" cellpadding="0" cellspacing="0" width="100%" border="0">
+            <tr align="center"><td><b>${tr.FindRequest}</b></td></tr>
+              <tr>
+                <td colspan="2" style="background-color:#F0F0F0;">&nbsp;</td>
+              </tr>
+
+              <tr>
+                <td>
+                  <table id="fieldsTable" width="100%" border="0">
+
+                    <tr style="background-color:#F0F0F0">
+                      <td colspan="2">
+                        <!-- tabulations display -->
+                        <if "${sd.UseTabs}" != "no">
+                          <table id="tabs" style="cursor: pointer; border-collapse: collapse;" border="0" cellpadding="5" cellspacing="0" width="100%">
+                            <tr id="rowtabs" style="background-color:#F0F0F0;">
+                              <assign count=1>
+                              <assign group = "">
+                                <list fields as field>
+                                    <if field.group != group>
+                                      <td id="tab_${count}" class="unseltab" onclick="selectFieldsGroup('${count}');"
+                                       onMouseOver="rollOver('${count}');" onMouseOut="rollOut('${count}');">${field.group}</td>
+                                      <assign group = field.group>
+                                      <assign count = count+1>
+                                    </if>
+                                </list>
+                              <if count &gt; 2>
+                              <td id="tab_0" class="seltab" onclick="selectFieldsGroup('0');"
+                                onMouseOver="rollOver('0');" onMouseOut="rollOut('0');"
+                                align="center">**</td>
+                               </if>
+                            </tr>
+                          </table>
+
+                        </if>
+                      </td>
+                    </tr>
+
+
+                    <assign group = "">
+                    <assign count =1>
+                    <list fields as field>
+                      <if field.group != group>
+                        <if count &gt; 1></tbody></if>
+                        <tbody id="fieldsGroup_${count}">
+                        <assign group = field.group>
+                        <assign count = count+1>
+                      </if>
+                      <tr style="background-color:#F0F0F0;">
+                        <td width="25%" align="right"><b>${field.desc}&nbsp;&nbsp;</b></td>
+                        <input type="hidden" id="Record.R1.F${field_index+1}.Operator"  value="EQ" />
+                        <td width="75%" align="left"
+                           id="Record.R1.F${field_index+1}"
+                           csDesc="${field.desc}"
+                           csName="${field.name}"
+                           csGroup="${field.group}"
+                           csControl="${field.control}"
+                           csType="${field.type}"
+                           csSqlType="${field.sqlType}"
+                           csSqlSize="${field.rsize}"
+                           csMulti="${field.multi}"
+                           csSep="${field.separ}"
+                           csMandatory="${field.mandatory}">
+                           ${field.htmlElement}
+                        </td>
+                      </tr>
+                    </list>
+
+
+                  </table>
+                </td>
+              </tr>
+
+              <tr>
+                <td>
+                  ${inc#ShowPage?UseFM=yes;Template=Search/include/current_query.htm;QueryMode=${QueryMode}#}
+                </td>
+              </tr>
+
+              <tr>
+                <td colspan="2" align="center">
+                  <a class="button" border="0" href="javascript:genericSend();"><span><img src="icons/icon16/icn_accept.png" border="0" class="icon">${tr.genericSend}</span></a>
+                </td>
+              </tr>
+              <tr>
+                <td colspan="2" style="background-image:url('images/search/cornerBottomRight.gif');background-position:right;height:27px;background-repeat:no-repeat;background-color:#F0F0F0;">&nbsp;</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+      </table>
+</div>
+<div id="genDivFormSumUp" style="display:none;margin-left:30px;" >
+  <img src="apps/cfs/icons/lstView/goToSearch.gif" style="cursor:pointer" onMouseOver="this.src='apps/cfs/icons/lstView/goToSearch_active.gif';document.getElementById('lab_goToSearch').style.display='none';" onMouseOut="this.src='apps/cfs/icons/lstView/goToSearch.gif';document.getElementById('lab_goToSearch').style.display='block';" onClick="openSearch();">
+  <div onclick="openSearch();" id="lab_goToSearch" class="icn_label" style="display:block">${tr.Search}</div>
+</div>
+
+
+
+
+    </form>
+
+  <div id="helpDiv" style="background-color:#FFFFFF;border-style:solid;border-color:#000000;border-width:1px;display:none;position:absolute;top:95px;left:40px;z-index:10;width:350px;">
+     ${inc#ShowPage?Template=Search/include/help.htm;QueryMode=${QueryMode};SearchMode=qbe#}
+  </div>
+
+    <form name="send" action="GetRecords" target="templateResult" method="POST">
+      <input name="UseFM" type="hidden" value="yes" />
+      <input name="DBName" type="hidden" value="${DBName}" />
+      <input name="TableName" type="hidden" value="${TableName}"/>
+      <input name="Template" type="hidden" value="apps/cfs/templates/task/fusionner/gIdents.htm" />
+      <input name="Where" type="hidden" value="" />
+      <input name="Query" type="hidden" value="" />
+      <input name="BasketType" type="hidden" value="${BasketType}" />
+      <input name="ContextParams" type="hidden" value="${ContextParams}" />
+      <input name="TableViewDocument" type="hidden" value="${TableViewDocument}" />
+      <input name="DemandKey" type="hidden" value="${DemandKey}" />
+      <input name="TaskId" type="hidden" value="${TaskId}" />
+
+      <if QueryMode =="FT">
+        <input name="SaveQuery" type="hidden" value="${sd.sisSaveQuery}" />
+      </if>
+    </form>
+
+
+
+    <div id="div_queries" style="display:none;position:absolute;z-index:25;top:0px;left:0px;" >
+      <iframe src=""
+       style="background-color:#F4F4F4;border-style:solid;border-color:#9D9DA1;border-width:1px;"
+       frameborder="0" marginheight="0" marginwidth="0" height="200px" width="310px">
+      </iframe>
+    </div>
+
+    <div id="div_saveQueries" style="display:none;position:absolute;z-index:30;top:0px;left:100px;width:200px">
+      <iframe src="GetRecords?Template=Search/saveAs.htm"
+       style="background-color:#F4F4F4;border-style:solid;border-color:#9D9DA1;border-width:1px;"
+       frameborder="0" marginheight="0" marginwidth="0" height="40px" width="310px">
+      </iframe>
+    </div>
+  </body>
+</html>
+
+

@@ -1,0 +1,185 @@
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<style>
+ul{
+    cursor:pointer;
+}
+h1 img{
+    margin-right:20px;
+    position:relative;
+    top:15px;
+}
+</style>
+<script>
+      var bDebug = 0;
+      var curDCharset = '${se.dcharset}';
+      if (curDCharset == '') {
+        curDCharset = 'UTF-8';
+      }
+      var xmlHttpRpcCharset = curDCharset;
+      xmlHttpRpcCharset = "UTF-8";
+
+      var xmlHttpHdsTpl = XmlHttp.create();
+      var asyncHdsTpl = false;
+      var xmlResponseText;
+      var fctXMLDoc = XmlDocument.create();
+      fctXMLDoc.async=false;
+      function sendURL(urlToOpen) {
+        xmlHttpHdsTpl.open("POST", urlToOpen, asyncHdsTpl);
+        xmlHttpHdsTpl.setRequestHeader('charset', xmlHttpRpcCharset);
+        xmlHttpHdsTpl.setRequestHeader('RequestType', 'XmlHttpStream');
+        xmlHttpHdsTpl.send('');
+        xmlResponseText = xmlHttpHdsTpl.responseText;
+        if (bDebug) {
+          alert(xmlResponseText);
+        }
+        return xmlResponseText;
+      }
+      function loadXmlResponseText(xmlResponseText) {
+        var resReturn = null;
+        fctXMLDoc.loadXML(xmlResponseText);
+        if (fctXMLDoc.documentElement != null) {
+            resReturn = fctXMLDoc.documentElement;
+        }
+        return resReturn;
+      }
+      function SetLanguage(userLang){
+        var ESuser = "${se.usercode}";
+        var vURL = "CoreMng?Category=User&Action=Update";
+            vURL = vURL+"&UserCode="+ESuser;
+            vURL = vURL+"&UserLanguage="+userLang;
+        sendURL(vURL, null); 
+        window.open('start', '_top');   
+      } 
+      var xmlHttpTmp = XmlHttp.create();
+      function sendURL(sURL,data) {
+        xmlHttpTmp.open('POST', sURL , false);
+        xmlHttpTmp.setRequestHeader('charset', 'UTF-8');
+        xmlHttpTmp.setRequestHeader('RequestType', 'XmlHttpStream');
+        if (data) {
+          xmlHttpTmp.send(data);
+        } else {
+          xmlHttpTmp.send('');
+        }
+        var responseText = xmlHttpTmp.responseText;
+        return responseText; 
+      }
+      function fSendPasswords() {
+        $("#change-password-button").hide();
+        $("#change-password-loading").show();
+        var nContinue = 1;
+        var SrcForm = document.forms.work;
+        var DestForm = document.forms.send;
+        var vOldPassword = SrcForm.OLDPASSWORD.value;
+        var vNewPassword = SrcForm.NEWPASSWORD.value;
+        var vVerification = SrcForm.VERIFICATION.value;
+        var vUrl = "GetRecords?Template=PasswordResult&Message=";
+        var vredirectPasswordKO=vUrl+"${tr.InvalidPassword_}";
+        vredirectPasswordKO+="&NewPassword="+vNewPassword+"&Verification="+vVerification; 
+        var vredirectNewPasswordInvalid=vUrl+"${tr.PasswordsDontMatch}";
+        vredirectNewPasswordInvalid+="&OldPassword=" + vOldPassword;   
+        var vredirectNewPasswordEmpty=vUrl+"${tr.YouMustEnterAPassword}";
+        vredirectNewPasswordEmpty+="&OldPassword=" + vOldPassword;
+        var vredirect=vUrl+"${tr.ThePasswordIsModified}";
+        vredirect+="&Tpl=Accueil";
+        DestForm.OldPassword.value=vOldPassword;
+        DestForm.NewPassword.value=vNewPassword;
+        DestForm.Verification.value=vVerification;
+        DestForm.submit();
+      }
+      function toggleVisible(container){
+          alert($( container ));
+          $( container ).stop().fadeToggle(500);
+      }
+      
+        $('tr').click(function(){
+            var divId = $( this ).attr("elem");
+            if(divId){
+                $( "#"+divId ).stop().fadeToggle(500);
+            }
+        });
+</script>
+<table>
+    <tr elem="container-pwd" style="cursor:pointer;">
+        <td>
+            <img src="apps/mobile/images/icncfg-pass.png" />
+        </td>
+        <td>
+            <h1>${tr.ChangePassword}</h1>
+        </td>
+    </tr>
+    <tr>
+        <td colspan="2">
+            <div id="container-pwd" style="display:none;">
+                <form id="work" method="POST" action="" autocomplete="off">
+                    <table border="0" width="100%" cellpadding="10" cellspacing="0">
+                        <tr>
+                            <td width="40%">${tr.OldPassword}</td>
+                            <td>
+                                <input id="OLDPASSWORD" style="width:350px;" name="OLDPASSWORD" 
+                                csFieldName="OLDPASSWORD" csMandatory="unchecked" csMulti="unchecked" 
+                                type="password" autocomplete="off" csType="String" csControl="" value="${OldPassword}" onfocus="this.value='';"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>${tr.NewPassword}</td>
+                            <td>
+                                <input id="NEWPASSWORD" style="width:350px;" name="NEWPASSWORD" 
+                                csFieldName="NEWPASSWORD" csMandatory="unchecked" csMulti="unchecked" 
+                                type="password" autocomplete="off" csType="String" csControl="" value="${NewPassword}" onfocus="this.value='';"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>${tr.ConfirmNewPassword}</td>
+                            <td>
+                                <input id="VERIFICATION" style="width:350px;" name="VERIFICATION" 
+                                csFieldName="OLDPASSWORD" csMandatory="unchecked" csMulti="unchecked" 
+                                type="password" autocomplete="off" csType="String" csControl="" value="${Verification}" onfocus="this.value='';"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" align="center">
+                                <input type="button" onclick="fSendPasswords()" value="${tr.Valid}" id="change-password-button" style="display:block;"/>
+                                <img src="apps/mobile/images/loader.gif" id="change-password-loading" style="display:none;"/>
+                            </td>
+                        </tr>
+                    </table>
+                </form>
+            </div>
+        </td>
+    </tr>
+    <tr elem="container-lg" style="cursor:pointer;">
+        <td>
+            <img src="apps/mobile/images/icncfg-lang.png"/>
+        </td>
+        <td>
+            <h1>${tr.ChangeUserInterfaceLanguage}</h1>
+        </td>
+    </tr>
+    <tr>
+        <td colspan="2">
+            <div id="container-lg" style="display:none;">
+                <center>
+                    ${tr.AfterChangingUserInterfaceLanguageReconnect}
+                    <div class="button-lang-container">
+                        <div class="button-lang lang-fr" <if "${se.language}" == "FR"> style="opacity:0.4;cursor:default;" <else> onclick="SetLanguage('FR')" </if> ><img src="apps/mobile/images/flag_FR.png" /></div>
+                        <div class="button-lang lang-en" <if "${se.language}" == "EN"> style="opacity:0.4;cursor:default;" <else> onclick="SetLanguage('EN')" </if> ><img src="apps/mobile/images/flag_EN.png" /></div>
+                    </div>
+                </center>
+            </div>
+        </td>
+    </tr>
+</table>
+<center>
+    <input type="button" value="${tr.Close}" style="background-color:#99999a;margin-top:30px;" onclick="closemodal();">
+</center>
+<form id="send" method="POST" action="ModifyPassword" target="_self">
+    <input name="OldPassword" type="hidden" value="" />
+    <input name="NewPassword" type="hidden" value="" />
+    <input name="Verification" type="hidden" value="" />
+    <input name="redirectPasswordKO" type="hidden" value="" />
+    <input name="redirectNewPasswordInvalid" type="hidden" value="" />
+    <input name="redirectNewPasswordEmpty" type="hidden" value="" />
+    <input name="redirect" type="hidden" value=IBUtilities?action=getnextmeeting&Template=apps/mobile/templates/webUI/meeting.html&UseFM=yes"" />
+</form>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>

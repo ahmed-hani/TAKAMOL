@@ -1,0 +1,1627 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.36 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<meta name=vs_defaultClientScript content="JavaScript">
+<meta http-equiv="Content-Language" content="fr">
+
+<title>${tr.EverSuite} - ${tr.CreateTable}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/window.js"></SCRIPT>
+<style>
+input {border-style: solid; border-width: 1}
+.MenuDiv {font-family: Verdana,Impact,Comic Sans MS, Arial;
+   font-size: 1em;
+   background-color: window;
+   border: 2px solid silver;
+   border-top: 7px solid silver;
+   cursor: pointer;
+   height: 1.1in;
+   width: 175px;
+   overflow: auto;
+  }
+
+.MenuElt { font-size: 1em; border: 1px solid window; width: 100%;}
+</style>
+<script>
+  n = (document.all)? false:true
+
+  // Variables globales
+  var vRowIndex = 0; // Numero de ligne en traitement
+  var sysMouseX;
+  var sysMouseY;
+  var vDriver = "";
+  var vLastMenuDivID = "";
+  var vClickOnMenuDiv = false;
+  var vAutorizedSqlTypes = "";
+  var vTqTarget = "";
+
+
+  function fRenumAnPaintRows(nAdd, nRemove)
+  {
+    var tab = document.getElementById('fields');
+    var nbr = tab.rows.length;
+    var vOrder=1;
+    for (var i = 1; i < nbr; i++) {
+      if ( nRemove > 0  || nAdd > 0 ) {
+        var className=i%2==0?"":"alternation";
+        fmodifyRowBG (tab.rows[i], className);
+      }
+      var obj = tab.rows[i];
+      var inputIdsToModify = obj.getElementsByTagName("INPUT");
+      for (var j=0; j<inputIdsToModify.length; j++)
+        if (inputIdsToModify[j].getAttribute("id").indexOf("order_")>-1)
+           inputIdsToModify[j].value = vOrder++;
+    }
+  }
+
+
+  function doKeyUp2(event)  {
+    if (event == undefined) event = window.event;
+    // Ctrl + insert
+    if (event.keyCode == 45) {
+      insertOneEmptyRow(vRowIndex);
+    }
+    // Ctrl + supp
+    if ((event.keyCode == 46) && (event.ctrlKey == true)) {
+      removeOneRow();
+    }
+    // Ctrl + U
+    if ((event.keyCode == 85) && (event.ctrlKey == true)) {
+      fUpperCase();
+    }
+  }
+
+
+  function insertOneEmptyRow(vPos) {
+    var curTBody = document.getElementById('fieldsTBody');
+    var tabRows= curTBody.getElementsByTagName('TR');
+
+    // Clonage de la premiere ligne
+	var newNode = tabRows[0].cloneNode(true);
+
+	if (vPos == 'ROWINDEX')
+      vPos = vRowIndex;
+	if (vPos == 'ATEND')
+      vPos = tabRows.length;
+
+	if (vPos == tabRows.length  ) {
+	  // Insere la ligne a la fin
+	  curTBody.appendChild(newNode);
+	}
+	else {
+	  // Insere la ligne au dessous
+      curTBody.insertBefore(newNode,tabRows[vPos]);
+ 	}
+
+	// Mise a jour des valeurs de la ligne
+	var tabObjInput = newNode.getElementsByTagName('INPUT');
+	for (var i = 0; i < tabObjInput.length; i++) {
+	  var obj = tabObjInput[i];
+	  var objId = obj.getAttribute('id');
+	  var objType = obj.getAttribute('type');
+
+	  if (objType.toUpperCase() == 'TEXT') {
+	    obj.value = '';
+	  }
+	  else if ( objType.toUpperCase() == 'RADIO') {
+	    obj.checked = false;
+	    obj.disabled = false;
+	  }
+	  else if ( objType.toUpperCase() == 'CHECKBOX') {
+	    obj.checked = true;
+	    obj.disabled = false;
+	  }
+	}
+	updateCellsId();
+	fRenumAnPaintRows(1,0);
+	vPos = vPos + 1;
+    document.getElementById('name_' + vPos ).focus();
+  }
+
+
+  function removeOneRow() {
+    var curTBody = document.getElementById('fieldsTBody');
+    var tabRows = curTBody.getElementsByTagName('TR');
+
+    if ( tabRows.length > 1 ) {
+        // Suppression ligne
+        curTBody.removeChild(tabRows[vRowIndex - 1]);
+    }
+    else {
+      // Tableau a une seule ligne
+      insertOneEmptyRow('ATEND');
+      curTBody.removeChild(tabRows[0]);
+    }
+    updateCellsId();
+    fRenumAnPaintRows(0,1);
+    var vPos = vRowIndex;
+    if (vPos == (tabRows.length +1) )
+      vPos = vPos - 1 ;
+    document.getElementById('name_' + vPos).focus();
+  }
+
+
+  // Vidage du tableau de description
+  function setEmptyTableDesc(AskConfirm) {
+    var vResult = true;
+    if ( AskConfirm )
+	     vResult = confirm("${tr.WantToClearTableDescriptionGrid}");
+    if ( vResult )  {
+      // Vider zone id="CreateAs"
+      document.getElementById('CreateAs').value = '';
+      // Suppression du nom du fichier de description
+	  document.getElementById('csFileOpen').value = '';
+	  // Suppression du nom de la table
+	  document.getElementById('DBTable').value = '';
+	  // Suppression de la zone de script sql
+	  document.getElementById('DivSqlSchema').style.display = 'none';
+	  insertOneEmptyRow('ATEND');
+	  var obj = document.getElementById('fields');
+	  while ( obj.rows.length > 2) {
+	    obj.deleteRow(1);
+	  }
+      updateCellsId();
+	  fRenumAnPaintRows(0,1);
+	  document.getElementById('DBTable').focus();
+	}
+  }
+
+
+  function getXmlTableDesc(typeOfXmlString) {
+    // Affichage de toutes les colonnes
+    fAllCols('');
+    // Mise en majuscules des noms de colonne + suppression espaces de debut et fin
+    fUpperCase();
+
+    var XmlCstables = "<record>\n";
+
+    var TqXmlSchema = '';
+    TqXmlSchema  = '<?xml version="1.0"?>\n';
+    TqXmlSchema += '<!DOCTYPE database SYSTEM "http://db.apache.org/torque/dtd/database_3_1.dtd">\n';
+    //TqXmlSchema += '<!DOCTYPE database SYSTEM "D:\\eclipse\\workspace\\es_dev\\torque\\dtd\\database_3_1.dtd">\n';
+
+    // Nom base de donnees
+    if ( document.getElementById('DataBase').value == '') {
+      alert("${tr.PleaseEnterDataSourceName}");
+      TqXmlSchema='';
+      return TqXmlSchema;
+    }
+    else
+      TqXmlSchema += '  <database name="' + document.getElementById('DataBase').value + '">\n';
+
+    // Nom de la table
+    if ( document.getElementById('DBTable').value == '') {
+      alert("${tr.PleaseEnterDatabaseTableName}");
+      document.getElementById('DBTable').focus();
+      TqXmlSchema='';
+      return TqXmlSchema;
+    }
+    else if ( isNoAlphaNumeric(document.getElementById('DBTable').value) ) {
+      alert("${tr.OnlyFollowingCharactersAuthorized_}");
+      document.getElementById('DBTable').focus();
+      document.getElementById('DBTable').select();
+      TqXmlSchema='';
+      return TqXmlSchema;
+    }
+    else {
+      document.getElementById('DBTable').value.toUpperCase();
+      TqXmlSchema += '  <table name="' + document.getElementById('DBTable').value + '" idMethod="native">\n';
+      XmlCstables += "<DBTABLE>"+ document.getElementById('DBTable').value + "</DBTABLE>\n";
+      XmlCstables += "<FIELDS>\n  <table>\n";
+    }
+
+    // Lignes du tableau
+    var curTBody = document.getElementById('fieldsTBody');
+    var tabRows= curTBody.getElementsByTagName('TR');
+
+    var vValue = "";
+    vValueXmlCstables = "";
+    var vAllColsName = "";
+
+    for (var i = 0; i < tabRows.length; i++) {
+      window.status = 'Line ' + (i+1) ;
+      var tabCols = tabRows[i].getElementsByTagName('INPUT');
+
+      TqXmlSchema += "    <column ";
+      XmlCstables += "    <field>\n";
+
+      for (var j=1; j < tabCols.length; j++) {
+        var obj = tabCols[j];
+        var objType = obj.getAttribute('type').toUpperCase();
+        var objTqAtt = obj.getAttribute('torqueAttribute');
+
+          if ( objType == 'RADIO' || objType == 'CHECKBOX' )  {
+            // Boutons radio - cases a cocher
+            if (obj.checked) {
+              vValue = 'true';
+              vValueXmlCstables = 'checked';
+            }
+            else  {
+              vValue = 'false';
+              vValueXmlCstables = 'unchecked';
+            }
+            // Attribut "required"
+            if ( objTqAtt == "required" ) {
+              if (!obj.checked)
+                vValue = 'true';
+              else
+                vValue = 'false';
+            }
+          } // if (objType ...)
+          else {
+            // Attribut "name"
+	        if ( objTqAtt == "name" )  {
+	          if (obj.value == "" )  {
+	            alert("${tr.PleaseEnterFieldName}");
+	            obj.focus();
+	            TqXmlSchema='';
+	            return TqXmlSchema;
+	          }
+	          else if ( isNoAlphaNumeric(obj.value) ) {
+	            alert("${tr.OnlyFollowingCharactersAuthorized_}");
+	            obj.focus();
+	            obj.select();
+	            TqXmlSchema='';
+	            return TqXmlSchema;
+	          }
+	          else {
+	            var vColName = " " + obj.value + " ";
+	            // Detection de colonnes de nom identique
+	            if ( vAllColsName.indexOf(vColName) != -1 )  {
+  	              alert("${tr.PleaseEnterUniqueColumnNames}");
+	              obj.focus();
+	              obj.select();
+	              TqXmlSchema='';
+	              return TqXmlSchema;
+	            }
+	            vAllColsName += vColName;
+	          }
+	        }
+	      vValue = obj.value;
+	      vValueXmlCstables = obj.value;
+          }
+
+          // Attribut "type"
+          if ( objTqAtt == "type" &&  obj.value == "" )  {
+            alert("${tr.PleaseEnterAllFieldTypes}");
+            TqXmlSchema='';
+            return TqXmlSchema;
+          }
+
+          // Attribut "size"
+          if ( objTqAtt == "size" )  {
+            if ( obj.getAttribute('defineSize').toUpperCase() == "OBLIG" )  {
+              if (     ( obj.value == "" )
+                   ||  ( isNaN(obj.value) )
+                   ||  ( !isNaN(obj.value) && ( (parseInt(obj.value) < parseInt(obj.getAttribute('minSize'))) || ( parseInt(obj.value) > parseInt(obj.getAttribute('maxSize')) ) ) ) ) {
+                showMsg("Veuillez saisir une valeur comprise entre {0} et {1}",obj.getAttribute('minSize')+'/'+obj.getAttribute('maxSize'), "Info"  );
+                obj.focus();
+                obj.select();
+                TqXmlSchema='';
+                return TqXmlSchema;
+              }
+            }
+            else if ( obj.getAttribute('defineSize').toUpperCase() == "OPTIONAL" )  {
+              if ( obj.value != "" )  {
+                if (        isNaN(obj.value)
+                     ||  ( !isNaN(obj.value) && ( (parseInt(obj.value) < parseInt(obj.getAttribute('minSize'))) || (parseInt(obj.value) > parseInt(obj.getAttribute('maxSize'))) ) ) ) {
+                  showMsg("Veuillez saisir une valeur comprise entre {0} et {1}",obj.getAttribute('minSize')+'/'+obj.getAttribute('maxSize'), "Info"  );
+                  obj.focus();
+                  obj.select();
+                  TqXmlSchema='';
+                  return TqXmlSchema;
+                }
+              }
+            }
+          }
+
+          if ( vValue != "" ) {
+            vValue = fTrim(vValue); // Suppression des espaces de debut et de fin
+            TqXmlSchema = TqXmlSchema + " " + objTqAtt + '="' + vValue +'"';
+          }
+
+          // Pour XmlCstables
+          vValueXmlCstables = fTrim(vValueXmlCstables); // Suppression des espaces de debut et de fin
+          XmlCstables += "      <" + obj.getAttribute('name') +">" + vValueXmlCstables +"</" + obj.getAttribute('name') +">\n"
+      } // for (j...)
+      TqXmlSchema = TqXmlSchema + ' />\n';
+      XmlCstables += "    </field>\n";
+    } // for (i...)
+    TqXmlSchema +=  '  </table>\n';
+    TqXmlSchema +=  '</database>';
+    XmlCstables += "  </table>\n";
+    XmlCstables += "</FIELDS>\n";
+    XmlCstables += "</record>\n";
+    window.status = '';
+
+    typeOfXmlString = typeOfXmlString.toUpperCase();
+    if ( typeOfXmlString == "XMLCSTABLES" ) {
+      return XmlCstables;
+    }
+    else {
+      return TqXmlSchema;
+    }
+  } // function
+
+
+  function isNoAlphaNumeric(str) {
+    var result = false;
+    if ( str != "")  {
+      for (var i=0; i < str.length; i++) {
+        CarCode = str.charCodeAt(i);
+        // Verification que la chaîne est composee des caracteres :
+        // 0 a 9, A a Z, _ et a a z
+        if (    !( CarCode >=48  &&  CarCode <=57 )
+             && !( CarCode >=65  &&  CarCode <=90 )
+             && !( CarCode == 95 )
+             && !( CarCode >=97  &&  CarCode <=122 ) )  {
+          i = str.length;
+          result = true;
+        }
+      }
+    }
+    return result;
+  }
+
+
+  // Mise en majuscule + suppression des espaces de debut et fin
+  // du nom de la table et des noms de colonnes
+  function fUpperCase() {
+    var vElt;
+    var vValue = "";
+
+    // Nom de la table
+    vElt = document.getElementById('DBTable');
+    vValue = fTrim(vElt.value.toUpperCase());  // Suppression espaces de debut et de fin
+    vElt.value = vValue;
+
+    // Nom des colonnes
+    var vCol = document.getElementsByName('name');
+    for (var i = 0; i < vCol.length; i++) {
+      var vElt = vCol[i];
+      var vValue = fTrim(vElt.value.toUpperCase()); // Suppression espaces de debut et de fin
+      vElt.value = vValue;
+    }
+  }
+
+
+  // Suite a la selection de la base de donnees, cette fonction
+  // - initialise les Id du menu des types SQL
+  // - renseigne la string vAutorizedSqlTypes qui contient tous les types SQL autorises
+  function initIdOfSqlTypeMenu()  {
+    vAutorizedSqlTypes = "";
+    var elList = document.getElementsByTagName("DIV");
+    for (var i = 0; i < elList.length; i++)  {
+      if ( elList[i].getAttribute('sgbdr') )  {
+        if (elList[i].getAttribute('sgbdr') == vDriver) {
+          var vSqlType = elList[i].getAttribute('value');
+          if (vAutorizedSqlTypes == "")
+            vAutorizedSqlTypes +=  " " + vSqlType + " ";
+          else
+            vAutorizedSqlTypes +=  vSqlType + " ";
+          elList[i].setAttribute("id",vSqlType);
+        }
+        else {
+         elList[i].setAttribute("id","");
+        }
+      }
+    }
+  }
+
+
+  // Suite au chargement d'une description
+  // Cette fonction analyse et met a jour le contenu des colonnes : sqlType, sqlSize, sqlCounter, sqlNullable
+  function analyseLoadedDesc()  {
+    var obj = document.getElementById('fields');
+    var nbr = obj.rows.length;
+
+    for (var RowNum = 1; RowNum < nbr; RowNum++) {
+      updateSqlType(RowNum);
+      updateSqlSize(RowNum,false);
+      updateSqlCounter(RowNum);
+    }
+    updateSqlNullable();
+    // Mise a jour du contenu de la fenêtre de gestion des colonnes
+    fInitWinList();
+  }
+
+
+  // Cette fonction analyse le type SQL et vide la colonne si le type n'est pas autorise
+  function updateSqlType(rowNum)  {
+    var vIdSqlType = "sqlType_" + rowNum;
+    var vSqlType = document.getElementById(vIdSqlType).value;
+    vSqlType = fTrim(vSqlType); // Suppression des espaces de debut et fin
+
+    if ( vSqlType  != "" )  {
+      if ( vAutorizedSqlTypes.indexOf(" " + vSqlType + " ") == -1 ) {
+        // Le type n'existe pas - On le supprime
+        showMsg("TypeDoesNotExistInDatabase",vSqlType, "Info"  );
+        document.getElementById(vIdSqlType).value ='';
+      }
+    }
+  }
+
+
+  // Cette fonction analyse le contenu de SqlSize en fonction du SqlType en :
+  //  - vidant + readonly de la cellule sqlSize pour laquelle le type sql n'admet pas de taille : defineSize="NO"
+  //  - initialisant les attributs de contrôle de la cellule sqlSize lorsque le SqlType admet une taille : defineSize="NO" / "OPTIONAL"
+  //  - vidant la cellule sqlSize pour laquelle le type sql n'est pas defini
+  function updateSqlSize(rowNum,defaultSize)  {
+    var vIdSqlSize = "sqlSize_" + rowNum;
+    var vIdSqlType = "sqlType_" + rowNum;
+    var vSqlType = document.getElementById("sqlType_" + rowNum).value;
+    vSqlType = fTrim(vSqlType); // Suppression des espaces de debut et fin
+    if ( vSqlType != "") {
+      var vDefineSize = document.getElementById(vSqlType).getAttribute('defineSize');
+      // Traitement de sqlSize en fonction de sqlType cad du type de donnees du SGBDR
+      document.getElementById(vIdSqlSize).setAttribute('defineSize', vDefineSize);
+      if (vDefineSize.toUpperCase() == "NO" ) {
+        document.getElementById(vIdSqlSize).value = '';
+        document.getElementById(vIdSqlSize).disabled = true ;
+        document.getElementById(vIdSqlSize).style.background = '#D4D0C8';
+      }
+      else  {
+        document.getElementById(vIdSqlSize).disabled = false;
+        document.getElementById(vIdSqlSize).style.background = 'transparent';
+        document.getElementById(vIdSqlSize).setAttribute('minSize', document.getElementById(vSqlType).getAttribute('minSize'));
+        document.getElementById(vIdSqlSize).setAttribute('maxSize', document.getElementById(vSqlType).getAttribute('maxSize'));
+        if (defaultSize)
+          document.getElementById(vIdSqlSize).value = document.getElementById(vSqlType).getAttribute('defaultSize');
+      }
+    }
+    else  {
+      document.getElementById(vIdSqlSize).value = '';
+      document.getElementById(vIdSqlSize).disabled = false;
+      document.getElementById(vIdSqlSize).style.background = 'transparent';
+    }
+  }
+
+
+  // Cette fonction met a jour les proprietes de sqlCounter en fonction de l'attribut autoInc du SqlType en :
+  //  - validant l'acces a la cellule sqlCounter lorsque le sqlType admet l'auto incrementation : autoInc="YES"
+  //  - devalidant l'acces a la cellule sqlCounter lorsque le type sql n'admet pas l'auto incrementation : autoInc="NO"
+  //  - devalidant l'acces a la cellule sqlCounter lorsque le type sql n'est pas defini
+  function updateSqlCounter(rowNum)  {
+    var vIdSqlCounter = "sqlCounter_" + rowNum;
+    var vSqlType = document.getElementById("sqlType_" + rowNum).value;
+    vSqlType = fTrim(vSqlType); // Suppression des espaces de debut et fin
+
+    if ( vSqlType != "") {
+      var vAutoInc = document.getElementById(vSqlType).getAttribute("autoInc");
+      if (vAutoInc.toUpperCase() == "NO" ) {
+        document.getElementById(vIdSqlCounter).checked = false;
+        document.getElementById(vIdSqlCounter).disabled = true;
+      }
+      else  {
+        document.getElementById(vIdSqlCounter).disabled = false;
+      }
+    }
+    else {
+      // Pas de sqlType defini
+      document.getElementById(vIdSqlCounter).disabled = true;
+    }
+  }
+
+
+  // Cette fonction met a jour les proprietes de la colonne sqlNullable en fonction de sqlPK en :
+  //  - vidant et devalidant l'acces a la cellule sqlNullable lorsque sqlPK ou sqlCounter est checked
+  //  - validant l'acces a la cellule sqlNullable lorsque sqlPK ou sqlCounter est unchecked
+  function updateSqlNullable()  {
+    var obj = document.getElementById('fields');
+    var nbr = obj.rows.length;
+    var vIdSqlNullable ="";
+    var vIdSqlPK = "";
+
+    for (var RowNum = 1; RowNum < nbr; RowNum++) {
+      vIdSqlNullable = "sqlNullable_" + RowNum;
+      if (    document.getElementById("sqlPK_" + RowNum).checked == true
+           || document.getElementById("sqlCounter_" + RowNum).checked == true ) {
+        document.getElementById(vIdSqlNullable).checked = false;
+        document.getElementById(vIdSqlNullable).disabled = true;
+      }
+      else  {
+        document.getElementById(vIdSqlNullable).disabled = false;
+      }
+    }
+  }
+
+
+  // Cette fonction affecte la valeur false a l'attribut checked des cellules de la colonne passee en parametre
+  function uncheckColumn(colName)  {
+    var obj = document.getElementById('fields');
+    var nbr = obj.rows.length;
+    for (var RowNum = 1; RowNum < nbr; RowNum++) {
+      document.getElementById(colName + RowNum).checked = false;
+    }
+  }
+
+
+  function displayErrorMessage(message)  {
+	 var vMsgDiv = document.getElementById('msg2');
+	 vMsgDiv.innerHTML = message;
+	 fOpenWindow('WndDiv2');
+  }
+
+
+  function getTableList()  {
+    var url = "CreateTable?methodName=getTableList";
+    url += "&DataBase=" + document.getElementById('DataBase').value;
+    url += "&Template=CreateTable_TableList";
+    url += "&TemplateError=ExceptionMessage";
+
+    var xmlHttp = XmlHttp.create();
+    xmlHttp.open('POST', url, true);
+    xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    xmlHttp.setRequestHeader('charset', 'UTF-8');
+    xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+
+    xmlHttp.onreadystatechange = function () {
+      if (xmlHttp.readyState == 4) {
+        if (xmlHttp.responseText.toUpperCase().indexOf("TABLES LIST") != -1) {
+          // Obtention de la liste des tables
+          var obj = document.getElementById('tdCreateAs');
+          obj.innerHTML = xmlHttp.responseText;
+	    }
+	    else if ( xmlHttp.responseText.toUpperCase().indexOf("ERROR") != -1 ){
+          document.getElementById('csFileOpen').value = '';
+          displayErrorMessage(xmlHttp.responseText);
+        }
+      }
+    }
+    xmlHttp.send(null);
+  }
+
+
+  function loadSqlTableDesc()  {
+    var url = "CreateTable?methodName=getSqlTableDesc";
+    url += "&DataBase=" + document.getElementById('DataBase').value;
+    url += "&DBTable=" + document.getElementById('CreateAs').value;
+    url += "&Template=CreateTable_LoadDesc";
+    url += "&TemplateError=ExceptionMessage";
+
+    var xmlHttp = XmlHttp.create();
+    xmlHttp.open('POST', url, true);
+    xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    xmlHttp.setRequestHeader('charset', 'UTF-8');
+    xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+
+    xmlHttp.onreadystatechange = function () {
+      if (xmlHttp.readyState == 4) {
+	    if (xmlHttp.responseText.toUpperCase().indexOf("LOAD TABLE DESC") != -1) {
+	      // Obtention de la description SQL de la table OK
+          var obj = document.getElementById('TableDesc');
+          obj.innerHTML = xmlHttp.responseText;
+	      document.getElementById('csFileOpen').value = '';
+	      document.getElementById('DivSqlSchema').style.display = 'none';
+   	      fRenumAnPaintRows(1,0);
+	      analyseLoadedDesc();
+	      eventInit();
+	      document.getElementById('DBTable').focus();
+		}
+		else if ( xmlHttp.responseText.toUpperCase().indexOf("ERROR") != -1 ){
+	      document.getElementById('csFileOpen').value = '';
+	      displayErrorMessage(xmlHttp.responseText);
+		}
+      }
+    }
+    xmlHttp.send(null);
+  }
+
+
+  function initLoadFileTableDesc()  {
+    document.getElementById('work').setAttribute('csFileToLoad', 'TRUE' );
+    document.getElementById('DBTable').focus();
+  }
+
+
+  function loadFileTableDesc() {
+    if ( document.getElementById('work').getAttribute('csFileToLoad').toUpperCase() == 'TRUE'  )  {
+      document.getElementById('work').setAttribute('csFileToLoad', 'FALSE');
+
+      var vXmlRpc = getXmlRpcHeader("getContentFile");
+      vXmlRpc += getXmlRpcMember("DataBase", document.getElementById('DataBase').value);
+      vXmlRpc += getXmlRpcMember("TableDescFilePath", vTorqueRelativePath + vTqTarget + '\/' + document.getElementById('csFileOpen').value);
+      vXmlRpc += getXmlRpcFooter();
+
+      var url = "CreateTable?";
+      url += "&Template=CreateTable_LoadDesc";
+      url += "&TemplateError=ExceptionMessage";
+
+      var xmlHttp = XmlHttp.create();
+      xmlHttp.open('POST', url, true);
+      xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+      xmlHttp.setRequestHeader('charset', 'UTF-8');
+      xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+      xmlHttp.send(vXmlRpc);
+
+      xmlHttp.onreadystatechange = function () {
+	    if (xmlHttp.readyState == 4) {
+	      if (xmlHttp.responseText.toUpperCase().indexOf("LOAD TABLE DESC") != -1) {
+	        // Obtention de la description de la table OK
+	        var obj = document.getElementById('TableDesc');
+	        obj.innerHTML = xmlHttp.responseText;
+	        // Vider zone id="CreateAs"
+	        document.getElementById('CreateAs').value = '';
+	        // Masquer zone de script
+	        document.getElementById('DivSqlSchema').style.display = 'none';
+	        fRenumAnPaintRows(1,0);
+   		    analyseLoadedDesc();
+		    eventInit();
+ 	        //document.getElementById('DBTable').focus();
+		  }
+		  else if (xmlHttp.responseText.toUpperCase().indexOf("ERROR") != -1 ) {
+	        document.getElementById('csFileOpen').value = '';
+	        displayErrorMessage(xmlHttp.responseText);
+	      }
+        }
+	  }
+	}
+  }
+
+
+  function initSaveFileTableDesc()  {
+    document.getElementById('work').setAttribute('csFileToSave', 'TRUE' );
+    document.getElementById('DBTable').focus();
+  }
+
+
+  function saveFileTableDesc()  {
+    if ( document.getElementById('work').getAttribute('csFileToSave').toUpperCase() == 'TRUE' )  {
+      document.getElementById('work').setAttribute('csFileToSave', 'FALSE' );
+
+      var XMLCstables = getXmlTableDesc("XmlCstables");
+      var vXmlRpc = getXmlRpcHeader("createFileWithContent");
+      vXmlRpc += getXmlRpcMember("TableDescFilePath", vTorqueRelativePath + vTqTarget + "/" + document.getElementById('csFileSave').value);
+      vXmlRpc += getXmlRpcMember("XMLTableDesc",XMLCstables);
+      vXmlRpc += getXmlRpcFooter();
+
+      var url = "CreateTable?";
+	  url += "&TemplateError=ExceptionMessage";
+
+	  var xmlHttp = XmlHttp.create();
+	  xmlHttp.open("POST", url, true);
+	  xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+	  xmlHttp.setRequestHeader('charset', 'UTF-8');
+	  xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+	  xmlHttp.send(vXmlRpc);
+
+	  xmlHttp.onreadystatechange = function () {
+        if (xmlHttp.readyState == 4) {
+		  if (xmlHttp.responseText.toUpperCase().indexOf("ERROR") != -1)
+	        displayErrorMessage(xmlHttp.responseText);
+	    }
+	  }
+	}
+  }
+
+
+  function getSqlSchema()  {
+    // Vider la zone
+    document.getElementById('SqlSchema').value = '';
+
+    var XMLTableDesc = getXmlTableDesc("TqXmlSchema");
+    if ( XMLTableDesc != '') {
+
+	  var vXmlRpc = getXmlRpcHeader("getSqlSchema");
+	  vXmlRpc += getXmlRpcMember("DataBase",document.getElementById('DataBase').value);
+	  vXmlRpc += getXmlRpcMember("DBTable",document.getElementById('DBTable').value);
+	  vXmlRpc += getXmlRpcMember("XMLTableDesc",XMLTableDesc);
+	  vXmlRpc += getXmlRpcFooter();
+
+	  var url = "CreateTable?";
+	  url += "&Template=CreateTable_SqlSchema";
+	  url += "&TemplateError=ExceptionMessage";
+
+	  var xmlHttp = XmlHttp.create();
+	  xmlHttp.open("POST", url, true);
+//	  xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+	  xmlHttp.setRequestHeader('charset', 'UTF-8');
+	  xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+	  xmlHttp.send(vXmlRpc);
+
+	  xmlHttp.onreadystatechange = function () {
+        if (xmlHttp.readyState == 4) {
+		  if (xmlHttp.responseText.toUpperCase().indexOf("TQSQLSCHEMA") != -1) {
+		    // Obtention du SqlSchema OK
+		    var obj = document.getElementById('DivSqlSchema');
+		    obj.style.display = '';
+		    obj.innerHTML = xmlHttp.responseText;
+	        document.getElementById('SqlSchema').focus();
+		  }
+		  else {
+	        displayErrorMessage(xmlHttp.responseText);
+		  }
+		}
+	  }
+	}
+  }
+
+
+  function executeSql()  {
+    var vSqlSchema = document.getElementById('SqlSchema').value;
+
+    var vXmlRpc = getXmlRpcHeader("executeSQL");
+    vXmlRpc += getXmlRpcMember("DataBase",document.getElementById('DataBase').value);
+    vXmlRpc += getXmlRpcMember("DBTable",document.getElementById('DBTable').value);
+    vXmlRpc += getXmlRpcMember("sqlSchema",vSqlSchema);
+    vXmlRpc += getXmlRpcFooter();
+
+    var url = "CreateTable?";
+    url += "&Template=CreateTable_SqlSchema";
+    url += "&TemplateError=ExceptionMessage";
+
+    var xmlHttp = XmlHttp.create();
+    xmlHttp.open("POST", url, true);
+    xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    xmlHttp.setRequestHeader('charset', 'UTF-8');
+    xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+    xmlHttp.send(vXmlRpc);
+
+    xmlHttp.onreadystatechange = function () {
+      if (xmlHttp.readyState == 4) {
+	    var vResponse = xmlHttp.responseText;
+	    if (vResponse.toUpperCase().indexOf("TQSQLSCHEMA") != -1) {
+		  if (vResponse.indexOf("TABLE CREATED - NO DECLARATION IN CSTABLES") != -1) {
+		    // La table vient d'être creee et n'est pas declaree
+		    // On propose sa declaration
+		    if ( confirm("${tr.WantToDeclareCreatedTable}") ) {
+		      var formsSendDO = document.forms.sendDeclareObject;
+		      formsSendDO.DBName.setAttribute('value',document.getElementById('DataBase').value);
+		      formsSendDO.TableName.setAttribute('value',document.getElementById('DBTable').value);
+		      formsSendDO.submit();
+		    }
+		    else  {
+		      document.forms.sendCreateTable.submit();
+		    }
+		  }
+		  else if (vResponse.indexOf("TABLE CREATED - ONE DECLARATION IN CSTABLES") != -1) {
+		     var vPosStart = vResponse.indexOf("TABLENAME_START ");
+		     var vPosEnd = vResponse.indexOf(" TABLENAME_END");
+		     var tblName = vResponse.substring(vPosStart + 16, vPosEnd);
+		     if ( confirm("${tr.WantToCheckTableDeclaration}") ) {
+		      var formsSendVS = document.forms.sendVerifSynchro;
+		      formsSendVS.DBName.setAttribute('value',document.getElementById('DataBase').value);
+		      formsSendVS.DBTable.setAttribute('value',document.getElementById('DBTable').value);
+		      formsSendVS.TableName.setAttribute('value',tblName);
+		      formsSendVS.submit();
+		    }
+		    else  {
+		      document.forms.sendCreateTable.submit();
+		    }
+		  }
+	      else if (vResponse.indexOf("TABLE CREATED - MULTIPLES DECLARATIONS IN CSTABLES") != -1)  {
+		    alert("${tr.TableHasMultipleDeclarations}");
+		    document.forms.sendCreateTable.submit();
+		  }
+		  else if (    (vResponse.indexOf("TABLE NOT EXISTS") != -1)
+		            || (vResponse.indexOf("TABLE ALREADY EXISTS") != -1) )  {
+		    //    La table precisee dans la zone "Nom table" n'existe pas
+		    // ou existait deja avant le lancement du script
+		    document.forms.sendCreateTable.submit();
+		  }
+		}
+		else {
+	      // Affichage du message d'erreur - La creation de la table a echoue
+	      // Erreur d'execution du script
+	      displayErrorMessage(xmlHttp.responseText);
+		}
+      }
+    }
+  }
+
+
+  function getXmlRpcHeader(vName)  {
+    var vXml = "";
+    vXml = '<?xml version="1.0"?>\n';
+    vXml += '<methodCall>\n';
+    vXml += '   <methodName>' + vName + '</methodName>\n';
+    vXml += '   \<params\>\n';
+    vXml += '      \<param\>\n';
+    vXml += '         <value>\n';
+    vXml += '           <struct>\n';
+    return vXml;
+  }
+
+
+  function getXmlRpcMember(vMemberName,vMemberValue)  {
+    var vXml = '';
+    vXml += '           <member>\n';
+    vXml += '           <name>' + vMemberName + '</name>\n';
+    vXml += '           <value><string><![CDATA[';
+    vXml += vMemberValue ;
+    vXml += ']]></string></value>\n';
+    vXml += '           </member>\n';
+    return vXml;
+  }
+
+  function getXmlRpcFooter()  {
+    var vXml = '';
+    vXml += '           </struct>\n';
+    vXml += '         </value>\n';
+    vXml += '      \</param\>\n';
+    vXml += '   \</params\>\n';
+    vXml += '</methodCall>';
+    return vXml;
+  }
+
+
+  // Fonctions de gestion de l'affichage des colonnes
+  var arrDisplayedCols;
+  var arrDeletedCols;
+  var vCols = "";
+
+  function getColsDisplayStyle()  {
+    var curTable = document.getElementById('fields');
+    var tabCols = curTable.getElementsByTagName('TH');
+
+    var vDisplayStyle = "";
+    var cnt1 = 0;
+    var cnt2 = 0;
+    arrDisplayedCols = new Array();
+    arrDeletedCols = new Array();
+
+    for (var i = 2; i < tabCols.length; i++)  {
+      if (tabCols[i].getAttribute('id')) {
+        if (tabCols[i].style.display == "none") {
+          arrDeletedCols[cnt2++] = tabCols[i].getAttribute('colLabel') + "|" + tabCols[i].getAttribute('id');
+          vCols += tabCols[i].getAttribute('id') + "|none¤";
+        }
+        else {
+          arrDisplayedCols[cnt1++] = tabCols[i].getAttribute('colLabel') + "|" + tabCols[i].getAttribute('id');
+          vCols += tabCols[i].getAttribute('id') + "|¤";
+        }
+      }
+    }
+    arrDisplayedCols.sort();
+    arrDeletedCols.sort();
+  }
+
+
+  function applyColsStatut()  {
+    if (vCols != "") {
+      var vArrayCols = vCols.split('¤');
+      for (i=0; i< vArrayCols.length; i++)  {
+        var vOneCol = vArrayCols[i].split('|');
+        if ( vOneCol[0] != "" && vOneCol[1] != "" )
+          actionOnDisplayCol(vOneCol[0],vOneCol[1]);
+      }
+    }
+  }
+
+
+  function updateMenuDivColsHTMLCode(cellID,arrCols,action)  {
+    var strHTML ="";
+    for (var i = 0; i < arrCols.length; i++)  {
+      var vValues = arrCols[i].split('|');
+      strHTML += '<div class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" ';
+      strHTML += 'onClick="doOnClickMenuDivCols(this,\'' + action ;
+      strHTML += '\');" value="' + vValues[1] + '">' + vValues[0] + '</div>';
+    }
+    document.getElementById(cellID).innerHTML = strHTML;
+  }
+
+
+  function fInitWinList() {
+    getColsDisplayStyle();
+    updateMenuDivColsHTMLCode("MnuDeletedCols",arrDeletedCols, '');
+    updateMenuDivColsHTMLCode("MnuDisplayedCols",arrDisplayedCols,'none');
+  }
+
+
+  function fAllCols(action) {
+    var arrCols = new Array();
+
+    if (action == 'none')
+      arrCols = arrDisplayedCols;
+    else
+      arrCols = arrDeletedCols;
+
+    for (var i = 0; i < arrCols.length; i++)  {
+      var vValues = arrCols[i].split('|');
+      actionOnDisplayCol(vValues[1],action);
+    }
+    fInitWinList();
+  }
+
+
+  function actionOnDisplayCol(thId,action) {
+    // Action sur le TH
+    document.getElementById(thId).style.display = action;
+    // Action sur les TD
+    var tabRows = document.getElementById('fieldsTBody').getElementsByTagName('TR');
+    for (var i = 0; i < tabRows.length; i++)  {
+      var cellId = thId + (i+1);
+      document.getElementById(cellId).parentNode.style.display = action;
+    }
+  }
+
+
+  function  doOnClickMenuDivCols(menuElt,action) {
+    var vElemValue = menuElt.getAttribute('value');
+    actionOnDisplayCol (vElemValue,action);
+    fInitWinList();
+  }
+
+
+  function openWinCols()  {
+    winList['WndDiv'].open();
+    var vWin = document.getElementById('WndDiv');
+    vWin.style.position = 'absolute';
+    vWin.style.left = sysMouseX  - parseInt(vWin.style.width);
+
+    var vMsgHeight = 0;
+    var vMsg = document.getElementById('msg');
+    if ( vMsg.style.display != 'none')
+      vMsgHeight = parseInt(vMsg.style.height);
+    vWin.style.top = sysMouseY - vMsgHeight - 25;
+  }
+
+
+  function  fOpenWindow(winId) {
+    window.scroll(0,0);
+    winList[winId].open();
+  }
+
+
+  // Fonctions de gestion de l'affichage des MenuDiv
+  function showMenuDiv(obj,MenuDivID) {
+    var objParent = obj.parentNode;
+    var objInput = objParent.getElementsByTagName('INPUT')[0];
+
+    if (MenuDivID.toUpperCase() == "DRIVER" )
+      MenuDivID = vDriver;
+
+    vMenuDiv = document.getElementById(MenuDivID);
+    vMenuDiv.style.position = 'absolute';
+    
+    vMenuDiv.style.left  = findPosX (obj);
+    vMenuDiv.style.top   = findPosY (obj);
+    
+    vMenuDiv.style.display = '';
+
+	//Gestion affichage des MenuDiv
+	if ( vLastMenuDivID == MenuDivID ) vLastMenuDivID = ''; //Cas de 1 autre clic sur le meme MenuDivID
+	if ( vLastMenuDivID != '' ) MenuDivID = "|" + MenuDivID ;
+	vLastMenuDivID = vLastMenuDivID + MenuDivID;
+    vClickOnMenuDiv = true;
+  }
+
+
+  function findPosX(obj)  {
+  	var curleft = 0;
+    if (obj.offsetParent)  {
+      while (obj.offsetParent)  {
+        curleft += obj.offsetLeft;
+        obj = obj.offsetParent;
+      }
+    }
+    else if (obj.x)
+      curleft += obj.x;
+    return curleft;
+  }
+
+
+  function findPosY(obj)  {
+    var curtop = 0;
+    if (obj.offsetParent)  {
+      while (obj.offsetParent)  {
+        curtop += obj.offsetTop;
+        obj = obj.offsetParent;
+      }
+    }
+    else if (obj.y)
+      curtop += obj.y;
+    return curtop;
+  }
+
+
+  function doMouseOverMnuElt(menuElt) {
+    if (menuElt.className == 'MenuElt') {
+      var vBL = menuElt.style.borderRightWidth;
+      menuElt.style.border = '1px solid blue';
+    }
+  }
+
+
+  function doMouseOutMnuElt(menuElt){
+    if (menuElt.className == 'MenuElt') {
+      var vBL = menuElt.style.borderRightWidth;
+      menuElt.style.border = '1px solid window';
+    }
+  }
+
+  // Menu - Selection source de donnees
+  function  doOnClickMnuEltDataSce(menuElt) {
+    updateValue(menuElt,'');
+    // Mise a jour variable globale vDriver
+    vDriver = menuElt.getAttribute('driver');
+
+    document.getElementById('csFileOpen').value = '';
+  	document.getElementById('TableDescFilePath').style.display='';
+    document.getElementById('TableDesc').style.display = '';
+
+    // Si on change de base mais qu'elle est de meme type que la precedente
+    // on ne vide pas la description de la table
+    // But : Copie d'une table d'une base de donnees A vers une base de donnees B de même type
+    // Exemple base de test / base de prod
+    if ( vTqTarget != document.getElementById(vDriver).getAttribute("TqTarget") ) {
+      setEmptyTableDesc(false);
+      vTqTarget = document.getElementById(vDriver).getAttribute("TqTarget");
+    }
+    getTableList();
+	initIdOfSqlTypeMenu();
+    updateCellsId();
+  }
+
+
+  function  updateValue(menuElt,DataId) {
+    var vElemValue = menuElt.getAttribute('value');
+    // Masquage du menu
+    var menuDiv = menuElt.parentNode;
+    menuDiv.style.display='none';
+    vLastMenuDivID = "";
+    // Mise a jour de la valeur
+    var InputId = "";
+    if (DataId =='')
+      vInputId = menuDiv.parentNode.getElementsByTagName('INPUT')[0].getAttribute('id');
+    else
+      vInputId = "sqlType_" + vRowIndex;
+    document.getElementById(vInputId).value = vElemValue;
+    // Supression de la bordure du menuElt selectionne
+    doMouseOutMnuElt(menuElt);
+  }
+
+
+  // Menu - Liste des tables de la zone "Creer comme"
+  function  doOnClickMnuEltCreateAs(menuElt) {
+    updateValue(menuElt,'');
+    loadSqlTableDesc();
+  }
+
+  // Menus - Types SQL
+  function  doOnClickMnuEltSqlType(menuElt) {
+    updateValue(menuElt,'sqlType_');
+	// Traitement de sqlSize en fonction de sqlType cad du type de donnees du SGBDR
+	updateSqlSize(vRowIndex,true);
+	// Traitement de sqlCounter en fonction de sqlType cad du type de donnees du SGBDR
+	updateSqlCounter(vRowIndex);
+  }
+
+
+  function updateCellsId()  {
+    var tab = document.getElementById('fields');
+    var nbr = tab.rows.length;
+
+    for (var i = 1; i < nbr; i++) {
+      var obj = tab.rows[i];
+      modifyRowIds(obj, i);
+    }
+  }
+
+  function modifyOneId(elt, rowIndex) {
+    var elementId = elt.getAttribute("id");
+    var idx = elementId.indexOf("_");
+    if (idx > -1) {
+      var elementName = elementId.substring(0, idx);
+      elt.setAttribute("id" ,elementName + "_" + rowIndex);
+    }
+  }
+
+  function modifyRowIds(obj, idx) {
+    var inputIdsToModify = obj.getElementsByTagName("INPUT");
+    for (var j=0; j<inputIdsToModify.length; j++)
+      modifyOneId(inputIdsToModify[j], idx);
+  }
+
+
+  function doOnkeyupOnDocument(event)  {
+	// Touches Echap (27) et Tab ou Alt+Tab (9) permettent de masquer l'eventuel MenuDiv affiche
+    var obj = this;
+    if (event == undefined) event = window.event;
+    if (event.keyCode == 27 || event.keyCode == 9) {
+	  if ( vLastMenuDivID != '')
+	    document.getElementById(vLastMenuDivID).style.display = 'none';
+	  }
+    }
+
+  function doOnclickOnDocument()  {
+    // Clic sur le document mais pas sur un MenuDiv
+	// Effacement de l'eventuel MenuDiv affiche
+    if ( !vClickOnMenuDiv )  {
+	  if ( vLastMenuDivID != '') {
+        document.getElementById(vLastMenuDivID).style.display = 'none';
+		vLastMenuDivID = "";
+	  }
+    }
+	// Clic sur un MenuDiv
+	else {
+	  var vPos =  vLastMenuDivID.indexOf('|');
+	  var vId = "";
+	  // Un MenuDiv autre que celui demande est affiche, il faut le masquer
+      if( vPos >= 0 ) {
+	    vId = vLastMenuDivID.substring(0,vPos);
+		document.getElementById(vId).style.display = 'none';
+        vLastMenuDivID = vLastMenuDivID.substring(vPos+1);
+	  }
+	}
+    vClickOnMenuDiv = false;
+  }
+
+
+  function doOnClickOnMenuDiv() {
+   vClickOnMenuDiv = true;
+  }
+
+  // Gestion des evenements
+  function eventInit() {
+    if (n)
+      document.captureEvents(Event.MOUSEMOVE | Event.KEYUP );
+    document.onkeyup = doOnkeyupOnDocument;
+    document.onclick = doOnclickOnDocument;
+    document.getElementById('fields').onkeyup = doKeyUp2;
+    document.onmousedown = getMousePosition;
+  }
+
+
+  function getMousePosition(e) {
+    var x, y;
+    if ( !document.all ) {
+      x = e.pageX;
+      y = e.pageY;
+    }
+    if ( document.all )  {
+      x = event.clientX + document.body.scrollLeft;
+      y = event.clientY + document.body.scrollTop;
+    }
+    sysMouseX = x;
+    sysMouseY = y;
+  }
+
+  // Selection du fichier de desription
+  var vWndProps = "toolbar=no, location=no, directories=no, status=no, menubar=no, resizable=yes, scrollbars=yes, width=700, height=500, left=100, top= 100";
+  var vTorqueRelativePath = "conf/torque/tablesdesc/base/";
+
+  function fSelectFile() {
+    vPath = vTorqueRelativePath + vTqTarget;
+    try {
+      window.open('ShowPage?Template=FileSel&UseFM=yes&path=' + vPath + '&View=list&AccessMode=open&NextAction=window.opener.initLoadFileTableDesc();', '_blank', vWndProps);
+    }
+    catch (e) {
+      alert(e.description);
+    }
+  }
+
+
+  function fSaveFile() {
+    var  XMLCstables = getXmlTableDesc("XmlCstables");
+    if ( XMLCstables != '') {
+      vPath = vTorqueRelativePath + vTqTarget;
+	  try {
+	    window.open('ShowPage?Template=FileSel&UseFM=yes&path=' + vPath + '&View=list&AccessMode=save&NextAction=window.opener.initSaveFileTableDesc();', '_blank', vWndProps);
+	  }
+	  catch (e) {
+	    alert(e.description);
+	  }
+    }
+  }
+
+
+</SCRIPT>
+
+</head>
+<!--
+<params>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <command>Select * From CSDATABASES Order By DBNAME</command>
+    <TableName>CSDATABASES</TableName>
+    <rs>DataBases</rs>
+  </param>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <command>Select distinct(DBTABLE) From CSTABLES Order By DBTABLE</command>
+    <TableName>CSTABLES</TableName>
+    <rs>CSTABLES</rs>
+  </param>
+</params>
+-->
+
+
+<function AddAndSelectOption(OptionValue, OptionView, ValueOfOptionToSelect)>
+<option value=${OptionValue}<if OptionValue == ValueOfOptionToSelect> selected </if>>
+${OptionView}</option>
+</function>
+
+<function SetClassOfOneElt(Flag)>
+<if Flag==0> class="alternation" </if>
+</function>
+
+<body onkeyup="doKeyUp();" onload="eventInit();fInitWinList();applyColsStatut();winInit();" >
+
+<form id="work" csFileToLoad="false" csFileToSave="false" >
+<!--      <div class="MenuElt" value="BIT">BIT</div>
+      <div class="MenuElt" value="TINYINT">TINYINT</div>
+      <div class="MenuElt" value="SMALLINT">SMALLINT</div>
+      <div class="MenuElt" value="INTEGER">INTEGER</div>
+      <div class="MenuElt" value="BIGINT">BIGINT</div>
+      <div class="MenuElt" value="FLOAT">FLOAT</div>
+      <div class="MenuElt" value="REAL">REAL</div>
+      <div class="MenuElt" value="NUMERIC">NUMERIC</div>
+      <div class="MenuElt" value="DECIMAL">DECIMAL</div>
+      <div class="MenuElt" value="CHAR">CHAR</div>
+      <div class="MenuElt" value="VARCHAR">VARCHAR</div>
+      <div class="MenuElt" value="LONGVARCHAR">LONGVARCHAR</div>
+      <div class="MenuElt" value="DATE">DATE</div>
+      <div class="MenuElt" value="TIME">TIME</div>
+      <div class="MenuElt" value="TIMESTAMP">TIMESTAMP</div>
+      <div class="MenuElt" value="BINARY">BINARY</div>
+      <div class="MenuElt" value="VARBINARY">VARBINARY</div>
+      <div class="MenuElt" value="LONGVARBINARY">LONGVARBINARY</div>
+-->
+
+    <div id="net.sourceforge.jtds.jdbc.Driver" TqTarget="mssql" class="MenuDiv" style="display:none;" onclick="doOnClickOnMenuDiv();">
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="BIGINT"           defineSize="NO" autoInc="YES">BIGINT</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="BINARY"           defineSize="OPTIONAL" minSize="1" maxSize="8000" defaultSize="50" autoInc="NO">BINARY</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="BIT"              defineSize="NO" autoInc="NO">BIT</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="CHAR"             defineSize="OPTIONAL" minSize="1" maxSize="8000" defaultSize="10" autoInc="NO">CHAR</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="DATETIME"         defineSize="NO" autoInc="NO">DATETIME</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="DECIMAL"          defineSize="NO" autoInc="YES">DECIMAL</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="FLOAT"            defineSize="NO" autoInc="NO">FLOAT</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="IMAGE"            defineSize="NO" autoInc="NO">IMAGE</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="INT"              defineSize="NO" autoInc="YES">INT</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="MONEY"            defineSize="NO" autoInc="NO">MONEY</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="NCHAR"            defineSize="OPTIONAL" minSize="1" maxSize="4000" defaultSize="10" autoInc="NO">NCHAR</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="NTEXT"            defineSize="NO" autoInc="NO">NTEXT</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="NUMERIC"          defineSize="NO" autoInc="YES">NUMERIC</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="NVARCHAR"         defineSize="OPTIONAL" minSize="1" maxSize="4000" defaultSize="50" autoInc="NO">NVARCHAR</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="REAL"             defineSize="NO" autoInc="NO">REAL</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="SMALLDATETIME"    defineSize="NO" autoInc="NO">SMALLDATETIME</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="SMALLINT"         defineSize="NO" autoInc="YES">SMALLINT</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="SMALLMONEY"       defineSize="NO" autoInc="NO">SMALLMONEY</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="SQL_VARIANT"      defineSize="NO" autoInc="NO">SQL_VARIANT</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="TEXT"             defineSize="NO" autoInc="NO">TEXT</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="TIMESTAMP"        defineSize="NO">TIMESTAMP</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="TINYINT"          defineSize="NO" autoInc="YES">TINYINT</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="UNIQUEIDENTIFIER" defineSize="NO" autoInc="NO">UNIQUEIDENTIFIER</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="VARBINARY"        defineSize="OPTIONAL" minSize="1" maxSize="8000" defaultSize="50" autoInc="NO">VARBINARY</div>
+      <div sgbdr="net.sourceforge.jtds.jdbc.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="VARCHAR"          defineSize="OPTIONAL" minSize="1" maxSize="8000" defaultSize="50" autoInc="NO">VARCHAR</div>
+   </div>
+
+    <div id="oracle.jdbc.driver.OracleDriver" TqTarget="oracle" class="MenuDiv" style="display:none;" onclick="doOnClickOnMenuDiv();">
+<!--      <div class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="ARRAY"     defineSize="NO">ARRAY</div>  -->
+      <div sgbdr="oracle.jdbc.driver.OracleDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="BLOB"      defineSize="NO" autoInc="NO">BLOB</div>
+      <div sgbdr="oracle.jdbc.driver.OracleDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="BFILE"     defineSize="NO" autoInc="NO">BFILE</div>
+      <div sgbdr="oracle.jdbc.driver.OracleDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="CHAR"      defineSize="OPTIONAL" minSize="1" maxSize="2000" defaultSize="10" autoInc="NO">CHAR</div>
+      <div sgbdr="oracle.jdbc.driver.OracleDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="CLOB"      defineSize="NO" autoInc="NO">CLOB</div>
+      <div sgbdr="oracle.jdbc.driver.OracleDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="DATE"      defineSize="NO" autoInc="NO">DATE</div>
+      <div sgbdr="oracle.jdbc.driver.OracleDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="FLOAT"     defineSize="OPTIONAL" minSize="1" maxSize="126" defaultSize="" autoInc="NO">FLOAT</div>
+      <div sgbdr="oracle.jdbc.driver.OracleDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="LONG"      defineSize="NO" autoInc="NO">LONG</div>
+      <div sgbdr="oracle.jdbc.driver.OracleDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="LONG RAW"  defineSize="NO" autoInc="NO">LONG RAW</div>
+      <div sgbdr="oracle.jdbc.driver.OracleDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="NUMBER"    defineSize="OPTIONAL" minSize="1" maxSize="38" defaultSize="" autoInc="YES">NUMBER</div>
+      <div sgbdr="oracle.jdbc.driver.OracleDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="NCHAR"     defineSize="OPTIONAL" minSize="1" maxSize="2000" defaultSize="10" autoInc="NO">NCHAR</div>
+      <div sgbdr="oracle.jdbc.driver.OracleDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="NCLOB"     defineSize="NO" autoInc="NO">NCLOB</div>
+      <div sgbdr="oracle.jdbc.driver.OracleDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="NVARCHAR2" defineSize="OBLIG" minSize="1" maxSize="4000" defaultSize="10" autoInc="NO">NVARCHAR2</div>
+      <div sgbdr="oracle.jdbc.driver.OracleDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="RAW"       defineSize="OBLIG" minSize="1" maxSize="2000" defaultSize="10" autoInc="NO">RAW</div>
+<!--      <div sgbdr="oracle.jdbc.driver.OracleDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="RAWID"     defineSize="NO" autoInc="NO">RAWID</div>  -->
+<!--      <div sgbdr="oracle.jdbc.driver.OracleDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="REAL"      defineSize="NO" autoInc="NO">REAL</div>   -->
+<!--      <div sgbdr="oracle.jdbc.driver.OracleDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="REF"       defineSize="NO" autoInc="NO">REF</div>    -->
+<!--      <div sgbdr="oracle.jdbc.driver.OracleDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="STRUCT"    defineSize="NO" autoInc="NO">STRUCT</div> -->
+<!--      <div sgbdr="oracle.jdbc.driver.OracleDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="URAWID"    defineSize="NO" autoInc="NO">URAWID</div> -->
+      <div sgbdr="oracle.jdbc.driver.OracleDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="VARCHAR2"  defineSize="OBLIG" minSize="1" maxSize="4000" defaultSize="10" autoInc="NO">VARCHAR2</div>
+   </div>
+
+    <div id="org.hsqldb.jdbcDriver" TqTarget="hypersonic" class="MenuDiv" style="display:none;" onclick="doOnClickOnMenuDiv();">
+      <div sgbdr="org.hsqldb.jdbcDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="BIGINT"             defineSize="NO" autoInc="NO">BIGINT</div>
+      <div sgbdr="org.hsqldb.jdbcDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="BINARY"             defineSize="OPTIONAL" minSize="0" maxSize="3000000000" defaultSize="" autoInc="NO">BINARY</div>
+      <div sgbdr="org.hsqldb.jdbcDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="BIT"                defineSize="NO" autoInc="NO">BIT</div>
+      <div sgbdr="org.hsqldb.jdbcDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="CHAR"               defineSize="OPTIONAL" minSize="0" maxSize="3000000000" defaultSize="" autoInc="NO">CHAR</div>
+      <div sgbdr="org.hsqldb.jdbcDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="DATE"               defineSize="NO" autoInc="NO">DATE</div>
+      <div sgbdr="org.hsqldb.jdbcDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="DECIMAL"            defineSize="NO" autoInc="NO">DECIMAL</div>
+      <div sgbdr="org.hsqldb.jdbcDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="DOUBLE"             defineSize="NO" autoInc="NO">DOUBLE</div>
+      <div sgbdr="org.hsqldb.jdbcDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="INTEGER"            defineSize="NO" autoInc="YES">INTEGER</div>
+      <div sgbdr="org.hsqldb.jdbcDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="LONGVARBINARY"      defineSize="OPTIONAL" minSize="0" maxSize="3000000000" defaultSize="" autoInc="NO">LONGVARBINARY</div>
+      <div sgbdr="org.hsqldb.jdbcDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="LONGVARCHAR"        defineSize="OPTIONAL" minSize="0" maxSize="3000000000" defaultSize="" autoInc="NO">LONGVARCHAR</div>
+      <div sgbdr="org.hsqldb.jdbcDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="NUMERIC"            defineSize="NO" autoInc="NO">NUMERIC</div>
+      <div sgbdr="org.hsqldb.jdbcDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="OBJECT"             defineSize="OPTIONAL" minSize="0" maxSize="3000000000" defaultSize="" autoInc="NO">OBJECT</div>
+      <div sgbdr="org.hsqldb.jdbcDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="REAL"               defineSize="NO" autoInc="NO">REAL</div>
+      <div sgbdr="org.hsqldb.jdbcDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="SMALLINT"           defineSize="NO" autoInc="NO">SMALLINT</div>
+      <div sgbdr="org.hsqldb.jdbcDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="TIME"               defineSize="NO" autoInc="NO">TIME</div>
+      <div sgbdr="org.hsqldb.jdbcDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="TIMESTAMP"          defineSize="NO" autoInc="NO">TIMESTAMP</div>
+      <div sgbdr="org.hsqldb.jdbcDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="TINYINT"            defineSize="NO" autoInc="NO">TINYINT</div>
+      <div sgbdr="org.hsqldb.jdbcDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="VARBINARY"          defineSize="OPTIONAL" minSize="0" maxSize="3000000000" defaultSize="" autoInc="NO">VARBINARY</div>
+      <div sgbdr="org.hsqldb.jdbcDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="VARCHAR"            defineSize="OPTIONAL" minSize="0" maxSize="3000000000" defaultSize="" autoInc="NO">VARCHAR</div>
+      <div sgbdr="org.hsqldb.jdbcDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="VARCHAR_IGNORECASE" defineSize="OPTIONAL" minSize="0" maxSize="3000000000" defaultSize="" autoInc="NO">VARCHAR_IGNORECASE</div>
+   </div>
+
+   <div id="org.gjt.mm.mysql.Driver" TqTarget="mysql" class="MenuDiv" style="display:none;" onclick="doOnClickOnMenuDiv();">
+      <div sgbdr="org.gjt.mm.mysql.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="DATE"               defineSize="NO" autoInc="NO">DATE</div>
+      <div sgbdr="org.gjt.mm.mysql.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="DECIMAL"            defineSize="NO" autoInc="NO">DECIMAL</div>
+      <div sgbdr="org.gjt.mm.mysql.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="DOUBLE"             defineSize="NO" autoInc="NO">DOUBLE</div>
+      <div sgbdr="org.gjt.mm.mysql.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="INTEGER"            defineSize="NO" autoInc="YES">INTEGER</div>
+      <div sgbdr="org.gjt.mm.mysql.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="TEXT"               defineSize="OPTIONAL" minSize="0" maxSize="3000000000" defaultSize="" autoInc="NO">TEXT</div>
+      <div sgbdr="org.gjt.mm.mysql.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="NUMERIC"            defineSize="NO" autoInc="NO">NUMERIC</div>
+      <div sgbdr="org.gjt.mm.mysql.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="REAL"               defineSize="NO" autoInc="NO">REAL</div>
+      <div sgbdr="org.gjt.mm.mysql.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="TIME"               defineSize="NO" autoInc="NO">TIME</div>
+      <div sgbdr="org.gjt.mm.mysql.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="TINYINT"            defineSize="NO" autoInc="NO">TINYINT</div>
+      <div sgbdr="org.gjt.mm.mysql.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="VARCHAR"            defineSize="OPTIONAL" minSize="0" maxSize="3000000000" defaultSize="" autoInc="NO">VARCHAR</div>
+      <div sgbdr="org.gjt.mm.mysql.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="DATETIME"           defineSize="NO" autoInc="NO">DATETIME</div>
+      <div sgbdr="org.gjt.mm.mysql.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="LONGTEXT"           defineSize="NO" autoInc="NO">LONGTEXT</div>
+      <div sgbdr="org.gjt.mm.mysql.Driver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="INT"                defineSize="NO" autoInc="YES">INT</div>
+
+   </div>
+
+    <div id="com.informix.jdbc.IfxDriver" TqTarget="informix" class="MenuDiv" style="display:none;" onclick="doOnClickOnMenuDiv();">
+	   <div sgbdr="com.informix.jdbc.IfxDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="BYTE"                      defineSize="NO" autoInc="NO">BYTE</div>
+	   <div sgbdr="com.informix.jdbc.IfxDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="CHAR"                      defineSize="OPTIONAL" minSize="0" maxSize="3000000000" defaultSize="" autoInc="NO">CHAR</div>
+	   <div sgbdr="com.informix.jdbc.IfxDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="DATE"                      defineSize="NO" autoInc="NO">DATE</div>
+	   <div sgbdr="com.informix.jdbc.IfxDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="DATETIME YEAR TO SECOND"   defineSize="NO" autoInc="NO">DATETIME</div>
+	   <div sgbdr="com.informix.jdbc.IfxDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="DECIMAL"                   defineSize="NO" autoInc="NO">DECIMAL</div>
+	   <div sgbdr="com.informix.jdbc.IfxDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="FLOAT"                     defineSize="NO" autoInc="NO">FLOAT</div>
+	   <div sgbdr="com.informix.jdbc.IfxDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="INT"                       defineSize="NO" autoInc="YES">INT</div>
+	   <div sgbdr="com.informix.jdbc.IfxDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="INTERVAL MINUTE TO MINUTE" defineSize="NO" autoInc="NO">INTERVAL</div>
+	   <div sgbdr="com.informix.jdbc.IfxDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="MONEY"                     defineSize="NO" autoInc="NO">MONEY</div>
+	   <div sgbdr="com.informix.jdbc.IfxDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="NCHAR"                     defineSize="OPTIONAL" minSize="1" maxSize="4000" defaultSize="10" autoInc="NO">NCHAR</div>
+	   <div sgbdr="com.informix.jdbc.IfxDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="NVARCHAR"                  defineSize="OPTIONAL" minSize="1" maxSize="4000" defaultSize="10" autoInc="NO">NVARCHAR</div>
+	   <div sgbdr="com.informix.jdbc.IfxDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="SERIAL"                    defineSize="NO" autoInc="YES">SERIAL</div>
+	   <div sgbdr="com.informix.jdbc.IfxDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="SMALLFLOAT"                defineSize="NO" autoInc="NO">SMALLFLOAT</div>
+	   <div sgbdr="com.informix.jdbc.IfxDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="SMALLINT"                  defineSize="NO" autoInc="YES">SMALLINT</div>
+	   <div sgbdr="com.informix.jdbc.IfxDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="TEXT"                      defineSize="NO" autoInc="NO">TEXT</div>
+      <div sgbdr="com.informix.jdbc.IfxDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="VARCHAR"                   defineSize="OPTIONAL" minSize="0" maxSize="254" defaultSize="10" autoInc="NO">VARCHAR</div>
+    </div>
+
+    <div id="com.sybase.jdbc2.jdbc.SybDriver" TqTarget="sybase" class="MenuDiv" style="display:none;" onclick="doOnClickOnMenuDiv();" onclick="doOnClickOnMenuDiv();">
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="BINARY"           defineSize="OPTIONAL" minSize="1" maxSize="255" defaultSize="50" autoInc="NO">BINARY</div>
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="BIT"              defineSize="NO" autoInc="NO">BIT</div>
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="CHAR"             defineSize="OPTIONAL" minSize="1" maxSize="255" defaultSize="10" autoInc="NO">CHAR</div>
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="DATETIME"         defineSize="NO" autoInc="NO">DATETIME</div>
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="DECIMAL"          defineSize="OPTIONAL" minSize="1" maxSize="38"  defaultSize="" autoInc="NO">DECIMAL</div>
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="DOUBLE PRECISION" defineSize="NO" autoInc="NO">DOUBLE PRECISION</div>
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="IMAGE"            defineSize="NO" autoInc="NO">IMAGE</div>
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="INT"              defineSize="NO" autoInc="NO">INT</div>
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="MONEY"            defineSize="NO" autoInc="NO">MONEY</div>
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="NCHAR"            defineSize="OPTIONAL" minSize="1" maxSize="255" defaultSize="10" autoInc="NO">NCHAR</div>
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="NUMERIC"          defineSize="OPTIONAL" minSize="1" maxSize="38"  defaultSize="" autoInc="YES">NUMERIC</div>
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="NVARCHAR"         defineSize="OPTIONAL" minSize="1" maxSize="255" defaultSize="50" autoInc="NO">NVARCHAR</div>
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="REAL"             defineSize="NO" autoInc="NO">REAL</div>
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="SMALLDATETIME"    defineSize="NO" autoInc="NO">SMALLDATETIME</div>
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="SMALLINT"         defineSize="NO" autoInc="NO">SMALLINT</div>
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="SMALLMONEY"       defineSize="NO" autoInc="NO">SMALLMONEY</div>
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="TEXT"             defineSize="NO" autoInc="NO">TEXT</div>
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="TIMESTAMP"        defineSize="NO" autoInc="NO">TIMESTAMP</div>
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="TINYINT"          defineSize="NO" autoInc="NO">TINYINT</div>
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="VARBINARY"        defineSize="OPTIONAL" minSize="1" maxSize="255" defaultSize="50" autoInc="NO">VARBINARY</div>
+      <div sgbdr="com.sybase.jdbc2.jdbc.SybDriver" class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="VARCHAR"          defineSize="OPTIONAL" minSize="1" maxSize="255" defaultSize="50" autoInc="NO">VARCHAR</div>
+   </div>
+
+
+  <div id="WndDiv" class="window" style="left:10px;top:0px;width:430px;" >
+    <div class="titleBar">
+      <span class="titleBarText">${tr.ManageColumnDisplay}</span>
+      <img class="titleBarButtons" title="" src="images/xmledit/buttons.gif" usemap="#WndMap" />
+      <map id="WndMap" name="WndMap">
+        <area shape="rect" coords="0,0,15,13"  href="" title="" title="Minimize" onclick="this.parentWindow.minimize();return false;" />
+        <area shape="rect" coords="16,0,31,13" href="" title="" title="Restore"  onclick="this.parentWindow.restore();return false;" />
+        <area shape="rect" coords="34,0,49,13" href="" title="" title="Close"    onclick="this.parentWindow.close();return false;" />
+      </map>
+    </div>
+    <div id="msg" class="clientArea" style="height:150px;">
+	  <table id="tab" width="100%" border="0" cellspacing="0" cellpadding="0" >
+	    <tr>
+	      <td align="left" ><font class="pagetitle">${tr.AvailableColumns}</font></td>
+	      <td></td>
+	      <td align="left"><font class="pagetitle">${tr.DisplayTheseColumns}</font></td>
+	    </tr>
+	    <tr style="vertical-align: top;">
+	      <td id="DeletedCols" >
+            <div id="MnuDeletedCols" class="MenuDiv">
+            </div>
+          </td>
+	      <td align="center" width="100 px">
+	        <br/><br/>
+	        <img src="icons/icon16/arrow_right.gif" class="noborder" title="${tr.DisplayAllAvailableColumns}" onclick="fAllCols('');"/><br/><br/><br/>
+	        <img src="icons/icon16/arrow_left.gif" class="noborder" title="${tr.HideAllColumns}" onclick="fAllCols('none');"/><br/><br/><br/>
+	      </td>
+	      <td id="DisplayedCols">
+            <div id="MnuDisplayedCols" class="MenuDiv">
+            </div>
+          </td>
+	    </tr>
+      </table>
+    </div>
+  </div>
+
+
+  <div id="WndDiv2" class="window" style="left:10px;top:10px;width:550px;">
+    <div class="titleBar">
+      <SPAN class="titleBarText">${tr.Error}</span>
+      <img class="titleBarButtons" title="" src="images/xmledit/buttons.gif" usemap="#WndMap2" />
+      <map id="WndMap2" name="WndMap2">
+        <area shape="rect" coords="0,0,15,13"  href="" title="" title="Minimize" onclick="this.parentWindow.minimize();return false;" />
+        <area shape="rect" coords="16,0,31,13" href="" title="" title="Restore"  onclick="this.parentWindow.restore();return false;" />
+        <area shape="rect" coords="34,0,49,13" href="" title="" title="Close"    onclick="this.parentWindow.close();return false;" />
+      </map>
+    </div>
+    <div id="msg2" class="clientArea"> <!-- style="height:170px;">  -->
+    </div>
+  </div>
+
+
+  <table align="center" border="1" width="80%" height="110" style="background-color:#E6E6E6;border-color:#FFFFFF;border-collapse:collapse;" >
+    <caption>${tr.CreateATable}</br></br></caption>
+    <tr height="25px">
+      <td width="15%" class="tdbold">${tr.DataSource}</td>
+      <td>
+        <table>
+          <tr>
+            <td>
+              <input id="DataBase" type="text" name="DataBase" size="35" readonly class="fontfield" value="" />
+            </td>
+            <td>
+              <img src="icons/icon16/menu_multiNode.gif" title="${tr.InputList}" onclick="showMenuDiv(this,'MnuDataBase');" />
+            </td>
+          </tr>
+        </table>
+        <div id="MnuDataBase" class="MenuDiv" style="display:none;" onclick="doOnClickOnMenuDiv();">
+          <if DataBases>
+            <foreach DataBase in DataBases>
+              <if      DataBase.DBDRIVER == "org.hsqldb.jdbcDriver"
+                    || DataBase.DBDRIVER == "oracle.jdbc.driver.OracleDriver"
+                    || DataBase.DBDRIVER == "net.sourceforge.jtds.jdbc.Driver"
+                    || DataBase.DBDRIVER == "org.gjt.mm.mysql.Driver"
+                    || DataBase.DBDRIVER == "com.sybase.jdbc2.jdbc.SybDriver"
+                    || DataBase.DBDRIVER == "com.informix.jdbc.IfxDriver" >
+                <div class="MenuElt" value="${DataBase.DBNAME}" driver="${DataBase.DBDRIVER}"
+                 onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltDataSce(this);">
+                 ${DataBase.DBNAME}
+                </div>
+              </if>
+            </foreach>
+          </if>
+        </div>
+      </td>
+    </tr>
+
+    <tr height="25px">
+      <td>${tr.CreateAs}</td>
+      <td noWrap id="tdCreateAs">&nbsp;
+        <div style="display:none">
+          <input id="CreateAs" type="text" name="CreateAs" size="35" readonly class="fontfield" value="" />
+          &nbsp;
+          <img src="icons/icon16/cancel2.gif" style="cursor:pointer;" title="${tr.ClearForm}" onclick="setEmptyTableDesc(true);" />
+        </div>
+      </td>
+    </tr>
+    <tr height="60px">
+      <td>${tr.LoadDescriptionFile}</td>
+      <td>&nbsp;
+        <div id="TableDescFilePath" style="display:none">
+          <input type="text" readonly class="fontfield" size="55" value="" id="csFileOpen" name="csFileOpen" csControl="" csPath="" csFieldName="fData" />
+            <img onclick="fSelectFile('');" src="icons/icon16/treeview.gif" align="absBottom" title="${tr.Selection}" />
+            &nbsp;
+            <img src="icons/icon16/cancel2.gif" style="cursor:pointer;" title="${tr.ClearForm}" onclick="setEmptyTableDesc(true);" />
+		</div>
+      </td>
+    </tr>
+  </table>
+  </br>
+
+  <!-- Input pris en compte par le bouton "Enregistrer" -->
+  <INPUT type="hidden" size="30" style="font-size:10pt" value="" id="csFileSave" name="csFileSave" csControl="" csPath="" csFieldName="csFileSave" />
+
+  <div id="TableDesc" style="display:none">
+   <p align="center">
+       <input type="button" value="${tr.DisplaySQL}" name="viewSql" class="button" onclick="getSqlSchema();">&nbsp;&nbsp;
+       <input type="button" value="${tr.Save}" name="save" class="button" onclick="fSaveFile();">&nbsp;&nbsp;
+       <input id="ButtonManageCols1" value="${tr.Columns_Abbr}" type="button" class="button" onclick="openWinCols();">
+   </p>
+
+   <table align="center" border="1" width="40%" style="background-color:#E6E6E6;border-color:#FFFFFF;border-collapse:collapse;" >
+     <tr>
+       <td>${tr.TableName}</td>
+       <td>
+         <input id="DBTable" type="text" size="30" value="" name="DBTable" class="fontfield" onfocus="loadFileTableDesc();saveFileTableDesc();" />
+       </td>
+     </tr>
+   </table>
+   </br>
+
+   <table name="fields" id="fields" border="1" style="border-color:#FFFFFF;border-collapse:collapse;" width="100%" cellpadding="0" cellspacing="0" onkeyup="doKeyUp2();">
+     <!-- Les colonnes a afficher de façon permanente ne dispose pas d'id -->
+     <thead>
+       <tr>
+         <th width="20px">
+           <img src="icons/icon16/add.gif" style="cursor:pointer;" title="${tr.InsertLineBelow}" onclick="insertOneEmptyRow(0);"></img>
+         </th>
+         <th width="20px">
+           <img src="icons/icon16/cancel2.gif" style="cursor:pointer;" title="${tr.ClearForm}" onclick="setEmptyTableDesc(true);"></img>
+         </th>
+         <th id="order_" colLabel="${tr.Order}" title="${tr.Order}" >${tr.Order}</th>
+         <th noid="name_" colLabel="${tr.Name}" title="${tr.FieldName}">${tr.Name}</th>
+         <th id="sqlType_" colLabel="${tr.SqlType}" title="${tr.SqlType}" >${tr.SqlType}</th>
+         <th id="sqlSize_" colLabel="${tr.SqlLength}" title="${tr.SqlLength}" >${tr.SqlLength}</th>
+         <th id="sqlPK_" colLabel="${tr.SqlPK}" title="${tr.SqlPK}" >${tr.SqlPK}
+           <img src="icons/icon16/cancel2.gif" style="cursor:pointer;" title="${tr.Delete}" onclick="uncheckColumn('sqlPK_');updateSqlNullable();"></img>
+         </th>
+         <th id="sqlNullable_" colLabel="${tr.SqlNullable}" title="${tr.SqlNullable}">${tr.SqlNullable}</th>
+         <th id="sqlCounter_" colLabel="${tr.SqlCounter}" title="${tr.SqlCounter}" >${tr.SqlCounter}
+           <img src="icons/icon16/cancel2.gif" style="cursor:pointer;" title="${tr.Delete}" onclick="uncheckColumn('sqlCounter_');updateSqlNullable();"></img>
+         </th>
+       </tr>
+     </thead>
+     <assign flag=0>
+     <assign row=1>
+     <tbody id='fieldsTBody'>
+     <tr onkeyup="vRowIndex = this.rowIndex;" onmouseup="vRowIndex = this.rowIndex;"
+           <call SetClassOfOneElt(flag)>/>
+         <td width="20px" align="center">
+           <img id="img" src="icons/icon16/add.gif" style="cursor:pointer;" title="${tr.InsertLineBelow}" onclick="insertOneEmptyRow('ROWINDEX');"></img>
+         </td>
+         <td width="20px" align="center">
+           <img align="center" id="img" src="icons/icon16/cancel2.gif" style="cursor:pointer;" title="${tr.DeleteLine}" onclick="removeOneRow();"></img>
+         </td>
+         <td align="center">
+           <input id="order_${row}" type="text" size="4" readonly value="20" name="order" style="background-color:#D4D0C8;" />
+         </td>
+         <td>
+           <input id="name_${row}" type="text" size="25" value="" name="name" torqueAttribute="name" />
+         </td>
+         <td noWrap>
+           <input id="sqlType_${row}" type="text" size="25" readonly value="" name="sqlType" torqueAttribute="type" />
+           <img id="img" class="dim" src="icons/icon16/menu_multiNode.gif" title="${tr.InputList}" onclick="showMenuDiv(this,'DRIVER');"></img>
+         </td>
+         <td align="center">
+           <input id="sqlSize_${row}" type="text" maxlength="4" size="4" align="right" value="" name="sqlSize" torqueAttribute="size" />
+         </td>
+         <td align="center">
+           <input id="sqlPK_${row}" type="radio" name="sqlPK" torqueAttribute="primaryKey" onClick="updateSqlNullable();" value="ON" />
+         </td>
+         <td align="center">
+           <input id="sqlNullable_${row}" type="checkbox" checked name="sqlNullable" torqueAttribute="required" value="ON" />
+         </td>
+         <td align="center">
+           <input id="sqlCounter_${row}" type="radio" name="sqlCounter" torqueAttribute="autoIncrement" onClick="updateSqlNullable();" value="ON" />
+         </td>
+     </tr>
+     <assign flag=(flag+1)%2>
+     <assign row=row+1>
+     </tbody>
+   </table>
+
+   <p align="center">
+       <input type="button" value="${tr.DisplaySQL}" name="viewSql" class="button" onclick="getSqlSchema();">&nbsp;&nbsp;
+       <input type="button" value="${tr.Save}" name="save" class="button" onclick="fSaveFile();">&nbsp;&nbsp;
+       <input id="ButtonManageCols2" value="${tr.Columns_Abbr}" type="button" class="button" onclick="openWinCols();">
+   </p>
+   </div>
+   <br/>
+     <div id="DivSqlSchema" style="display:none">
+       <textarea id="SqlSchema" name="SqlSchema" cols=70 rows=20 wrap="off"></textarea>
+     </div>
+
+  </form>
+
+  <form id="sendDeclareObject" method="post" action="TableFields" target="main">
+    <input id="DBName" name="DBName" type="hidden" value="" />
+    <input id="TableName" name="TableName" type="hidden" value="" />
+    <input id="Mode" name="Mode" type="hidden" value="CreateTable" />
+  </form>
+
+  <form id="sendVerifSynchro" method="post" action="UpdateSqlTableDesc" target="main">
+    <input id="DBName" name="DBName" type="hidden" value="" />
+    <input id="DBTable" name="DBTable" type="hidden" value="" />
+    <input id="TableName" name="TableName" type="hidden" value="" />
+    <input id="Mode" name="Mode" type="hidden" value="CreateTable" />
+  </form>
+
+  <form id="sendCreateTable" method="post" action="GetRecords" target="main">
+    <input id="Template" name="Template" type="hidden" value="CreateTable" />
+  </form>
+
+
+</body>
+</html>
+

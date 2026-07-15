@@ -1,0 +1,163 @@
+<!-- donotincludesecurity -->
+<html>
+    <head>
+    <!-- version : $Revision: 1.19.2.4 $  -->
+    <!-- Template : ${Template} -->
+    <meta http-equiv = "PRAGMA" content = "NO-CACHE" />
+    <title>Acquisition</title>
+    <link rel = "stylesheet"  id = "csslink" type = "text/css" href = "css/${se.stylesheet}" />    	
+    <meta http-equiv="X-UA-Compatible" content="requiresActiveX=true" />
+
+    <script src="scripts/frm.js"></script>
+    <script src="scripts/scu/scu.ihm.js"></script>
+    <style>
+    .tooltip{
+      font-family:Segoe UI,Arial,Sans-Serif;
+      color:#505050;
+      font-size:1em;
+     }
+     .list{
+      list-style-type:none;
+      padding-top:0px;
+     }
+     .separator{
+       position:absolute;
+       top:-3px;
+     }
+     #txtFileName{
+       color:#888888;
+       font-style:italic;
+       font-size:13px;
+     }
+    </style>
+    </head>
+    
+    <body onload="onPageLoad();getWinSize();" class="scu" id="scu" style="overflow:hidden;">
+
+    <!-- Contextual Menu -->
+    <div class="menuContainer" id="menuContainer">
+        <div class="title">${tr.Actions}</div>
+        <div class="actionsContainer">	
+          <div class="action">        
+            <img src="icons/icon16/icon_pencil.png">${tr.Mode}... 
+            <div class="subactions">
+              <div class="label_active" onclick="btnModeEdition_onclick();" id="modelabel_edition">${tr.Edition}</div>
+              <div class="label_inactive" onclick="btnModeSelection_onclick();" id="modelabel_selection">${tr.Selection}</div>
+            </div>
+            <img src="icons/icon16/icon_bin.png">${tr.Deletion}...
+            <div class="subactions">
+              <div onclick="btnRemoveCurrentImage_onclick();">${tr.Selection}</div>
+              <div onclick="btnRemoveAllImages_onclick();">${tr.AllDocuments}</div>
+            </div>
+            <div onclick="useScannerDriver();"><img src="icons/icon16/icon_tools.png">${tr.ScannerInterface}</div>
+         </div>
+        
+        <div class="saveContainer" id="saveContainer">
+         <div class="title">${tr.addToRecord}</div>
+           <div style="margin:10px;">
+            	${tr.FileName} :<font style="position:absolute;right:10px;" class="tooltip" title="Donnez un nom aux images avant de les ajouter à la notice">&nbsp;?&nbsp;</font>
+            	<input type="text" size="25" id="txtFileName" value="${tr.MyPicture}" onfocus="clearInput(this);" csDefault="true"/>
+                <br/><br/>
+                ${tr.Format} :<font style="position:absolute;right:10px;" class="tooltip" title="Choisissez l'extension des images">&nbsp;?&nbsp;</font>
+                <br/>
+                <ul class="list">
+                  <li>
+                    <label for="imgTypejpeg">
+                     <input type="radio" value="jpg" name="ImageType" id="imgTypejpeg" onclick ="selectAndDeselectRadioForAttach();"/>JPEG</label>
+                  </li>
+                  <li>
+                    <label for="imgTypetiff">
+                     <input type="radio" value="tif" name="ImageType" id="imgTypetiff" onclick ="selectAndDeselectRadioForAttach();"/>TIFF</label>
+                  <li>
+                    <label for="imgTypepng">
+                     <input type="radio" value="png" name="ImageType" id="imgTypepng" onclick ="selectAndDeselectRadioForAttach();"/>PNG</label>
+                  </li>
+                  <li style="display:none;">
+                  <label for="imgTypepdf">
+                   <input type="radio" value="pdf" name="ImageType" id="imgTypepdf" onclick ="selectAndDeselectRadioForAttach();"/>${tr.PDFauto}</label>
+                  </li>
+                 </ul>
+                 ${tr.MultipageDocument} :<font style="position:absolute;right:10px;" class="tooltip" title="Choisissez si les images vont être envoyées une par une ou dans un seul document multipage">&nbsp;?&nbsp;</font>
+                	<ul class="list"> <!-- style="display:none;" -->
+                	   <li>
+                        <div for="MultiPageTIFF"><input type="checkbox" id="MultiPageTIFF" onclick ="selectAndDeselectMultiPageCheckbox(1);"/>${tr.TIFFMultipage}</div>
+                       </li>
+                       <li>
+                        <div for="MultiPagePDF"><input type="checkbox" id="MultiPagePDF" onclick ="selectAndDeselectMultiPageCheckbox(2);"/>${tr.EncapsulatedPDF}</div>
+                       </li>
+                       <li>
+                         <div id="noSelectionMessage"><i>${tr.NoMultiPageOptions}</i></div>
+                       </li> 
+                    </ul>
+               <center>
+                 <!-- <input type="button" onclick ="attachDocuments(0);" value="${tr.SendAndKeep}" class="sendbutton notFixed" id="SendAndKeep" title="${tr.SendAndKeep_tooltip}"> -->
+                 <input type="button" onclick ="attachDocuments(1);" value="${tr.SendAndDelete}" class="sendbutton notFixed" id="SendAndDelete" title="${tr.SendAndDelete_tooltip}">
+                 <input type="button" style="background-color: #99999a" value="${tr.Back}" onclick="back()" />
+               </center>
+               </div>
+             </div>
+            
+         </div>
+    </div>
+
+    <!-- Applet Container -->
+    <div class="appletContainer" id="appletContainer" style="display:block;">
+        <div class="thumbContainer" id="thumbContainer">
+            <div class="toolbarContainer enlarge" style="display:block;">
+                <img src="icons/icon16/scu/tlb_bigthumb.png" onclick="bigThumb_onclick();">
+                <img src="icons/icon16/scu/tlb_smallthumb.png" onclick="smallThumb_onclick();">
+                <div style="float:right;margin-right:5px;">
+                  <img src="icons/icon16/scu/tlb_checkAll.png" onclick="selectAllImages();" style="display:block;" id="tlb_checkAll">
+                  <img src="icons/icon16/scu/tlb_uncheckAll.png" onclick="deselectAllImages();" style="display:none;" id="tlb_uncheckAll">
+                </div>
+            </div>
+            <!-- Thumb Container -->
+            <div id="dwtcontrolContainer" class="Conteneur_vignettes"></div>	
+        </div>
+
+        <div class="previewContainer" id="previewContainer">
+            <!-- Picture toolbar -->
+            <div class="toolbarContainer" id="palette" style="display:block;">
+                <img src="icons/icon16/scu/tlb_fit.png" onclick="imageFitWindow_onclick();">
+                <img src="icons/icon16/scu/tlb_full.png" onclick="imageFullSize_onclick();">
+                <img src="icons/icon16/scu/tlb_zoomplus.png" onclick="zoomPlus_onclick();">
+                <img src="icons/icon16/scu/tlb_zoomminus.png" onclick="zoomMinus_onclick();">
+                <img src="images/separator.png" class="separator">
+                <img src="icons/icon16/scu/tlb_rotateleft.png" onclick="btnRotateLeft_onclick();" style="margin-left:25px;">
+                <img src="icons/icon16/scu/tlb_rotateright.png" onclick="btnRotateRight_onclick();">
+                <img src="images/separator.png" class="separator">
+                <img src="icons/icon16/scu/tlb_crop.png" onclick="btnCrop_onclick();"  style="margin-left:25px;">
+            </div>
+            <!-- Previsualization -->
+            <div id="dwtcontrolContainerLargeViewer" class="Conteneur"></div>
+        </div>
+    </div>
+
+    <!-- Réglages : source, options de scan, résolution -->
+    <div class="reglages" id="NumParam" >
+        <div class="action">
+            <img src="icons/icon16/icon_scan.png">${tr.ChooseSource} :<select size="1" id="source" onchange="source_onchange()"><option value = ""></option></select> 
+            <ul>
+                <li><label for = 'ADF'><input type='checkbox' id='ADF' checked />${tr.AutomaticDocumentFeeder}</label></li>
+                <li><label for = 'Duplex'><input type='checkbox' id='Duplex' onclick = "duplexCheckbox();"/>${tr.Duplex}</label></li>
+            </ul>
+        </div>
+        <div class="action">
+            <img src="icons/icon16/icon_eye.png"><label for='Color'> ${tr.Colors} : <select size='1' id='Color'><option value = ''></option></select></label>                
+                <br/>
+            <img src="icons/icon16/icon_pictures.png"><label for='Resolution'>${tr.Resolution} : <select size='1' id='Resolution'><option value = ''></option></select></label>
+        </div>
+        
+        <center><input type="button" onclick ="acquireImage();" value="${tr.Scan}" class="sendbutton" id="NumButton"></center>
+        
+        <div style="display:none">
+            <label for = 'ShowUI'><input type='checkbox' id='ShowUI' />${tr.UseScannerInterface}</label>
+        </div>
+        
+    </div>
+	<script src="scripts/scu/Resources/dynamsoft.webtwain.install.js"> </script>
+    <script src="scripts/scu/Resources/dynamsoft.webtwain.initiate.js"> </script>
+    <script src="scripts/scu/Resources/dynamsoft.webtwain.config.js"> </script>
+	<script src="ShowPage?Template=scripts/scu/traitements_fonctions.js&CSRFId=${se.CSRFId}&DBName=${DBName}&TableName=${TableName}&Code=${UniqueKeyValue}&UseFM=yes""></script>
+    </body>
+</html>

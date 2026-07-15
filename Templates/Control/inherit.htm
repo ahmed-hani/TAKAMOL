@@ -1,0 +1,136 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.13 $ -->
+<title>${tr.EverSuite} - ${tr.Control} - INHERIT</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+
+<script>
+function fSend(obj)
+{
+
+  var vTableName = "";
+  var vForm = document.forms.send;
+  var vobjOption = null;
+  for (var k = 0; k < obj.options.length; k++)
+	  if (obj.options[k].selected == true){
+		  vobjOption = obj.options[k];
+      break;
+		}
+	if (vobjOption)
+  {
+    var vControl = vobjOption.getAttribute("csControl");
+    if (vControl != null)
+      vTableName = getControlParam(vControl, 'TableName');
+    vForm.SrcTableName.value = vTableName;
+    vForm.AutField.value = obj.value;
+    vForm.submit();
+  }
+}
+
+function fSendResult()
+{
+  var vForm = document.forms.work;
+  var vAutField = vForm.AutField.value;
+  var vRetField = vForm.RetField.value;
+  var vResult = "inherit:AutField=" + vAutField + ";";
+  vResult+="RetField=" + vRetField + ";";
+  return vResult;
+}
+
+
+</script>
+
+<!--
+<params>
+  <param>
+    <command>Select ${db.FIELDS} From CSTABLES Where TableName='${DestTableName}' And DBName='${DestDBName}'</command>
+    <TableName>CSTABLES</TableName>
+    <rs>AcsTables</rs>
+    <xml>yes</xml>
+  </param>
+  <param>
+    <command>Select ${db.FIELDS} From CSTABLES Where TableName='${SrcTableName}' And DBName='${DestDBName}'</command>
+    <TableName>CSTABLES</TableName>
+    <rs>RcsTables</rs>
+    <xml>yes</xml>
+  </param>
+</params>
+-->
+
+<body  onload="fSimpleOptionUpdate();">
+<form id="work" method="POST" action="">
+   <table style="border-collapse: collapse ;"  width="400" >
+    <br/>
+
+  <tbody>
+    <tr><u><b>${tr.TheControlParams} INHERIT</b></u><tr/>
+    <tr>
+      <td><b>${tr.Authority}</b></td>
+      <td>
+        <select id="AutField" size="1" name="AutField"
+          csValue="${AutField}" csMulti="unchecked" csSep=""
+          onchange="javascript:fSend(this);"  >
+        <if !AutField>
+          <option value="">${tr.NoAuthority}</option>
+        </if>
+        <foreach Afield in AcsTables.AcsTables.record.FIELDS.table.field >
+          <script>
+          var vControl = "${Afield.control._text}";
+          if (vControl.substr(0,5) == "link:")
+          {
+            var vToWrite = "<option value='${Afield.name._text}'";
+            vToWrite+=" csControl='" + vControl + "'>";
+            vToWrite+=" ${Afield.desc._text}</option>"
+            document.write (vToWrite);
+          }
+          </script>
+          <comment><if (Afield.control._text?string)[0..4] == "link:">
+	          <option value="${Afield.name._text}">${Afield.desc._text}</option>
+          </if></comment>
+        </foreach>
+      </td>
+    </tr>
+
+
+    <tr>
+      <td><b>${tr.FieldReturned}</b></td>
+      <td>
+        <select id="RetField" size="1" name="RetField"
+          csValue="${RetField}"
+          csMulti="unchecked" csSep="">
+        <if AutField>
+        <foreach Rfield in RcsTables.RcsTables.record.FIELDS.table.field >
+	        <option value="${Rfield.name._text}" >${Rfield.desc._text}</option>
+        </foreach>
+        <else>
+          <option value="">${tr.SelectAuthorityField}</option>
+        </if>
+      </td>
+    </tr>
+
+  </tbody>
+  </table>
+  <p align="center">
+    <input type="button" value="${tr.Submit}" name="submit" class="button" onclick="fSendResult();">&nbsp;&nbsp;
+    <input type="reset" value="${tr.Reset}" name="resetCmd" class="button">
+   </p>
+</form>
+
+<form id="send" method="post" action="GetRecords">
+    <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+    <input id="SrcTableName" name="SrcTableName" type="hidden" value="" />
+    <input id="DestDBName" name="DestDBName" type="hidden" value="${DestDBName}" />
+    <input id="DestTableName" name="DestTableName" type="hidden" value="${DestTableName}" />
+    <input id="Template" name="Template" type="hidden" value="Control/inherit" />
+    <input id="returnField" name="returnField" type="hidden" value="${returnField}" />
+    <input id="RField" name="RField" type="hidden" value="${RField}" />
+    <input id="AutField" name="AutField" type="hidden" value="" />
+</form>
+
+
+
+
+</body>
+</html>
+
+

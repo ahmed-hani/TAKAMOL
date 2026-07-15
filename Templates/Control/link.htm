@@ -1,0 +1,1070 @@
+<html>
+  <head>
+    <!-- Version : $Revision: 1.62 $ -->
+    <!-- ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Control} ${Control?upper_case}</title>
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+    </if>
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language="JavaScript" src="scripts/XMLFunctions.js"></SCRIPT>
+    <SCRIPT LANGUAGE="JavaScript" SRC="scripts/ecsform.js"></SCRIPT>
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+
+    <script>
+    <!--
+      var DKEY = '${csDkey.csDkey.record.UNIQUEKEYFIELD._text}';
+
+
+      function finit() {
+          fInitCombo();
+          fInitOthersParams();
+          finitSearchFilter();
+      }
+
+
+      function fSendResult()
+      {
+        var vForm = document.forms.work;
+        var vReturnField = vForm.ReturnField.value;
+        var vOpenerField = vForm.OpenerField.value;
+        var vInsertTableName = vForm.InsertTableName.value;
+        var vTemplate = vForm.Template.value;
+        var vQryType = vForm.QryType.value;
+        var vSrcFields = "";
+        var vDestFields = "";
+        var vSearchFields = "";
+        var vRelatedFields ="";
+        var vIndexFields ="";
+        var vParametername = "";
+        var vOthersParameters = "";
+        var vPrfURIs = "";
+        var vStyleKeys = "";
+        var obj = "";
+
+
+
+        // Recuperation des parametres des zones de type SELECT
+        var tabTags = vForm.getElementsByTagName('SELECT');
+        for (i=0; i < tabTags.length; i++) {
+          obj = tabTags[i];
+          if (obj.value != '') {
+            if (obj.name == 'SrcFields') {
+              vSrcFields+=vSrcFields == ""?"":",";
+              vSrcFields+=obj.value;
+            } else if (obj.name == 'DestFields'){
+              vDestFields+=vDestFields == ""?"":",";
+              vDestFields+=obj.value;
+            } else if (obj.name == 'SearchField'){
+              vSearchFields+=vSearchFields == ""?"":",";
+              vSearchFields+=obj.value;
+            }
+            else if (obj.name == 'RelatedField'){
+                vRelatedFields+=vRelatedFields == ""?"":",";
+                vRelatedFields+=obj.value;
+              }
+              else if (obj.name == 'IndexField'){
+                vIndexFields+=vIndexFields == ""?"":",";
+                vIndexFields+=obj.value;
+              }
+          }
+        }
+
+        // Recuperation des parametres qui sont saisis librement
+        // Il faut que le couple ParameterName/ParameterValue ait des valeurs pour sa prise en cpte
+        tabTags = vForm.getElementsByTagName('INPUT');
+        for (i=0; i < tabTags.length; i++) {
+          obj = tabTags[i];
+          if (obj.name == 'ParameterName') {
+            vParameterName = obj.value;
+          } else if (obj.name == 'ParameterValue'  && vParameterName != ''  &&  obj.value != '')  {
+              vOthersParameters += vParameterName + '=' + obj.value + ";" ;
+              vParameterName="";
+          }
+        }
+
+        var vResult = "${Control}:DBName=${DBName};TableName=${SrcTableName};PrfURI=${PrfURI};";
+        if (vSrcFields !="")
+          vResult+="SrcFields=" + vSrcFields+ ";";
+        if (vDestFields !="")
+          vResult+="DestFields=" + vDestFields + ";";
+        if (vSearchFields !="")
+          vResult+="SearchField=" + vSearchFields + ";";
+        if (vRelatedFields !="")
+           vResult+="RelatedFields=" + vRelatedFields + ";";
+        if (vIndexFields !="")
+           vResult+="IndexFields=" + vIndexFields + ";";
+        vResult+="ReturnField=" + vReturnField + ";";
+        if (vOpenerField != '${RField}')
+          vResult+="OpenerField=" + vOpenerField + ";";
+        if (vInsertTableName != "")
+          vResult+="InsertTableName=" + vInsertTableName + ";";
+        /*if (vReturnField.toUpperCase() == DKEY.toUpperCase() && "${Control}"=="link2")
+          vResult+="LinkKeys=YES;";*/
+        if (vTemplate !="")
+          vResult+="Template=" + vTemplate + ";";
+        if (vQryType !="")
+          vResult+="DefaultSearchMode=" + vQryType + ";";
+        vStyleKeys=document.getElementById("cmb_styleKeys").value;
+        vResult+="StyleKeys=" + vStyleKeys + ";";
+
+        var templateInclude = getTemplateInclude(vForm);
+        if (templateInclude) {
+            vResult+="TemplateInclude=" + templateInclude + ";";
+        }
+        var templateType = getTemplateType(vForm);
+        if (templateType) {
+            vResult+="TemplateType=" + templateType + ";";
+        }
+        var searchFilter = getSearchFilter();
+        if (searchFilter) {
+            vResult+="SearchFilter=" + searchFilter + ";";
+        }
+
+		var vInstantSearch = vForm.InstantSearch.checked;
+		if (!vInstantSearch){
+			vResult+="InstantSearch=no" + ";";
+		}
+		
+        var filteractivate =  vForm.FilterActivateOnSearch.checked
+        if (searchFilter && filteractivate) {
+            vResult+="FilterActivateOnSearch=yes" + ";";
+        }
+        
+
+        if (vOthersParameters !="")
+          vResult+= vOthersParameters;
+        return vResult;
+        //SetCtrl(vResult,'${RField}', '${RowIndex}');
+      }
+
+      function fInitCombo() {
+        var vSrcFields = "${SrcFields}";
+        var vDestFields = "${DestFields}";
+        var vControl = "${Control}";
+        var curTable = document.getElementById('FIELDS');
+        var curTBody = getChildByTagName(curTable, "TBODY");
+
+        if (vSrcFields !='' && vDestFields!='') {
+          var vArraySrcFields = vSrcFields.split(',');
+          var nSF = vArraySrcFields.length;
+          var vArrayDestFields = vDestFields.split(',');
+          var nDF = vArrayDestFields.length;
+          if (nSF == nDF)  {
+            //SrcFields/DestFields Init
+            updateFieldsPair(curTBody, vArrayDestFields[0], vArraySrcFields[0]);
+            for (i=1; i<nSF; i++)  {
+              var newNode = curTBody.cloneNode(true);
+              curTable.appendChild(newNode);
+              updateFieldsPair(newNode, vArrayDestFields[i], vArraySrcFields[i]);
+            }
+            //SearchFields Init
+          } else
+            alert ("${tr.InconsistencyBetweenSourceFieldsAndDestFields}");
+        } else {
+          // Le ctrl est parametre pour la premiere fois
+          // Pour ctrl link et link2 positionnement par defaut au nom du champ ouvrant_lbl
+          if (vControl != "link") {
+            var val = document.getElementById('OpenerField').value + '_lbl';
+            updateFieldsPair(curTBody, val, '');
+          }
+        }
+        // Affichage des zones de saisie des parametres Template et QryType pour definir link_gen
+        // document.getElementById('trTemplate').style.display = '';
+        document.getElementById('trQryType').style.display = '';
+        // Positionnement a une valeur par defaut
+        //document.getElementById('Template').selectedIndex = "1";
+        //document.getElementById('QryType').selectedIndex = "1";
+        fInitSearchFields();
+        fInitRelatedFields();
+        fInitIndexFields();
+        fSimpleOptionUpdate();
+      }
+
+      function getTemplateInclude(vForm) {
+          var templateInclude;
+          var ati = vForm.apparence;
+          for (var i=0; i<ati.length; i++) {
+              if (ati[i].checked) {
+                  if (ati[i].getAttribute("csCustom") == "true") {
+                      templateInclude = vForm.TemplateCustom.value;
+                  }
+                  else {
+                      templateInclude = ati[i].value;
+                  }
+
+              }
+          }
+          return templateInclude;
+      }
+      
+      function getTemplateType(vForm) {
+          var templateType;
+          var ati = vForm.apparence;
+          for (var i=0; i<ati.length; i++) {
+              if (ati[i].checked) {
+                  templateType = ati[i].getAttribute("csType");
+              }
+          }
+          return templateType;
+      }
+
+      function fInitSearchFields() {
+        var vSearchFields = "${SearchField}";
+        if (vSearchFields != "") {
+          var curTable = document.getElementById('SEARCHFIELDS');
+          var curTBody = getChildByTagName(curTable, "TBODY");
+          var vArraySearchFields = vSearchFields.split(',');
+          document.getElementById('SearchField').setAttribute('csValue', vArraySearchFields[0]);
+          for (i=1; i < vArraySearchFields.length; i++) {
+            var newNode = curTBody.cloneNode(true);
+            curTable.appendChild(newNode);
+            newNode.getElementsByTagName('SELECT')[0].setAttribute('csValue', vArraySearchFields[i]);
+          }
+        }
+      }
+
+
+      function fInitRelatedFields() {
+          var vSearchFields = "${RelatedFields}";
+          if (vSearchFields != "") {
+            var curTable = document.getElementById('RELATEDFIELDS');
+            var curTBody = getChildByTagName(curTable, "TBODY");
+            var vArraySearchFields = vSearchFields.split(',');
+            document.getElementById('RelatedField').setAttribute('csValue', vArraySearchFields[0]);
+            for (i=1; i < vArraySearchFields.length; i++) {
+              var newNode = curTBody.cloneNode(true);
+              curTable.appendChild(newNode);
+              newNode.getElementsByTagName('SELECT')[0].setAttribute('csValue', vArraySearchFields[i]);
+            }
+          }
+        }
+
+        function fInitIndexFields() {
+          var vSearchFields = "${IndexFields}";
+          if (vSearchFields != "") {
+            var curTable = document.getElementById('INDEXFIELDS');
+            var curTBody = getChildByTagName(curTable, "TBODY");
+            var vArraySearchFields = vSearchFields.split(',');
+            document.getElementById('IndexField').setAttribute('csValue', vArraySearchFields[0]);
+            for (i=1; i < vArraySearchFields.length; i++) {
+              var newNode = curTBody.cloneNode(true);
+              curTable.appendChild(newNode);
+              newNode.getElementsByTagName('SELECT')[0].setAttribute('csValue', vArraySearchFields[i]);
+            }
+          }
+        }
+      
+
+      function updateFieldsPair (curTBody, vDestField, vSrcField) {
+        curTBody.getElementsByTagName('SELECT')[0].setAttribute('csValue', vDestField);
+        curTBody.getElementsByTagName('SELECT')[1].setAttribute('csValue', vSrcField);
+      }
+
+      // Fonctions associees au tableau "Autres parametres"
+      // Initialisation du contenu du tableau "Autres parametres"
+      function fInitOthersParams() {
+        var vParams="${Params}";
+        vParams = vParams.replace(/[\®]+/g,"%");
+        var vParamsName = "DBName,TableName,SrcTableName,SrcFields,DestFields,SearchField,SearchFilter,ReturnField,OpenerField,RelatedFields,InsertTableName,LinkKeys,SearchTemplate,TemplateInclude,TemplateType,QryType,DefaultSearchMode,PrfURI,StyleKeys,IndexFields,FilterActivateOnSearch,InstantSearch";
+        var vArrayParams = vParams.split(';');
+        var cpt = 0;
+
+        for (i=0; i < vArrayParams.length ; i++)  {
+          var vOneParam = vArrayParams[i].split('=');
+          if ( vOneParam.length == 2 ) {
+            var vParamName = vOneParam[0];
+            var vParamValue = vOneParam[1];
+            if (vParamsName.indexOf(vParamName) == -1) {
+              cpt ++;
+              var curTBody = document.getElementById('OthersParametersTBody');
+              if (cpt == 1) { // Premier parametre
+                updateOtherParamsPair(curTBody, vParamName, vParamValue);
+              } else {
+                insertOneRowOtherParams(vParamName, vParamValue);
+                }
+            }
+          }
+        }
+      }
+
+
+      function finitSearchFilter() {
+          var sf = document.getElementById("SearchFilter").value;
+
+          if (sf) {
+           	  sf = sf.replace(/[\®]+/g,"%");
+              if (sf.length>41 && (sf.substring(0,41) == "javascript.ControlLink.getFilterCriterion")) {
+                  document.getElementById("FilterTypeDynamic").checked = true
+                  displaySearchFilter(false)
+
+
+                  var params =  sf.substring(42,sf.length-1);
+                  var aparams = params.split(',');
+                  if (aparams.length>0) {
+                      var fieldname =  trim(aparams[0]);
+                      fieldname = fieldname.substring(1,fieldname.length-1);
+                      document.getElementById("SFField").value = fieldname;
+                  }
+                  if (aparams.length>1) {
+                      var fieldop =  trim(aparams[1]);
+                      fieldop = fieldop.substring(1,fieldop.length-1);
+                      document.getElementById("SFOperator").value = fieldop;
+                  }
+                  if (aparams.length>2) {
+                      var fieldvalue =  trim(aparams[2]);
+                      fieldvalue = fieldvalue.substring(1,fieldvalue.length-1);
+                      document.getElementById("SFValue").value = fieldvalue;
+                  }
+
+              }
+              else {
+                  document.getElementById("FilterStaticContainer").value = sf;
+
+              }
+          }
+      }
+
+      function getSearchFilter() {
+          var searchFilter;
+          var filterdynamic = document.getElementById("FilterTypeDynamic").checked ;
+          if (filterdynamic) {
+              searchFilter = "javascript.ControlLink.getFilterCriterion("
+              searchFilter += "'" + document.getElementById("SFField").value + "', ";
+              searchFilter += "'" + document.getElementById("SFOperator").value + "', ";
+              searchFilter += "'" + document.getElementById("SFValue").value + "'" ;
+              searchFilter += ")";
+          }
+          else {
+              searchFilter = document.getElementById("FilterStaticContainer").value;
+          }
+          return searchFilter;
+      }
+
+      function trim(str){
+          var sReturn;
+          sReturn = str;
+          sReturn = sReturn.replace(/^\s*|\s*$/g,"");
+          sReturn = sReturn.replace(/\r*|\n*$/g,"");
+          return sReturn;
+       }
+
+      function displaySearchFilter(filterstatic) {
+          document.getElementById("FilterDynamic").style.display = filterstatic?"none":"";
+          document.getElementById("FilterStatic").style.display = filterstatic?"":"none";
+      }
+
+      // Initialisation des valeurs du tableau "Autres parametres"
+      function updateOtherParamsPair(curTBody, vParamName, vParamValue)  {
+        curTBody.getElementsByTagName('INPUT')[0].value = vParamName;
+        curTBody.getElementsByTagName('INPUT')[1].value = vParamValue;
+      }
+
+      // Insertion d'une ligne a la fin du tableau "Autres parametres"
+      // avec les valeurs vParamName et vParamValue
+      function insertOneRowOtherParams(vParamName, vParamValue) {
+        var curTBody = document.getElementById('OthersParametersTBody');
+        var tabRows = curTBody.getElementsByTagName('TR');
+        var newNode = tabRows[0].cloneNode(true);
+        curTBody.appendChild(newNode);
+        updateOtherParamsPair(newNode, vParamName, vParamValue);
+      }
+
+      // Suppression de la derniere ligne a la fin du tableau "Autres parametres"
+      function removeLastRowOtherParams(row) {
+        var curTBody = document.getElementById('OthersParametersTBody');
+        var tabRows = curTBody.getElementsByTagName('TR');
+        if ( tabRows.length > 1 ) {
+           // Suppression derniere ligne
+           curTBody.removeChild(tabRows[tabRows.length - 1]);
+        } else {
+          // Tableau a une seule ligne
+          insertOneRowOtherParams('','')
+          curTBody.removeChild(tabRows[0]);
+        }
+      }
+      function onChangeProfile() {
+        var iIdx = document.forms.work.Profiles.value;
+        if (iIdx != "0") {
+          var sDBName  = document.forms.work.Profiles[iIdx].getAttribute('esDBName');
+          var sDBTable = document.forms.work.Profiles[iIdx].getAttribute('esDBTable');
+          var sPrfURI  = document.forms.work.Profiles[iIdx].getAttribute('esPrfURI');
+          document.forms.work.DBName.value    = sDBName;
+          document.forms.work.TableName.value = sDBTable;
+          document.forms.send.PrfURI.value    = sPrfURI;
+          document.forms.send.TemplateInclude.value    = getTemplateInclude(document.forms.work);
+          document.forms.send.TemplateType.value    = getTemplateType(document.forms.work);
+          document.forms.send.DefaultSearchMode.value   = document.forms.work.QryType.value;
+          fSendCtrlSelection(document.forms.work.TableName);
+        }
+      }
+      function onChangeDBName() {
+        var iIdx = document.forms.work.Profiles.value;
+        if (iIdx != "0") {
+          var sDBName  = document.forms.work.Profiles[iIdx].getAttribute('esDBName');
+          var sDBTable = document.forms.work.Profiles[iIdx].getAttribute('esDBTable');
+          var sPrfURI  = document.forms.work.Profiles[iIdx].getAttribute('esPrfURI');
+          if (document.forms.work.DBName.value != sDBName) {
+            document.forms.work.Profiles.value = "";
+            document.forms.send.PrfURI.value   = "";
+          }
+
+        }
+        document.forms.send.TemplateInclude.value    = getTemplateInclude(document.forms.work);
+        document.forms.send.TemplateType.value    = getTemplateType(document.forms.work);
+        document.forms.send.DefaultSearchMode.value   = document.forms.work.QryType.value;
+        fSendCtrlSelection(document.forms.work.DBName);
+      }
+      function onChangeTableName() {
+        var iIdx = document.forms.work.Profiles.value;
+        if (iIdx != "0") {
+          var sDBName  = document.forms.work.Profiles[iIdx].getAttribute('esDBName');
+          var sDBTable = document.forms.work.Profiles[iIdx].getAttribute('esDBTable');
+          var sPrfURI  = document.forms.work.Profiles[iIdx].getAttribute('esPrfURI');
+
+          var iIdxTBName = document.forms.work.TableName.selectedIndex;
+          var sDBTableTB = document.forms.work.TableName[iIdxTBName].getAttribute('esDBTable');
+          if (sDBTableTB != sDBTable) {
+            document.forms.work.Profiles.value = "";
+            document.forms.send.PrfURI.value   = "";
+          }
+
+        }
+        document.forms.send.TemplateInclude.value    = getTemplateInclude(document.forms.work);
+        document.forms.send.TemplateType.value    = getTemplateType(document.forms.work);
+        document.forms.send.DefaultSearchMode.value   = document.forms.work.QryType.value;
+        fSendCtrlSelection(document.forms.work.TableName);
+      }
+    -->
+    </script>
+  <head>
+<!--
+<params>
+  <param>
+    <if !DBName> <assign DBName=DestDBName> </if>
+    <command>Select DBName From CSDATABASES Order by DBName</command>
+    <TableName>CSDATABASES</TableName>
+    <rs>DATABASES</rs>
+  </param>
+  <param>
+    <command>Select DBTable,TableName From CSTABLES Where DBName='${DBName}' Order By UPPER(TableName)</command>
+    <TableName>CSTABLES</TableName>
+    <rs>Tables</rs>
+  </param>
+  <param>
+    <command>Select ${db.FIELDS}  From CSTABLES Where TableName='${SrcTableName}' And DBName='${DBName}' </command>
+    <TableName>CSTABLES</TableName>
+    <rs>csTables</rs>
+    <xml>yes</xml>
+  </param>
+  <param>
+    <command>Select ${db.FIELDS} From CSTABLES Where TableName='${DestTableName}' And DBName='${DestDBName}'</command>
+    <TableName>CSTABLES</TableName>
+    <rs>csDestTables</rs>
+    <xml>yes</xml>
+  </param>
+  <param>
+    <command>Select UNIQUEKEYFIELD From CSTABLES Where TableName='${SrcTableName}' And DBName='${DBName}' </command>
+    <TableName>CSTABLES</TableName>
+    <rs>csDkey</rs>
+    <xml>yes</xml>
+  </param>
+  <param>
+    <command>
+      SELECT PRFDBNAME,PRFCODE,PRFLABEL,PRFDBTABLE FROM PRFPROFILES
+    </command>
+    <DBName>${sd.prfDBName}</DBName>
+    <TableName>PRFPROFILES</TableName>
+    <rs>rsProfiles</rs>
+  </param>
+</params>
+-->
+  <body  onload="finit();">
+    <form id="work" method="POST" action="">
+      <u><b>${tr.ControlParameters} ${Control?upper_case}</b></u>
+      <br/><br/>
+      <if Control?upper_case !="LINK"><assign styleapparence = "style='display:none'"></if>
+
+      <table cellpadding="0" cellspacing="0"  width="100%" ${styleapparence}>
+        <tHead>
+          <tr>
+            <th align="center"><b>${tr.Apparence_ctrllink}</b></th>
+          </tr>
+        </tHead>
+        <tbody>
+            <if TemplateType && TemplateInclude>
+                <if TemplateType == "combo">
+                	<assign checkedCombo="checked">
+				<elseif TemplateType == "autocomplete">
+					<assign checkedAutoComp="checked">
+                <else>
+                    <assign checkedCustom="checked">
+                    <assign templateCustom=TemplateInclude>
+                </if>
+            </if>
+
+            <tr>
+                <td>
+                    <input id="" type="radio" name="apparence" csType="standard" checked value="" >${tr.Standard}</input>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <input id="" type="radio" name="apparence" csType="combo" ${checkedCombo} value="Records/Controles/link_combo.htm" >${tr.Combo}</input>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <input id="" type="radio" name="apparence" csType="autocomplete" ${checkedAutoComp} value="Records/Controles/link_autoComplete.htm" >${tr.AutoComplete}</input>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <input type="radio" name="apparence" csType="custom" ${checkedCustom} csCustom="true" >${tr.Custom}</input>
+                    <input type="text" name="TemplateCustom" size="120" value="${templateCustom}"/>
+                </td>
+            </tr>
+
+         </tbody>
+      </table>
+
+      <br/>
+
+      <table cellpadding="3" cellspacing="0" border="1" width="100%">
+        <tHead>
+          <tr>
+            <th colspan="2" align="center"><b>${tr.MasterTable}</b></th>
+            <th colspan="2" align="center"><b>${tr.LinkedTable}</b></th>
+          </tr>
+        </tHead>
+        <tbody>
+          <tr>
+          	<td width="25%"><b>${tr.StyleKeys_ctrllink}</b></td>
+            <td width="25%">
+            	<select id="cmb_styleKeys">
+            		<option value="hide" <if StyleKeys=="hide">selected</if> >${tr.Hide}</option>
+            		<option value="show" <if StyleKeys=="show">selected</if> >${tr.Show}</option>
+            		<option value="readonly"<if StyleKeys=="readonly">selected</if> >${tr.ReadOnly}</option>
+            	</select>
+            </td>
+            <td width="25%"><b>${tr.Profiles_ctrllink}</b></td>
+            <td width="25%">
+              <select id="Profiles" size="1" name="Profiles" onchange="javascript:onChangeProfile();"  >
+                <assign iCpt = 0>
+                <option value="${iCpt}"
+                           esDBName  = ""
+                           esDBTable = ""
+                           esPrfCode = ""
+                           esPrfURI  = "">
+                   </option>
+                <foreach profile in rsProfiles>
+                  <if profile.PRFDBNAME != "" && profile.PRFDBTABLE != "">
+                    <assign iCpt = iCpt + 1>
+                    <assign pseudoURI = "${sd.prfDBName}/"+profile.PRFCODE+"/">
+                    <option value     = "${iCpt}"
+                            esDBName  = "${profile.PRFDBNAME}"
+                            esDBTable = "${profile.PRFDBTABLE}"
+                            esPrfCode = "${profile.PRFCODE}"
+                            esPrfURI  = "${pseudoURI}"
+                            <if pseudoURI == PrfURI>selected</if>>
+                      ${profile.PRFLABEL}
+                    </option>
+                  </if>
+                </foreach>
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <td width="25%"><b>${tr.DataBase}</b></td>
+            <td width="25%">${DestDBName}</td>
+            <td width="25%"><b>${tr.DataBase_ctrllink}</b></td>
+            <td width="25%">
+              <select id       = "DBName"
+                      size     = "1"
+                      name     = "DBName"
+                      csMulti  = "unchecked"
+                      csSep    = ""
+                      onchange = "javascript:onChangeDBName();"  >
+                <foreach DataBase in DATABASES>
+                  <option <if DataBase.DBNAME == DBName>selected</if> value="${DataBase.DBNAME}">${DataBase.DBNAME}</option>
+                </foreach>
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <td><b>${tr.TableName}</b></td>
+            <td>${DestTableName}</td>
+            <td><b>${tr.TableName_ctrllink}</b></td>
+            <td>
+              <select id       = "TableName"
+                      size     = "1"
+                      name     = "TableName"
+                      csMulti  = "unchecked"
+                      csSep    = ""
+                      onchange = "javascript:onChangeTableName();"  >
+                <if !SrcTableName>
+                  <option value="">${tr.No_TableName}</option>
+                </if>
+                <foreach Table in Tables>
+                  <option <if Table.TABLENAME == SrcTableName>selected</if> esDBTable='${Table.DBTABLE}' value="${Table.TABLENAME}">${Table.TABLENAME}</option>
+                </foreach>
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <td><b>${tr.OpenerField_ctrllink}</b></td>
+            <td>
+              <select id      = "OpenerField"
+                      size    = "1"
+                      name    = "OpenerField"
+                      csMulti = "unchecked"
+                      csSep   = "" >
+                <if OpenerField>
+                  <assign OpField=OpenerField>
+                <else>
+                  <assign OpField=RField>
+                </if>
+                <foreach field in csDestTables.csDestTables.record.FIELDS.table.field >
+                  <option <if field.name._text == OpField>selected</if> value="${field.name._text}">${field.desc._text}</option>
+                </foreach>
+              </select>
+            </td>
+            <td><b>${tr.ReturnField_ctrllink}</b></td>
+            <td>
+              <select id      = "ReturnField"
+                      size    = "1"
+                      name    = "ReturnField"
+                      csValue = <if ReturnField>"${ReturnField}"<else>"${csDkey.csDkey.record.UNIQUEKEYFIELD._text}"</if>
+                      csMulti = "unchecked"
+                      csSep   = "">
+                <if SrcTableName>
+                  <foreach field in csTables.csTables.record.FIELDS.table.field >
+                      <option value="${field.name._text}">${field.desc._text}</option>
+                    </foreach>
+                <else>
+                  <option value="">${tr.SelectATable}</option>
+                </if>
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <td colspan="4">
+              <table width="100%" border="0">
+                <!--<if csMulti!="xxx">-->
+                  <tr>
+                    <td width="25%"><b>${tr.InheritOtherValues}</b></td>
+                    <td colspan="3" align="center">
+                       <a class="button" border="0" href="#" onclick="cloneRow(getBlockCell(this));"><span><img src="icons/icon16/icn_add.png" border="0" class="icon">${tr.Add}</span></a>
+                       <a class="button" border="0" href="#" onclick="removeRow(getBlockCell(this));"><span><img src="icons/icon16/icn_eliminate.png" border="0" class="icon">${tr.Delete}</span></a>
+                    </td>
+                  </tr>
+                <!--</if>-->
+
+
+                <tr>
+                  <td colspan="4">
+                    <table cellpadding="0" cellspacing="0" id="FIELDS" border="0" width="100%">
+                      <tBody id="FieldsTBody">
+                        <tr>
+                          <td width="25%"><b>${tr.TargetField_ctrllink}</b></td>
+                          <td width="25%">
+                            <select id      = "DestFields"
+                                    size    = "1"
+                                    name    = "DestFields"
+                                    csValue = ""
+                                    csMulti = "unchecked"
+                                    csSep   = "">
+                              <if SrcTableName>
+                                <option value="">${tr.No_TableName}</option>
+                                <foreach field in csDestTables.csDestTables.record.FIELDS.table.field >
+                                  <if field.name._text != "${OpenerField}" && field.name._text != "${RField}" >
+                                    <option value="${field.name._text}">${field.desc._text}</option>
+                                  </if>
+                                  <if  (field.name._text == "${OpenerField}" || field.name._text == "${RField}") >
+                                    <option value="${field.name._text}_lbl">${field.desc._text} (lbl)</option>
+                                  </if>
+                                </foreach>
+                              <else>
+                                <option value="">${tr.SelectATable}</option>
+                              </if>
+                            </select>
+                          </td>
+                          <td width="25%"><b>${tr.SourceField_ctrllink}</b></td>
+                          <td width="25%">
+                            <select id      = "SrcFields"
+                                    size    = "1"
+                                    name    = "SrcFields"
+                                    csValue = ""
+                                    csMulti = "unchecked"
+                                    csSep   = "">
+                              <if SrcTableName>
+                                <option value="">${tr.No_TableName}</option>
+                                <foreach field in csTables.csTables.record.FIELDS.table.field >
+                                  <option value="${field.name._text}">${field.desc._text}</option>
+                                </foreach>
+                              <else>
+                                <option value="">${tr.SelectATable}</option>
+                              </if>
+                            </select>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </tbody>
+
+        <if "${SearchParams}" == "no"><assign StyleSearchTable="display:none"></if>
+        <tbody style="${StyleSearchTable}">
+        <tr >
+          <td rowspan="6" colspan="2">
+            <table border="0" width="100%">
+              <tr>
+                <td width="50%"><b>${tr.RelatedFields_ctrllink}</b>
+                <td class="block">
+                  <a class="button" border="0" href="#" onclick="cloneRow(getBlockCell(this));"><span><img src="icons/icon16/icn_add.png" border="0" class="icon">${tr.Add}</span></a>
+                  <a class="button" border="0" href="#" onclick="removeRow(getBlockCell(this));"><span><img src="icons/icon16/icn_eliminate.png" border="0" class="icon">${tr.Delete}</span></a>
+                </td>
+              </tr>
+              <tr>
+                <td width="50%">&nbsp;</td>
+                <td width="50%">
+                  <table cellpadding="2" cellspacing="0" id="RELATEDFIELDS" border="0">
+                    <tBody >
+                      <tr>
+                        <td>
+                          <select id      = "RelatedField"
+                                  size    = "1"
+                                  name    = "RelatedField"
+                                  csValue = ""
+                                  csMulti = "unchecked"
+                                  csSep   = "">
+                            <if SrcTableName>
+                              <option value="">${tr.No_TableName}</option>
+                              <foreach field in csDestTables.csDestTables.record.FIELDS.table.field >
+                                <option value="${field.name._text}">${field.desc._text}</option>
+                              </foreach>
+                            <else>
+                              <option value="">${tr.SelectATable}</option>
+                            </if>
+                          </select>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </td>
+              </tr>
+            </table>
+
+          </td>
+          <th colspan="2" align="center"><b>${tr.SearchRecords}</b></th>
+        </tr>
+
+
+
+
+
+
+        <tr id="trTemplate" style="display:none">
+          <td><b>${tr.Template}</b></td>
+          <td>
+            <select id      = "Template"
+                    size    = "1"
+                    name    = "Template"
+                    csValue = "${SearchTemplate}"
+                    csMulti = "unchecked"
+                    csSep   = "" >
+              <option value="">${tr.No_Template}</option>
+              <option value="xml/xmlDefQuery">${tr.Generic}</option>
+              <option value="apps/ads/templates/tm">${tr.TopicMap}</option>
+            </select>
+          </td>
+        </tr>
+
+
+        <tr id="trInstantSearch">
+        	<assign checked = "checked"/>
+            <if InstantSearch == "no">
+               <assign checked = "unchecked"/>
+            </if>
+            <td><b>${tr.InstantSearch}</b></td>
+            <td><input type = "checkbox" id="InstantSearch" value = "${InstantSearch}" ${checked}/>${tr.ActivateInstantSearch_ctrllink}</td>
+        </tr>
+
+
+        <tr id="trQryType" style="display:none">
+          <td><b>${tr.SearchType_ctrllink}</b></td>
+          <td>
+            <select id       = "QryType"
+                    size     = "1"
+                    name     = "QryType"
+                    csValue  = "${DefaultSearchMode}"
+                    csMulti  = "unchecked"
+                    csSep    = "" >
+              <option value="">${tr.No_Template}</option>
+              <option value="SQL">${tr.SQL}</option>
+              <option value="FT">${tr.FullText}</option>
+            </select>
+          </td>
+        </tr>
+
+        <tr>
+            <td><b>${tr.SearchFilter_ctrllink}</b>
+            <input type="hidden" id="SearchFilter" value="${SearchFilter}">
+
+            </td>
+            <td>
+            <table border="0" width="100%">
+                <tr>
+                    <td>
+                    <input type="radio" name="filterType" checked onclick="displaySearchFilter(true)">${tr.Custom}
+                    <input id="FilterTypeDynamic" type="radio" name="filterType" onclick="displaySearchFilter(false)">${tr.Dynamic}
+                    </td>
+                </tr>
+                <tr>
+
+                    <td>
+                    <table>
+                        <tr id="FilterStatic" >
+                            <td>
+                                <textarea id="FilterStaticContainer"  cols="50" rows="3"></textarea>
+                            </td>
+                        </tr>
+
+                        <tr id="FilterDynamic" style="display:none">
+                            <td>
+                            <table>
+                                <tr id="Label_Container">
+                                    <th>${tr.Field}</th>
+                                    <th>${tr.Operator}</th>
+                                    <th>${tr.Value}</th>
+
+                                </tr>
+
+
+                                <tr>
+                                    <td><select id="SFField"
+                                        size="1">
+
+                                        <foreach field in
+                                            csTables.csTables.record.FIELDS.table.field>
+                                        <option value="${field.name._text}">${field.desc._text}</option>
+                                        </foreach>
+                                    </select></td>
+                                    <td><select id="SFOperator" size="1">
+                                        <option value="EQ" selected>EQ
+                                        </option>
+                                        <option value="IN">IN
+                                        </option>
+                                        <option value="LIKE">LIKE
+                                        </option>
+                                    </select></td>
+                                    <td><select id="SFValue">
+                                        <if SrcTableName>
+                                        <option value="">${tr.No_TableName}</option>
+                                        <foreach field in
+                                            csDestTables.csDestTables.record.FIELDS.table.field>
+                                        <option value="${field.name._text}">${field.desc._text}</option>
+                                        </foreach>
+                                        <else>
+                                        <option value="">${tr.SelectATable}</option>
+                                        </if>
+                                    </select></td>
+                                </tr>
+                            </table>
+                            </td>
+                        </tr>
+                    </table>
+                    </td>
+
+                 </tr>
+
+                 <tr>
+                    <td>
+                    	<assign checked = ""/>
+                        <if FilterActivateOnSearch == "yes">
+                        	<assign checked = "checked=\"checked\""/>
+                        </if>
+
+                    	<input type="checkbox" name="FilterActivateOnSearch" value="yes" ${checked}/>${tr.ActivateOnSearch_ctrllink}
+                    </td>
+                </tr>
+                </table>
+
+        </td>
+        </tr>
+
+
+        <tr>
+          <td ><b>${tr.SearchFields_ctrllink}</b>
+          <td >
+            <table border="0" width="100%">
+              <tr>
+                <td>
+                  <a class="button" border="0" href="#" onclick="cloneRow(getBlockCell(this));"><span><img src="icons/icon16/icn_add.png" border="0" class="icon">${tr.Add}</span></a>
+                  <a class="button" border="0" href="#" onclick="removeRow(getBlockCell(this));"><span><img src="icons/icon16/icn_eliminate.png" border="0" class="icon">${tr.Delete}</span></a>
+                </td>
+              </tr>
+              <tr>
+                <td >
+                  <table cellpadding="2" cellspacing="0" id="SEARCHFIELDS" border="0">
+                    <tBody >
+                      <tr>
+                        <td>
+                          <select id      = "SearchField"
+                                  size    = "1"
+                                  name    = "SearchField"
+                                  csValue = ""
+                                  csMulti = "unchecked"
+                                  csSep   = "">
+                            <if SrcTableName>
+                              <option value="">${tr.No_TableName}</option>
+                              <foreach field in csTables.csTables.record.FIELDS.table.field >
+                                <option value="${field.name._text}">${field.desc._text}</option>
+                              </foreach>
+                            <else>
+                              <option value="">${tr.SelectATable}</option>
+                            </if>
+                          </select>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+
+
+
+
+        <tr>
+          <th colspan="2" align="center"><b>${tr.CreateRecords}</b></th>
+        </tr>
+        <tr>
+          <td><b>${tr.InsertTableName_ctrllink}</b></td>
+          <td>
+            <select id      = "InsertTableName"
+                    size    = "1"
+                    name    = "InsertTableName"
+                    csValue = "${InsertTableName}"
+                    csMulti = "unchecked"
+                    csSep   = "" >
+              <option value="">${tr.No_TableName}</option>
+              <foreach Table in Tables>
+                <option value="${Table.TABLENAME}">${Table.TABLENAME}</option>
+              </foreach>
+            </select>
+          </td>
+        </tr>
+        </tbody>
+
+     <tbody style="${StyleSearchTable}">
+        <tr>
+
+             <table width="100%" border="0" style="border:1px solid black">
+              <tr>
+                <td><b>${tr.IndexFields_ctrllink}</b>
+                <td>
+                  <a class="button" border="0" href="#" onclick="cloneRow(getBlockCell(this));"><span><img src="icons/icon16/icn_add.png" border="0" class="icon">${tr.Add}</span></a>
+                  <a class="button" border="0" href="#" onclick="removeRow(getBlockCell(this));"><span><img src="icons/icon16/icn_eliminate.png" border="0" class="icon">${tr.Delete}</span></a>
+                </td>
+              </tr>
+              <tr>
+                <td>&nbsp;</td>
+                <td>
+                  <table cellpadding="2" cellspacing="0" id= "INDEXFIELDS" border="0">
+                    <tBody >
+                      <tr>
+                        <td>
+                          <select id      = "IndexField"
+                                  size    = "1"
+                                  name    = "IndexField"
+                                  csValue = ""
+                                  csMulti = "unchecked"
+                                  csSep   = "">
+                            <if SrcTableName>
+                              <option value="">${tr.No_TableName}</option>
+                              <foreach field in csTables.csTables.record.FIELDS.table.field >
+                      <option value="${field.name._text}">${field.desc._text}</option>
+                              </foreach>
+                            <else>
+                              <option value="">${tr.SelectATable}</option>
+                            </if>
+                          </select>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </td>
+              </tr>
+            </table>
+
+        </tr>
+ 	</tbody>
+    </table>
+    <br/><br/>
+    <center>
+      <table cellpadding="0" cellspacing="0" border="1" width="80%">
+        <tbody>
+          <tr>
+            <td colspan="4" width="25%" class="block"><br/><b>${tr.OtherParameters}</b>&nbsp;
+                  <a class="button" border="0" href="#" onclick="insertOneRowOtherParams('','');"><span><img src="icons/icon16/icn_add.png" border="0" class="icon">${tr.Add}</span></a>
+                  <a class="button" border="0" href="#" onclick="removeLastRowOtherParams(this);"><span><img src="icons/icon16/icn_eliminate.png" border="0" class="icon">${tr.Delete}</span></a>
+              <br/><br/>
+            </td>
+          </tr>
+          <tr>
+            <td colspan="4">
+              <table id="OthersParameters" cellpadding="0" cellspacing="0" border="0" width="100%">
+                <tHead>
+                  <tr height="20px">
+                    <th>${tr.Name}</th>
+                    <th>${tr.Value}</th>
+                  </tr>
+                </tHead>
+                <tBody id="OthersParametersTBody">
+                  <tr height="25px">
+                    <td width="35%">
+                        <input id="ParameterName" name="ParameterName" type="text" size="35" value="">
+                    </td>
+                    <td width="65%">
+                        <input id="ParameterValue" name="ParameterValue" type="text" size="60" value="">
+                    </td>
+                  </tr>
+                  </tbody>
+                </table>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </center>
+  </form>
+  <form id="send" method="post" action="GetRecords">
+    <input id="DBName"        name="DBName"        type="hidden" value="${DBName}" />
+    <input id="SrcTableName"  name="SrcTableName"  type="hidden" value="" />
+    <input id="DestDBName"    name="DestDBName"    type="hidden" value="${DestDBName}" />
+    <input id="DestTableName" name="DestTableName" type="hidden" value="${DestTableName}" />
+    <input id="Template"      name="Template"      type="hidden" value="Control/${Control}" />
+    <input id="Control"       name="Control"       type="hidden" value="${Control}" />
+    <input id="RField"        name="RField"        type="hidden" value="${RField}" />
+    <input id="csMulti"       name="csMulti"       type="hidden" value="${csMulti}" />
+    <input id="RowIndex"      name="RowIndex"      type="hidden" value="${RowIndex}" />
+    <input id="PrfURI"        name="PrfURI"        type="hidden" value="${PrfURI}" />
+    <input id="TemplateInclude"      name="TemplateInclude"   type="hidden" value="${TemplateInclude}" />
+    <input id="TemplateType"  name="TemplateType"          type="hidden" value="${TemplateType}" />
+    <input id="DefaultSearchMode"      name="DefaultSearchMode"   type="hidden" value="${DefaultSearchMode}" />
+
+  </form>
+
+  </body>
+</html>

@@ -1,0 +1,738 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision: 1.39 $  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    
+    <title>Main Wizard Setup</title>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="apps/mms/css/esmms.css">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+    <script>
+      var STEPS = new Array();
+      STEPS[0] = 'MailCapture'
+      STEPS[1] = 'ConservationPol'
+      STEPS[2] = 'CaptureScheduler'
+      STEPS[3] = 'Summary'
+
+      var STEPCURSOR = 0;
+
+      function showNextStep(){
+        if(STEPCURSOR < STEPS.length){
+          showStep (STEPCURSOR +1);
+        }
+      }
+
+      function showPrevStep(){
+        if(STEPCURSOR > 0){
+          showStep (STEPCURSOR -1);
+        }
+      }
+
+
+      function showStep(step) {
+          if (step == 0){
+            document.getElementById("PreviousButton").style.display = 'none';
+          }
+          else{
+            document.getElementById("PreviousButton").style.display = 'block';
+          }
+         if (step == STEPS.length-1) {
+            for (i=0; i<STEPS.length-1; i++) {
+              document.getElementById(STEPS[i]+ 'Div').style.display = 'block';
+            }
+            document.getElementById("NextButton").style.display = 'none';
+            document.getElementById("SubmitButton").style.display = 'block';
+         }
+         else {
+           if (STEPCURSOR == STEPS.length-1) {
+              for (i=0; i<STEPS.length-1; i++) {
+                document.getElementById(STEPS[i]+ 'Div').style.display = 'none';
+              }
+              document.getElementById("NextButton").style.display = 'block';
+              document.getElementById("SubmitButton").style.display = 'none';
+           }
+           else {
+              document.getElementById(STEPS[STEPCURSOR] + 'Div').style.display = 'none';
+           }
+           document.getElementById(STEPS[step] + 'Div').style.display = 'block';
+         }
+         document.getElementById(STEPS[STEPCURSOR] + 'Pic').style.display = 'none';
+         document.getElementById(STEPS[step] + 'Pic').style.display = 'block';
+
+         STEPCURSOR = step;
+
+      }
+
+
+      function createNewServiceProfile() {
+        document.getElementById("ProfileListSection").style.display = "none";
+        document.getElementById("ProfileLabelSection").style.display = "block";
+
+        document.getElementById("ProfileDBName").disabled = false;
+
+        document.getElementById("ProfileLabel").disabled=false;
+        document.getElementById("ProfileDBName").disabled = false;
+
+         document.getElementById("ProfilePurgeDelay").value="";
+         document.getElementById("ProfilePurgeUnit").value="DAY";
+
+      }
+
+
+      function listServiceProfiles() {
+
+        selectProfileService();
+
+        document.getElementById("ProfileListSection").style.display = "block";
+        document.getElementById("ProfileLabelSection").style.display = "none";
+
+        document.getElementById("ProfileLabel").disabled=true;
+        document.getElementById("ProfileDBName").disabled = true;
+      }
+
+      function selectProfileService() {
+        selectObj = document.getElementById("ProfileCode");
+        if (selectObj) {
+          var selectedIndex = selectObj.selectedIndex;
+          if (selectObj.options) {
+            var option = selectObj.options[selectedIndex];
+
+            var dbname = option.getAttribute("csdbname");
+            document.getElementById("ProfileDBName").value = dbname;
+
+            var purge_day = option.getAttribute("cspurge_day");
+            var purge_month = option.getAttribute("cspurge_month");
+            var purge_year = option.getAttribute("cspurge_year");
+
+
+            var objProfilePurgeDelay = document.getElementById("ProfilePurgeDelay");
+            var objProfilePurgeUnit = document.getElementById("ProfilePurgeUnit");
+
+
+            if (purge_year != "0") {
+              objProfilePurgeDelay.value = purge_year;
+              objProfilePurgeUnit.value = "YEAR";
+            }
+            else if(purge_month != "0") {
+              objProfilePurgeDelay.value = purge_month;
+              objProfilePurgeUnit.value = "MONTH";
+            }
+            else if (purge_day != "0") {
+              objProfilePurgeDelay.value = purge_day;
+              objProfilePurgeUnit.value = "DAY";
+            }
+            else {
+              objProfilePurgeDelay.value = purge_day;
+            }
+          }
+        }
+      }
+
+
+      function getfolderlist(e) {
+        var formSend = document.forms.send;
+        var url = "MMSAPI?Action=getFolderList";
+        url+="&Protocol=" + formSend.SourceLoader_params_PROTOCOL.value;
+        url+="&Server="   + formSend.SourceLoader_params_SERVER.value;
+        url+="&Port="     + formSend.SourceLoader_params_PORT.value;
+        url+="&User="     + formSend.SourceLoader_params_USER.value;
+        url+="&Password=" + escape(formSend.SourceLoader_params_PASSWORD.value);
+        url+="&Template=apps/mms/templates/sourceloader/folder_assistant.htm"
+        var x = e.screenX+20;
+        var y = e.screenY+20;
+        modalWin(url, '${tr.FolderAssist}', x, y-250, 250,350);
+      }
+
+
+      function modalWin(url, winName, left, top, width, height) {
+            var features = 'left=' +left+ ',top='+ top;
+            features+= ',width=' + width + ',height=' + height;
+            features+= ',toolbar=no,menubar=no,status=no,resizable=no,modal=yes';
+            wd = window.open(url, winName, features);
+            wd.focus();
+      }
+
+
+      function setFolderName(folder) {
+        var formSend = document.forms.send;
+        formSend.SourceLoader_params_FOLDER.value = folder;
+      }
+
+
+      function checkMandatoryField() {
+        var formSend = document.forms.send;
+        var elements = formSend.elements;
+        for (var i=0; i<elements.length; i++) {
+          var element = elements[i];
+          if (element.getAttribute("csMandatory") && element.disable==false) {
+            if (element.value=="") {
+              element.focus();
+              throw "${tr.MandatoryField}";
+            }
+          }
+        }
+      }
+
+
+
+
+
+      function alphaNumericCheck(theChar) {
+        if ((theChar < 48) || (theChar > 122) ||
+           ((theChar > 57) && (theChar < 65)) ||
+           ((theChar > 90) && (theChar < 97))   ) {
+            return false;
+        } else {
+            return true;
+        }
+      }
+
+
+
+
+
+
+      function setSourceLoader() {
+        try {
+          checkMandatoryField();
+          var formSend = document.forms.send;
+          formSend.submit();
+        }
+        catch(e){
+          alert(e);
+        }
+      }
+
+      function startScheduler(scheduleIndex) {
+        var url = "ScheduleManager?UseFM=yes&Action=Start&ClassName=SourceLoaderTask";
+        url+="&TaskIdentity=SourceLoaderMail&Template=apps/core/templates/schedule/TasksList.htm";
+        url+="&ScheduleIndex=" + scheduleIndex;
+        window.open(url, "_self");
+      }
+
+
+    </script>
+  </head>
+
+
+
+  <body >
+    <form name="send" method="POST"  action="MMSAPI" autocomplete="off">
+
+
+
+    <function setParamValue(value, paramName)><if MMS.MMS.ERROR><assign PARAM_VALUE = MMS.MMS.ERROR.params[paramName].value._text><else><assign PARAM_VALUE = value></if></function>
+    <function getParamValue(value, paramName)><if MMS.MMS.ERROR>${MMS.MMS.ERROR.params[paramName].value._text}<else>${value}</if></function>
+
+    <table border="0" cellspacing="2" cellpadding="2" width="100%" height="100%" >
+      <tr style="vertical-align:top;">
+
+        <td align="center">
+          <table>
+
+            <!-- EXCEPTIONS MANAGEMENT -->
+            <tr>
+              <if MMS.MMS.ERROR>
+                <td align="center" style="color:#FF0000">
+                  <if MMS.MMS.ERROR.fatal_error>
+                    <!-- EXCEPTION DURING OPERATION -->
+                    <if Action == "insertsourceloader">
+                      ${tr.MMSInsertFatalError}
+                      <br/>
+                    <elseif Action == "updatesourceloader">
+                      ${tr.MMSUpdateFatalError}
+                      <br/>
+                    </if>
+                  <else>
+                    <!-- CKECK FALSE -->
+                    <if Action == "insertsourceloader">
+                      ${tr.MMSImpossibleInsert}
+                      <br/>
+                    <elseif Action == "updatesourceloader">
+                      ${tr.MMSImpossibleUpdate}
+                      <br/>
+                    </if>
+                  </if>
+                </td>
+              <else>
+                <!-- PARAMETER ERRORS -->
+                <if MMS.MMS.SourceInfos.SourceLoader && MMS.MMS.SourceInfos.SourceLoader.params.@errors._plaintext != "0">
+                  <td align="center" style="color:#FF0000">
+                    <if Action == "insertsourceloader">
+                      ${tr.MMSInsertDone}</br>
+                      ${tr.MMSParametersErrors}
+                    <elseif Action == "updatesourceloader">
+                      ${tr.MMSUpdateDone}</br>
+                      ${tr.MMSParametersErrors}
+                    </if>
+                  </td>
+                <elseif Action == "insertsourceloader" || Action == "updatesourceloader">
+                  <!-- SUCCESSFULL -->
+                  <assign operationsuccessfulled = "true">
+                  <td align="center">
+                    <br/><br/><br/><br/><br/>
+                    <table width="100%" border="0" align="center">
+
+                      <tr>
+                        <td align="center" colspan="2">
+                          <if Action == "insertsourceloader">
+                            <b>${tr.MMSInsertDone}</b><br/><br/>
+                          <elseif Action == "updatesourceloader">
+                            <b>${tr.MMSUpdateDone}</b><br/><br/>
+                          </if>
+                        </td>
+                      </tr>
+
+                      <tr style="vertical-align:middle;">
+                        <td align="center" colspan="2">
+                           <img src="images/done.gif" border="0">
+                        </td>
+                      </tr>
+
+
+
+                      <if MMS.MMS.SourceInfos.Schedulers.Scheduler>
+                        <list MMS.MMS.SourceInfos.Schedulers.Scheduler as scheduler>
+                            <if MMS.MMS.SourceInfos.SourceLoader.code._text == scheduler.Name._text>
+                                <if scheduler.Status._text == "1">
+                                  <assign SchedulerStarted = "true">
+                                </if>
+                                <if !SchedulerStarted>
+                                    <tr><td colspan="2">&nbsp;</td></tr>
+                                    <tr><td colspan="2">&nbsp;</td></tr>
+            
+                                    <tr>
+                                      <td ><b>${tr.start}</b></td>
+                                      <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                                        <img border=0 src="icons/icon24/start.gif" style="cursor:pointer"
+                                                        title="${tr.StartScheduler}" onclick="startScheduler('${scheduler.Id._text}')">
+                                      </td>
+                                    </tr>
+                                  </if>
+                            </if>
+                        </list>
+                      </if>
+
+                      
+
+
+                    </table>
+                  </td>
+                </if>
+              </if>
+            </tr>
+
+
+          <!--DISPLAY PARAMETERS-->
+          <if !operationsuccessfulled>
+          <tr>
+          &nbsp;&nbsp;<br/><br/><br/><br/><br/><br/>
+          <td align="center">
+          <div id="MailCaptureDiv" width="300px" height="100%" style="display:block;" >
+             <br/><br/>
+             <table width="520px"  class="defaulttab" style="background-color:#F3F3F3;" cellspacing="5">
+               <tr>
+                 <td colspan="2" ><font><b>1. ${tr.MailCaptureParameters}</b></font><br/><br/></td>
+               </tr>
+
+               <tr>
+                 <td>&nbsp;${tr.loaderMailName}</td>
+                 <if MMS.MMS.SourceInfos.SourceLoader>
+                   <assign readonly = "readonly">
+                 </if>
+                 <td>
+                    <input csMandatory="true" ${readonly} name="SourceLoader_code" maxlength="50"
+                     value="<call getParamValue(MMS.MMS.SourceInfos.SourceLoader.code._text, "SourceLoader_code")>">
+                 </td>
+               </tr>
+               <tr>
+                 <td style="color:#FF0000" colspan="2" >
+                   ${MMS.MMS.ERROR.params.SourceLoader_code.error_msg._text}
+                 </td>
+               </tr>
+
+
+               <tr>
+                 <td>&nbsp;${tr.loaderMailDescription}</td>
+                 <td>
+                   <input name="SourceLoader_description"
+                    value="<call getParamValue(MMS.MMS.SourceInfos.SourceLoader.description._text, "SourceLoader_description")>">
+                 </td>
+               </tr>
+               <tr>
+                 <td>&nbsp;${tr.Protocol}</td>
+                 <td>
+<!--             <input type="hidden" name="SourceLoader_params_PROTOCOL"  value="imap"/>-->
+                    <select  id="SourceLoader_params_PROTOCOL" name="SourceLoader_params_PROTOCOL" onchange="" >
+                        <option value="imap">imap</option>
+                        <option value="imaps">imaps</option>
+                    </select>
+                    <script>
+                      document.forms.send.SourceLoader_params_PROTOCOL.value = "<call getParamValue(MMS.MMS.SourceInfos.SourceLoader.params.PROTOCOL.value._text, "SourceLoader_params_PROTOCOL")>";
+                    </script>
+                 </td>
+               </tr>
+
+               <tr>
+                 <td>&nbsp;${tr.loaderMailHost}</td>
+                 <td>
+                   <input csMandatory="true" name="SourceLoader_params_SERVER"
+                    value="<call getParamValue(MMS.MMS.SourceInfos.SourceLoader.params.SERVER.value._text, "SourceLoader_params_SERVER")>">
+                 </td>
+               </tr>
+
+
+               <tr>
+                 <td>&nbsp;${tr.loaderMailPort} <i>(${tr.DefValue} : 143)</i></td>
+                 <td>
+                   <assign sourceloaderport =  MMS.MMS.SourceInfos.SourceLoader.params.PORT.value._text>
+                   <if sourceloaderport == "-1" || sourceloaderport == "">
+                      <assign sourceloaderport = "143">
+                   </if>
+                   <input csMandatory="true" name="SourceLoader_params_PORT"
+                    value="<call getParamValue(sourceloaderport, "SourceLoader_params_SERVER")>">
+                 </td>
+               </tr>
+
+               <tr>
+                 <td style="color:#FF0000" colspan="2" >
+                   ${MMS.MMS.SourceInfos.SourceLoader.params.SERVER.error_msg._text}
+                 </td>
+               </tr>
+
+               <tr>
+                 <td>&nbsp;${tr.loaderMailUser}</td>
+                 <td>
+                   <input csMandatory="true" name="SourceLoader_params_USER"
+                    value="<call getParamValue(MMS.MMS.SourceInfos.SourceLoader.params.USER.value._text, "SourceLoader_params_USER")>">
+                 </td>
+               </tr>
+
+
+               <tr>
+                 <td>&nbsp;${tr.loaderMailPassword} </td>
+                 <td>
+                   <input csMandatory="true" type="password" autocomplete="off" name="SourceLoader_params_PASSWORD"
+                   value="<call getParamValue(MMS.MMS.SourceInfos.SourceLoader.params.PASSWORD.value._text, "SourceLoader_params_PASSWORD")>">
+                 </td>
+               </tr>
+               <tr>
+                 <td style="color:#FF0000" colspan="2" >
+                   ${MMS.MMS.SourceInfos.SourceLoader.params.USER.error_msg._text}
+                 </td>
+               </tr>
+
+
+               <tr>
+                 <td>&nbsp;${tr.loaderMailSourceFolder}</td>
+                 <td>
+                   <input csMandatory="true" name="SourceLoader_params_FOLDER" size="40"
+                    value="<call getParamValue(MMS.MMS.SourceInfos.SourceLoader.params.FOLDER.value._text, "SourceLoader_params_FOLDER")>">
+
+                   <img src="icons/icon16/icon_folderOpen.png" onclick="getfolderlist(event)" title="${tr.createNewServiceProfile}" style="cursor:pointer;">
+                 </td>
+               </tr>
+               <tr>
+                 <td style="color:#FF0000" colspan="2" >
+                   ${MMS.MMS.SourceInfos.SourceLoader.params.FOLDER.error_msg._text}
+                 </td>
+               </tr>
+             </table>
+
+             <input type="hidden" name="SourceLoader_params_RECURSIVE"  value="true"/>
+             <input type="hidden" name="SourceLoader_params_POST_OPERATION"  value="MARK_AS_READ"/>
+             <input type="hidden" name="SourceLoader_params_ADD_ATTACHED_DOCS"  value="false"/>
+
+             <br/><br/>
+
+
+          </div>
+
+          <div id="ConservationPolDiv" width="100%" height="100%" style="display:none;">
+            <br />
+            <if MMS.MMS.ERROR>
+              <assign routerProfileCode = MMS.MMS.ERROR.params.Profile_code.value._text>
+            <elseif MMS.MMS.SourceInfos.SourceRouters.router>
+              <assign routerProfileCode = MMS.MMS.SourceInfos.SourceRouters.router[0].mapping.params.profile._text>
+            </if>
+
+            <table width="500px"  class="defaulttab" style="background-color:#F3F3F3;" cellspacing="0" border="0">
+               <tr>
+                 <td colspan="2">
+                   <font><b>2. ${tr.ConservationPolicy}</b></font>
+                 </td>
+               </tr>
+
+               <tr>
+                 <td >${tr.Label}</td>
+                 <td>
+                   <if MMS.MMS.SourceInfos.ProfilesServiceList.ProfileService>
+                     <if MMS.MMS.ERROR.params.Profile_label.value._text>
+                       <assign styleListSection="display:none">
+                     <else>
+                       <assign styleLabelSection="display:none">
+                       <assign disabled ="disabled">
+                     </if>
+                     <div id="ProfileListSection" style="${styleListSection}">
+                        <select  id="ProfileCode" name="Profile_code" onchange="selectProfileService()" >
+                          <list MMS.MMS.SourceInfos.ProfilesServiceList.ProfileService as profileService>
+                            <if profileService_index == 0>
+                              <assign usedProfile =  profileService>
+                            </if>
+                            <assign selected ="">
+                            <if routerProfileCode == profileService.Profile.ProfileCode._text>
+                               <assign usedProfile =  profileService>
+                               <assign selected ="selected">
+                            </if>
+
+                            <option ${selected}
+                              cscode="${profileService.Profile.ProfileCode._text}"
+                              cspurge_day="${profileService.Profile.ProfilePurgeDelay.DELAY.DAY._text}"
+                              cspurge_month="${profileService.Profile.ProfilePurgeDelay.DELAY.MONTH._text}"
+                              cspurge_year="${profileService.Profile.ProfilePurgeDelay.DELAY.YEAR._text}"
+
+                              csdbname="${profileService.Profile.ProfileDBName._text}"
+                              value="${profileService.Profile.ProfileCode._text}">${profileService.Profile.ProfileLabel._text}
+                            </option>
+                          </list>
+                        </select>
+                        <img src="icons/icon16/add.gif" onclick="createNewServiceProfile()" title="${tr.createNewServiceProfile}" style="cursor:pointer;"/>
+
+                    </div>
+                  </if>
+
+                  <div id="ProfileLabelSection"  style="${styleLabelSection}">
+                      <input id="ProfileLabel" csMandatory="true" name="Profile_label"
+                        value="${MMS.MMS.ERROR.params.Profile_label.value._text}"/>
+
+
+
+                      <if MMS.MMS.SourceInfos.ProfilesServiceList.ProfileService>
+                        <img src="icons/icon16/doc_view.gif" onclick="listServiceProfiles()" title="listServiceProfiles" style="cursor:pointer;">
+                      </if>
+                  </div>
+
+                </td>
+              </tr>
+
+
+
+
+              <tr>
+                <td >${tr.DBName}</td>
+                <td>
+
+
+                  <select  csMandatory="true" ${disabled}  id="ProfileDBName" name="Profile_dbname">
+                    <assign ProfileDBName = "">
+                    <if MMS.MMS.ERROR>
+                      <assign ProfileDBName = MMS.MMS.ERROR.params.Profile_dbname.value._text>
+                    <else>
+                      <if usedProfile>
+                        <assign ProfileDBName =  usedProfile.Profile.ProfileDBName._text>
+                      </if>
+                    </if>
+
+                    <list MMS.MMS.SourceInfos.DBs.DB as database>
+                      <assign selected = "">
+                      <if ProfileDBName == database.DBName._text>
+                        <assign selected ="selected">
+                      </if>
+                      <option ${selected} value="${database.DBName._text}">${database.DBName._text}</option>
+                    </list>
+
+                  </select>
+                </td>
+              </tr>
+
+
+
+
+
+
+
+
+              <tr>
+                <td >${tr.purgedelay}</td>
+                <td>
+                  <if MMS.MMS.ERROR>
+                    <assign Profile_purgedelay = MMS.MMS.ERROR.params.Profile_purgedelay.value._text>
+                    <assign Profile_purgedelay_unit = MMS.MMS.ERROR.params.Profile_purgedelay_unit.value._text>
+                  <else>
+                    <if usedProfile>
+                      <if usedProfile.Profile.ProfilePurgeDelay.DELAY.DAY._text !="0">
+                        <assign Profile_purgedelay = usedProfile.Profile.ProfilePurgeDelay.DELAY.DAY._text>
+                        <assign Profile_purgedelay_unit = "DAY">
+                      <elseif usedProfile.Profile.ProfilePurgeDelay.DELAY.MONTH._text !="0">
+                        <assign Profile_purgedelay = usedProfile.Profile.ProfilePurgeDelay.DELAY.MONTH._text>
+                        <assign Profile_purgedelay_unit = "MONTH">
+                      <elseif usedProfile.Profile.ProfilePurgeDelay.DELAY.YEAR._text !="0">
+                        <assign Profile_purgedelay = usedProfile.Profile.ProfilePurgeDelay.DELAY.YEAR._text>
+                        <assign Profile_purgedelay_unit = "YEAR">
+                      </if>
+                    </if>
+                  </if>
+
+                  <table cellspacing="0" cellspadding="0">
+                    <tr>
+                      <td>
+                        <input id = "ProfilePurgeDelay" name="Profile_purgedelay" type="text" size="5"
+                         value="${Profile_purgedelay}"/>
+                      </td>
+                      <td>
+                        <select id="ProfilePurgeUnit" name="Profile_purgedelay_unit">
+                          <option <if Profile_purgedelay_unit=="DAY">selected</if> value="DAY">${tr.Day}</option>
+                          <option <if Profile_purgedelay_unit=="MONTH">selected</if> value="MONTH">${tr.Month}</option>
+                          <option <if Profile_purgedelay_unit=="YEAR">selected</if> value="YEAR">${tr.Year}</option>
+                        </select>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+
+            <br/><br/>
+
+          </div>
+
+          <div id="CaptureSchedulerDiv" width="100%" height="100%" style="display:none;">
+             <br/>
+             <table width="500px"  class="defaulttab" style="background-color:#F3F3F3;" cellspacing="5">
+               <tr>
+                 <td colspan="2">
+                   <font><b>3. ${tr.CapturePeriodicity}</b></font>
+                 </td>
+               </tr>
+                <tr>
+                  <td >${tr.periodicity}</td>
+                  <td>
+                    <assign periodicity = "3600000">
+                    <if MMS.MMS.SourceInfos.Schedulers.Scheduler>
+                      <assign periodicity = MMS.MMS.SourceInfos.Schedulers.Scheduler[0].Periodicity._text>
+                    </if>
+
+                    <call setParamValue(periodicity, "Scheduler_periodicity")>
+                    <select id="SchedulerPeriodicity" csMandatory="true" name="Scheduler_periodicity">
+                      <option <if PARAM_VALUE=="10000">selected</if> value="10000">10 ${tr.s}</option>
+                      <option <if PARAM_VALUE=="20000">selected</if> value="20000">20 ${tr.s}</option>
+                      <option <if PARAM_VALUE=="30000">selected</if> value="30000">30 ${tr.s}</option>
+                      <option <if PARAM_VALUE=="60000">selected</if> value="60000">1 ${tr.mn}</option>
+                      <option <if PARAM_VALUE=="120000">selected</if> value="120000">2 ${tr.mn}</option>
+                      <option <if PARAM_VALUE=="300000">selected</if> value="300000">5 ${tr.mn}</option>
+                      <option <if PARAM_VALUE=="600000">selected</if> value="600000">10 ${tr.mn}</option>
+                      <option <if PARAM_VALUE=="900000">selected</if> value="900000">15 ${tr.mn}</option>
+                      <option <if PARAM_VALUE=="1800000">selected</if> value="1800000">30 ${tr.mn}</option>
+                      <option <if PARAM_VALUE=="3600000">selected</if> value="3600000">1 ${tr.h}</option>
+                      <option <if PARAM_VALUE=="7200000">selected</if> value="7200000">2 ${tr.h}</option>
+                      <option <if PARAM_VALUE=="1080000">selected</if> value="10800000">3 ${tr.h}</option>
+                      <option <if PARAM_VALUE=="2160000">selected</if> value="21600000">6 ${tr.h}</option>
+                      <option <if PARAM_VALUE=="53200000">selected</if> value="53200000">12 ${tr.h}</option>
+                    </select>
+                  </td>
+                </tr>
+
+                <tr>
+                  <td >${tr.AutoStart}</td>
+                  <td>
+                    <if MMS.MMS.ERROR>
+                        <assign AutoStart = MMS.MMS.ERROR.params.Scheduler_autostart.value._text>
+                    <elseif MMS.MMS.SourceInfos.Schedulers.Scheduler>
+                        <assign AutoStart = MMS.MMS.SourceInfos.Schedulers.Scheduler[0].AutoStart._text>
+                    </if>
+                    <input type="checkbox" id="SchedulerAutoStart" value="true"<if AutoStart=="true">checked</if> name="Scheduler_autostart"/>
+                  </td>
+                </tr>
+
+                <if sourceloadercode || MMS.MMS.SourceInfos.SourceLoader.code._text>
+                <tr>
+                  <td >${tr.updateRouters}</td>
+                  <td>
+                    <input type="checkbox" id="SourceLoader_params_UPDATEROUTERS" value="true" name="SourceLoader_params_UPDATEROUTERS"/>
+                  </td>
+                </tr>
+                </if>
+
+
+
+
+
+
+
+             </table>
+             <br /><br />
+          </div>
+
+          <table border="0">
+            <tr>
+              <td>
+                <div style="display:none" id="PreviousButton">
+                  <a class="button" border="0" href="#" onclick="showPrevStep()"><span><img src="icons/icon16/previous.gif" border="0" class="icon">${tr.Previous}</span></a>
+                </div>
+              </td>
+              <td>
+                <div id="NextButton" >
+                  <a class="button" border="0" href="#" onclick="showNextStep()"><span><img src="icons/icon16/forward2.gif" border="0" class="icon">${tr.Next}</span></a>
+                </div>
+              </td>
+              <td>
+                <div style="display:none" id="SubmitButton">
+                  <a class="button" border="0" href="#" onclick="setSourceLoader()"><span><img src="icons/icon16/valid.gif" border="0" class="icon">${tr.Validate}</span></a>
+                </div>
+              </td>
+            </tr>
+          </table>
+
+
+        </td>
+        </tr>
+        </table>
+        </td>
+        </if>
+
+        <if !operationsuccessfulled>
+        <td width="300px" style="background-color:#E6E6E6;cursor:pointer;">
+           <table width="100%" height="100%" style="vertical-align:top;" cellspacing="2" cellpadding="3" border="0">
+             <tr>
+               <td colspan="2">
+                 <br/><b>${tr.StepOfTheParamsProcess}</b><br/><br/>
+               </td>
+             </tr>
+             <tr onClick="showStep(0);">
+               <td width="20px"><img src="apps/mms/images/wizard_arrow.gif" id="MailCapturePic" style="display:block;"></td>
+               <td>1. ${tr.MailCaptureParameters}</td>
+             </tr>
+
+             <tr onClick="showStep(1);">
+               <td ><img src="apps/mms/images/wizard_arrow.gif" id="ConservationPolPic" style="display:none;"></td>
+               <td>2. ${tr.ConservationPolicy}</td>
+             </tr>
+             <tr onClick="showStep(2);">
+               <td ><img src="apps/mms/images/wizard_arrow.gif" id="CaptureSchedulerPic" style="display:none;"></td>
+               <td>3. ${tr.CapturePeriodicity}</td>
+             </tr>
+
+             <tr onClick="showStep(3);">
+               <td ><img src="apps/mms/images/wizard_arrow.gif" id="SummaryPic" style="display:none;"></td>
+               <td>${tr.DataSummary}</td>
+             </tr>
+             <tr height="100%"><td>&nbsp;</td></tr>
+        </td>
+        </if>
+      </tr>
+    </table>
+
+    <call setParamValue(MMS.MMS.SourceInfos.SourceLoader.code._text, "SourceLoader_code")>
+    <if PARAM_VALUE>
+      <assign postAction = "updatesourceloader">
+    <else>
+      <assign postAction = "insertsourceloader">
+    </if>
+
+    <input type="hidden" name="Action" value="${postAction}"/>
+    <input type="hidden" name="Template" value="${Template}"/>
+
+    </form>
+  </body>
+</html>

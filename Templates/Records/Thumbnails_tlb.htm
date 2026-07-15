@@ -1,0 +1,155 @@
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.43.2.1 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+
+<title>${tr.EverSuite} - ${tr.ToolBar}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="ShowPage?Template=scripts/Records/Thumbnails_tlb.js"></script>
+<script type="text/javascript" src="ShowPage?Template=scripts/Records/DocClipBoard.js&UseFM=yes&DBName=${DBName}&TableName=${TableName}&Code=${Code}"></script>
+<script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+<script type="text/javascript" src="scripts/jquery/jquery-1.9.0.js"></script>
+
+<style>
+img.disabled{
+    cursor:auto;
+    opacity:0.3;
+    padding: 3px;
+    border: 2px solid transparent;
+}
+img.active {
+    -webkit-transition: all 0.4s ease;
+    -moz-transition: all 0.4s ease;
+    -o-transition: all 0.4s ease;
+    -ms-transition: all 0.4s ease;
+    transition: all 0.4s ease;
+    opacity: 0.7;
+    border: 3px solid transparent;
+    padding: 3px;
+    background-color: transparent;
+    cursor:pointer;
+}
+img.active:hover {
+    opacity: 1;
+    border: 3px solid #00ae8d;
+    background-color: transparent;
+}
+img.active:active {
+    border: 3px solid #00ae8d;
+    background-color: #FFAB4C;
+}
+</style>
+</head>
+<body onload="displayThumbnails();">
+    <form id="work" onsubmit="return false">
+        <!-- From DocClipBoard_tlb-->
+        <if "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes"
+         || "${hasRight(GLOBALRIGHT.MERGE,ais,user,${se.usercode})}" == "yes"
+         || "${hasRight(GLOBALRIGHT.ZIP,ais,user,${se.usercode})}" == "yes" >
+        <div class="toolbar_main" style="display: none;">
+            <table width="100%" border="0" cellpadding="0" cellspacing="0" id="iconsTable">
+                <tr>
+                  <if "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes">
+                    <!-- When all docs are loaded we check if at least one of them has this right 
+                        if "${lastestRevision.Rights.Update._text}" == "true" > -->
+                    <td name="write">
+                        <img id="copy" class="active"
+                        src="icons/icon16/icon_copy.png"
+                        onclick="CopySelectedDocs();"
+                        title="${tr.Copy}" />
+                    </td>
+                    <!-- When all docs are loaded we check if at least one of them has this right 
+                        if "${lastestRevision.Rights.Delete._text}" == "true" > -->
+                    <td name="delete">
+                        <img id="cut" class="active"
+                        src="icons/icon16/icon_cut.png"
+                        onclick="CutSelectedDocs();"
+                        title="${tr.Cut}" />
+                    </td>
+                    <!-- When all docs are loaded we check if at least one of them has this right 
+                        if "${lastestRevision.Rights.Update._text}" == "true" > -->
+                    <td name="paste">
+                        <img src="icons/icon16/icon_clipboard.png" class="active"
+                        onclick="CheckAndPasteSelectedDocs()"
+                        title="${tr.Paste}" />
+                    </td>
+                    <td name="write">
+                        <img src="icons/icon16/icon_sort.png" class="active"
+                        onclick="arrange()" title="${tr.Arrange}" />
+                    </td>
+                  </if>
+                  <if "${hasRight(GLOBALRIGHT.MERGE,ais,user,${se.usercode})}" =="yes" >
+                    <td>
+                        <img class="active"
+                        id="img.GLOBALRIGHT.MERGE"
+                        src="icons/icon16/icon_pdf.png"
+                        onclick="javascript:mergeDocs( this, null, '${decode(ContextParams, R.DOC.CategoryFilter)}')"
+                        title="${tr.MultiSelectionPDF}" />
+                    </td>
+                    <td>
+                        <img type="image" class="active"
+                        id="img.GLOBALRIGHT.MERGE.TIFF"
+                        src="icons/icon16/icon_pictures.png"
+                        onClick="mergeDocsTiff( this, null, '${decode(ContextParams, R.DOC.CategoryFilter)}')"
+                        title="${tr.MultiSelectionTIFF}" />
+                    </td>
+                  </if>
+                  <if "${hasRight(GLOBALRIGHT.ZIP,ais,user,${se.usercode})}" =="yes" >
+                    <td>
+                        <img src="icons/icon16/icon_zip.png"
+                        id="ZipAllDocs" title="${tr.ZipAllDocs}"
+                        class="active" onclick="zipDocs();" />
+                    </td>
+                  </if>
+                    <td>
+                        <img src="images/Records/ais_show.gif"
+                        id="OpenCloseAIS" title="${tr.OpenCloseAIS}"
+                        onclick="showHideAIS();" class="active" />
+                    </td>
+                </tr>
+            </table>
+        </div>
+        </if>
+
+
+        <div>
+            <!-- <b>${tr.Category}</b><br> -->
+            <INPUT id="Category" TYPE="TEXT" NAME="Category" size="20"
+                maxlength="30" onKeyUp="onCategoryKeyUp(event);"
+                style="display: none">
+        </div>
+    </form>
+
+    <form name="send" action="Doc" target="frmThumbnails_container">
+        <input name="HideToolBar" type="hidden" value="${HideToolBar}" />
+        <input name="Action" type="hidden" value="SearchFromRecord" />
+        <input name="Template" type="hidden" value="Records/Thumbnails.htm" />
+        <input name="DBName" type="hidden" value="${DBName}" />
+        <input name="TableName" type="hidden" value="${TableName}" />
+        <input name="Code" type="hidden" value="${Code}" />
+        <input name="ContextParams" type="hidden" value="${ContextParams}" />
+        <input name="DocToLoad" type="hidden" value="" />
+        <input name="Refresh" type="hidden" value="" />
+        <input name="CategoryFilter" type="hidden" value="${decode(ContextParams,R.DOC.CategoryFilter)}" />
+    </form>
+
+    <form name="clipboard" action="Doc" target="ifrClipBoard">
+        <input name="HideToolBar" type="hidden" value="${HideToolBar}" />
+        <input name="Action" type="hidden" value="" />
+        <input name="Template" type="hidden" value="Records/doneClipBoard.htm" />
+        <input name="DBName" type="hidden" value="${DBName}" />
+        <input name="TableName" type="hidden" value="${TableName}" />
+        <input name="Code" type="hidden" value="${Code}" />
+        <input name="ContextParams" type="hidden" value="${ContextParams}" />
+        <input name="DocToLoad" type="hidden" value="" />
+        <input name="Refresh" type="hidden" value="" />
+        <input name="CategoryFilter" type="hidden" value="${decode(ContextParams,R.DOC.CategoryFilter)}" />
+        <input name="keys" type="hidden" value="" />
+        <input name="ConfirmDouble" type="hidden" value="" />
+        <input name="DocURIs" type="hidden" value="" />
+    </form>
+
+</body>
+</html>

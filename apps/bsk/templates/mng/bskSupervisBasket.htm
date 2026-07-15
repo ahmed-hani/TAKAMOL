@@ -1,0 +1,192 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+
+    <title>${tr.bskSupervisBasket}</title>
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/>
+    <script>
+      function viewBasket(sBasketCode) {
+        var sURL = "BSKUtilities?BSKService=MngBasket"
+                 + "&Command=GetBasket"
+                 + "&BasketCode="+sBasketCode
+                 + "&ModeTpl=Modify"
+                 + "&Template=${sd.bskPath}/templates/mng/bskViewModifBasket.htm";
+        window.open(sURL,'BskBasketMng');
+      }
+      function refreshLocal() {
+        checkAddSecurityToken();
+        document.location = window.__ESSecurity.addSecurityToken("BSKUtilities?BSKService=MngBasket&Command=GetBskList&Template=${sd.bskPath}/templates/mng/bskSupervisBasket.htm");
+      }
+      function checkAddSecurityToken() {
+          if (!window.__ESSecurity){
+              window.__ESSecurity = {};
+          }
+          if (!window.__ESSecurity.addSecurityToken) {
+              window.__ESSecurity.addSecurityToken = donothing;
+          }
+      }
+      function donothing(url) {
+          return url;
+      }
+    </script>
+    <style>
+      .identmnu_cornerRight{
+         background-color : #FFFFFF;
+         width : 9px;
+         height : 37px;
+      }
+      .identmnu_cornerRight_over{
+         background-image : url('apps/bsk/images/tlb/ident_tlbright_over.gif');
+         background-repeat : no-repeat;
+         width : 9px;
+         height : 37px;
+      }
+      .identmnu_cornerCenter{
+         background-color : #FFFFFF;
+         height : 37px;
+      }
+      .identmnu_cornerCenter_over{
+         background-image : url('apps/bsk/images/tlb/ident_tlbcenter_over.gif');
+         background-repeat : repeat-x;
+         height : 37px;
+      }
+      .font{
+         color : #393939;
+         font-size:11px;
+         font-family:Tahoma;
+         font-weight:bold;
+      }
+      .font_over{
+         color : #EFEFEF;
+         font-size:11px;
+         font-family:Tahoma;
+         font-weight:bold;
+      }
+
+    </style>
+  </head>
+<!--
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<BskAPI>
+  <BasketList>
+    <Basket>
+      <BasketId><![CDATA[0]]></BasketId>
+      <BasketCode><![CDATA[A]]></BasketCode>
+      <BasketLabel><![CDATA[a]]></BasketLabel>
+      <BasketTypeCode><![CDATA[_MASTERTYPE]]></BasketTypeCode>
+      <BasketParams />
+      <XmlBasketParams />
+      <BasketMaxRows><![CDATA[100]]></BasketMaxRows>
+    </Basket>
+  </BasketList>
+  <Info>
+    <Command><![CDATA[GetBskList]]></Command>
+    <Return><![CDATA[true]]></Return>
+  </Info>
+  <ERROR><![CDATA[ErrorMessage or ExceptionMessage]]></ERROR>
+</BskAPI>
+-->
+
+  <body>
+    <if BSKDOM.BskAPI.Info.Return._text == "true">
+      <table width="100%" border="0" cellpadding="0" cellspacing="0">
+        <tr>
+          <td align="left">
+            <table border="0" cellpadding="0" cellspacing="20">
+              <tr>
+                <TD align="center">
+                  <a class="button" style="margin-left:45%;" border="0" href="javascript:refreshLocal();"><span><img src="icons/icon16/icn_refresh.png" border="0" class="icon">${tr.Refresh}</span></a>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td align="center">
+            <br/>
+            <table border="0" cellpadding="0" cellspacing="1" width="90%">
+              <tr>
+                <th colspan="5">${tr.BasketsTasksMonitoring}</th>
+              </tr>
+              <tr>
+                <th>${tr.InternalName}</th>
+                <th>${tr.Label}</th>
+                <th>${tr.Min}</th>
+                <th>${tr.Max}</th>
+                <th>${tr.Rate}</th>
+              </tr>
+
+              <assign cpt = 0>
+              <list BSKDOM.BskAPI.BasketList.Basket as objBasket>
+                <assign cpt = cpt+1>
+
+                <assign iSeuilMin = 0>
+                <assign iSeuilMax = 0>
+                <assign iCount = 0>
+                <assign iRes = 0>
+                <assign sSeuilMin = ""+objBasket.Min._text>
+                <assign sSeuilMax = ""+objBasket.Max._text>
+                <assign sCount = ""+objBasket.Count._text>
+
+                <if sSeuilMin != "">
+                  <assign iSeuilMin = sSeuilMin?number>
+                </if>
+                <if sSeuilMax != "">
+                  <assign iSeuilMax = sSeuilMax?number>
+                </if>
+                <if sCount != "">
+                  <assign iCount = sCount?number>
+                </if>
+                    <if iCount &gt; iSeuilMax>
+                      <assign iRes = 1>
+                    </if>
+                    <if iCount &lt; iSeuilMin>
+                      <assign iRes = -1>
+                    </if>
+
+
+                <tr <if cpt%2==0> class="alternation" </if>>
+                  <td>${objBasket.BasketCode._text}</td>
+                  <td>${objBasket.BasketLabel._text}</td>
+                  <td align="center"><b>${objBasket.Min._text}</b></td>
+                  <td align="center"><b>${objBasket.Max._text}</b></td>
+                  <td align="center">
+
+                      <table width="100px" cellpadding="0" cellspacing="4" border="0">
+                        <tr>
+                          <td align="center"><b>${iCount}</b></td>
+                          <if objBasket.BasketTypeCode._text == "WKFTYPE">
+                            <if sSeuilMin == "" && sSeuilMax == "">
+                                <td width="30px" style="background-color:#00B200">&nbsp;</td>
+                            <else>
+                                <if iRes == 0><td width="30px" style="background-color:#FFB103">&nbsp;</td></if>
+                                <if iRes == 1><td width="30px" style="background-color:#E50000">&nbsp;</td></if>
+                                <if iRes == -1><td width="30px" style="background-color:#00B200">&nbsp;</td></if>
+                            </if>
+                          <else>
+                          	<td>&nbsp;</td>
+                          </if>
+                        </tr>
+                      </table>
+
+                  </td>
+                </tr>
+              </list>
+            </table>
+          </td>
+        </tr>
+      </table>
+    <else>
+      <table width="100%" height="100%">
+        <tr valign="middle">
+          <td align="center">
+            <h3>${BSKDOM.BskAPI.ERROR._text}</h3>
+          </td>
+        </tr>
+      </table>
+    </if>
+  </body>
+</html>
+

@@ -1,0 +1,221 @@
+ <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- Version  : $Revision: 1.12 $ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Thumbnails}</title>
+    
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <script type="text/javascript" src="ShowPage?UseFM=yes&Template=scripts/Records/Thumbnails.js"></script>
+    <script type="text/javascript" src="scripts/Records/DocSet.js"></script>
+    <script>
+      var IMG_FIRSTPAGE;
+      var IMG_PREVIOUSPAGE;
+      var IMG_NEXTPAGE;
+      var IMG_LASTPAGE;
+      
+      
+      
+      
+      function initBrowsing(docSet) {
+        if (docSet ) {
+          var doc = docSet.getCurrentDoc();
+          if (doc) {
+            var tmpdoc = docSet.getPrev(doc);
+            var hasPrev = tmpdoc==null?false:true; 
+            
+            setButtonState(IMG_FIRSTPAGE, hasPrev);
+            setButtonState(IMG_PREVIOUSPAGE, hasPrev);
+            
+            tmpdoc = docSet.getNext(doc);
+            var hasNext = tmpdoc==null?false:true; 
+            setButtonState(IMG_NEXTPAGE, hasNext);
+            setButtonState(IMG_LASTPAGE, hasNext);
+          }
+          else if (docSet.getCount() >0 ) {
+            setButtonState(IMG_NEXTPAGE, true);
+            setButtonState(IMG_LASTPAGE, true);
+          }
+          initDocsNumber(docSet);
+        }
+      }
+      
+      function init(docIndex) {
+      
+        IMG_FIRSTPAGE = document.getElementById("img.FIRSTPAGE");
+        IMG_PREVIOUSPAGE = document.getElementById("img.PREVIOUSPAGE");
+        IMG_NEXTPAGE = document.getElementById("img.NEXTPAGE");
+        IMG_LASTPAGE = document.getElementById("img.LASTPAGE");
+        var docSet = getDocSet();
+        var doc = docSet.getDocFromIndex(docIndex);
+        
+        initBrowsing(getDocSet());
+        
+      }
+      
+      
+      
+      
+      function initDocsNumber(docSet) {
+        var div_docsBrowse = document.getElementById("docsBrowse");
+        if (div_docsBrowse) {
+          var currentDocIndex = 0;
+          var currentDoc = docSet.getCurrentDoc();
+          if (currentDoc) {
+            currentDocIndex = currentDoc.getIndex();
+          }
+          div_docsBrowse.innerHTML = currentDocIndex +"/" + docSet.getCount();
+        }
+      }
+      
+      function setButtonState(objImg, state) {
+        var objImgSrc = objImg.src;
+        if (state) {
+          objImg.src = objImgSrc.substr(0,(objImgSrc.length-8)) + '__on.gif';
+          objImg.className = "cursorPointer";
+          objImg.disabled = false;  
+        }
+        else {
+          objImg.src = objImgSrc.substr(0,(objImgSrc.length-8)) + '_off.gif';
+          objImg.className = "cursorDefault";
+          objImg.disabled = true; 
+        }
+      }
+      
+      function showFirstDoc() {
+        var docSet = getDocSet();
+        var doc = docSet.getFirstDoc();
+        viewDoc(docSet, doc);
+      }
+  
+  
+    
+      function showNextDoc() {
+        var docSet = getDocSet();
+        var doc = docSet.getNextDoc();
+        viewDoc(docSet, doc);
+      }
+      
+      function showPrevDoc() {
+        var docSet = getDocSet();
+        var doc = docSet.getPreviousDoc();
+        viewDoc(docSet,  doc);
+      }
+      
+      function showLastDoc() {
+        var docSet = getDocSet();
+        var doc = docSet.getLastDoc();
+        viewDoc(docSet,  doc);
+      }
+      
+      
+      function viewDoc(docSet, doc) {
+        if (docSet && doc) {
+          var url = "Doc?Action=SearchFromRecord&Template=Records/SlideShow/Thumbnails.htm&MaxSize=";
+          url+= docSet.getAttribute('MaxSize');
+          url+="&DBName=" + docSet.getDBName();
+          url+="&TableName=" + docSet.getTableName();
+          url+="&Code=" + docSet.getCode();
+          url+="&int_DocIndex=" + doc.getIndex();
+          
+          window.open(url, '_self');  
+        }
+      }
+    
+    </script>
+  </head>
+  
+  <body>
+    <table id="DocSet.DS1" width="100%" cellpadding="2" cellspacing="0"
+     csDBName="${DBName}" csTableName="${TableName}" csCode="${Code}"  
+     csCount="${Documents.Documents.Document?size}" 
+     csATTRIBUTE_MaxSize="${MaxSize}">
+      <tr style="vertical-align:middle;" >
+        <list Documents.Documents.Document as Document>
+          <assign Display="none">
+        
+          <if  !int_DocIndex>
+            <assign int_DocIndex = 1>
+          </if>
+          <if Document_index+1 == int_DocIndex>
+            <assign Display="">
+          </if>
+          <assign lastestRevision = Document.Revisions.Revision[0]>
+            <td id="DocSet.DS1.D${Document_index+1}"
+             csURI="${lastestRevision.URI._text}"
+             csKey="${lastestRevision.ID._text}"
+             csKey="${lastestRevision.ID._text}"
+             csExt="${lastestRevision.File.Extension._text}"
+             csFileName="${lastestRevision.File.Name._text}"
+             csRight_DELETE="${lastestRevision.Rights.Delete._text}"
+             csRight_UPDATE="${lastestRevision.Rights.Update._text}"
+             csIndex="${Document_index+1}"
+             csParams="${ContextParams}"
+
+             align="center" style="cursor:pointer;display:${Display}"
+             onclick="" width="${MaxSize}" height="${MaxSize}"
+             class="thumbnail_off">
+
+              <if Display != "none">
+                <if lastestRevision.File.Extension._text == "TIF"  ||
+                    lastestRevision.File.Extension._text == "TIFF" ||
+                    lastestRevision.File.Extension._text == "BMP"  ||
+                    lastestRevision.File.Extension._text == "JPG"  ||
+                    lastestRevision.File.Extension._text == "JPEG" ||
+                    lastestRevision.File.Extension._text == "GIF"  ||
+                    lastestRevision.File.Extension._text == "PNG"  ||
+                    lastestRevision.File.Extension._text == "PDF"  ||
+                    lastestRevision.File.Extension._text == "SVG">
+                  <assign ImgSrc="AisManager?Action=ViewDoc&Page=1&Format=image/jpeg&Location=" + lastestRevision.URI._text + "&MaxSize=" + (MaxSize?number-8)>
+                <elseif lastestRevision.File.Extension._text == "DOC">
+                  <assign ImgSrc="icons/icon48/docType_DOC.png">
+                <elseif lastestRevision.File.Extension._text == "XLS">
+                  <assign ImgSrc="icons/icon48/docType_XLS.png">
+                <elseif lastestRevision.File.Extension._text == "PPT">
+                  <assign ImgSrc="icons/icon48/docType_PPT.png">
+                <elseif lastestRevision.File.Extension._text == "TXT">
+                  <assign ImgSrc="icons/icon48/docType_TXT.png">
+                <else>
+                  <assign ImgSrc="icons/icon48/docType_generic.png">
+                </if>
+  
+                <img title="${lastestRevision.File.Name._text}"
+                 src="${ImgSrc}" onclick="showDoc(event, '${Document_index+1}', 'FULLSCREEN');"/>
+              </if>
+            </td>
+           
+       
+        
+      </list>
+      </tr>
+    </table>
+    
+    <if Documents.Documents.Document>
+    <table  width="100%" border="0" cellpadding="2" cellspacing="0" id="iconsTable" >
+      <tr>
+        <td>&nbsp;</td>
+        <td width="20" align="center">
+          <input type="image" id="img.FIRSTPAGE" border=0 src="icons/icon16/previous_fast_off.gif"
+           disabled onclick="showFirstDoc('DOCVIEW')" title="${tr.FirstDoc}" class="cursorDefault"/>
+        </td>
+        <td width="20" align="center">
+          <input type="image" id="img.PREVIOUSPAGE" src="icons/icon16/previous_off.gif" 
+           disabled onclick="showPrevDoc('DOCVIEW');" title="${tr.PreviousDoc}" class="cursorDefault"/>
+        </td>
+        <td width="10" align="center"><b><div id="docsBrowse"></div></b></td>
+        <td width="20" align="center">
+          <input type="image" id="img.NEXTPAGE" src="icons/icon16/next_off.gif" 
+           disabled onclick="showNextDoc('DOCVIEW');" title="${tr.NextDoc}" class="cursorDefault"/>
+        </td>
+        <td width="20" align="center">
+          <input type="image" id="img.LASTPAGE" src="icons/icon16/next_fast_off.gif" 
+           disabled onclick="showLastDoc('DOCVIEW')" title="${tr.LastDoc}" class="cursorDefault"/>
+        </td>
+        <td>&nbsp;</td>
+      </tr> 
+    </table>
+    </if>
+  </body>
+  <script>createDocSet('DS1');init(${int_DocIndex});</script>
+</html>

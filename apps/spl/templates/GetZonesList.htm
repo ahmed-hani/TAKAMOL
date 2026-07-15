@@ -1,0 +1,647 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.8 $ -->
+<!-- Template : ${Template} -->
+
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.COLD} (GetZonesList)</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<if "${sd.ESSPLParameters}" != "">
+  <assign use_esspl = "true">
+  <assign opOR = "OR">
+  <assign opAND = "AND">
+  <assign opEXCEPT = "EXCEPT">
+<else>
+  <assign use_esspl = "false">
+  <assign opOR = "OU">
+  <assign opAND = "ET">
+  <assign opEXCEPT = "SAUF">
+</if>
+<SCRIPT Language="JavaScript">
+//--- Globales variables
+<if UseConstants == "1">
+var array_names 	= "<foreach ZONE in COLD.GetZonesList.items.item><if ZONE.level.@value._text != "4" && ZONE.datatype.@value._text != "C">${ZONE.name.@value._text}|</if></foreach>".split("|");
+var array_ids 		= "<foreach ZONE in COLD.GetZonesList.items.item><if ZONE.level.@value._text != "4" && ZONE.datatype.@value._text != "C">${ZONE.id.@value._text}|</if></foreach>".split("|");
+var array_levels	= "<foreach ZONE in COLD.GetZonesList.items.item><if ZONE.level.@value._text != "4" && ZONE.datatype.@value._text != "C">${ZONE.level.@value._text}|</if></foreach>".split("|");
+var array_types		= "<foreach ZONE in COLD.GetZonesList.items.item><if ZONE.level.@value._text != "4" && ZONE.datatype.@value._text != "C">${ZONE.datatype.@value._text}|</if></foreach>".split("|");
+var array_lens		= "<foreach ZONE in COLD.GetZonesList.items.item><if ZONE.level.@value._text != "4" && ZONE.datatype.@value._text != "C">${ZONE.datalength.@value._text}|</if></foreach>".split("|");
+<else>
+var array_names 	= "<foreach ZONE in COLD.GetZonesList.items.item><if ZONE.level.@value._text != "3" && ZONE.datatype.@value._text != "C">${ZONE.name.@value._text}|</if></foreach>".split("|");
+var array_ids 		= "<foreach ZONE in COLD.GetZonesList.items.item><if ZONE.level.@value._text != "3" && ZONE.datatype.@value._text != "C">${ZONE.id.@value._text}|</if></foreach>".split("|");
+var array_levels 	= "<foreach ZONE in COLD.GetZonesList.items.item><if ZONE.level.@value._text != "3" && ZONE.datatype.@value._text != "C">${ZONE.level.@value._text}|</if></foreach>".split("|");
+var array_types 	= "<foreach ZONE in COLD.GetZonesList.items.item><if ZONE.level.@value._text != "3" && ZONE.datatype.@value._text != "C">${ZONE.datatype.@value._text}|</if></foreach>".split("|");
+var array_lens		= "<foreach ZONE in COLD.GetZonesList.items.item><if ZONE.level.@value._text != "3" && ZONE.datatype.@value._text != "C">${ZONE.datalength.@value._text}|</if></foreach>".split("|");
+</if>
+//--- Obtain the zone name, given its id
+function fZoneName( id )
+{
+    var i, max = array_ids.length - 1; // -1 because arrays are built by "split" with one "|" more at the end
+    for (i=0; i < max; i++)
+    {
+        if (array_ids[i] == id)
+        {
+            return array_names[i];
+        }
+    }
+    return "";
+}
+//--- Obtain the zone level, given its id
+function fZoneLevel( id )
+{
+    var i, max = array_ids.length - 1;  // -1 because arrays are built by "split" with one "|" more at the end
+    for (i=0; i < max; i++)
+    {
+        if (array_ids[i] == id)
+            return array_levels[i];
+    }
+    return "";
+}
+//--- Obtain the zone type, given its id
+function fZoneType( id )
+{
+    var i, max = array_ids.length - 1;  // -1 because arrays are built by "split" with one "|" more at the end
+    for (i=0; i < max; i++)
+    {
+        if (array_ids[i] == id)
+            return array_types[i];
+    }
+    return "";
+}
+function fGetLevelImage( level )
+{
+    switch (level)
+    {
+        case '0': return 'icons/icon16/cab.gif';
+        case '1': return 'icons/icon16/doc.gif';
+        case '2': return 'icons/icon16/align_left.gif';
+        case '3': return 'icons/icon16/application_columns.gif';
+        default: return ''; break;
+    }
+}
+function fLevelToImage( level, i )
+{
+    document.write( '<img name="LevelImage' + i +'" src="' + fGetLevelImage(level) + '">' );
+}
+function fLevelToImagePlus( level )
+{
+    switch (level)
+    {
+        case '0': break;
+        case '1': document.write( '....' ); break;
+        case '2': document.write( '........' ); break;
+        case '3': document.write( '........' ); break;
+        default: document.write( '[level=' + level + ']' ); break;
+    }
+    fLevelToImage( level, 0 );
+}
+function fTypeToString( coldtype )
+{
+    switch (coldtype)
+    {
+        case "A": document.write( " - ${tr.Text}" ); break;
+        case "N": document.write( " - ${tr.Numeric}" ); break;
+        case "D": document.write( " - ${tr.Date}" ); break;
+        case "C": document.write( " - ${tr.constant}" ); break;
+        default: document.write( '[coldtype=' + coldtype + ']' ); break;
+    }
+}
+function fLengthToString( coldtype, coldlen )
+{
+    switch (coldtype)
+    {
+        case "A":
+            document.write( " (${tr.NbrCharacters_} " + coldlen + ")" );
+            break;
+
+        case "N":
+            switch (coldlen)
+            {
+                case "1": document.write( " (${tr.SignedShort})" ); break;
+                case "2": document.write( " (${tr.SignedLong})" ); break;
+                case "3": document.write( " (${tr.Decimal})" ); break;
+                case "4": document.write( " (${tr.monetary})" ); break;
+                default: document.write( '[coldlen=' + coldlen + ']' ); break;
+            }
+            break;
+
+        case "D":
+            document.write( " (${tr.DDMMYYYYFormat})" );
+            break;
+
+        case "C":
+            break;
+
+        default:
+            document.write( '[coldtype=' + coldtype + ']' );
+            break;
+    }
+}
+
+function fKeyPressed( event )
+{
+	var key = 0;
+
+	if (event == undefined || event == null)
+		event = window.event;
+
+	if (vIE)
+		key = event.keyCode;
+	else
+		key = event.which;
+	if (key == 13)
+		fQueryDocuments();
+}
+
+function fQueryValues( editname, zoneid )
+{
+    var formqval = document.forms.QueryValues;
+	var zonename = fZoneName( zoneid );
+	var zonetype = fZoneType( zoneid );
+	var winname = 'ListWin'+zoneid;
+	var listwin = window.open('', winname, 'left=300,top=50,width=250,height=400,resizable=1');
+    if (listwin != null)
+	{
+		listwin.focus();
+        if (listwin.opener == null)
+			remote.opener = self;
+
+		formqval.target = winname;
+		formqval.EditName.value = editname;
+		formqval.ZoneId.value   = zoneid;
+		formqval.ZoneName.value = zonename;
+		formqval.ZoneType.value = zonetype;
+		formqval.submit();
+    }
+	else {
+		alert( "Error : cannot open the window for values" );
+	}
+}
+
+function isdate( str )
+{
+	if (str.indexOf("%") >= 0) {
+	  <if use_esspl == "false">
+		// The % joker search is not possible with MaxCold
+		return false;
+	  <else>
+		// In case of joker search, the only possible thing to do is
+		//	to test for characters wich cannot be part of a date.
+		var i, char;
+		for (i=0; i < str.length; i++) {
+			char = str.substr(i,1);
+			if ("0123456789/%".indexOf( char ) == -1)
+				return false;
+		}
+		return true;
+	  </if>
+	}
+	else {
+		if (str.length < 10)
+			return false;
+
+		var jj = parseInt( str.substr(0,2), 10 );
+		var mm = parseInt( str.substr(3,2), 10 );
+		var aaaa = parseInt( str.substr(6,4), 10 );
+
+		if (isNaN(jj)==true || isNaN(mm)==true || isNaN(aaaa)==true) {
+			return false;
+		}
+		if (jj < 1 || jj > 31 || mm < 1 || mm > 12 || aaaa < 1) {
+			return false;
+		}
+
+		return true;
+	}
+}
+
+// Build a query only if using the web service + MaxCold, because it needs a query.
+// ES-SPL accepts an empty query and does not generate a WHERE clause.
+function fBuildAllQueryStrings()
+{
+    var formWork = document.forms.work;
+    var formdoc = document.forms.QueryDocuments;
+    var searchitems="", searchtext="", str;
+
+<if use_esspl == "false">
+	//------ Zone
+	str_zoneid = array_ids[0];
+
+	//------ Search string
+	if (array_types[0] == "D")
+		searchitems += "${opOR}" + "~" + str_zoneid + "~" + ">=" + "~" + "01/01/0001" + "~0\n";
+	else if (array_types[0] == "N")
+		searchitems += "${opOR}" + "~" + str_zoneid + "~" + "<>" + "~" + "0" + "~0\n";
+	else if (array_types[0] == "A")
+		searchitems += "${opOR}" + "~" + str_zoneid + "~" + "<>" + "~" + "*" + "~0\n";
+	else if (array_types[0] == "C")
+		searchitems += "${opOR}" + "~" + str_zoneid + "~" + "<>" + "~" + "*" + "~0\n";
+</if>
+    //------ Save search criteria, or reinitialize
+    formdoc.SearchItems.value = escape(searchitems);
+    formdoc.SearchText.value = searchtext;
+}
+
+function fBuildQueryStrings()
+{
+    var formWork = document.forms.work;
+    var formdoc = document.forms.QueryDocuments;
+    var i, searchitems="", searchtext="";
+
+<if (Simple == "0")>
+    for (i=0; ; i++)
+    {
+        var str, combo;
+        if (formWork.elements["Edit"+i] == undefined)
+            break;
+        //------ Examine search criteria
+        str = formWork.elements["Edit"+i].value;
+        if (str.length > 0)
+        {
+            var str_logic = "${opAND}"; // Initialisation for the first criteria line (combo not displayed)
+            var str_zonename, str_zoneid, str_zonetype;
+            var str_comp;
+            //------ Logical operator
+            if (i > 0) // Do not display combo for the first criteria line
+            {
+                combo = formWork.elements["EOS"+i];
+                str_logic = combo.options[combo.selectedIndex].value;
+            }
+            //------ Zone
+            combo = formWork.elements["CBZone"+i];
+            str_zoneid = combo.options[combo.selectedIndex].value;
+            str_zonename = fZoneName( str_zoneid );
+			str_zonetype = fZoneType( str_zoneid );
+
+			//------ Validity test
+			if (str_zonetype == "D" && isdate(str) == false)
+				{ showMsg( "NotADateForZone", str_zonename+"/"+str, "Error"  ); return false; }
+			if (str_zonetype == "N" && isNaN(str) == true)
+				{ showMsg( "NotANumberForZone", str_zonename+"/"+str, "Error"  ); return false; }
+
+            //------ Comparison operator
+            combo = formWork.elements["Rel"+i];
+            str_comp = combo.options[combo.selectedIndex].value;
+
+            //-------------- Search string
+            searchitems += str_logic + "~" + str_zoneid + "~" + str_comp + "~" + str + "~0\n";
+            //-------------- Display string
+            if (searchtext.length > 0)
+                searchtext += " " + str_logic + " ";
+            searchtext += str_zonename + " " + str_comp + " " + str ;
+        }
+    }
+<else>
+    var str = formWork.elements["Edit0"].value;
+	var str_zonename, str_zoneid;
+	var comp_operator = "=";
+
+	if (str.length == 0)
+		return false;
+
+	if (str.indexOf( "%" ) != -1)
+		comp_operator = " LIKE ";
+
+    for (i=0; i < array_names.length-1; i++)  // -1 because arrays are built by "split" with one "|" more at the end
+    {
+		//------ Do not fill a field of type "D" if not a date, nor "N" if not numeric
+		// Do not include constants, because if no value in a constant table, there will be no result
+		if ((array_levels[i] < 3) && (array_types[i] == "A" || (array_types[i] == "D" && isdate(str) == true) || (array_types[i] == "N" && isNaN(str) == false)))
+		{
+		    //------ Zone
+		    str_zoneid = array_ids[i];
+		    str_zonename = array_names[i];
+
+		    //-------------- Search string
+		    searchitems += "${opOR}" + "~" + str_zoneid + "~" + comp_operator + "~" + str + "~0\n";
+		    //-------------- Display string
+		    if (searchtext.length > 0)
+		        searchtext += " " + "${opOR}" + " ";
+		    searchtext += str_zonename + comp_operator + str ;
+		}
+    }
+
+	if (searchtext == "")
+		alert( "${tr.YouHaveNotEnteredSearchCriteria}" );
+</if>
+
+    //------ Save search criteria, or reinitialize
+    formdoc.SearchItems.value = escape(searchitems);
+    formdoc.SearchText.value = searchtext;
+
+	return true;
+}
+function fBuildOutputFields()
+{
+    var formWork = document.forms.work;
+    var formdoc = document.forms.QueryDocuments;
+    var i, outputfields="", zones_in_form="";
+
+<if (Simple == "0")>
+	//------ Form for experienced users, examine zones to be included in the display
+    for (i=0; ; i++)
+    {
+        if (formWork.elements["Out"+i] == undefined)
+			break;
+		//--- Get the zone id of each combo
+        var combo = formWork.elements["CBZone"+i];
+        var zoneid = combo.options[combo.selectedIndex].value;
+        //--- Build the list of all zoneids choosen in the form combos
+		zones_in_form += zoneid + ",";
+        //--- Include the zone id into output string, only if checked to be displayed in the result
+        if (formWork.elements["Out"+i].checked)
+			if (outputfields.indexOf( zoneid ) == -1) // Do not display twice
+				outputfields += zoneid + ",";
+    }
+<else>
+	//------ Form for simple search with only one value entered
+	// Level doc should be taken into account with the displayed form, so simulate this
+	//	and take first only document level zones
+	var leveldoccount = 0;
+    for (i=0; i < array_names.length-1; i++)  // -1 because arrays are built by "split" with one "|" more at the end
+    {
+		if (array_levels[i] == 0) // Limit display to the wanted count, on the doc level
+		{
+			if (leveldoccount < ${CriteriaCount})
+	        	outputfields += array_ids[i] + ",";
+			leveldoccount++;
+
+			// Simulate the displayed zones for document zones
+			zones_in_form += array_ids[i] + ",";
+		}
+	}
+</if>
+
+	//------ Enforce inclusion of hidden zones
+	// Because all possible zones are not displayed in the form (limited by the CriteriaCount param in GetBasesList.htm),
+	//	the "not listed zones" are added, but only if they are not in the displayed zones_in_form list.
+	// The zones_in_form list can contains zone ids choosen by combos wich where not displayed at start.
+    for (i=0; i < array_names.length-1; i++)  // -1 because arrays are built by "split" with one "|" more at the end
+    {
+		// Level doc is taken into account with the displayed or simple form,
+		//	so take only level > 0 (page, line, constant)
+		if (array_levels[i] > 0)
+			// If the zone is not is the choosen zones in the form
+			if (zones_in_form.indexOf( array_ids[i] ) == -1)
+				// If not already in the displayed fields
+				if (outputfields.indexOf( array_ids[i] ) == -1)
+					outputfields += array_ids[i] + ",";
+	}
+
+    //------ Save
+    if (outputfields.length == 0)
+        outputfields = ",";
+    formdoc.OutputFields.value = outputfields;
+}
+function fAllDocuments()
+{
+    var formWork = document.forms.work;
+    var formdoc = document.forms.QueryDocuments;
+    if (formWork.MaxRes.value > 0)
+    {
+        formdoc.First.value = formWork.Start.value;
+        formdoc.Last.value = parseInt(formWork.Start.value) + parseInt(formWork.MaxRes.value) - 1;
+        fBuildAllQueryStrings();
+        fBuildOutputFields();
+        formdoc.SearchItems.value = unescape( formdoc.SearchItems.value );
+        formdoc.submit();
+    }
+}
+function fQueryDocuments()
+{
+    var formWork = document.forms.work;
+    var formdoc = document.forms.QueryDocuments;
+    if (formWork.MaxRes.value > 0)
+    {
+        formdoc.First.value = formWork.Start.value;
+        formdoc.Last.value = parseInt(formWork.Start.value) + parseInt(formWork.MaxRes.value) - 1;
+        if (fBuildQueryStrings() == true)
+		{
+	        fBuildOutputFields();
+	        if (formdoc.SearchItems.value.length > 0)
+	        {
+	            formdoc.SearchItems.value = unescape( formdoc.SearchItems.value );
+	            formdoc.submit();
+	        }
+		}
+    }
+}
+function onchange_ZoneCombo(i)
+{
+    var formWork = document.forms.work;
+    //--- Zone
+    var combo = formWork.elements["CBZone"+i];
+    zoneid = combo.options[combo.selectedIndex].value;
+    var level = fZoneLevel( zoneid );
+    //--- Image
+    var image = formWork.elements["LevelImage"+i];
+    image.src = fGetLevelImage( level );
+    //--- CheckBox
+    var chk = formWork.elements["Out"+i];
+    {
+        chk.disabled = "";
+        chk.checked = "checked";
+    }
+}
+
+function fOnLoadColdTemplate()
+{
+<if (COLD.GetZonesList.returncode.@value._text == "0")>
+    var formWork = document.forms.work;
+	formWork.elements["Edit0"].focus();
+</if>
+}
+</SCRIPT>
+</head>
+
+<body onload="fOnLoadColdTemplate();" class="insert"><title>${tr.EverSuite} - ${tr.ArchiveDatabase} ${BaseName}</title>
+
+<if !(COLD.GetZonesList.returncode.@value._text == "0")>
+    <!---------------------------------------------------------------- Start error processing -->
+    <BR><BR><BR>
+	<if use_esspl == "false">
+    <H2>${tr.MaxColdReturnedError_}&nbsp;${COLD.GetZonesList.returncode.@value._text}</H2>
+	<else>
+    <H2>${tr.SPLerror}&nbsp;${COLD.GetZonesList.returncode.@value._text}</H2>
+	</if>
+    <!---------------------------------------------------------------- End of error processing -->
+<else>
+
+<p align=center>
+<FONT class="pagetitle">${BaseName}&nbsp;:&nbsp;<if (Simple == "0")>${tr.ExpertSearch}<else>${tr.SimpleSearch}</if> </FONT></TD>
+</p>
+<BR><BR>
+
+<!-- =============================================================================  -->
+<!--                Form to limit the result length, to move with paging            -->
+<!-- =============================================================================  -->
+<form id="work" name="work">
+<center>
+
+<TABLE WIDTH=400 class="defaulttab">
+    <TR>
+        <TD width="50%" class="tdgrey">${tr.StartingAt}
+				<TD align=center><INPUT TYPE=text size=5 maxlength=5 name=Start VALUE=0>
+    <TR>
+				<TD width="50%" class="tdgrey">${tr.NumberResults}
+        <TD align=center><INPUT TYPE=text size=5 maxlength=5 name=MaxRes VALUE=10>
+</TABLE>
+<BR>
+
+<!-- =============================================================================  -->
+<!--                Form build the query                                            -->
+<!-- =============================================================================  -->
+<table>
+
+<if !(Simple == "0")>
+      <tr>
+        <td align="center">&nbsp;${tr.TextToFind}&nbsp;</td>
+        <td align="center">
+            <!-- In simple query, unique field to enter a value to search in all possible fields -->
+            <input type=text size=30 maxlength=256 name="Edit0" onkeyup="fKeyPressed(event);">
+        </td>
+      </tr>
+<else>
+
+    <tr>
+        <th><strong>&nbsp;${tr.AndOr}&nbsp;</strong></th>
+        <th><strong>&nbsp;${tr.Area}&nbsp;</strong></th>
+        <th><strong>&nbsp;${tr.Relation}&nbsp;</strong></th>
+        <th><strong>&nbsp;${tr.Value}&nbsp;</strong></th>
+        <th><strong>&nbsp;${tr.Display_Noun}&nbsp;</strong></th>
+    </tr>
+    <foreach ZONE in COLD.GetZonesList.items.item>
+		<if ZONE_index &lt; CriteriaCount?number>
+		  <if ZONE.level.@value._text != "4" && (UseConstants == "1" || ZONE.level.@value._text != "3") && ZONE.datatype.@value._text != "C">
+			<tr>
+			  <td align="center">
+				  <!-- Combo to choose the logical operator between filters, only available starting to the 2nd line -->
+				  <if ZONE_index &gt; 0>
+					<select name="EOS${ZONE_index}" size=1>
+                                          <option value="${opAND}" selected>${tr.AND}</option>
+                                          <option value="${opOR}">${tr.OR}</option>
+                                          <if use_esspl == "false">
+                                            <option value="${opEXCEPT}">${tr.NOT}</option>
+                                          </if>
+                                        </select>
+				  <else>
+					  &nbsp;
+				  </if>
+			  </td>
+			  <td align="center">
+				  <!-- Combo to choose the zone to search -->
+				  <script>fLevelToImage('${ZONE.level.@value._text}','${ZONE_index}')</script>
+				  <SELECT NAME="CBZone${ZONE_index}" SIZE=1 onchange="onchange_ZoneCombo(${ZONE_index});">
+				  <foreach SUBZONE in COLD.GetZonesList.items.item>
+					<if SUBZONE.level.@value._text != "4" && (UseConstants == "1" || SUBZONE.level.@value._text != "3") && SUBZONE.datatype.@value._text != "C">
+					  <option value="${SUBZONE.id.@value._text}" <if ZONE_index = SUBZONE_index>selected</if>>${SUBZONE.name.@value._text}</option>
+					</if>
+				  </foreach>
+				  </select>
+			  </td>
+			  <td align="center">
+				  <!-- Combo to choose the comparison operator -->
+				  <select name="Rel${ZONE_index}" size=1>
+					  <option selected value="=">=</option><option value="<>">&lt;&gt;</option><option value="<=">&lt;=</option><option value="<">&lt;</option><option value=">">&gt;</option><option value=">=">&gt;=</option><option value=" LIKE ">~</option>
+				  </select>
+			  </td>
+			  <td align="center">
+				  <!-- Input field for the search value -->
+				  <input type=text size=20 maxlength=256 name="Edit${ZONE_index}" onkeyup="fKeyPressed(event);">
+			  </td>
+			  <td align="center">
+				  <!-- Check it to have the column displayed into the result -->
+				  <input type=checkbox name="Out${ZONE_index}" value="${ZONE.level.@value._text}" <if ZONE.level.@value._text != "3">checked<else>disabled</if>>
+			  </td>
+			  <if use_esspl == "true">
+			  <td align="center">
+				  <!-- Button to call the list of index for this column -->
+				  <input type=button name="List${ZONE_index}" value="..." class="CommandButton" onclick="javascript:fQueryValues( 'Edit${ZONE_index}', '${ZONE.id.@value._text}' );">
+			  </td>
+			  </if>
+			</tr>
+		  <else>
+				  <input type=hidden name="Edit${ZONE_index}">
+		  </if>
+		</if>
+    </foreach>
+
+</if>
+
+</table>
+
+<BR>
+<BR>
+<input type="button" value="${tr.Search}" name="submit" class="CommandButton" onclick="fQueryDocuments();" />
+<input type="button" value="${tr.AllDocuments}" name="AllDocs" class="CommandButton" onclick="javascript:fAllDocuments();" />
+<input type="RESET" class="CommandButton" VALUE="${tr.Initialize}">
+<BR>
+<BR>
+</form>
+
+</center>
+
+<!-- =============================================================================  -->
+<!--                Form to call QueryDocuments                                     -->
+<!-- =============================================================================  -->
+<form id="QueryDocuments" method="post" action="ColdQuery" target="_self">
+  <input id="Template" name="Template" type="hidden" value="/apps/spl/templates/QueryDocuments.htm" />
+  <input id="BaseId" name="BaseId" type="hidden" value="${BaseId}" />
+  <input id="BaseName" name="BaseName" type="hidden" value="${BaseName}" />
+  <input id="Simple" name="Simple" type="hidden" value="${Simple}" />
+  <input id="CriteriaCount" name="CriteriaCount" type="hidden" value="${CriteriaCount}" />
+  <input id="IfOnePageGoFusion" name="IfOnePageGoFusion" type="hidden" value="${IfOnePageGoFusion}" />
+  <input id="UseConstants" name="UseConstants" type="hidden" value="${UseConstants}" />
+  <input id="ResultPagesOnly" name="ResultPagesOnly" type="hidden" value="${ResultPagesOnly}" />
+  <input id="ResultLinesOnly" name="ResultLinesOnly" type="hidden" value="${ResultLinesOnly}" />
+  <input id="SearchItems" name="SearchItems" type="hidden" value="ET~0~<>~0" />
+  <input id="SearchText" name="SearchText" type="hidden" value='' />
+  <input id="OutputFields" name="OutputFields" type="hidden" value="0,1," />
+  <input id="First" name="First" type="hidden" value="0" />
+  <input id="Last" name="Last" type="hidden" value="9" />
+  <input id="Timeout" name="Timeout" type="hidden" value="0" />
+  <input id="ZonesNames" name="ZonesNames" type="hidden" value="<foreach ZONE in COLD.GetZonesList.items.item>${ZONE.name.@value._text}|</foreach>" />
+  <input id="ZonesIds" name="ZonesIds" type="hidden" value="<foreach ZONE in COLD.GetZonesList.items.item>${ZONE.id.@value._text}|</foreach>" />
+  <input id="ZonesLevels" name="ZonesLevels" type="hidden" value="<foreach ZONE in COLD.GetZonesList.items.item>${ZONE.level.@value._text}|</foreach>" />
+  <input id="ZonesTypes" name="ZonesTypes" type="hidden" value="<foreach ZONE in COLD.GetZonesList.items.item>${ZONE.datatype.@value._text}|</foreach>" />
+  <input id="ZonesLengths" name="ZonesLengths" type="hidden" value="<foreach ZONE in COLD.GetZonesList.items.item>${ZONE.datalength.@value._text}|</foreach>" />
+  <input id="Action" name="Action" type="hidden" value="QueryDocuments" />
+</form>
+
+<!-- =============================================================================  -->
+<!--                Form to call QueryValues                                        -->
+<!-- =============================================================================  -->
+<form id="QueryValues" method="post" action="ColdQuery" target="">
+  <input id="Template" name="Template" type="hidden" value="/apps/spl/templates/QueryValues.htm" />
+  <input id="BaseId" name="BaseId" type="hidden" value="${BaseId}" />
+  <input id="ZoneId" name="ZoneId" type="hidden" value="" />
+  <input id="ZoneName" name="ZoneName" type="hidden" value="" />
+  <input id="ZoneType" name="ZoneType" type="hidden" value="" />
+  <input id="EditName" name="EditName" type="hidden" value="" />
+  <input id="FromValue" name="FromValue" type="hidden" value="" />
+  <input id="First" name="First" type="hidden" value="0" />
+  <input id="Last" name="Last" type="hidden" value="11" />
+  <input id="Timeout" name="Timeout" type="hidden" value="${Timeout}" />
+  <input id="Action" name="Action" type="hidden" value="QueryValues" />
+</form>
+
+<!-- =============================================================================  -->
+<!--                Display info for all fields                                     -->
+<!-- =============================================================================  -->
+<H3>${tr.AvailableSearchAreaDetail}</H3>
+<foreach ZONE in COLD.GetZonesList.items.item>
+  <if ZONE.level.@value._text != "4" && (UseConstants == "1" || ZONE.level.@value._text != "3") && ZONE.datatype.@value._text != "C">
+    <script>fLevelToImagePlus('${ZONE.level.@value._text}')</script>  ${ZONE.name.@value._text}<I><script>fTypeToString('${ZONE.datatype.@value._text}');fLengthToString('${ZONE.datatype.@value._text}','${ZONE.datalength.@value._text}');</script></I><BR>
+  </if>
+</foreach>
+
+</if>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+</body>
+
+</html>

@@ -1,0 +1,70 @@
+<script type="text/javascript" src="apps/ewh/scripts/prototype-160.js"></script>
+<script type="text/javascript" src="apps/ewh/scripts/aim.js"></script>
+<script type="text/javascript" src="apps/ewh/scripts/upload.js"></script>
+<if Documents.Documents.Document>
+<table border="1" style="border-collapse: collapse; margin-top: 10px; border-color: #bbbbbb" width="100%">
+  <tr>
+    <th>${tr.Name}</th>
+    <th>${tr.Description}</th>
+    <th>${tr.Version}</th>
+    <th>${tr.Size}</th>
+    <th>${tr.Status}</th>
+    <th>${tr.Action}</th>
+  </tr>
+<list Documents.Documents.Document as doc>
+  <assign rev = doc.Revisions.Revision[0]>
+  <tr>
+    <td><a href="ShowPage?UseFM=yes&Template=ais/frmAis.htm&Location=${rev.URI._text}&Scale=FULLWIDTH&Page=1" target="_blank">${rev.File.Name._text}</a></td>
+    <td>${rev.File.Description._text}</td>
+    <td style="text-align: center;">${rev.Version._text}</td>
+    <td  style="text-align: right;">${rev.File.Size._text}</td>
+    <td  style="text-align: center;"><if rev.status._text = "locked">${tr.Locked By} ${rev.LockUser._text}<else>${rev.Status._text}</if></td>
+    <td>
+      <input type="image" src="icons/icon16/doc_delete.gif" class="icon" title="${tr.Delete}" onclick="es_ew.up.deleteFile('${rev.URI._text}'); return false;">
+      <if rev.Status._text = "locked">
+        <input type="image" src="icons/icon16/lock_open.gif" class="icon" title="${tr.Unlock}" onclick="es_ew.up.unlockFile('${rev.URI._text}'); return false;">
+      <else>
+        <input type="image" src="icons/icon16/lock_go.gif" class="icon" title="${tr.Lock}" onclick="es_ew.up.lockFile('${rev.URI._text}'); return false;">
+      </if>
+      <input type="image" src="icons/icon16/refresh.gif" class="icon" title="${tr.NewVersion}" onclick="es_ew.up.newFileVersion('${rev.URI._text}'); return false;">
+    </td>
+  </tr>
+</list>
+</table>
+<else>
+<div>${tr.No Related Documents}
+</if>
+
+<form id="docs" action="Doc" enctype="multipart/form-data" method="post" target="hid-frame"
+  onsubmit="return AIM.submit(this, {'onComplete': es_ew.up.refresh.bind(es_ew.up)})">
+<div style="margin-top: 10px;">
+  ${tr.SelectFileToAttach}<br/>
+  <input type="file" name="file1" size="40" />
+</div>
+<div>
+  ${tr.Description}<br/>
+  <textarea name="metadata_DESCRIPTION" rows="3" cols="40"></textarea>
+</div>
+
+  <input type="hidden" name="Action"          value="Attach" id="Action" />
+  <input type="hidden" name="DBName"          value="${DBName}" id="DBName" />
+  <input type="hidden" name="TableName"       value="${TableName}" id="TableName" />
+  <input type="hidden" name="Code"            value="${Code}" id="Code"/>
+  <input type="hidden" name="DocURI"          value="" id="DocURI"/>
+  <input type="hidden" name="RevisionType"    value="MAJ" id="RevisionType" />
+  <input type="hidden" name="redirect"        value="Doc?Action=SearchFromRecord;DBName=${DBName};TableName=${TableName};Code=${Code};Template=apps/ewh/templates/doc-list"/>
+  <input type="hidden" name="ServiceName"     value="${ServiceName}"/>
+  <input type="hidden" name="Signature"       value="" />
+  <input type="hidden" name="CertChain"       value="" />
+  <input type="hidden" name="SignAlgo"        value="" />
+  
+  <iframe id="hid-frame" name="hid-frame" style="display: none"></iframe>
+  
+  <div style="">
+    <input type="submit" value="${tr.Attach}" onmousedown="$('Action').value = 'Attach'">&nbsp;
+  </div>
+  <hr/>
+</form>
+<script>
+  es_ew.up = new es_ew.Uploader();
+</script>

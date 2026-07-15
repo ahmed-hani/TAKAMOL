@@ -1,0 +1,175 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+<head>
+<title>${tr.Rule-Engine}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<script>
+function showAndHide(vNum) {
+  var vDet = document.getElementById('pred-' + vNum);
+  var vCmd = document.getElementById('cmd-' + vNum);
+  if (vDet.style.display == 'none') {
+    vDet.style.display = 'block';
+    vCmd.childNodes[0].nodeValue = '${tr.Hide}';
+  } else {
+    vDet.style.display = 'none';
+    vCmd.childNodes[0].nodeValue = '${tr.ClickForDetails}';
+  }
+}
+
+function addRow() {
+  var vTab = document.getElementById('predsTable');
+  var vCnt = vTab.rows.length;
+  var newNode = vTab.rows[1].cloneNode(true);
+  var row = vTab.tBodies[0].appendChild(newNode);
+  row.cells[1].innerHTML = '<input type="text" size="25" value="${tr.NewPredicate}"/>';
+  row.cells[2].innerHTML = '';
+}
+
+function deletePred(evt) {
+  var elt = evt.target;
+  if (elt == null) elt = evt.srcElement;
+  if (confirm('${tr.ConfirmDeletion}')) {
+    var row = getAncestor(elt, 'TR');
+    document.getElementById('predsTable').deleteRow(row.rowIndex);
+  }
+}
+
+function deleteSlot(evt) {
+  var elt = evt.target;
+  if (elt == null) elt = evt.srcElement;
+  var row = getAncestor(elt, 'TR');
+  var table = getAncestor(row, 'TABLE');
+  table.deleteRow(row.rowIndex);
+}
+
+function setPredType(evt) {
+  var elt = evt.target;
+  if (elt == null) elt = evt.srcElement;
+  var row = getAncestor(elt, 'TR');
+  var arr = row.getElementsByTagName('TEXTAREA');
+  var ta = arr[0];
+  if (elt.checked) {
+    ta.style.display = 'block';
+  } else {
+    ta.style.display = 'none';
+  }
+}
+
+function addSlot(evt) {
+  var elt = evt.target;
+  if (elt == null) elt = evt.srcElement;
+  var row = getAncestor(elt, 'TR');
+  var tab = getAncestor(row, 'TABLE');
+  var newRow = tab.insertRow(row.rowIndex);
+
+  var cell;
+  cell = newRow.insertCell(0);
+  cell.align = 'center';
+  cell.innerHTML = row.cells[0].innerHTML;
+  cell = newRow.insertCell(1);
+  cell.align = 'center';
+  cell.innerHTML = row.cells[1].innerHTML;
+  cell = newRow.insertCell(2);
+  cell.innerHTML = row.cells[2].innerHTML;
+  cell = newRow.insertCell(3);
+  cell.innerHTML = row.cells[3].innerHTML;
+}
+
+function doKBaseChange(kbase) {
+  var url = 'Exec?DataFlow=rules/getPredicates.dfl&KBName=' + kbase + '&Template=rules/predicates';
+  window.open(url, '_self');
+}
+
+</script>
+</head>
+<body>
+<!-- toolbar -->
+<div id="header" style="background-color: #F0F0F0; margin-top:0; cursor: pointer;" onmouseover="tlbMouseOver();"
+     onmouseout="tlbMouseOut()" onmousedown="tlbMouseDown()" onmouseup="tlbMouseUp()" >
+  <img src="icons/icon22/plus.gif" class="tlb" unselectable="on" align="absmiddle" onclick="addRow();" />
+  <img src="images/xmledit/Vbreak.gif" class="tlb" unselectable="on" align="absmiddle" />
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <select onchange="doKBaseChange(value);">
+    <foreach base in bases.bases.record>
+      <option value="${base.KB_NAME._text}" <if base.KB_NAME._text == "${KBName}">selected</if>>${base.KB_NAME._text}</option>
+    </foreach>
+  </select>
+</div>
+<!-- toolbar end -->
+
+<form id="work">
+  <table id="predsTable" width="100%" border="1" style="border-collapse: collapse;border-color:white;" >
+    <tr>
+      <th width="20">${tr.Delete}</th>
+      <th width="20%">${tr.Predicate}</th>
+      <th width="20">${tr.SQL}</th>
+      <th width="80%">${tr.Details}</th>
+    </tr>
+    <assign i = 0>
+    <foreach pred in results.predicates.category.predicate>
+    <assign i = i + 1>
+    <assign predType = pred.@type._text>
+
+    <tr>
+      <td align="center"><img src="icons/icon22/docDelete.gif" title="${tr.Delete}" style="cursor: pointer" onclick="deletePred(event);"/></td>
+      <td>${pred.@name._text}</td>
+      <td><input type="checkbox" onclick="setPredType(event);" <if predType = "sql">checked</if> /></td>
+      <td>
+        <div>
+          <a id="cmd-${i}" href="javascript: showAndHide('${i}')">${tr.ClickForDetails}</a>
+        </div>
+
+
+        <div id="pred-${i}" style="display: none;" csType="details">
+
+  <!-- Predicate details -->
+  <hr/>
+  <input type="hidden" id="key" value="${pred.key._text}" />
+  <input type="hidden" id="name" value="${pred.@name._text}" />
+  <if predType = "sql">
+    <textarea rows="3" cols="60">${pred.query._text}</textarea>
+  <else>
+    <textarea rows="3" cols="60" style="display: none"></textarea>
+  </if>
+  <table>
+    <tr>
+      <th>${tr.Add}</th>
+      <th>${tr.Del}</th>
+      <th>${tr.Type}</th>
+      <th>${tr.SlotName}</th>
+    </tr>
+    <foreach slot in pred.slots.slot>
+    <tr>
+      <td align="center"><img src="icons/icon22/plus.gif" title="${tr.AddSlot}" style="cursor: pointer" onclick="addSlot(event);" /></td>
+      <td align="center"><img src="icons/icon22/docDelete.gif" title="${tr.Delete}" style="cursor: pointer" onclick="deleteSlot(event);" /></td>
+      <td><input type="text" size="20" value="${slot._text}"/></td>
+      <td><input type="text" size="20" value="${slot.@name._text}"/></td>
+    </tr>
+    </foreach>
+  </table>
+  <!-- End of Predicate details -->
+
+
+        </div>
+      </td>
+    </tr>
+    </foreach>
+  </table>
+
+  <select>
+    <foreach cat in results.predicates.category>
+      <optgroup label="${cat.@name._text}">
+        <foreach pred in cat.predicate>
+          <option value="${pred.key._text}">${pred.@name._text}</option>
+        </foreach>
+      </optgroup>
+    </foreach>
+  </select>
+</form>
+</body>
+</html>

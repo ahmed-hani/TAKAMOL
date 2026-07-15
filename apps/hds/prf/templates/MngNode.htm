@@ -1,0 +1,197 @@
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+	
+    <title>${tr.MngNode}</title>
+
+    <link rel="stylesheet"  id="csslink" type="text/css" href="apps/hds/css/eshds.css" />
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language="JavaScript" src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != "">
+    <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+    </if>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/mngUri.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/HdsTpl.js"></SCRIPT>
+
+    <script language="JavaScript" type="text/javascript">
+<assign isAutonomous = 0>
+<if Skeleton[0..0] == "[" || Skeleton == "3">
+  <assign isAutonomous = 1>
+</if>
+
+      <if isAutonomous == 1>
+      var bIsAutonomous = true;
+      <else>
+      var bIsAutonomous = false;
+      </if>
+      <if Modify=="yes">
+        function sendNode() {
+          var vModeSkeleton = 1;
+          if (bIsAutonomous) {
+            if (document.forms.work_Node.CHKAUTONOMOUS.checked == true) {
+              vModeSkeleton = 3;
+            }
+          } else {
+            if (document.forms.work_Node.CHKSKELETONREF.checked == true) {
+              vModeSkeleton = 2;
+            }
+          }
+          var vModeCallBack;
+          var vName = document.forms.work_Node.NAME.value;
+          vName = escape(vName);
+          var vDfltAssoc = document.forms.work_Node.OBJECTTYPE_ID.value;
+          var vNodeType = "-1";
+          if (document.forms.work_Node.NODE_TYPE) {
+            vNodeType = document.forms.work_Node.NODE_TYPE.value;
+          }
+          if ((vName != null) && (vName != "")) {
+            var treeFrame = null;
+            if (parent.parent != null) {
+              if (parent.parent.frames != null) {
+                if (parent.parent.parent.frames.FolderTree != null) {
+                  treeFrame = parent.parent.parent.frames.FolderTree;
+                  vModeCallBack = 0; // appeler OnFolder
+                } else if (parent.parent.frames.FolderTree != null) {
+                  treeFrame = parent.parent.frames.FolderTree;
+                  vModeCallBack = 1; // Appeler ModifyNode
+                }
+              }
+            }
+            if (treeFrame != null) {
+              treeFrame.modifyNodeCallBack(vName,vDfltAssoc,vNodeType,vModeSkeleton,null,vModeCallBack);
+            }
+          }
+          else
+            alertES("YouMustEnterNewNameOfFolder");
+        }
+      </if>
+
+      function doOnLoad() {
+      }
+
+    </script>
+  </head>
+
+  <body onload="javascript:doOnLoad();">
+    <table border="0" width="100%" class="defaulttab">
+      <form id="work_Node">
+        <tr>
+          <td class="tdgrey" width="25%"><b>${tr.Name}&nbsp;</b></td>
+          <td>
+            <if Modify=="yes">
+              <textarea id="NAME" name="NAME" type="text" rows="2" cols="50">${NodeName}</textarea>
+            <else>
+               <h id="NAME">${NodeName}</h>
+            </if>
+          </td>
+        </tr>
+        <tr>
+          <if Modify=="yes">
+            <td class="tdgrey" width="25%"><b>${tr.DocumentProfile}&nbsp;</b></td>
+            <td>
+              <select id="OBJECTTYPE_ID" name="OBJECTTYPE_ID">
+                <option value="-1">${tr.NoDefaultProfile}
+                <list PRFDOM.MngProfilesService.ProfilesServiceList.ProfileService as objProfileService>
+                  <if objProfileService.PrfServType._text == "HDSDATA" || objProfileService.PrfServType._text == "HDSGRP">
+                    <option value="${objProfileService.PrfServiceId._text}" <if DfltAssoc && objProfileService.PrfServiceId._text==DfltAssoc>selected</if>>${objProfileService.Profile.ProfileLabel._text}
+                  </if>
+                </list>
+              </select>
+            </td>
+          <else>
+            <td class="tdgrey" width="25%"><b>${tr.DocumentProfile}&nbsp;</b></td>
+            <td>
+              <assign bHasValue = 0>
+              <list PRFDOM.MngProfilesService.ProfilesServiceList.ProfileService as objProfileService>
+                <if objProfileService.PrfServType._text == "HDSDATA">
+                  <if DfltAssoc && objProfileService.PrfServiceId._text==DfltAssoc>
+                    ${objProfileService.Profile.ProfileLabel._text}
+                    <assign bHasValue = 1>
+                  </if>
+                </if>
+              </list>
+              <if bHasValue == 0>
+                ${tr.NoDefaultProfile}
+              </if>
+            </td>
+          </if>
+        </tr>
+        <tr>
+          <assign tablename = "">
+          <if Modify=="yes" && ObjectURI == "">
+            <td class="tdgrey" width="25%"><b>${tr.FolderProfile}&nbsp;</b></td>
+            <td>
+              <select id="NODE_TYPE" name="NODE_TYPE" onchange="">
+                <option value="-1">${tr.NoTypeSpecified}
+                <list PRFDOM.MngProfilesService.ProfilesServiceList.ProfileService as objProfileService>
+                  <if objProfileService.PrfServType._text == "HDSNODE">
+                    <option value="${objProfileService.PrfServiceId._text}" <if NodeType && objProfileService.PrfServiceId._text==NodeType>selected</if>>${objProfileService.Profile.ProfileLabel._text}
+                    <if NodeType && objProfileService.PrfServiceId._text==NodeType>
+                      <assign tablename = objProfileService.PrfServTableName._text>
+                    </if>
+                  </if>
+                </list>
+                <input id="NODE_TYPE_TABLE" name="NODE_TYPE_TABLE" type="hidden" value="${tablename}" disabled/>
+              </select>
+            </td>
+          <else>
+            <td class="tdgrey" width="25%"><b>${tr.FolderProfile}&nbsp;</b></td>
+            <td>
+              <assign bHasValue = 0>
+              <list PRFDOM.MngProfilesService.ProfilesServiceList.ProfileService as objProfileService>
+                <if objProfileService.PrfServType._text == "HDSNODE">
+                  <if NodeType && objProfileService.PrfServiceId._text==NodeType>
+                    ${objProfileService.Profile.ProfileLabel._text}
+                    <input id="NODE_TYPE" name="NODE_TYPE" type="hidden" value="${objProfileService.PrfServiceId._text}" disabled/>
+                    <input id="NODE_TYPE_LABEL" name="NODE_TYPE_LABEL" type="hidden" value="${objProfileService.Profile.ProfileLabel._text}" disabled/>
+                    <assign tablename = objProfileService.PrfServTableName._text>
+                    <assign bHasValue = 1>
+                  </if>
+                </if>
+              </list>
+              <input id="NODE_TYPE_TABLE" name="NODE_TYPE_TABLE" type="hidden" value="${tablename}" disabled/>
+              <if bHasValue == 0>
+                ${tr.NoTypeSpecified}
+              </if>
+            </td>
+          </if>
+        </tr>
+        <tr>
+          <td colspan = 2 align = "left" >
+            <div id="divSkelRef" style="<if isAutonomous == 1>display:none;</if>">
+              <input type="checkbox" name="CHKSKELETONREF" <if Skeleton && Skeleton == "2">checked="checked"</if> <if Modify!="yes">disabled</if>/>&nbsp;${tr.RefFolder}
+            </div>
+            <div id="divSkelAutonomous" style="<if isAutonomous == 0>display:none;</if>">
+              <input type="checkbox" name="CHKAUTONOMOUS" <if Skeleton && Skeleton == "3">checked="checked"</if> <if Modify!="yes">disabled</if>/>&nbsp;${tr.AutonomousFolder}
+            </div>
+
+          </td>
+        </tr>
+        <if Modify=="yes">
+          <tr>
+            <td colspan = 2 align = "center" >
+              <table>
+                <tr>
+                  <td>
+                     <input type="button" onclick="sendNode();" value="${tr.SubmitAdd}" />
+                     <input type="button" onclick="document.getElementById('work_Node').reset();" value="${tr.Cancel}" style="background-color:#99999a;" />
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </if>
+      </form>
+    </table>
+  </body>
+    <script type="text/javascript">
+  	if(document.getElementById("NAME") != null){
+  		document.getElementById("NAME").innerHTML = unescape("${NodeName}");
+  	}
+  </script>
+</html>

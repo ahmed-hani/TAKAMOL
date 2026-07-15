@@ -1,0 +1,217 @@
+<html lang="${se.language1}">
+  <!-- Version  : $Revision: 1.8.2.2 $ -->
+  <!-- Template : ${Template} -->
+  <head>
+  <META http-equiv="PRAGMA" content="NO-CACHE"/>
+
+  <title>${tr.EverSuite} - ${tr.LinksURI}</title>
+  <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+  
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+  <script type="text/javascript" src="apps/core/scripts/uri/link.js"></script>
+  <script type="text/javascript" src="scripts/Records/Context.js"></script>
+  <script type="text/javascript" src="scripts/Records/tabs.js"></script>
+  <script type="text/javascript" src="scripts/Records/recordSetUtils.js"></script>
+  
+  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+  <if "${sd.AppScript}" != "">
+    <script type="text/javascript" src="${sd.AppScript}"></script>
+  </if>
+  <script>
+  var _URI="${URI}";
+  
+   function openDriverPage(){
+		
+		var cmbTagged=document.getElementById("cmbURI");
+		var selectedID=cmbTagged.selectedIndex;
+		if(selectedID>0){
+			var opt = cmbTagged.options[selectedID];
+			document.getElementById("adduri").style.display = "";
+			document.getElementById("result").style.display = "none";
+			var scheme = opt.value;
+			var vFormSend = document.forms.add;
+			vFormSend.Template.value = "apps/core/templates/uri/"+scheme;
+			vFormSend.Scheme.value = scheme;
+			vFormSend.submit();		
+		}	
+	}
+	
+	function openControlLinksPage(){
+			document.getElementById("ADDURILinks").style.display = "";
+			document.getElementById("URILinks").style.display = "none";
+	}
+	
+	function openListLinksPage(){
+			document.getElementById("ADDURILinks").style.display = "none";
+			document.getElementById("URILinks").style.display = "";
+			
+			var vFormList = document.forms.list;
+			vFormList.submit();
+	}
+	
+	function saveLink(){
+
+		var vFrmAdd = document.getElementById("ifrm_adduri");	
+		var scheme = "";
+		var link = "";
+		
+		var cmbTagged=document.getElementById("cmbURI");
+		var selectedID=cmbTagged.selectedIndex;
+		if(selectedID<=0){
+			alert("${tr.PleaseChooseADriver}");
+			return;
+		}
+			
+		if(vFrmAdd.contentWindow.document){
+			var link = vFrmAdd.contentWindow.document.getElementById('linkuri').value;
+			var scheme = vFrmAdd.contentWindow.document.getElementById('txtScheme').value;
+		}else if(vFrmAdd.contentDocument.document){		
+			var link = vFrmAdd.contentDocument.document.getElementById('linkuri').value;
+			var scheme = vFrmAdd.contentDocument.document.getElementById('txtScheme').value;
+		}
+		var tgtURI = scheme + link ;	
+		if("${URI}"=="" || link ==""){
+			alert("${tr.URICannotBeNull}");
+			return;
+		}
+		
+	    var url = "ESURIUtilities?command=insertURILink&srcUri=${URI}&targetUri=" +tgtURI;
+	    var retemp =SendXmlHttp(url);
+	    var xmlDoc = XmlDocument.create();
+	    try{
+	        xmlDoc.loadXML(retemp);
+	        var error =xmlDoc.getElementsByTagName('Error')[0]
+	        if(error){
+	            document.getElementById("result").style.display = "";
+	            document.getElementById("result").style.color = "red";
+                document.getElementById("result").innerHTML = "<img src='icons/icon16/forbidden.gif' title='${tr.Error}'/> " + error.firstChild.nodeValue;  
+	        }else{
+	        	openDriverPage();
+	    		document.getElementById("result").style.display = "";
+	    		document.getElementById("result").style.color = "#0A246A";
+	    		document.getElementById("result").innerHTML = "<img src='icons/icon16/i_info.gif' title='${tr.Info}'/> ${tr.InsertDoneSuccessfully}";
+	        }
+	    }catch(e){
+	        alert("${tr.Error} \""+e+"\"");    
+	    }
+
+}
+        function doClose() {
+            var record = parent.parent.frames['recordView'].getRecord();
+            record.showDocs();
+        }
+  
+  </script>
+  </head>
+
+<body>
+
+<!-- Tabulations START -->
+	  <div id="divTabs_R1" style="display:block;height:26px;overflow:hidden" class="tabs_container">    
+	
+	  <div id="tab_R1_0" class="tabs_active" onclick="selectFieldsGroupInfoSystem('0', 'R1');openControlLinksPage();" align="center">&nbsp;&nbsp;&nbsp;&nbsp;
+	  <a href="#" class="tab_link_active" id="tab_link_R1_0">${tr.AddLinksURI}</a>&nbsp;&nbsp;&nbsp;&nbsp;
+	  </div>             
+               
+		<div class="tabs_corner_on_off" id="tab_corner_R1_1"></div>
+		<div id="tab_R1_1" class="tabs_center" onclick="selectFieldsGroupInfoSystem('1', 'R1');openListLinksPage();">
+		   <a href="#" class="tab_link_inactive" id="tab_link_R1_1">${tr.ListLinks}</a>
+		</div>
+		<div class="tabs_corner_off_off" id="tab_corner_R1_2"></div>	          
+
+      </div>
+
+<!-- Tabulations END -->
+
+<div id="maindiv_record" style="height:90%;overflow-y:auto">
+     <table id="fieldsTable_R1" summary="${tr.LinkURI}" style="border-collapse: collapse;height:100%" cellpadding="3" cellspacing="0" width="100%" border="0">
+
+      <tbody id="ADDURILinks" name="ADDURILinks"  height="100%">
+        <tr height="10">
+          <th align="left" csFieldGroupLabel="*${tr.Control} ${tr.LinkURI}">
+            *.  ${tr.Control} ${tr.LinkURI}
+          </th>
+        </tr>
+                
+        <tr height="30">
+          <td >
+          <div>
+         	<div id="result" name="result" style="display:none;background-color:#CCCCCC;color:#0A246A"> </div>
+         	 <br/>
+         	<div id="drivers" style="position:relative;float:top;">
+	            <select id="cmbURI" name="cmbURI" title="${tr.URIDrivers}" onchange="openDriverPage(this)">
+	            <option></option>
+			      <list LS.Classes.Class as Class>
+			      	<if Class.@objType._text == "GETDOCS" || Class.@objType._text == "ESDB">
+			      	 <option value="${Class.@scheme._text}" >${Class._text}</option>
+			      	</if>
+			      </list>
+			      </select>
+		     </div>
+		   </td>
+		 </tr>
+		 <tr height="*">
+		 	<td>    
+	            <div id="adduri" style="display:none;height:100%">
+	            	<iframe id="ifrm_adduri" name="ifrm_adduri" src =""  width="100%" height="90%" style="position:relative;float:left;" scrolling="no" frameborder="0" marginwidth="0px" marginheight="0px">
+	                	<p>Your browser does not support iframes.</p>
+	            	</iframe>
+	            </div>
+            </td>
+         </tr>
+         <tr height="20">
+         	<td>
+	         	<div>
+			      <p>
+				    <table>
+				      <tr>
+				        <td>
+				          <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.dPortalDBName},CSURILINKS)}" == "yes">
+				            <input type="button" id="divBtn_add" onclick="saveLink()" value="${tr.Submit}" />
+				          </if>
+				        </td>
+				        <td>
+				          <input type="button" id="divBtn_cancel" onclick="doClose()" value="${tr.Close}" style="background:#99999a;" />
+				        </td>
+				      </tr>
+				    </table>
+				  </p>
+	            </div>
+           	</td>
+        </tr>
+      </tbody>
+      
+      <tbody id="URILinks" name="URILinks" style="display:none;" height="100%">
+        <tr height="20">
+          <th align="left" csFieldGroupLabel="*.  ${tr.URILinks}">
+            *.  ${tr.URILinks}
+          </th>
+        </tr>
+        <tr height="*">
+          <td >
+            <iframe id="ifrm_listuri" name="ifrm_listuri" title="listURI"  src ="" width="100%" height="100%" style="position:relative;float:left;" scrolling="auto" frameborder="0" marginwidth="0px" marginheight="0px">
+                <p>Your browser does not support iframes.</p>
+            </iframe>
+          </td>
+        </tr>
+      </tbody>
+      </table>
+</div>
+
+</form>
+
+<form id="list"  name="list" method="POST" action="ESURIUtilities" target="ifrm_listuri">
+	<input type="hidden" name="command"        value="linkedObj" />
+	<input type="hidden" name="Template"       value="apps/core/templates/uri/listURILinks.htm" />
+	<input type="hidden" name="URI" 	       value="${URI}" />
+	<input type="hidden" name="DisplayToolbar" value="false" />
+</form>
+
+<form id="add" method="POST" action="ShowPage" target="ifrm_adduri">
+	<input type="hidden" id="UseFM" name="UseFM" value="yes" />
+	<input type="hidden" id="Scheme" name="Scheme" value="" />
+	<input type="hidden" id="Template" name="Template" value="" />
+</form>
+ 
+</body>
+</html>

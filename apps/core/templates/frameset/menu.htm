@@ -1,0 +1,343 @@
+<html <assign lang="${se.language1}"> lang="${lang?lower_case}" >
+<head>
+   <!-- Version : $Revision: 1.37 $ -->
+   <!-- Template : ${Template}      -->
+<title>${tr.EverSuite} - ${tr.Menus}</title>
+<meta http-equiv="cache-control" content="no-cache" />
+<if "${se.stylesheet}" == "blue.css">
+  <assign CSS = "default.css">
+<else>
+  <assign CSS = "${se.stylesheet}">
+</if>
+<link rel="stylesheet" id="buttonCSS" type="text/css" href="apps/core/css/frameset/menu_default.css" />
+<link rel="stylesheet" id="IDCSS" type="text/css" href="css/${CSS}" />
+<link rel="stylesheet" type="text/css" href="apps/core/css/frameset/screen.css" />
+<link rel="stylesheet" type="text/css" href="apps/core/css/frameset/tree.css" />
+<script type="text/javascript" src="scripts/jquery/jquery-1.5.1.js"></script>
+
+<script>
+
+var vSel;
+var cellActive;
+var path = "${CSS}";
+var buttonCSS = document.getElementById("buttonCSS").href;
+if(buttonCSS.indexOf("_gIdents") != -1){
+  document.getElementById("buttonCSS").setAttribute("href","apps/core/css/frameset/menu_default.css");
+} 
+
+var menusLibrairy = {
+        openMenu : function(url, target) {
+            window.open(url, target);
+        }
+}
+
+function doMenuClick(vElt) {
+    try {
+        if (vElt.tagName == 'IMG') vElt = vElt.parentElement;
+        var vSib = vElt.nextSibling;
+        if (vSib != null && vSib.nodeType == 3) vSib = vSib.nextSibling;
+        if (vSib != null && vSib.className == 'parent') {
+
+            var t = vElt.id;
+            var imgname = eval("document.images.chip_" + t.substring(4,t.length));
+    
+            if (vSib.style.display == 'none') {
+                var menuID = vSib.id;
+                $('#'+menuID).slideDown('slow', function() {
+                    // Animation complete.
+                });
+                var o = imgname.getAttribute('levelid');
+                var p = o + "-close.png";
+                imgname.setAttribute("src", p);
+            } else {
+                var menuID = vSib.id;
+                $('#'+menuID).slideUp('slow', function() {
+                    // Animation complete.
+                });
+                var q = imgname.getAttribute('levelid');
+                var r = q + "-open.png";
+                imgname.setAttribute("src", r);
+            }
+        } else {
+            if (vElt.getAttribute('csAction') != undefined) {
+                if (vSel != null) vSel.style.backgroundImage = '';
+                var vAct = vElt.getAttribute('csAction');
+                if (vAct != undefined && vAct != null && vAct != '') doAction(vElt);
+                vSel = vElt;
+                vSel.className = "menuActive";
+                if (cellActive && cellActive.className != "menuActive") {
+                    document.getElementById(cellActive).className = "item";
+                }
+                cellActive = vSel.getAttribute("id");
+            }
+        }
+    } catch (e) {
+        //alert(e.description);
+    }
+}
+function checkAddSecurityToken() {
+    if (!window.__ESSecurity){
+        window.__ESSecurity = {};
+    }
+    if (!window.__ESSecurity.addSecurityToken) {
+        window.__ESSecurity.addSecurityToken = donothing;
+    }
+  }
+  function donothing(url) {
+     return url;
+  }
+
+function launchSlideShow(){
+    var targetDoc = window.parent.frames['main'].document.title; 
+    if(window.parent && window.parent.frames['main'] && targetDoc == 'LoadingPage'){
+    	checkAddSecurityToken();
+        window.parent.frames['main'].document.location = window.__ESSecurity.addSecurityToken("ShowPage?Template=apps/core/templates/slideshow");
+   }
+}
+function launchUserApp(){
+    var targetDoc = window.parent.frames['main'].document.title; 
+    if(window.parent && window.parent.frames['main'] && targetDoc == 'LoadingPage'){
+    	checkAddSecurityToken();
+        window.parent.frames['main'].document.location = window.__ESSecurity.addSecurityToken("CoreMng?Template=UserApps&Category=User&Action=MyApps&Top=true");
+   }
+}
+function animate(state, obj){
+    var centerObj = "btnForm_center_"+obj;
+    var leftObj = "btnForm_left_"+obj;
+    if(state == 'over'){
+        document.getElementById(centerObj).className = "bg_on";
+        document.getElementById(leftObj).className = "btnForm_"+obj+"_on";
+    }else{
+        document.getElementById(centerObj).className = "bg_off";
+        document.getElementById(leftObj).className = "btnForm_"+obj+"_off";    
+    } 
+}
+function animateImg(state, obj, icon){
+    var centerObj = "btnForm_center_"+obj;
+    var iconObj = "btnForm_left_"+obj;
+    var leftObj = obj+"_left"; 
+    if(state == 'over'){		
+        document.getElementById(centerObj).className = "bg_on";
+    }else{
+        document.getElementById(centerObj).className = "bg_off";
+    } 
+}
+function setStyle(obj, state){
+    var divStyle = document.getElementById(obj).style;
+    if(state == "over"){
+        if(obj != cellActive){
+            divStyle.backgroundPosition="right";
+            divStyle.backgroundRepeat="repeat-y";
+        }
+    }else{
+        if(obj != cellActive){
+            divStyle.backgroundImage="";
+        }
+    }
+}
+function loadMessage(){
+    if("${se.usercode}" == "guest" || "${se.usercode}".length==0){
+        var frmMain = window.parent.document.getElementById('fsHor');
+        frmMain.setAttribute("rows","0,*,0,0,0,0");
+    }
+}
+</script>
+
+</head>
+
+<body csTableName="CSMENU" id="menuBody" onLoad="loadMessage();" onresize="setMenuHeight();">
+<div class="frmMainHeader_background genlogo">
+    <div id="logoES">
+        <div style="position:relative;top:24px;left:-5px;">${inc#MaintenanceManager?Action=GetInfos&Template=apps/ihm/templates/inc_maintenancemode.htm#}</div>
+    </div>
+    <div class="version" id="version">
+        ${inc#ESAUtilities?ESAService=Core&Command=Versions&Template=apps/core/templates/frameset/version.htm&UseFM=yes#}
+    </div>
+    <div id="AdminMode" style="display:none">
+        <img src="icons/icon16/warning.png" title="${tr.AdminModeIsActive}">
+    </div>
+</div>
+
+<div id="dynsearchmenu" style="display:block">
+    <input type="text" id="filtertext" onkeypress="sendKeyPress(event.keyCode)" value="${tr.SearchMenu}" onfocus="this.value='';">
+    <img src="icons/icon16/zoom.png" style="position:relative;left:-23px;top:5px;" onclick="dynsearchmenu()" title="${tr.Search}">
+</div>
+
+<form method="POST" action="">
+<div>
+<!-- nouvelle m&eacute;thode (tous les sous-niveaux) -->
+<if allmenus><assign csLevel = 1><assign csFirst = "yes">
+
+<div id="div_glob_pos" style="overflow-y:auto;border-right:1px solid #C6C6C6;height:400px;">
+
+  <foreach record in allmenus>
+  <if record.PARENTMENU != "BookMark" || record.NAME == "${se.usercode}" +"_"+ record.CAPTION  || record.NAME =="BookMark_config">
+    <if record.int_level \gt csLevel>
+      <div id="divID${record.NAME}" class="parent" <if record.int_level != 1>style="display: none; overflow-x:hidden;"</if>></if>
+      <if record.int_level \lt csLevel><assign csLevel = csLevel - 1 ><assign COUNT = record.int_level..csLevel><foreach i in COUNT></div></foreach>
+    </if>
+    <assign csLevel = record.int_level><if record.int_level == 1><if "${sd.wanticon}" == "YES"><if record.ICON != "">
+          <div class="root" style="white-space:nowrap;" id="div_${record.DKEY}" style="cursor:pointer;" onMouseOver="animateImg('over', '${record.NAME}', '${record.ICON}')" onMouseOut="animateImg('out', '${record.NAME}', '${record.ICON}')" csTarget="${record.TARGET}" csAction="${record.ACTION}" onclick="doMenuClick(this);" csIcon="${record.ICON}">
+             <table cellpadding="0" cellspacing="0" border="0" title="${record.CAPTION}">
+               <tr>
+                   <td width="34px" id="${record.NAME}_left">
+                     <img id="btnForm_left_${record.NAME}" csLevel="${csLevel}" src="icons/icon16/${record.ICON}.png" style="position:relative;left:10px;">
+                   </td>
+                   <td class="bg_off" id="btnForm_center_${record.NAME}" width="100%">${record.TITLE}</td>
+               </tr>
+             </table>
+          </div>
+    <else>
+      <if record.NAME == "General">
+          <div class="root" style="white-space:nowrap;" id="div_${record.DKEY}" style="cursor:pointer;" onMouseOver="animate('over', '${record.NAME}')" onMouseOut="animate('out', '${record.NAME}')" csTarget="${record.TARGET}" csAction="${record.ACTION}" onclick="doMenuClick(this);" >
+             <table cellpadding="0" cellspacing="0" border="0">
+               <tr>
+                   <td class="btnForm_${record.NAME}_off" id="btnForm_left_${record.NAME}">&nbsp;</td>
+                   <td class="bg_off" id="btnForm_center_${record.NAME}" style="font-size:11px">${record.TITLE}</td>
+               </tr>
+             </table>
+          </div>
+      <else>
+          <div class="root" style="white-space:nowrap;" id="div_${record.DKEY}" style="cursor:pointer;" onMouseOver="animateImg('over', '${record.NAME}', 'icn_admin')" onMouseOut="animateImg('out', '${record.NAME}', 'icn_admin')" csTarget="${record.TARGET}" csAction="${record.ACTION}" onclick="doMenuClick(this);" csIcon="${record.ICON}">
+             <table cellpadding="0" cellspacing="0" border="0">
+               <tr>
+                   <td>
+                     <img id="btnForm_left_${record.NAME}" csLevel="${csLevel}" src="icons/icon16/icn_hdrive.png" style="padding-left:10px;">
+                   </td>
+                   <td class="bg_off" id="btnForm_center_${record.NAME}" width="100%" style="padding-left:10px;">${record.TITLE}</td>
+               </tr>
+             </table>
+          </div>
+      </if>
+    </if>
+        <else>
+          <div style="white-space:nowrap" title="${record.CAPTION}" <if record.int_level == 1>class="root" <else>class="item"</if> csTarget="${record.TARGET}" csAction="${record.ACTION}" onclick="doMenuClick(this);" id="div_${record.DKEY}">
+            &nbsp;<img name="chip_${record.DKEY}" id="chip_${record.DKEY}" levelid="icons/icon12/pin" <if record.ACTION == "">src="icons/icon12/pin-open.png" <else>src="icons/icon12/pin.png"</if>/>
+      			${record.TITLE}
+      		</div>
+        </if>
+        <else>
+        <div title="${record.CAPTION}" class="item" csTarget="${record.TARGET}" id="div_${record.DKEY}" csAction="${record.ACTION}" onclick="doMenuClick(this);" onMouseOver="setStyle('div_${record.DKEY}','over');" onMouseOut="setStyle('div_${record.DKEY}','out');">
+        <div width="100px" title="${record.CAPTION}" >
+          &nbsp;&nbsp;&nbsp;&nbsp;<img name="chip_${record.DKEY}" id="chip_${record.DKEY}" levelid="icons/icon12/pin" <if "${sd.wanticon}" == "YES" && record.int_level == 1>src="${record.ICON}" <else><if record.ACTION == "">src="icons/icon12/pin-open.png" <else>src="icons/icon12/pin.png"</if></if>/>
+    			&nbsp;${record.TITLE}
+    		</div></div>
+        </if></if></foreach>
+  <assign COUNT = 2..csLevel>
+  <foreach i in COUNT></div></foreach>  
+</div>
+</if>
+</form>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<if "${sd.AppScript}" != "">
+   <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+</if>
+<script LANGUAGE="JavaScript">
+var vInp = document.getElementsByTagName("DIV");
+setMenuHeight();
+for (var i=0; i<vInp.length; i++)
+{
+//	if(vInp[i].style.display!='none') vInp[i].innerHTML='';
+}
+
+function fnFlip(vObj, vObj1, vObjAct) {
+  var vInp = document.getElementsByTagName("DIV");
+  for (var i=0; i<vInp.length; i++) {
+    if(vInp[i].style.display!='none') vInp[i].innerHTML='';
+  }
+
+
+	if (vObj.innerHTML!='')
+		vObj.innerHTML=''
+	else
+		vObj.innerHTML=vObj1.innerHTML;
+
+  var vName = vObj.id + '2';
+  if (document.getElementById(vName).childNodes.length <= 1) {
+    var vAct = vObjAct.getAttribute('csAction');
+    if (vAct != undefined && vAct != null && vAct != '') doAction(vObjAct);
+    return;
+  }
+}
+
+function setMenuHeight(){
+var menu_container = document.getElementById("div_glob_pos");
+
+if (parseInt(navigator.appVersion)>3) {
+ if (navigator.appName=="Netscape") {
+  var winH = (window.innerHeight)*1 - 95;
+ }
+ if (navigator.appName.indexOf("Microsoft")!=-1) {
+   if(navigator.appVersion.indexOf('MSIE 9.0') != -1){
+		  var winH = (window.innerHeight)*1 - 110;	   
+   }else{
+		 var winH = (document.body.clientHeight)*1 - 100;
+   }
+ }
+}
+ if(menu_container){	 
+	 menu_container.style.height = winH+"px";
+ }
+ 
+}
+
+	function dynsearchmenu(){
+	  var keyword = document.getElementById("filtertext").value;
+		if(keyword != ""){
+		    menusLibrairy.openMenu("GlobalMenu?Template=apps/core/templates/frameset/menu_filter.htm&UseFM=yes&filter="+keyword, "_self")
+		}
+	}
+	function sendKeyPress(key){
+	  if(key && key =='13'){
+		  dynsearchmenu();
+		}
+	}
+	
+	// override TTFunction.js doAction
+    function doAction(vObj) {
+        var vURL = '';
+        var vAction = vObj.getAttribute('csAction');
+        var sJSFunc = '';
+        if (vAction.substr(0, 3) == 'js:')
+            sJSFunc = vAction.substr(3);
+        else if (vAction.substr(0, 11) == 'javascript:')
+            sJSFunc = vAction.substr(11);
+        if (vAction.substr(0, 4) == 'url:') {
+            vURL = vAction.substr(4);
+            menusLibrairy.openMenu(vURL, vObj.getAttribute('csTarget'));
+        }
+        else if (sJSFunc != '') {
+            // ici d&eacute;bute la modification
+            if (vIE) {
+                window.execScript(sJSFunc);
+            }
+            else {
+                window.eval(sJSFunc);
+            }
+            // ici se termine la modification
+        }
+        else if (vAction == '') {
+            menusLibrairy.openMenu('UserMenus?Template=UserMenus&ParentMenu=' + vObj.name, 'sub');
+        }
+        else {
+            menusLibrairy.openMenu(vAction, vObj.getAttribute('csTarget'));
+        }
+    }
+</script>
+
+<div id='UserMenus_div01' style="display:none">
+  <form id="Memo" name="Memo">
+    <input type="button" value="${tr.LastQuery}" onclick="javascript: fLastQuery('main');"/>
+    <input type="text" id="LastQuery" name="LastQuery" />
+    <input type="text" id="LastQueryID" name="LastQueryID" />
+    <input type="text" id="LastUrl" name="LastUrl" />
+    <input type="text" id="LastTarget" name="LastTarget" />
+    <input type="text" id="DBName" name="DBName" />
+    <input type="text" id="TableName" name="TableName" />
+    <textarea id="TextArea" name="TextArea" /></textarea>
+  </form>
+</div>
+</body>
+</html>

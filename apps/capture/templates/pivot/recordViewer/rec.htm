@@ -1,0 +1,100 @@
+<html>
+  <head>
+  <!-- Version : $Revision: 1.12 $ -->
+  <!-- Template : ${Template} -->
+  <title>${tr.EverSuite} - ${tr.RecordAdd}</title>
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+  <assign ServiceCSS = "${decode(ContextParams, R.SERVICENAME)}">
+      <link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+ 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+ 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script>  
+  <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+  
+    <script type="text/javascript" src="ShowPage?Template=scripts/xmlextras.js"></script>
+    <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+
+  <if "${sd.AppScript}" != "">
+    <script type="text/javascript" src="${sd.AppScript}"></script>
+  </if>
+  <style>
+  
+  .icon_save{
+    background-image:url(icons/icon16/floppy.gif) !important;
+	}
+
+.icon_refresh {
+	background-image:url(icons/icon16/refresh.gif) !important;
+}
+</style>
+  <script>
+Ext.onReady(function(){
+		var toolbar = new Ext.Toolbar({
+			renderTo: 'toolbar',
+	    	height: 25,
+	        items:[
+	           <if "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes">
+		                new Ext.Toolbar.Button({
+			            text: "${tr.Save}",
+						id:'id_save',
+			            handler:save,
+			            iconCls :'icon_save'
+			        }),
+				</if>	
+					    new Ext.Toolbar.Button({
+			            text:"${tr.Reset}",
+			            handler:function(){document.forms[0].reset();},
+			            iconCls :'icon_refresh'
+					})
+	
+			]});
+});
+  
+  function save(){
+			try{			
+				var xml;				
+				var fields = RECORD.getModifiedFields(true);
+				xml ='<?xml version="1.0" encoding="ISO-8859-1"?>'
+				xml+='    <FIELDS>\n';
+				for (var i=0; i<fields.length; i++) 
+				{
+					var field =  fields[i];
+					xml+= '        <FIELD>\n';
+					xml+= '            <NAME>' + field.getName() + '</NAME>\n';				
+					xml+= '            		<VALUE>' + field.getXMLValue().substring(6,field.getXMLValue().length-6) + '</VALUE>\n';					
+					xml+= '        </FIELD>\n';
+				}
+				xml+= '    </FIELDS>\n';
+				
+			document.forms.sendRecord.XMLFields.value=xml;
+	        document.forms.sendRecord.submit();
+				
+			}catch(e){
+				alert(e)
+				return "";
+			}
+			}
+			
+  function loadRecord(){
+	RECORD = new Record();
+  	RECORD.init('R1', '');	
+	
+  }
+  </script>
+  </head>
+
+  <body>
+	<div><div id="toolbar"></div></div>
+    <div id="div_genInsert">
+	${inc#PivotUtilities?Command=${Command}&Template=Templates/Records/genInsert.htm&ID=${ID}&PARENTID=${PARENTID}&DATAPATH=${DATAPATH}&DBNAME=${DBNAME}&TABLENAME=${TABLENAME}&PROFILE=${PROFILE}#}
+	</div>
+	<script>
+	window.onload=loadRecord
+	</script>
+	${inc#ShowPage?UseFM=yes;Template=webcomp/inc_assistants.htm;#}
+<form name="sendRecord" action="PivotUtilities?Command=saveRecord&origin=tab&Template=apps/capture/templates/pivot/done.htm" method="post">
+	<input type="hidden" name="ID" value="${ID}">
+	<input type="hidden" name="DATAPATH" value="${DATAPATH}">
+	<input type="hidden" name="XMLFields" value="">
+</form>
+  </body>
+</html>

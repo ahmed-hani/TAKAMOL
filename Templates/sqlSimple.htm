@@ -1,0 +1,296 @@
+<html>
+              <!-- <template sqlSimple.htm> -->
+<head>
+<!-- Version : $Revision: 1.41 $ -->
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+  <title>${tr.EverSuite} - ${tr.SqlSearch}</title>
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+  <if "${sd.AppCSS}" != "">
+    <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+  </if>
+<!--
+<assign sAllControls="">
+<foreach fld in fields><assign sAllControls=sAllControls+fld.control+"¤"></foreach>
+-->
+  <script>
+//var s_sQM=(window.parent)?(window.parent.fGetQueryMode()):(null);
+var s_sQM="${QueryMode}";
+var s_sSep="${Separator}";
+function sendSpec() {
+  var foSd, foWk;
+  var sSql = "", sFlds = "", sOrdr = "";
+  var floue = false;
+  var sqlSimpleWork = document.forms.sqlSimpleWork;
+  if (sqlSimpleWork.VagueSearch && sqlSimpleWork.VagueSearch.checked == true) {
+      floue = true;
+  }
+
+
+  foSd=document.forms.sqlSimpleSend;
+  foWk=document.forms.sqlSimpleWork;
+  foWkTB=document.forms.SqlToolBarWork;
+  if(window.fGetFieldList)
+    sFlds = fGetFieldList();
+  if(window.fGetOrderBy)
+    sOrdr = fGetOrderBy();
+  elTA = document.getElementById("sqlSimpleTextArea");
+  if(!(foWk.crit.getAttribute("disabled")))
+    sSql=foWk.crit.value;
+  else {
+    sSql = elTA.value;
+    if("FullText" != s_sQM && sFlds && "" != sFlds)
+      foSd.Indicator.value = "CompleteQuery";
+  }
+  if(""!=sSql) {
+    if("FullText"==s_sQM) {
+      sSql = addExpBalises(sSql, "sqlSimple", null, floue);
+      if(0 <= sSql.indexOf("<exp") && 0 <= sSql.indexOf("</exp>"))
+        document.forms.sqlSimpleSend.DefOper.value = "OR";
+//alert ( "FT sSql : " + sSql); //debug
+    }
+		else {
+        if (floue == true) {
+            sSql += "~";
+        }
+//alert ( "SQL sSql : " + sSql); //debug
+		}
+
+// confirm(sSql); //-debug
+    foSd.Query.value=sSql;
+    if("FullText"==s_sQM) {
+      foSd.action="FTSearch";
+      foSd.TableName.value=foSd.DBTable.value;
+    }
+    if(foWkTB) if(foWkTB.selForm) {
+      foSd.TargetTemplate.value=foWkTB.selForm.value;
+      foSd.Template.value      =foWkTB.selForm.value;
+    }
+    if("" == foSd.Indicator.value && sFlds && "" != sFlds) {
+      foSd.FieldList.value = sFlds;
+      foSd.Indicator.value = "FieldList";
+    }
+    if(sOrdr && ""!=sOrdr)
+      foSd.OrderBy.value = sOrdr;
+    //if(confirm(fDumpForm(foSd))) //-debug
+    if ((parent.parent != undefined) && (parent.parent.header != undefined) && (parent.parent.header.DMSApplication != undefined)&& (self.parent.parent.header.DMSApplication!='')) {
+    	var basketType = '';
+      	if (foWkTB.selForm.value == 'gThumbnailsIdents') {
+      		basketType = 'ESPhoto';
+      	}
+      	else {
+      		basketType = 'classic';
+      	}
+      	checkAddSecurityToken();
+      	self.parent.header.location=window.__ESSecurity.addSecurityToken('ShowPage?Template=ToolBar&DBName=${DBName}&TableName=${TableName}&BasketType=' + basketType);
+    }
+    foSd.submit();
+  } else
+    alert("${tr.IncorrectQuerySyntax}");
+}
+function checkAddSecurityToken() {
+    if (!window.__ESSecurity){
+       window.__ESSecurity = {};
+    }
+    if (!window.__ESSecurity.addSecurityToken) {
+        window.__ESSecurity.addSecurityToken = donothing;
+    }
+  }
+  function donothing(url) {
+     return url;
+  }
+function fBuildRequest(p_Ele) {
+  var sSql="";
+  sSql=document.forms.sqlSimpleWork.elements.crit.value;
+  if(p_Ele)
+    p_Ele.value=sSql;
+  return sSql;
+}
+function fRestore(p_sQueryKey, p_sQueryName, p_sSql) {
+  document.forms.sqlSimpleWork.elements.crit.value=p_sSql;
+  s_sQueryKey=p_sQueryKey;
+  s_sQueryName=p_sQueryName;
+}
+function fOnLoadSqlSimple() {
+  //fRestore(null, "${Query}");
+  fOnLoad();
+  var sCtrl = "${sAllControls}";
+  fDesactivateExpansion(document, sCtrl, "¤", "TopicMapExpansion");
+  var fra = window.top.frames["sub"];
+  if(fra) {
+    var foMemo = fra.document.forms.Memo;
+    if(foMemo) {
+      if(foMemo.LastQueryID.value == 'SQLSIMPLE_'+s_sQM)
+        fRestore('0', 'default', foMemo.LastQuery.value);
+    }
+  }
+}
+function fOnUnloadSqlSimple() {
+  var foSd = document.forms.sqlSimpleSend;
+  var fra = window.top.frames["sub"];
+  if(fra) {
+    var foMemo = fra.document.forms.Memo;
+    if(foMemo) {
+      fBuildRequest(foSd.Query);
+      foMemo.LastQuery.value = foSd.Query.value;
+      foMemo.LastQueryID.value = 'SQLSIMPLE_'+s_sQM;
+    }
+  }
+}
+function fsqlSimpleOnKeyUp() {
+  //confirm("fsqlSimpleOnKeyUp"); //-debug
+  var foWk = document.forms.sqlSimpleWork;
+  foWk.elements.crit.disabled=true;
+}
+function fSeeRequest() {
+  //confirm("fSeeRequest"); //-debug
+  var vEl=document.getElementById("sqlSimpleTextArea");
+  var foWk = document.forms.sqlSimpleWork;
+  var sReq = foWk.elements.crit.value;
+  if(s_sQM == "FullText")
+    sReq = addExpBalises(sReq, "sqlSimple", null);
+  var sFlds = "", sOrdr = "";
+  if(window.fGetFieldList)
+    sFlds = fGetFieldList();
+  if(window.fGetOrderBy)
+    sOrdr = fGetOrderBy();
+  if(vEl && sReq && ""!=sReq) {
+    vEl.style.display = "block";
+    if(sFlds && ""!=sFlds && "FullText" != s_sQM) {
+      sReq = "select "+sFlds+" from ${DBTable} where "+sReq;
+      if(sOrdr && "" != sOrdr)
+        sReq += " order by "+sOrdr;
+    }
+    vEl.value = sReq;
+  }
+}
+function fReset() {
+  var foWk=document.forms.sqlSimpleWork;
+  foWk.elements.crit.value = '';
+  var vTA=document.getElementById("sqlSimpleTextArea");
+  if(vTA) vTA.style.display = "none";
+  var bVal = false;
+  foWk.elements.crit.disabled= bVal;
+}
+
+function fExecuter() {
+  sendSpec();
+}
+  </script>
+</head>
+<!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <mode>search</mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+  </param>
+</params>
+<assign sHelpKey="${sd.HelpKey}">
+<if ("$"+"{sd.HelpKey}"==sHelpKey) | (""==sHelpKey)> <assign sHelpKey="F2"> </if>
+-->
+
+<body csTableName='${TableName}' csDBName='${DBName}' csDBTable='${TableName}' onload='fOnLoadSqlSimple();' onunload='fOnUnloadSqlSimple();' csQueryMode='${QueryMode}' csCallMode='search' csWork='sqlSimpleWork' >
+  <div id="sqlSimpleDIV01" style="height:10%; ">
+    <p align="left">
+      ${inc#ShowPage?UseFM=yes;Template=webcomp/SqlToolBar;QueryMode=${QueryMode};SearchType=${SearchType};GroupQuery=${GroupQuery};Separator=${Separator};Function1=window.fSeeRequest;DBName=${DBName};TableName=${TableName};DBTable=${DBTable}#}
+    </p>
+  </div>
+	    <table width="100%" border="0" cellspacing="0" cellpadding="0">
+      <tr valign="top">
+			  <td class="rech_haut" align="center">&nbsp;</td>
+				<td class="rech_hautdroite">&nbsp;</td>
+			</tr>
+      <tr class="bgrech">
+        <td colspan="2">
+  <div id="sqlSimpleDIV01">
+    <table width="100%" class="bgrech_title">
+      <tr>
+        <td>
+          <b>
+            ${tr.SimpleSearch}
+          </b>
+            <script>
+              if("FullText" == "${QueryMode}")
+                document.write("(${tr.FullText})");
+            </script>
+            table&nbsp;:&nbsp;&ldquo;&nbsp;${TableDesc}&nbsp;&rdquo;
+        </font>
+       </td>
+     </tr>
+    </table>
+    <if "FullText"==QueryMode>
+      <div id="TopicMapExpansion">
+      <p align="center">
+        ${inc#GetRecords?Template=webcomp/TM_Expansion#}
+      </p>
+      </div>
+    </if>
+    <form id="sqlSimpleWork" method="POST" action="javascript:sendSpec()">
+      <table width="100%" class="sqlsimple_table">
+			  <tr>
+				  <td>
+					<br/><br/><br/>
+      <p>${tr.EnterYourSearchCriteria}
+      <if QueryMode == "FullText">
+        <input id='crit' size='50' value='' csFieldName='cs_contents' csMulti='unchecked' csSep='' />
+      <else>
+        <input id='crit' size='50' value='' />
+      </if>
+      </p>
+        </td>
+			</tr>
+			<tr>
+			  <td>
+        ${inc#ShowPage?UseFM=yes;Template=webcomp/textarea;Function2=window.fsqlSimpleOnKeyUp;Id=sqlSimpleTextArea;Rows=10;Cols=80#}
+				<br/><br/>
+      <if QueryMode = "FullText">
+        <INPUT type="checkbox" id=VagueSearch name=VagueSearch>${tr.FuzzySearch}&nbsp;
+      </if>
+			  </td>
+			</tr>
+			  <td align="center">
+				  <br/><br/><br/><br/>
+          <input type="button" value="${tr.ExecuteTheQuery}" onclick="javascript: fExecuter();" class="CommandButton">
+					<br/><br/>
+				</td>
+			</tr>
+		</table>
+
+    </form>
+  </div>
+  <form id="sqlSimpleSend" method="POST" action="Search" target="main">
+    <input name="TargetTemplate" type="hidden" value="${DefaultForm}" ></input>
+    <input name="Template"       type="hidden" value="${DefaultForm}" ></input>
+    <input name="SearchType"     type="hidden" value="simple"         ></input>
+    <input name="Query"          type="hidden" value=""               ></input>
+    <input name="DBName"         type="hidden" value="${DBName}"      ></input>
+    <input name="TableName"      type="hidden" value="${TableName}"   ></input>
+    <input name="ViewTableName"  type="hidden" value="${TableName}"   ></input>
+    <input name="DBTable"        type="hidden" value="${DBTable}"     ></input>
+    <input name="FieldList"      type="hidden" value="min"            ></input>
+    <input name="Indicator"      type="hidden" value=""               ></input>
+    <input name="OrderBy"        type="hidden" value=""               ></input>
+    <input name="DefOper"        type="hidden" value="AND"            ></input>
+  </form>
+  <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+  <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+  <SCRIPT LANGUAGE=javascript>
+    if ((parent.parent != undefined) && (parent.parent.header != undefined) && (parent.parent.header.DMSApplication != undefined)&& (self.parent.parent.header.DMSApplication!='')){
+      document.forms.sqlSimpleSend.target ="_self"
+    }
+  </SCRIPT>
+      </td>
+		</tr>
+		<tr>
+			  <td class="rech_bas">&nbsp;</td>
+				<td class="rech_basdroite">&nbsp;</td>
+			</tr>
+	</table>
+
+</body>
+</html>
+                         <!-- </template sqlSimple.htm> -->
+

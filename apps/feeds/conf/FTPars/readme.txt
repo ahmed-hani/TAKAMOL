@@ -1,0 +1,1 @@
+This directory may contain EverSuite full text parameters

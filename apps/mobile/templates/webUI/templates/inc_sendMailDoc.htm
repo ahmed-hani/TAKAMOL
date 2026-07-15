@@ -1,0 +1,202 @@
+
+<script type="text/javascript" src="ShowPage?Template=scripts/xmlextras.js"></script>
+<script type="text/javascript" src="scripts/dynamic.js"></script>
+<script type="text/javascript" src="scripts/window.js"></script>
+<script type="text/javascript" src="scripts/HtmlArea/htmlarea.js"></script>
+<script type="text/javascript" src="scripts/HtmlArea/htmlarea-lang-en.js"></script>
+<script type="text/javascript" src="scripts/HtmlArea/dialog.js"></script>
+<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+<script type="text/javascript" src="scripts/Records/Context.js"></script>
+<script type="text/javascript" src="scripts/Records/recordSetUtils.js"></script>
+<script type="text/javascript" src="scripts/date.js"></script>
+
+<script language="JAVASCRIPT">
+    var RECORD;
+    var EDITOR;
+
+    function getRecord() {
+        return RECORD;
+    }
+
+    function init() {
+        RECORD = new Record();
+        RECORD.init('R1', Record.MODE_VIEW);
+
+        EDITOR = new HTMLArea("mail_msg");
+        EDITOR.generate();
+    }
+
+    function sendWholeMail() {
+        try {
+            document.forms.send_mail.action = "sendmail?${sd.KeepMail}";
+            document.forms.send_mail.Data.value = document.getElementById("mail_msg").value;
+            document.forms.send_mail.submit();
+        } catch (e) {
+            alert(e);
+        }
+    }
+
+    function fChangeTemplateOut() {
+        var output = document.getElementById("TemplateOut").value;
+        document.getElementById("frmTemplateOut").src = "MailTemplate?DBName=${DBName}&TableName=${TableName}&Keys=${URLEncode(${Data})}&Template="
+                + output + "&MaxRows=2147483647";
+    }
+
+    function deleteFile(counter) {
+        var parent = document.getElementById("div_files");
+        if (counter) {
+            var child = document.getElementById("div_" + counter);
+            parent.removeChild(child);
+        } else {
+            while (parent.hasChildNodes()) {
+                parent.removeChild(parent.lastChild);
+            }
+
+        }
+    }
+
+    function buildMailAndSend(){
+        var one_user_is_checked = false;
+        var msg_subject = document.getElementById("SUJET");
+        var msg_content = document.getElementById("mail_msg");
+        var recipients_container = document.getElementById("TO");
+        var recipients_list = document.getElementById("mail-dest-list").getElementsByTagName("input");
+        for(var i=0 ; i<recipients_list.length ; i++){
+            if(recipients_list[i].checked == true){
+                one_user_is_checked = true;
+                var user_mail = recipients_list[i].getAttribute("userMail");
+                if(recipients_container.value != ""){
+                    recipients_container.value = recipients_container.value + ",";
+                }
+                recipients_container.value = recipients_container.value + user_mail;
+            }
+        }
+        if(one_user_is_checked == false){
+            alert("${tr.PleaseSelectAtLeastOneUser}");
+        }else if( msg_subject.value == "" ){
+            alert("${tr.PleaseAddTitleToMessage}");
+        }else if( msg_content.value == "" || msg_content.value == "${tr.TypeYourMessageHere}..."){
+            alert("${tr.PleaseAddAMessage}");
+        }else{
+            sendWholeMail();
+            closemodal();
+        }
+    }
+
+    $( document ).ready(function() {
+        $.ajax( {
+            type : 'POST',
+            url : 'IBUtilities?action=getusersmeeting&Template=apps/mobile/templates/webUI/templates/inc_sendMailRecipient.html&meetingId=${meetingId}',
+            success : function(result){
+                $("#board_userlist").html(result);
+            },
+            dataType : "html"
+        });
+    });
+</script>
+
+<!--
+<params>
+  <param>
+    <Keys>${Data}</Keys>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <FieldList>min</FieldList>
+    <generic>yes</generic>
+    <rs>RS</rs>
+    <LinkType>both</LinkType>
+    <DocInfo>mail</DocInfo>
+    <xml>yes</xml>
+  </param>
+</params>
+-->
+
+<assign MailUserViewParams="${sd.MailUserViewParams}"> 
+<if !MailUserViewParams> 
+    <assign MailUserViewParams="DBName=dPortal;TableName=CSUSER;ReturnField=EMAIL;SearchField=LASTNAME,FIRSTNAME,EMAIL;">
+</if>
+<body onload="init()">
+
+    <h1 style="margin-top:0px;">${tr.ChoiceOfRecipients}</h1>
+    <div id="board_userlist">
+        <img src="apps/mobile/images/loader.gif" />
+    </div>
+
+    ${inc#ShowPage?UseFM=yes;Template=webcomp/inc_assistants.htm;#}
+    <table width="100%" style="border-width: 0px" cellpadding="0" cellspacing="0">
+        <tr>
+            <td align="left">
+                    <h1 style="margin-top:0px;padding-top:0px;">${tr.SendMail}</h1>
+            </td>
+        </tr>
+        <tr>
+            <td align="left" width="100%">
+                <form name="send_mail" action="sendmail" method="GET" target="mail_redirect">
+                    <table id="Record.R1" border="0" cellpadding="1" cellspacing="1" width="100%">
+                        <tr>
+                            <td><b>${tr.Sujet}:</b></td>
+                            <td id="Record.R1.F4" csName="SUJET" csDesc="${tr.Sujet}" csMandatory="checked">
+                                <input id="SUJET" name="subject" type="text" size="100" value="${subject}" />
+                            </td>
+                        </tr>
+                        <if RS.RS.DocInfos.DocInfo.natif || RS.RS.DocInfos.DocInfo.autre>
+                        <tr>
+                            <td align="left"><b>${tr.AttachedDocuments}</b></td>
+                            <td>
+                                <div id="div_files">
+                                    <assign counter=0> 
+                                    <list RS.RS.DocInfos.DocInfo.natif as docInfo> 
+                                        <list docInfo.doc as aDoc> 
+                                            <assign counter=counter+ 1>
+                                            <div id="div_${counter}" style="float:left;">
+                                                ${aDoc.@name._text}
+                                                <input type="hidden" name="filelist" value="${aDoc.@getdocs._text}" />
+                                                <input type="hidden" name="filelabel" value="${aDoc.@name._text}" />;&nbsp;&nbsp;
+                                            </div>
+                                        </list>
+                                    </list> 
+                                    <list RS.RS.DocInfos.DocInfo.autre as docInfo> 
+                                        <list docInfo.doc as aDoc> 
+                                            <assign counter=counter+ 1>
+                                            <div id="div_${counter}" style="float:left">
+                                                ${aDoc.@name._text}
+                                                <input type="hidden" name="filelist" value="${aDoc.@getdocs._text}" />
+                                                <input type="hidden" name="filelabel" value="${aDoc.@name._text}" />;&nbsp;&nbsp;
+                                            </div>
+                                        </list>
+                                    </list>
+                                </div>
+                            </td>
+                        </tr>
+                        </if>
+                    </table>
+                    <input id="TO" name="to" type="hidden" value="" />
+                    <input type="hidden" name="DBName" value="${DBName}" />
+                    <input type="hidden" name="TableName" value="${TableName}" />
+                    <input type="hidden" name="Data" value="${URLEncode(${Data})}" />
+                    <input type="hidden" name="from" value="${se.email}" />
+                    <input type="hidden" name="Keys" value="${Data}" />
+                    <input type="hidden" name="MaxRows" value="2147483647" />
+
+                    <table width="100%">
+                        <tr>
+                            <td>
+                                <textarea id="mail_msg" style="margin-top:20px;width:100%;height:150px;" onfocus="if(this.value == '${tr.TypeYourMessageHere}...') this.value='';" onblur="if(this.value == '') this.value='${tr.TypeYourMessageHere}...';">${tr.TypeYourMessageHere}...</textarea>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td align="center">
+                                <input type="button" value="Send" onclick="buildMailAndSend();">
+                                <input type="button" value="Cancel" style="background-color:#99999A" onclick="closemodal();">
+                            </td>
+                        </tr>
+                    <table>
+
+                    <input type="hidden" id="redirect" name="redirect" value="javascript:closemodal();" />
+                </form>
+
+            </td>
+        </tr>
+    </table>
+    <iframe id="mail_redirect" name="mail_redirect" style="display:none;"></iframe>
+</body>

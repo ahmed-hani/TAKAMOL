@@ -1,0 +1,266 @@
+<html XMLNS:ecs>
+  <!-- Version  : $Revision$ -->
+  <!-- Template : ${Template} -->
+  <head>
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+  
+  <title>${tr.EverSuite} - ${tr.RecordDisplay}</title>
+  <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+  <style>
+    <if CSXMLELT>
+      @media all {
+        ecs\:LINK       { font-weight: bold; color: blue }
+        <foreach elt in CSXMLELT>
+          ${elt.EL_XMLNS}\:${elt.EL_NAME}  { ${elt.EL_STYLE} }
+        </foreach>
+      }
+    </if>
+  </style>
+  <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+  <script type="text/javascript" src="scripts/Records/Context.js"></script>
+  <script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+  <script type="text/javascript" src="scripts/Records/gRecord.js"></script>
+  <script type="text/javascript" src="scripts/Records/tabs.js"></script>
+  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+  <script type="text/javascript" src="scripts/dynamic.js"></script>
+  <if "${sd.AppScript}" != "">
+    <script type="text/javascript" src="${sd.AppScript}"></script>
+  </if>
+  </head>
+
+  <!--
+  <params>
+    <param>
+      <DBName>${DBName}</DBName>
+      <TableName>${TableName}</TableName>
+      <ProfileURI>${decode(ContextParams, R.ProfileURI)}</ProfileURI>
+      <ProfileContext>${decode(ContextParams, R.ProfileContext)}</ProfileContext>
+      <Mode>show</Mode>
+      <FieldList>all</FieldList>
+      <generic>yes</generic>
+      <rs>records</rs>
+      <Keys>${Code}</Keys>
+      <CharSet></CharSet>
+      <LinkType>both</LinkType>
+      <ProcessLF>yes</ProcessLF>
+      <VersionNbr>${Version}</VersionNbr>
+      <Annot>yes</Annot>
+      <Display>controlled</Display>
+    </param>
+
+    <if "${sd.${DBName}-${TableName}-Roots}" != "">
+      <param>
+        <DBName>${sd.dPortalDBName}</DBName>
+        <TableName>CSXMLELT</TableName>
+        <command>Select * From CSXMLELT Where EL_ROOT in (${sd.${DBName}-${TableName}-Roots}, 'all') Order By EL_ORDER</command>
+        <rs>CSXMLELT</rs>
+      </param>
+      <if IsUKFieldAlpha != "true">
+        <param>
+          <DBName>${sd.XMLContentDB}</DBName>
+          <TableName>XMLCONTENT</TableName>
+          <command>Select XC_XML From XMLCONTENT Where XC_TABLENAME = '${TableName}' and XC_RECKEY = '${Code}' ORDER BY XC_KEY</command>
+          <rs>XMLCONTENT</rs>
+          <XMLEdit>yes</XMLEdit>
+        </param>
+      </if>
+    </if>
+  </params>
+  -->
+
+
+<if records> <assign record = records[0]>
+
+<body onLoad=";" id="Record.R1" csTableName="${TableName}" csDBName="${DBName}"
+ csDBTable="${records_DBTable}" csCode="${record.UniqueKeyValue}"
+ csParams="${ContextParams}"
+ csProfileURI="${decode(ContextParams, R.ProfileURI)}"
+ csATTRIBUTE_FirstTabLoaded="${sd.FirstTabLoaded}"
+ csATTRIBUTE_ViewThumbnails="${sd.ViewThumbnails}"
+ csATTRIBUTE_UpdatePerm="${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${DBName},${TableName})}"
+ csATTRIBUTE_VersionControl="${VersionCtrl}">
+   ${inc#ShowPage?UseFM=yes;Template=webcomp/inc_assistants.htm;#}
+   <form id="work" method="POST" action="">
+
+      <!-- tabulations display -->
+      <div id="divTabs" style="display:block;">
+      <if "${sd.UseTabs}" != "no">
+        <table id="tabs" style="cursor: pointer; border-collapse: collapse;" cellpadding="5" cellspacing="2" width="100%">
+          <tr id="rowtabs">
+            <assign count =0>
+            <td id="tab_${count}" class="seltab" onclick="selectFieldsGroup('${count}');"
+              onMouseOver="rollOver('${count}');" onMouseOut="rollOut('${count}');"
+              align="center">**</td>
+            <assign count=count+1>
+            <assign ref = "">
+              <foreach field in record.fields>
+                <if field.value || Version || field.Details>
+                  <if field.group != ref>
+                    <td id="tab_${count}" class="unseltab" onclick="selectFieldsGroup('${count}');"
+                     onMouseOver="rollOver('${count}');" onMouseOut="rollOut('${count}');">${field.group}</td>
+                    <assign ref = field.group>
+                    <assign count = count+1>
+                  </if>
+                </if>
+              </foreach>
+          </tr>
+        </table>
+      </if>
+      </div>
+
+      <input id="csUKValue" name="csUKValue" type="hidden"
+       csUKValue="${record.UniqueKeyValue}" value="${record.UniqueKeyValue}" />
+      <table id="fieldsTable" style="border-collapse: collapse;" cellpadding="1" cellspacing="2"
+        csUKValue="${record.UniqueKeyValue}" width="100%">
+      <!--<table id="fieldsTable" border="0" width="100%">-->
+
+      <assign ref = "">
+      <assign count =1>
+      <assign index =1>
+      <foreach field in record.fields>
+        <if field.value || Version || field.Details>
+          <if field.group != ref>
+            <if count &gt; 1></tbody></if>
+            <tbody id="fieldsGroup_${count}">
+            <tr>
+              <th colspan="2" align="right">
+                <b>${field.group}</b>
+              </th>
+              <assign ref = field.group>
+            </tr>
+            <assign count = count+1>
+          </if>
+          <tr>
+              <td width="20%">
+                <div style="height:100%" class="div_lib_${DBName}_${TableName}_${field.name}" id="div_lib_${DBName}_${TableName}_${field.name}">
+                  <b>${field.desc}</b>&nbsp;:&nbsp;
+                </div>
+              </td>
+              <td width="80%">
+              <div class = "div_${DBName}_${TableName}_${field.name}"
+                      id = "div_${DBName}_${TableName}_${field.name}">
+              <span id="Record.R1.F${index}"
+                   csOrder     = "${field.order}"
+                   csName      = "${field.name}"
+                   csDesc      = "${field.desc}"
+                   csGroup     = "${field.group}"
+                   csControl   = "${field.control}"
+                   csType      = "${field.type}"
+                   csMulti     = "${field.multi}"
+                   csSep       = "${field.separ}"
+                   csMandatory = "${field.mandatory}"
+                   csSqlType   = "${field.sqlType}"
+                   csSqlSize   = "${field.rsize}">
+
+
+
+                <if field.links && !Version>
+                  <foreach lnk in field.links>
+                    <a id="Record.R1.F${index}.L${lnk_index+1}"
+                       csDBName="${lnk.DBName}"
+                       csTableName="${lnk.TableName}"
+                       csCode="${lnk.RealValue}"
+                       csParentControl="${field.control}"
+                       csATTRIBUTE_ViewThumbnails="${sd.ViewThumbnails}"
+                       href="javascript:viewLink('R1.F${index}.L${lnk_index+1}','${decode(ContextParams, R.ProfileURI)}','${decode(ContextParams, R.SERVICENAME)}')">
+                      ${lnk.VisibleValue}
+                    </a>
+                    <br/>
+                  </foreach>
+                <else>
+                  <if field.xmlToXsl>
+                    <if field.xmlToXsl.Display != "hyperlien">
+                      ${field.xmlToXsl.VisibleValue}
+                    <else>
+                      <a href="#" onclick="window.open('GetRecords?XmlString=${field.xmlToXsl.RealValue}&Template=${field.xmlToXsl.Template}', 'blank');">${tr.DataDisplay}</a>
+                    </if>
+                  <elseif field.xmlToPdf>
+                    <a href="#" onclick="window.open('GetRecords?DBName=${DBName}&TableName=${TableName}&Template=${field.xmlToPdf.Template}&Where=${field.xmlToPdf.UKFieldName}=${Code}&Indicator=FieldList&FieldList=${field.xmlToPdf.Name}', 'blank');">${tr.DataDisplay}</a>
+                  <elseif field.control && field.control?length&gt;3 && field.control[0..3] == "url:">
+                     <a href="${field.value}" target="_blank">${field.value}</a>
+                  <else>
+                     ${field.value}
+                     ${inc#ShowPage?Template=Records/details/include/details.htm;Root=field.Details#}
+                  </if>
+                </if>
+              </span>
+              </div>
+            </td>
+          </tr>
+          <assign index = index+1>
+        </if>
+      </foreach>
+      </tbody>
+      <tr>
+        <td colspan="2" align="right">
+          <table border="0" id="missingClassTable" class="missingClassTable">
+          <tr><td></td></tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td colspan="2">
+          <div class="placementDiv1" csInfo="placementDiv" name="placementDiv"></div>
+          <div class="placementDiv2" csInfo="placementDiv" name="placementDiv"></div>
+          <div class="placementDiv3" csInfo="placementDiv" name="placementDiv"></div>
+          <div class="placementDiv4" csInfo="placementDiv" name="placementDiv"></div>
+          <div class="placementDiv5" csInfo="placementDiv" name="placementDiv"></div>
+        </td>
+      </tr>
+      <!-- Annotations -->
+      <if record.Annotations.Annotations.Annotation>
+      <tr>
+        <td>
+            <div class="div_lib_${DBName}_${TableName}_Annotations" id="div_lib_${DBName}_${TableName}_Annotations">
+                <b>${tr.Annotations}</b>
+            </div>
+        </td>
+        <td align="left">
+            <div class="div_${DBName}_${TableName}_Annotations" id="div_${DBName}_${TableName}_Annotations">
+                <ol>
+                 <assign counter = 0>
+                  <foreach annot in record.Annotations.Annotations.Annotation>
+                    <assign counter = counter + 1>
+                    <li>
+                      <div style="display:none;"><xmp id="AnnotDiv_${counter}">${annot.AN_TEXT._text}</xmp></div>
+                      <table><tr><td>
+                      <i>${annot.AN_DATEMOD._text}</i> :
+                      </td><td>
+                      <b id="Annot_${counter}">
+                        <script Language="JavaScript">
+                          var sAnnot = document.getElementById("AnnotDiv_${counter}").innerHTML;
+                          sAnnot = unescape(sAnnot)
+                          var tabAnnot = sAnnot.split(new RegExp("\n", "g"));
+                          var id         = "Annot_${counter}";
+                          for (var i=0; i<tabAnnot.length; i++) {
+                            var sAnnotText = document.createTextNode(tabAnnot[i]);
+                          document.getElementById(id).appendChild(sAnnotText);
+                            document.getElementById(id).appendChild(document.createElement("br"));
+                          }
+                        </script>
+                      </b>
+                      </td></tr></table>
+                    </li>
+                  </foreach>
+                </ol>
+            </div>
+        </td>
+      </tr>
+      </if>
+      <!-- Fin Annotations -->
+      </table>
+    </if>
+  </form>
+
+  <form id="send"  name="send" method="POST" action="GetRecords" target="_self">
+    <input type="hidden" name="Template" value="${Template}" />
+    <input type="hidden" name="DBName" value="" />
+    <input type="hidden" name="TableName" value="" />
+    <input type="hidden" name="Code" value="" />
+    <input type="hidden" name="ContextParams" value="${ContextParams}" />
+  </form>
+
+  ${inc#Exec?DataFlow=core/db/ReverseLinks.dfl;Template=Records/reverseLinks;DBName=${DBName};TableName=${TableName};Code=${Code};Active=${hasRight(RECORD.VIEW.REVERSELINKS,ihm,user,${se.usercode})}#}
+</body>
+</html>
+

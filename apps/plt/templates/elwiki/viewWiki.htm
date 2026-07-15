@@ -1,0 +1,263 @@
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.4 $ -->
+<assign root=esportlet.elwikis>
+<assign wiki=esportlet.elwikis.WikiPagesImpls>
+<assign espath=esportlet.elwikis.contextinfos.contextpath._text>
+<assign id=esportlet.elwikis.contextinfos.portletidname._text>
+<assign actions=esportlet.elwikis.actionurl>
+<if esportlet.elwikis.WikiPagesImpls.WikiPagesImpl.PagesContentImpls.PagesContentImpl>
+<assign currentVersion=esportlet.elwikis.WikiPagesImpls.WikiPagesImpl.PagesContentImpls.PagesContentImpl[0].id._text>
+<assign latestVersion=esportlet.elwikis.WikiPagesImpls.WikiPagesImpl.PagesContentImpls.PagesContentImpl[0].versionNo._text>
+</if>
+<link type="text/css" rel="stylesheet" href="${espath}apps/plt/css/style1.css" />
+<link type="text/css" rel="stylesheet" href="${espath}apps/plt/css/style2.css" />
+<link type="text/css" rel="stylesheet" href="${espath}apps/plt/css/style3.css" />
+<script type="text/javascript" src="${espath}scripts/FCKeditor/fckeditor.js"></script>
+ <style>
+.alternation {
+	background-color:#F2F2F2;
+}
+
+</style>
+<script>
+
+function ${id}addNewVersion(){
+
+	var wtitle = document.getElementById("${id}txt_subject").value;
+	var oEditor = FCKeditorAPI.GetInstance('${id}txt_Message','','100%') ;
+    var content = oEditor.GetHTML( true );
+	
+	if(wtitle.replace(/^\s+|\s+$/g, '') == "" || content.replace(/\<br>/g, '').replace(/\&nbsp;/g, '').replace(/^\s+|\s+$/g, '') == ""){
+		alert("${tr.AllFieldsAreMandatory}")
+		return;
+	}
+	var catIds = "";
+	var Categories = document.getElementById('cat_body').getElementsByTagName('INPUT');
+	for (var ${id}i = 0 ; ${id}i < Categories.length ; ${id}i++){
+		var catInput = Categories[${id}i];
+		if(catInput.checked == true){
+			catIds +=catInput.id +"/";
+		}
+	}
+	if(catIds.length == 0){
+		alert("${tr.PleaseChooseACategory}")
+		return;
+	}
+	var frm = document.forms["${id}addVersion"];
+	frm.action.value = "addNew";
+	frm.title.value = wtitle;
+	frm.plainContent.value = content;
+	frm.tagedContent.value = content;
+	frm.CATEGORIES_ID.value = catIds;
+	frm.submit();
+}
+
+function ${id}getVersion(versionId,versionNo){
+	var tblVersions=document.getElementById("${id}table_versions")
+	if(tblVersions){
+		var tds=tblVersions.getElementsByTagName("TD")
+		for(var ${id}i=0; ${id}i<tds.length;${id}i++){
+			if(tds[${id}i].getAttribute("vId")==versionId){
+				tds[${id}i].style.display="";
+			}else{
+				tds[${id}i].style.display="none";
+			}
+		}
+	}
+	if(versionNo != "${latestVersion}"){
+		document.getElementById("${id}tr_buttons").style.display="none"
+		document.getElementById("${id}tr_cats").style.display="none"
+		document.getElementById("${id}txt_subject").style.display="none"
+		document.getElementById("${id}div_subject").style.display=""
+	}else{
+		document.getElementById("${id}tr_buttons").style.display=""
+		document.getElementById("${id}tr_cats").style.display=""
+		document.getElementById("${id}txt_subject").style.display=""
+		document.getElementById("${id}div_subject").style.display="none"
+	}
+	
+}
+function ${id}ESdecode(text){
+
+	return decodeURIComponent(text);
+}
+function ${id}CancelMsg() {
+	document.forms["${id}cancel"].submit();
+}
+function ${id}BackToList() {
+	document.forms["${id}list"].submit();
+}	
+function ${id}checkUncheck(id){
+			if(document.getElementById(id).checked==true){
+				document.getElementById(id).checked=false;
+			}else{
+				document.getElementById(id).checked=true;
+			}
+		}
+</script>
+
+<table id="tab" width="100%" border="0">
+	<tr>
+		<td valign="top" width="80%">
+			<table>
+				<tr valign="top">
+					<td class="SmallText"><b>${tr.Subject}:</b></td>
+					<td colspan="2"><input type="text" style="width: 99%;" id="${id}txt_subject" name="txt_subject" value=""/>
+						<div id="${id}div_subject" style="border: 1px solid #FFFFFF; width:100%;display:none;"></div>
+						<script>
+							document.getElementById("${id}txt_subject").value=${id}ESdecode("${root.WikiPagesImpls.WikiPagesImpl.title.@jsValue._plaintext}")
+							document.getElementById("${id}div_subject").innerHTML=${id}ESdecode("${root.WikiPagesImpls.WikiPagesImpl.title.@jsValue._text}")
+						</script>
+					</td>
+				</tr>
+				<tr valign="top">
+					<td class="SmallText"><b>${tr.Text}:</b></td>
+					<td colspan="2">
+						<table id="${id}table_versions">
+							<assign i=0>
+							<list wiki.WikiPagesImpl.PagesContentImpls.PagesContentImpl as page>
+								<tr id="tr_v_${page.id._text}" width="100%">
+									<td id="td_v_${page.id._text}" vId="${page.id._text}" style="<if i != 0>display:none;</if>width:100%;">
+										<if i==0>
+											<textarea style="width: 100%; height: 200px;" cols="60" rows="50" id="${id}txt_Message" name="txt_Message"></textarea>
+											<script>
+												oFCKeditor = new FCKeditor('${id}txt_Message','570px','400px','CWSWikiDefault') ;
+												oFCKeditor.BasePath = "${espath}scripts/FCKeditor/" ;
+												oFCKeditor.ReplaceTextarea() ;
+												document.getElementById("${id}txt_Message").value=${id}ESdecode("${page.tagedContent.@jsValue._text}")
+											</script>
+										<else>
+											<div id="div_Message_${page.id._text}" style=" border: 1px solid #c3daf9;  width: 500px; height: 200px;">
+												<script>
+													document.write(${id}ESdecode("${page.tagedContent.@jsValue._text}"))
+												</script>
+											</div>
+										</if>
+									</td>
+								</tr>
+								<assign i=i+1>
+							</list>
+						</table>
+					</td>
+				</tr>
+			</table>
+		</td>
+		<td valign="top" width="20%" id="${id}tr_cats">
+			<table>
+				<tr>
+					<td>
+						<tbody id = "cat_body" >
+							<tr>
+								<td >
+									<img src="${espath}apps/everlinked/images/folder_wrench.png"><b>${tr.Categories}</b>
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<div style="overflow: auto;scrolling: yes;">
+										<table>
+											<list wiki.WikiPagesImpl.TAGS.TAGGED.TAG as tag>
+												<if tag.@HASRIGHT._text=="true">
+													<tr>
+														<td title="${tag.LABEL._text}">
+															<input id="${tag.DKEY._text}" checked type="checkbox" name="categories" value="${tag.DKEY._text}">
+															<assign catName = tag.LABEL._text + " ">
+																<span style="cursor:pointer" onclick="${id}checkUncheck('${tag.DKEY._text}')">
+																	<if catName?length &gt; 11 >${catName[0..11]}...<else>${catName}</if>
+																</span>
+															</input>
+														</td>
+													</tr>
+												</if>	
+											</list>
+											<list wiki.WikiPagesImpl.TAGS.UNTAGGED.TAG as tag>
+												<if tag.@HASRIGHT._text=="true">
+													<tr>
+														<td title="${tag.LABEL._text}">
+															<input id="${tag.DKEY._text}"  type="checkbox" name="categories" value="${tag.DKEY._text}">
+																<assign catName = tag.LABEL._text + " ">
+																<span style="cursor:pointer" onclick="${id}checkUncheck('${tag.DKEY._text}')">
+																	<if catName?length &gt; 11 >${catName[0..11]}...<else>${catName}</if>
+																</span>
+															</input>
+														</td>
+													</tr>
+												</if>	
+											</list>
+										</table>
+									</div>
+								</td>
+							</tr>
+						</tbody>
+					</td>
+				</tr>
+			</table>
+		</td>
+	</tr>
+	<tr id="${id}tr_buttons">
+		<td align="center" colspan="2">
+			<input type="button" class="portlet-form-button" onclick="${id}addNewVersion()" value="${tr.Save}" />
+			<input type="button" class="portlet-form-button" onclick="${id}CancelMsg();" value="${tr.Cancel}" />
+			<input type="button" class="portlet-form-button" onclick="${id}BackToList();" value="${tr.Back}" />
+		</td>
+	</tr>
+	<tr>
+		<td>
+			<table width="100%" cellspacing="0" cellpadding="2">
+				<tr class="Frm_Footer">
+					<td style="text-align: right; white-space: nowrap;">
+						 <span id="span_paging">
+							<b>&nbsp;${tr.Versions}:</b>&nbsp;&nbsp;   				
+							<!--<if latestVersion == "1">
+								<img src="${espath}icons/icon16/previous2_off.gif">
+							<else>
+								<img src="${espath}icons/icon16/previous2.gif" style="cursor:pointer;" onClick='getVersion(${currentVersion}-1)'>
+							</if>-->
+							<list wiki.WikiPagesImpl.PagesContentImpls.PagesContentImpl as page>
+								<if page.versionNo._text==wiki.WikiPagesImpl.PagesContentImpls.@currentVersion._text>
+									<b>${page.versionNo._text}&nbsp;</b>
+								<else>
+									<a href='javascript:${id}getVersion(${page.id._text},${page.versionNo._text});' class="Frm_HL" />${page.versionNo._text}</a>&nbsp;
+								</if>
+							</list>
+							 <!--<if wiki.WikiPagesImpl.PagesContentImpls.@currentVersion._text == wiki.WikiPagesImpl.PagesContentImpls.@pagesCount._text||wiki.WikiPagesImpl.PagesContentImpls.@pagesCount._text=="0">
+								<img src="${espath}icons/icon16/next2_off.gif">
+							<else>
+								<img src="${espath}icons/icon16/next.gif" style="cursor:pointer;" onClick='getVersion(${wiki.WikiPagesImpl.PagesContentImpls.@currentVersion._text}+1)'>
+							</if>&nbsp;&nbsp;-->
+						</span>
+					</td>
+				</tr>
+			</table>
+		</td>
+	</tr>
+</table>
+
+<form name="${id}list" action="${actions.listurl._text}" method="post">
+	<input type="hidden" name="spaceID" value="${root.@spaceId._text}">
+	<input type="hidden" name="catID" value="">
+	<input type="hidden" name="l_max" value="">
+	<input type="hidden" name="page" value="">
+</form>
+<form name="${id}cancel" action="${actions.viewurl._text}" method="post">
+	<input type="hidden" name="spaceID" value="${root.@spaceId._text}">
+	<input type="hidden" name="wikiID" value="${root.@WikiId._text}">
+</form>
+<form name="${id}addVersion" action="${actions.addVersionurl._text}" method="post">
+	<input type="hidden" name="SpaceID" value="${root.@spaceId._text}"/>
+	<input type="hidden" name="wikiID" value="${root.@WikiId._text}"/>
+	<input type="hidden" name="CATEGORIES_ID" value=""/>
+	<input type="hidden" name="title" value="" />
+	<input type="hidden" name="plainContent" value=""/>
+	<input type="hidden" name="tagedContent" value=""/>
+	<input type="hidden" name="isVersion" value="true"/>
+	<input type="hidden" name="VersionNo" value="${wiki.WikiPagesImpl.PagesContentImpls.PagesContentImpl[0].versionNo._text}"/>
+</form>
+<form name="${id}getVersion" action="${actions.getVersionurl._text}" method="post">
+	<input type="hidden" name="SpaceID" value="${root.@spaceId._text}"/>
+	<input type="hidden" name="wikiID" value="${root.@WikiId._text}"/>
+	<input type="hidden" name="plainContent" value=""/>
+	<input type="hidden" name="tagedContent" value=""/>
+	<input type="hidden" name="isVersion" value="true"/>
+	<input type="hidden" name="contentID" value=""/>
+</form>

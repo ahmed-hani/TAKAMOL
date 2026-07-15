@@ -1,0 +1,273 @@
+<html>
+	<head>
+		<!-- version : $Revision: 1.2 $  -->
+		<!-- Template : ${Template} -->
+
+		<title>${tr.AddSpaceUsers}</title>
+		<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />	
+
+		<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+	 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script> 
+	 	<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/tools.js"></script>
+	 	<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></script>
+		<link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+		<script>
+			var resultWin;
+			function checkName(){
+				var bret = true;
+				var name_txt = $('last_txt').value;
+				if(name_txt!="" && name_txt.length>0){
+					name_txt=escape(name_txt);
+					var url="ELUtilities?Service=Space&action=checkName&name_txt="+name_txt+"";
+					var retemp = SendXmlHttp(url);
+					var xmlDoc = XmlDocument.create();
+					try{
+						xmlDoc.loadXML(retemp);
+						var user = xmlDoc.getElementsByTagName('USER');
+						var users = xmlDoc.getElementsByTagName('USERS');
+						for(var i = 0; i< users.length ; i++){//check if any of the search criterias has more than one result
+							if(users[i].getAttribute('resultsCtr')>1){
+								openUsersSearch(users[i].getAttribute('srchCriteria'));
+								return false;
+							}
+						}
+						for(var i = 0; i< user.length ; i++){//check the names and add them
+								var usercode = user[i].getAttribute('userCode');
+								if(user[i].getAttribute('user_exist')=='true'){
+									addPeople(usercode);
+								}else{
+									addNonExistingUsers(usercode);
+								}
+						}
+					}catch(e){
+						alert(e); 
+					}
+				}
+				return bret;
+			}
+			
+			function $(id){
+				return document.getElementById(id);
+			}
+			
+			function OnKeyUp(txt,e){
+				 if (e.keyCode == 13) {//case enter
+					if(txt.value!=""){
+						checkName();
+					}
+					return false;
+				}
+			}
+			
+			function onKeyDown(txt,e){
+		    if(e.keyCode==8&&txt.value.length==0){
+				var d=$("div_pepole");
+				if(d.children.length>1){
+					d.removeChild(d.children[d.children.length-2])
+				}
+			}
+			}
+			
+			function addUsersToSpace(handler){
+				var allUsers=getAddedUsers();
+				if(allUsers!="" && allUsers.length>0){
+					if(confirm("${tr.AreYouSureYouWantToAddTheFollowingUsers?}")){
+						var permission = getCheckedRadio();
+						var url="ELUtilities?Service=Space&action=saveUsers&users="+allUsers+"&permission="+permission+"&spaceId=${SpaceId}";
+						var retemp = SendXmlHttp(url);
+						var xmlDoc = XmlDocument.create();
+						try{
+							xmlDoc.loadXML(retemp);
+						}catch(e){
+							alert(e.message); 
+						}
+						handler();
+					}
+				}
+			}
+			
+			function checkUsers(handler){
+				var name_txt = $('last_txt').value
+				if(name_txt!="" && name_txt.length>0){
+					if(checkName()){
+						addUsersToSpace(handler);
+					}
+				}else{
+					addUsersToSpace(handler);
+				}
+			}
+			
+			function getAddedUsers(){
+				var allUsers="";
+				var usersSpan = $("div_pepole").getElementsByTagName('span');
+				for(var i=0;i<usersSpan.length;i++){
+					if(usersSpan[i].getAttribute('doexist')=='false'){
+						openUsersSearch(usersSpan[i].childNodes[0].nodeValue);
+						return;
+					}
+					allUsers += usersSpan[i].childNodes[0].nodeValue+";";
+				}
+				return allUsers
+			}
+			
+			  function getCheckedRadio() {
+			 	 var permission=3;
+			      var radioButtons = document.getElementsByName("user_permission");
+			      for (var i = 0; i< radioButtons.length; i++) {
+			        if (radioButtons[i].checked) {
+			          permission=radioButtons[i].id;
+			        }
+			      }
+			      return permission;
+			  }
+			
+			function addPeople(txt){
+				var d=$("div_pepole");
+				var s=document.createElement("span");
+				s.setAttribute("class", "PepoleSpan"); //For Most Browsers
+				s.setAttribute("className", "PepoleSpan");
+				s.setAttribute("doexist", "true");
+				s.setAttribute("id",d.children.length)				
+				s.innerHTML=txt+" <img style='cursor:pointer' title='${tr.Remove}' onclick='removeUserDiv("+d.children.length+")' src='apps/everlinked/images/deleteLL.gif'/>  ";
+				d.insertBefore(s,d.children[d.children.length-1]);
+				$('last_txt').value = "";
+			}
+			
+			function addNonExistingUsers(txt){
+				var d=$("div_pepole");
+				var s=document.createElement("span");
+				s.setAttribute("class", "nonExistingPepoleSpan"); //For Most Browsers
+				s.setAttribute("className", "nonExistingPepoleSpan");
+				s.setAttribute("doexist", "false");
+				s.setAttribute("id",d.children.length)				
+				s.innerHTML=txt+" <img style='cursor:pointer' title='${tr.Remove}' onclick='removeUserDiv("+d.children.length+")' src='apps/everlinked/images/deleteLL.gif'/> ";
+				d.insertBefore(s,d.children[d.children.length-1]);
+				$('last_txt').value = "";
+			}
+			
+			function removeUserDiv(id){
+				var d=$("div_pepole");
+				d.removeChild($(id));
+			}
+			
+			function openUsersSearch(searchVal){
+				var win_name = "${tr.AddressBook}";
+				var extId=Ext.id();
+				var toolbar= new Ext.Toolbar({
+					id:'tbr',
+					region:'north', 
+					height:25,                  
+					items:[
+						{text:'${tr.Add}', id:'btn_Add',	iconCls: 'icon_add',
+								 handler:function(){
+					      			var doc=window.frames[extId];		
+					      			doc.frames['frmAssistantLink_result'].addUsers(addUser);
+					      			}},
+					     {text:'${tr.Close}', id:'btn_Close',	iconCls: 'icon_close',
+								 handler:function(){
+					      			var doc=window.frames[extId];		
+					      			resultWin.close();
+					      			}}
+					]
+				});
+				if(!searchVal){
+					searchVal='';
+				}
+				resultWin = openNewUsersWindow(win_name,"ShowPage?UseFM=yes&Template=apps/everlinked/templates/spaces/search/frmLink.htm&DBName=dPortal&TableName=CSUSER&searchVal="+escape(searchVal),false,700,360,false,toolbar,extId);
+			}
+			
+			function addUser(usercode){
+				var users = usercode.split(";");
+				for(var i=0; i<users.length;i++){
+					addPeople(users[i]);
+				}
+				resultWin.close();
+			}
+			
+			function SendXmlHttp(sURL,sData, bAsync){ //it works with FIREFOX and IE
+				var rtVal = "";
+				if (bAsync == null) 
+								bAsync = false;
+				var xmlHttp = XmlHttp.create();
+				xmlHttp.open("POST", sURL, bAsync);
+				var LikeNetScape = /Netscape/i;
+				if (LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) 
+				{
+					xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); // Netscape Browser
+					xmlHttp.setRequestHeader('charset','UTF8');
+					xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+					xmlHttp.send(sData);
+				}  
+				else
+				{
+					xmlHttp.setRequestHeader('charset', 'UTF-8');
+					xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+					xmlHttp.send();
+				}                              
+				if (!bAsync) 
+					rtVal = xmlHttp.responseText;
+				return rtVal;
+			}
+		</script>
+		<style>
+			.PepoleSpan{
+				font-style: bold;
+				background-color:#E5E5E5;
+				margin:1 1 1 1;
+				font-size:14px;
+				font-family:sans-serif;
+			}
+			.nonExistingPepoleSpan{
+				font-style: bold;
+				background-color:#E5E5E5;
+				margin:1 1 1 1;
+				border-bottom: 1px red dotted;
+				font-size:14px;
+				font-family:sans-serif;
+			}
+			.PepoleDiv{
+				font-size:14px;
+				font-family:sans-serif;
+				border: 1px black solid; 
+				width:500px;
+			}
+			.PepoleTxt{
+				font-size:14px;
+				font-family:sans-serif;
+				height:20px;
+				width:150px;
+				border:0;
+			}
+			.permission_div{
+				 font-family:sans-serif;
+				 font-size:13px;
+				 font-weight:bold;
+			}
+			
+			.icon_add {
+				background-image:url(apps/everlinked/images/save.gif) !important;
+			}
+			.icon_close{
+				background-image:url(apps/everlinked/images/delete.gif) !important;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="permission_div">${tr.Users}:</div>
+		<div id="div_pepole" class="PepoleDiv">
+			<input id="last_txt" type="text" name="txt_in" class="PepoleTxt" onkeyup="return OnKeyUp(this,event)" onKeyDown="onKeyDown(this,event)"/>
+		</div></br>
+		<div class="permission_div">
+			<input type='radio' name='user_permission' id='1'>${tr.Owner}</input>&nbsp;&nbsp;
+			<input type='radio' name='user_permission' id='2'>${tr.Contributor}</input>&nbsp;&nbsp;
+			<input type='radio' name='user_permission' id='3' checked>${tr.Reader}</input>
+		</div>
+		<form name="addUsers" action="ELUtilities" method="post">
+			<input type="hidden" name="Service" value="Space" />	
+     		<input type="hidden" name="sAction" value="saveUsers" />
+			<input type="hidden" name="users" value=""/>
+			<input type="hidden" name="permission" 	value=""/>	
+			<input type="hidden" name="spaceId" 	value=""/>	
+		</form>
+	</body>
+</html>

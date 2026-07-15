@@ -1,0 +1,225 @@
+<html>
+<head>
+<!-- Version  : $Revision: 1.7 $ -->
+<!-- Template : ${Template} -->
+<title>${tr.EverSuite}</title>
+
+<meta http-equiv="pragma" content="no-cache">
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+<link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<style>
+.tooltip{
+  position: absolute;
+  display : none;
+  border: 1px solid Black;
+  padding: 10px;
+  font-family: Verdana, Arial;
+  font-size: 10px;
+  background-color: #FFFFCC;
+}
+</style>
+
+<script type="text/javascript" src="scripts/Records/gIdents.js"></script>
+<script type="text/javascript" src="scripts/Records/RecordSet.js"></script>
+<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+<script type="text/javascript" src="scripts/Records/Context.js"></script>
+<script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="scripts/Search/utils.js"></script>
+<if "${sd.AppScript}" != "">
+<script type="text/javascript" src="${sd.AppScript}"></script>
+</if>
+
+
+<script>
+
+    function displayTable(obj) {
+        var record = Record.getFromObj(obj);
+        RS.setCurrentRecord(record);
+        record.show();
+    }
+
+
+    function getWhere(record) {
+       var where = ""; 
+	   var fields = record.getAllFields();
+       
+       
+        for ( var i = 0; i < fields.length; i++) {
+            var field = fields[i];
+            var sqlvalue = field.getRealValue();
+            if (sqlvalue.length == 0) {
+                operator = "IS NULL";
+            }
+            else {
+            	operator = "="
+            }
+            var xmlCriterion = getSaveCriterion(field, null, operator, "AND");
+            where+=xmlCriterion;
+            
+            
+            
+        }
+        where = "<CRITERIA>" + where + "</CRITERIA>";
+        
+        
+        var where_original = document.getElementById("where_original").value;
+ 	   	if (where_original) {
+ 	   		where =  "<CRITERIA><INTEROPERATOR><![CDATA[AND]]></INTEROPERATOR>" + where + where_original + "</CRITERIA>";
+ 	   	}
+        return where;
+    }
+
+
+
+
+    function onloadGroups(postAction) {
+        doAfterLoad_Container('RS1', postAction);
+        var frameIdents_tlb = window.parent.frames['frmIdents_tlb'];
+        frameIdents_tlb.initPages(RS, 5);
+
+    }
+
+
+    function record_show(record, mode, target) {
+        var frameIdents_tlb = window.parent.frames['frmIdents_tlb'];
+        frameIdents_tlb.initBrowsing(RS);
+        record.getObj().scrollIntoView(false);
+
+        var fields = record.getAllFields();
+
+        var formSend = document.forms.send;
+        formSend.Where.value = getWhere(record);
+        formSend.submit();
+
+
+    }
+
+
+    function recordSet_gotoNextPage(rs, postAction) {
+        var pageIndex = parseInt(rs.getAttribute("pageindex"));
+        var pageCount = parseInt(rs.getAttribute("pagescount"));
+
+        if (pageIndex < pageCount) {
+            var frameIdents_tlb = window.parent.frames['frmIdents_tlb'];
+            frameIdents_tlb.displayList(postAction, ++pageIndex);
+        }
+    }
+
+
+    function recordSet_gotoPrevPage(rs, postAction) {
+        var pageIndex = parseInt(rs.getAttribute("pageindex"));
+        var pageCount = parseInt(rs.getAttribute("pagescount"));
+
+        if (pageIndex > 1) {
+            var frameIdents_tlb = window.parent.frames['frmIdents_tlb'];
+            frameIdents_tlb.displayList(postAction, --pageIndex );
+        }
+    }
+
+
+</script>
+</head>
+
+
+<body>
+    <textarea id="where_original"  style="display:none">${Where}</textarea>
+
+
+
+    <table style="display:none;background-color: #C5C5C5" id="tableExpand" border="0"
+     cellpadding="0"  cellspacing="0" height="100%"
+     width="100%">
+        <tr>
+          <td><img src="images/Records/arrow.gif" title=""></td>
+        </tr>
+        <tr>
+          <td><img src="images/Records/arrow.gif" title=""></td>
+        </tr>
+    </table>
+
+    <div id="divALL">
+
+        <if TableManager.Groups.Group?size == 0>
+            <div align="center">
+                <table>
+                    <tr height="30px">
+                        <td style="color:#00ae8d;">
+                            ${tr.NoDoubloons}
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </if>
+
+        <table id="RecordSet.RS1" width="100%" cellpadding="0"  cellspacing="0"
+         csCount="${TableManager.Groups.@count._text}"
+         csPageCount="${TableManager.Groups.@count_page._text}"
+         csDBName="${DBName}"
+         csTableName="${TableName}"
+
+         csATTRIBUTE_pageindex = "${TableManager.Groups.@pageindex._text}"
+         csATTRIBUTE_pagescount = "${TableManager.Groups.@pagescount._text}">
+
+            <list TableManager.Groups.Group as group>
+
+
+                <tr id="RecordSet.RS1.R${group_index+1}" height="30" onclick="displayTable(this)"
+                    csIndex = "${group.@index._text}">
+                  <td width="10px">
+                    <b>(${group.@count._text})</b>
+                  </td>
+                  <td width="10px">&nbsp;</td>
+
+                  <td>
+                     <div style="display:none">
+                         <list group.Fields._children as field >
+                            <div id          = "RecordSet.RS1.R${group_index+1}.F${field_index+1}"
+                              csDesc      = "${field.FieldLabel._text}"
+                              csName      = "${field.FieldName._text}"
+                              csType      = "${field.FieldType._text}">
+                              <div id="${field.FieldName._text}">${field.FieldValue._plaintext}</div>
+                              <div id="${field.FieldName._text}_real">${field.SQLFieldObject._plaintext}</div>
+                            </div>
+                          </list>
+                      </div>
+
+
+
+                      <a href="#" >
+                      <list group.Fields._children as field >
+                        <if field_index &gt;0>
+                            &nbsp;-&nbsp;
+                        </if>
+                        ${field.FieldValue._text}
+                      </list>
+                      </a>
+                  </td>
+                </tr>
+
+            </list>
+        </table>
+    </div>
+
+
+    <div id="tooltip" class="tooltip"></div>
+
+
+    <form id="send" method="POST" action="ShowPage" target="frmIdentsMulti_container">
+    	<input name="UseFM" type="hidden" value="yes" />
+    	<input name="Template" type="hidden" value="Records/frmRecords.htm" />
+      	<input name="DBName"   type="hidden"  value="${DBName}" />
+      	<input name="TableName" type="hidden" value="${TableName}" />
+        <input name="ProfileURI" type="hidden" value="${ProfileURI}" />
+        <input name="Where" type="hidden" value="" />
+      	<input name="BasketType" type="hidden"  value="${BasketType}" />
+      	<input type="hidden" name="ContextParams"  value="${ContextParams}" />
+    </form>
+
+<script> onloadGroups('${PostAction}');</script>
+
+</body>
+</html>
+

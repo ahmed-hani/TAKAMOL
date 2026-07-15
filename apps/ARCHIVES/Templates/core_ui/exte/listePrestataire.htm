@@ -1,0 +1,230 @@
+<html <if "${se.language}"=="AR">  dir="rtl" <else> dir="ltr" </if>>
+  <head>
+     <!-- Version  : $Revision$ -->
+     <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>
+    
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+    <SCRIPT language=JavaScript src="scripts/xmlextras.js"></SCRIPT>
+    <script>
+
+
+function fXmlHttp(p_sUrl, p_sCmd, p_sRet) {
+  var xmlHttp = XmlHttp.create();
+  xmlHttp.open('POST', p_sUrl, false);
+  xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+  xmlHttp.setRequestHeader('charset', 'UTF-8');
+  xmlHttp.send(p_sCmd);
+  if(p_sRet == 'text')
+    return xmlHttp.responseText;
+  else if(p_sRet == 'xml')
+    return xmlHttp.responseXML;
+  else
+    return null;
+}
+
+
+         
+function API_InserExterne( ObjDocument) {
+    var strCmd = "Action=DescExterneCreeOuModifie";
+    strCmd += "&DBName=${sd.ArchiveDatabase}&TableName=EXTERNE" ;
+  
+    var ddc = ObjDocument.frames['prestataire'].document;
+
+		var flds = fMakeFieldsExterne(ddc, ddc.forms.work);
+
+		if (flds.length == 0) {
+		   alert("${tr.NoModifDone}");
+		} else {
+          strCmd += getParamChamps(flds);
+          strCmd += "&SeparateurDeChamp="+ strSepField;
+          strCle = fXmlHttp("Archives", strCmd, "text");
+          ObjDocument.location.href = ObjDocument.location.href; 
+		}
+}
+
+    
+    
+ function showExt( cle) {
+ window.open( 'ShowPage?UseFM=yes&Template=Templates/Records/frmUpdate.htm&DBName=${sd.ArchiveDatabase}&TableName=EXTERNE&ContextParams=R.HIDE_TLB.ADDON=ShowPage?Template=apps/ARCHIVES/Templates/core_ui/addons/addon_hideTlb.htm&Code='+cle, 'prestataire');
+}
+ 
+function CreerPrestataire() {
+ window.open( 'ShowPage?UseFM=yes&Template=Templates/Records/frmInsert.htm&DBName=${sd.ArchiveDatabase}&TableName=EXTERNE&ContextParams=R.HIDE_TLB.ADDON=ShowPage?Template=apps/ARCHIVES/Templates/core_ui/addons/addon_hideTlb.htm', 'prestataire');
+}
+
+ 
+function SupprimerPrestataire( cle) {
+    var strCmd = "Action=DescExternesDelete";
+    strCmd += "&DBName=${sd.ArchiveDatabase}&TableName=EXTERNE" ;
+    strCmd += "&ExternesCles="+ cle ;
+    
+		if (cle > 0) {
+  		var strOK = fXmlHttp("Archives", strCmd, "text");
+        if ( strOK == "0") {
+           alert('${tr.DeletionImpossible}, ${tr.ThisProviderIsReferencedIntoBoxFold}');
+        }
+        else {
+           document.location.href = document.location.href; 
+        }
+		}
+}
+
+    </script>
+  </head>
+<!--
+<params>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>EXTERNE</TableName>
+    <Mode>query</Mode>
+    <FieldList>all</FieldList>
+    <Where></Where>
+    <generic>yes</generic>
+    <rs>externes</rs>
+    <MaxRows>100000</MaxRows>
+    <Count>no</Count>
+    <FieldDescType>FieldDesc2</FieldDescType>
+    <command>select XT_KEY,XT_CODE,XT_LIBELLE from EXTERNE order by XT_CODE</command>
+    <LinkType>both</LinkType>
+  </param>
+</params>
+-->
+
+<!--
+/*
+<if ! keyExterne>
+  <assign keyExterne = "">
+</if>
+*/
+
+<function formatCode( val, key)>
+<if key &gt; 999999999 >${val + key?string}<else>
+<if key &gt; 99999999 >${val + "0" + key?string}<else>
+<if key &gt; 9999999 >${val + "00" + key?string}<else>
+<if key &gt; 999999 >${val + "000" + key?string}<else>
+<if key &gt; 99999 >${val + "0000" + key?string}<else>
+<if key &gt; 9999 >${val + "00000" + key?string}<else>
+<if key &gt; 999 >${val + "000000" + key?string}<else>
+<if key &gt; 99 >${val + "0000000" + key?string}<else>
+<if key &gt; 9 >${val + "00000000" + key?string}<else>${val + "000000000" + key?string}</if>
+</if>
+</if>
+</if>
+</if>
+</if>
+</if>
+</if>
+</if>
+</function>
+ 
+-->
+  <body >
+<div id="csCommand" style="display: none">${command}</div>          
+
+    <form id="deleteelem" method="POST" action="Archives">
+      <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+	    <input type="hidden" id="Action" name="Action" size="50" value="CommPretEnleveElements" />
+	    <input type="hidden" id="ElemsCles" name="ElemsCles" value="" />
+	    <input type="hidden" id="PretCle" name="PretCle"  value="" />
+	    <input type="hidden" id="redirect" name="redirect" value="" />
+    </form>
+
+    <form id="work" method="POST" action="">
+      <div id="editdiv" class="editdiv" style="display: none">
+        ${tr.Replace}&nbsp;<input id="oldstring" type="text"/>&nbsp;
+        ${tr.By}&nbsp;<input id="newstring" type="text"/>&nbsp;
+        ${tr.Column}&nbsp;<input id="colnbr" type="text" size="5"/>&nbsp;&nbsp;&nbsp;
+        <input type="button" class="Commandbutton" value="${tr.Execute}" onclick="fReplace()"/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+        <input type="button" class="Commandbutton" value="${tr.Save}" onclick="fSave()" />
+      </div>
+			
+        <table class="fontAdjust" width="100%">
+        <tr>
+        <td>      
+        <caption>${tr.providers}</caption>
+        </td>
+        </tr>
+        </table>
+      <br/>
+      <if externes>
+			
+<table style="border-collapse: collapse;border-color:white;" width="100%">
+<tr>
+  <td align="center">
+      <table id="worktable" border="0" style="border-collapse: collapse;border-color:white;" onkeyup="doKeyUp()" width="95%">
+        <thead>
+          <tr>
+            <th class="fontAdjust" >${tr.Code}</th>
+            <th class="fontAdjust" >${tr.Label}</th>
+            <th class="fontAdjust" ></th>
+          </tr>
+        </thead>
+        <tbody>
+          <foreach record in externes>
+            <tr class="${class}"  onkeypress="fKeyPress(this);" >									 
+                <td align="center" onclick="showExt('${record.XT_KEY}');" style="cursor:pointer;">
+                         ${record.XT_CODE}
+                </td>
+                <td align="center" onclick="showExt('${record.XT_KEY}');" style="cursor:pointer;">
+                         ${record.XT_LIBELLE}
+                </td>
+                <td align="center">
+                   <img src="icons/icon16/icon_bin.png" onclick="SupprimerPrestataire('${record.XT_KEY}')" title="${tr.Delete}" style="cursor:pointer;"/>		
+                </td>
+            </tr>
+          </foreach>
+        </tbody>
+      </table>
+
+  </td>
+</tr>
+</table>
+
+      </if>
+<center>
+    <input type="button" onclick="CreerPrestataire();" value="${tr.Add}" />
+</center>
+    </form>
+
+    <form id="send" method="POST" action="GetRecords">
+      <!--  <input type="hidden" name="redirect" value="GetRecords?Template=${Template}&DBName=${DBName}&TableName=${TableName}" /> -->
+      <input type="hidden" id="PretCycle" name="PretCycle" value="LOCAL" />
+      <input type="hidden" id="keyPret" name="keyPret" value="${keyPret}" />
+      <input type="hidden" id="PretEtat" name="PretEtat" value="${PretEtat}" />
+      <input type="hidden" id="admin" name="admin" value="${admin}" />
+      <input type="hidden" id="Template" name="Template" value="${Template}" />
+      <input type="hidden" id="DBName" name="DBName" value="${DBName}" />
+      <input type="hidden" id="DBTable" name="DBTable" value="${DBTable}" />            
+      <input type="hidden" id="TableName" name="TableName" value="${TableName}" />
+      <input type="hidden" id="Code" name="Code" value="" />
+      <input type="hidden" id="Action" name="Action" value="this" />
+      <input type="hidden" id="Version" name="Version" value="" />
+      <input type="hidden" id="AlphaKey" name="AlphaKey" value="no" />
+      <input type="hidden" id="command" name="command" value="${command}" />
+      <input type="hidden" id="LastRec" name="LastRec" value="" />
+			<input type="hidden" id="Page" name="Page" value="<if page><if page>${page.PageNbr}<else>1</if><else>1</if>" />
+			<input type="hidden" id="OrderBy" name="OrderBy" value="${OrderBy}" />
+      <input type="hidden" id="MaxRows" name="MaxRows" value="${MaxRows}" />
+      <input type="hidden" id="SortType" name="SortType" value="${SortType}" />
+      <input type="hidden" id="vKeysCsdocs" name="vKeysCsdocs" value="" />
+      <input type="hidden" id="Indicator" name="Indicator" value="${Indicator}" />
+      <input type="hidden" id="FieldList" name="FieldList" value="${FieldList}" />      
+    </form>
+
+  </center>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+		
+
+	<SCRIPT LANGUAGE="JAVASCRIPT">
+		var prers = window.open('ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/blank&UseFM=yes', 'prestataire' , null,true);
+	</SCRIPT>
+
+  </body>
+</html>
+
+

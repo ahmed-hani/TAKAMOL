@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 4.0 Transitional//EN" >
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Expires" CONTENT="0">
+<meta http-equiv="Cache-Control" CONTENT="no-cache">
+<meta http-equiv="Pragma" CONTENT="no-cache">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<title>${tr.XML Editor} Document : ${Title}</title>
+
+<link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css">
+<link rel="stylesheet" type="text/css" title="all" href="apps/xes/css/XmlEditor.css">
+<!-- link rel="stylesheet" type="text/css" title="ie7" href="apps/xes/css/XmlEditor_ie7.css"-->
+<link rel="stylesheet" type="text/css" id="doc-css" href="Exec?DataFlow=apps/xes/flows/xml-elts.dfl&Template=apps/xes/templates/styles&Root=${Root}&ContentType=text/css">
+
+
+<script type="text/javascript" language="JavaScript" src="scripts/dynamic.js"></script>
+<script type="text/javascript" language="JavaScript" src="scripts/ajax/prototype-160.js"></script>
+<script type="text/javascript" language="javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/Ext.js"></script>
+<script type="text/javascript" language="javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base-debug.js"></script>
+<script type="text/javascript" language="javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all-debug.js"></script>
+<script type="text/javascript" language="JavaScript" src="ShowPage?Template=apps/xes/scripts/labels.js"></script>
+<script type="text/javascript" language="JavaScript" src="apps/xes/scripts/XmlEditor.js"></script>
+<script type="text/javascript" language="JavaScript" src="scripts/assistants/Assistants.js"></script>
+<script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></script>
+
+<script>
+	// gestion différentielle de la feuille de style en fonction du navigateur
+	if (navigator.appName.startsWith("Microsoft") && navigator.appVersion.startsWith("4.0")){
+		//alert ("je suis sous IE7");
+	}else{
+		//suppression de CSS IE7
+		//alert ("je suis sous FF");
+		var links = Ext.query("LINK[title=ie7]");
+		if (links.length==1)
+			links[0].parentNode.removeChild(links[0]);
+
+	}
+
+
+	if (es == null) {
+		var es = {};
+	}
+	es.params = {};
+	es.params.root = "${Root}";
+	es.params.store = "${Store}";
+	es.params.dbPrefix ='${sd.ESDBPrefix}';
+	es.params.db = "${DBName}";
+	es.params.table = "${TableName}";
+	es.params.field = "${FieldName}";
+	es.params.key = "${Key}";
+	es.params.path = "${Path}";
+	es.params.imagePath = "${sd.XMLImagesPath}";
+	es.params.format = "${Format}";
+	es.params.imageDBName = "${sd.xes-ImageDBName}";
+	es.params.imageTableName = "${sd.xes-ImageTableName}";
+	es.params.isDesigner = "${IsDesigner}";
+	es.params.version = "<if DefaultVersion>${DefaultVersion}<else>1.0</if>";
+
+	es.params.limit1 = ("${sd.xes-limit-1}" || "2000") * 1;
+	es.params.limit2 = ("${sd.xes-limit-2}" || "4000") * 1;
+
+	es.onReady = function() {
+	}
+
+
+	function inputAssistantSetValue( elt, value) {
+		es.xml.obj.editor.prepUndo();
+		markElementWithVersion(elt);
+
+		if (es.params.format == "normal") {
+			elt.innerHTML = value;
+		}
+		else if (es.params.format == "forms") {
+			var elt2 = elt.down("[name]");
+			if (elt2) {
+				elt2.innerHTML = value;
+			}
+		}
+		if (es.params.format == "xml") {
+			var elt2 = elt.down("[name]");
+			if (elt2) {
+				elt2.innerHTML = value;
+			}
+		}
+	}
+
+	function inputAssistantGetValue( elt) {
+		var val = "";
+		if (es.params.format == "normal") {
+			val = elt.innerHTML;
+		}
+		else if (es.params.format == "form") {
+			var elt2 = elt.down("[name]");
+			if (elt2) {
+				val = elt2.innerHTML;
+			}
+		}
+		if (es.params.format == "xml") {
+			var elt2 = elt.down("[name]");
+			if (elt2) {
+				val = elt2.innerHTML;
+			}
+		}
+
+		return val;
+	}
+
+/*********
+	function monhandler(evt) {
+		alert("test");
+	}
+
+	// callback for personalized toolbar
+	function updateToolbar( buttons) {
+		// array used to initialize toolbar
+		// toolbar is built upon return value
+		var newbut = new Array();
+
+		//Sample : adding button definition
+		// see Extjs documentation on Button
+		var but = {
+				xtype: "tbutton",
+				id: "datebtn",
+				icon: "images/xmledit/date.gif",
+				tooltip: "coucou",
+				handler: myhandler,
+				scope: this
+			};
+		newbut.push(but);
+
+		for(var i = 0; i < buttons.length ; i++) {
+			buttons[i].tooltip = "AAAAAAAAAAAAAA";
+
+			//Sample : modifying action (handler)
+			// icon, and tooltip of button 'replace'
+			// removing 2nd and 7th button
+			// i.e. all but 2nd and 7th button definition
+			// are add to return object
+			if (buttons[i].id == "btn-replace") {
+				buttons[i].hander = myhandler;
+				buttons[i].icon   = "images/xmledit/replace2.gif";
+				buttons[i].tooltip   = "description tooltip for this button";
+			}
+
+			//Sample : removing 2nd and 7th button
+			// i.e. all but 2nd and 7th button definition
+			// are added to return object
+			if ((i!=1)&&(i!=6)) {
+				newbut.push(buttons[i]);
+			}
+		}
+
+		return newbut;
+	}
+
+
+// callback for personalized menu
+	function updateMenu( menu) {
+		// array used to initialize menu
+		// menu is built upon return value
+		var ret = new Object();
+
+		ret.id = menu.id;
+		ret.items = new Array();
+		// remove
+		for(var i = 0; i < menu.items.length; i++) {
+		if (i%2) {
+			if (menu.items[i].menu) {
+					//beware of sub-menus defined
+					//in 'menu' property
+					var mysubitems = new Array();
+					var submenu = menu.items[i].menu;
+					for(var j = 0; j < submenu.items.length; j++) {
+						if (j%2) {
+							submenu.items[j].tooltip = "CCCCC";
+							mysubitems.push(submenu.items[j]);
+						}
+					}
+					if (mysubitems.length > 0) {
+						submenu.items = mysubitems;;
+						menu.items[i].menu = submenu;
+						ret.items.push(menu.items[i]);
+					}
+			}
+			else {
+				ret.items.push(menu.items[i]);
+				menu.items[i].tooltip = "BBBBBB";
+			}
+		}
+		}
+
+		return ret;
+	}
+
+*/
+
+function cleanHREF(id) {
+	var hr = document.getElementById(id);
+	var val = hr.getAttribute("href");
+	while (val.indexOf("#") > 0) {
+		val = val.replace("#", "&");
+	}
+	hr.setAttribute("href", val);
+}
+</script>
+
+</head>
+<body>
+<div id="XMLSAVE"></div>
+
+<div id="info">
+</div>
+
+<!-- pour installation du plug in flash (gestion copier coller cas 1
+<object id="flash-obj" width="0" height="0">
+	<param name="movie" value="apps/xes/files/_clipboard.swf">
+	<embed id="flash-emb" src="apps/xes/files/_clipboard.swf" width="0" height="0"></embed>
+</object>
+-->
+
+<div style="display:none;">
+	<input type="hidden" id="image-path" />
+	<input type="hidden" id="file-path" />
+	<input type="hidden" id="csKeys" />
+	<input type="hidden" id="csValues" />
+</div>
+<select id="filters" style="display:none;">
+	<option>All</option>
+	<option>Filter1</option>
+	<option>Filter2</option>
+</select>
+
+<div style="display: none;">
+  <textarea id="format-normal">${inc#ShowPage?Template=apps/xes/templates/toNormal.xsl#}</textarea>
+  <textarea id="format-save">${inc#ShowPage?Template=apps/xes/templates/toSave.xsl#}</textarea>
+  <textarea id="format-xml">${inc#ShowPage?Template=apps/xes/templates/xmlViewer.xsl#}</textarea>
+  <textarea id="format-forms">${inc#ShowPage?Template=apps/xes/templates/toForms.xsl#}</textarea>
+	<div id="cur-record"><!-- //TODO : champs de l'enregistrement en cours --></div>
+</div>
+
+${inc#Exec?DataFlow=apps/xes/flows/xml-elts.dfl&Template=apps/xes/templates/xml-elts&Root=${Root}&FillParams=yes#}
+${inc#ShowPage?Template=apps/xes/templates/linkDialog#}
+
+</body>
+</html>

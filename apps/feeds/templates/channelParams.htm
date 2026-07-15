@@ -1,0 +1,218 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+<title>${tr.ChannelParams}</title>
+<link rel="stylesheet" type="text/css" href="apps/feeds/css/default.css" />
+<if "${sd.feeds-app-css}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.feeds-app-css}">
+</if>
+
+<assign chTitle = "">
+<assign desc = "">
+<assign procRate = "60">
+<assign isNewChannel = "true">
+<assign tags = "">
+<assign byMail = "0">
+<assign digestMode = 0>
+<assign digestRate = 1>
+
+<if fmroot.FeedsAPI.channel.id != "">
+  <assign chTitle = fmroot.FeedsAPI.channel.title._text>
+  <assign desc = fmroot.FeedsAPI.channel.desc._text>
+  <assign procRate = fmroot.FeedsAPI.channel.procRate._text>
+  <assign isNewChannel = "false">
+  <assign tags = fmroot.FeedsAPI.channel.tags._text>
+  <if fmroot.FeedsAPI.channel.userchannel.userid != "">
+    <assign byMail = fmroot.FeedsAPI.channel.userchannel.byMail._text>
+    <assign digestMode = fmroot.FeedsAPI.channel.userchannel.digestMode._text>
+    <assign digestRate = fmroot.FeedsAPI.channel.userchannel.digestRate._text>
+  </if>
+</if>
+
+<assign args = fmroot.FeedsAPI.Args>
+
+<style>
+  .label { width: 150px; float: left; }
+  .value { width: 300px;  }
+  .term  { width: 250px; float: left; }
+  .count { width: 50px;  }
+  .selected { background-color: #ccc; }
+  .ro { color: graytext; }
+  div {margin-top: 2px}
+</style>
+
+<script type="text/javascript" src="scripts/dynamic.js"></script>
+
+<script>
+Dynamic.require('scripts/ajax/prototype.js');
+Dynamic.require('scripts/scriptaculous/scriptaculous.js');
+Dynamic.require('apps/feeds/scripts/filterParams.js');
+
+function init() {
+  document.getElementById("digestMode").value = "${digestMode}";
+  showHideDigestDiv();
+}
+
+function showHideDigestDiv() {
+  var elt = document.getElementById("byMail");
+  var div = document.getElementById("digest");
+  if (elt.checked) {
+    div.style.display = "";
+  } else {
+    div.style.display = "none";
+  }
+}
+
+/*
+function setByMail() {
+  var elt = document.getElementById("byMail");
+  var hid = document.getElementById("hid-byMail");
+  if (elt.checked) {
+    hid.value = "1";
+  } else {
+    hid.value = "0";
+  }
+}
+*/
+
+</script>
+</head>
+<!--
+<?xml version="1.0" encoding="UTF-8" ?>
+<FeedsAPI>
+  <channel>
+    <id />
+    <link />
+    <url />
+    <type />
+    <title />
+    <desc />
+    <procRate />
+    <creDate />
+    <modDate />
+    <user />
+    <lastProcDate />
+    <tags />
+    <lang />
+    <conserv />
+    <template />
+    <userchannel>
+      <userid />
+      <channelid />
+      <tags />
+      <menuelt />
+      <ordpos />
+      <bymail />
+      <credate />
+      <moddate />
+      <upduser />
+      <digestmode />
+      <digestrate />
+      <nextproc />
+      <col />
+      <row />
+      <css />
+    </userchannel>
+  </channel>
+  <Info>
+    <Command>getChannel</Command>
+    <Return>true</Return>
+  </Info>
+</FeedsAPI>
+-->
+<body onload="init()">
+  <h3>${tr.ChannelParams}</h3>
+
+  <form method="post" action="Feeds?FeedsService=ServiceChannels&action=addChannel">
+    <input name="isNewChannel" type="hidden" value="${isNewChannel}" />
+    <input id="hid-digestMode" type="hidden" value="${digestMode}" />
+    <input id="hid-byMail" name="byMail" type="hidden" value="${byMail}" />
+    <input id="hid-Template" name="ChannelTemplate" type="hidden" value="/apps/feeds/templates/showRes.htm" />
+    <input name="Template" type="hidden" value="apps/feeds/templates/done.htm" />
+
+    <div>
+      <span class="label">${tr.Link}</span>
+      <input id="link" name="link" type="text" class="textbox ro" readonly="readonly" size="60" value="${args.link._text}" />
+    </div>
+    <div>
+      <span class="label">${tr.Site URL}</span>
+      <input id="url" name="url" type="text" size="60" readonly="readonly" class="textbox ro" value="${args.url._text}" />
+    </div>
+    <div>
+      <span class="label">${tr.Type}</span>
+      <input id="type" name="type" type="text" size="60" readonly="readonly" class="textbox ro" value="${args.type._text}" />
+    </div>
+    <div>
+      <span class="label">${tr.Title}</span>
+      <input id="title" name="title" type="text" size="60" class="textbox" value="<if chTitle = "">${args.title._text}<else>${chTitle}</if>" />
+    </div>
+    <div>
+      <span class="label">${tr.Description}</span>
+      <input id="desc" name="desc" type="text" size="60" class="textbox" value="${desc}" />
+    </div>
+    <p />
+    <div>
+      <span class="label">${tr.Parsing Rate}</span>
+      <input id="procRate" name="procRate" type="text" size="10" class="textbox" value="${procRate}" />
+      <span class="small-label"> ${tr.(in minutes)}</span>
+    </div>
+
+    <div>
+      <span class="label">${tr.feeds-Tags}</span>
+      <div style="display: inline;" />
+      <div>
+        <input id="tags" name="tags" type="text" class="textbox" size="60" value="${tags}" />
+      </div>
+      <div id="tags-auto-complete" style="border:1px solid silver; background-color:white;">
+      </div>
+    </div>
+
+    <script type="text/javascript" language="javascript" charset="utf-8">
+    // <![CDATA[
+      new Ajax.Autocompleter('tags','tags-auto-complete','Feeds?FeedsService=ServiceChannels&action=getTags', {paramName: 'text', tokens: [',', ' ']});
+    // ]]>
+    </script>
+
+
+    <p />
+    <div>
+      <span class="label">${tr.Conservation}</span>
+      <input id="conserv" name="conserv" type="text" class="textbox" size="10" value="10" />
+      <span class="small-label"> ${tr.(in days)}</span>
+    </div>
+    <!-- 
+    <div>
+      <span class="label">${tr.Template}</span>
+      <input id="template" name="template" type="text" size="60" value="" />
+    </div>
+    <p />
+    -->
+
+    <div>
+      <span class="label">${tr.By E-Mail}</span>
+      <input id="byMail" type="checkbox" <if byMail == "1">checked="checked"</if> value="${byMail}" onclick="showHideDigestDiv()" />
+    </div>
+
+    <div id="digest">
+      <div>
+        <span class="label">${tr.Digest Mode}</span>
+        <select id="digestMode" name="digestMode">
+          <option value="0" selected="selected"></option>
+          <option value="1">${tr.One E-Mail by Channel}</option>
+          <option value="2">${tr.One E-Mail for all Channels}</option>
+        </select>
+      </div>
+      <div>
+        <span class="label">${tr.Digest Rate}</span>
+        <input id="digestRate" name="digestRate" class="textbox" type="text" value="${digestRate}" />
+        <span class="small-label"> ${tr.(in hours)}</span>
+      </div>
+    </div>
+
+    <p></p>
+    <div align="center" style="margin-top: 10px;">
+      <input type="submit" class="button" value="${tr.Submit}" />
+    </div>
+  </form>
+</body>
+</html>

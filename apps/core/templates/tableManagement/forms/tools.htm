@@ -1,0 +1,130 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+<html>
+  <head>
+    <!-- Version  : $Revision: 1.5 $ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.TableViewEditor_Tools}</title>
+    
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <script>
+      
+      function checkTableName(inputValue){
+        var indexerDIV = document.getElementById('div_indexerMain');
+        if(indexerDIV){
+          if(inputValue != "${tablename}"){
+            indexerDIV.style.display = "none";
+            document.getElementById('div_indexerTips').style.display = "block";
+          }else{
+            indexerDIV.style.display = "block";
+            document.getElementById('div_indexerTips').style.display = "none";         
+          }
+        }
+      }
+                  
+    </script>
+</head>
+<body>
+<div id="HiddenTools"  style="display:none;cursor:pointer;">
+  <img src="apps/core/images/tablevieweditor/tools_menu.gif" style="cursor:pointer;" onClick="window.parent.ShowHideMenu('open');">
+</div>
+<div id="MainToolsDiv" style="display:block;cursor:pointer;">
+  <img src="apps/core/images/tablevieweditor/tools_menu_hide.gif" style="cursor:pointer;" onClick="window.parent.ShowHideMenu('close');">
+  <!-- Add a Field to form -->
+  <table width="210px" cellpadding="0" cellspacing="0" border="0">
+    <tr>
+      <th style="cursor:pointer;" onClick="window.parent.openDiv('addField');">${tr.AddAField}</th>
+    </tr>
+    <tr>
+      <td colspan="2" class="tool_bg">
+        <if TableName != "">
+          <assign display = "block">
+        <else>
+          <assign display = "none">
+        </if>
+        <div id="addField_div" style="height:300px;width:210px;overflow-y:scroll;display:${display}">
+        <if TableName != "">
+            <div style="margin-bottom:20px;cursor:pointer;">
+              <img src="apps/core/images/tablevieweditor/tools_menu.gif"  style="position:relative;top:7px"><img src="apps/core/images/tablevieweditor/tools_menu.gif"  style="position:relative;top:7px"><span onClick="window.parent.addGroup()" style="cursor:pointer;">&nbsp;${tr.AddAGroupOrTitle}</span><br />
+              <img src="apps/core/images/tablevieweditor/tools_menu.gif"  style="position:relative;top:7px"><img src="apps/core/images/tablevieweditor/tools_menu.gif"  style="position:relative;top:7px"><span onClick="window.parent.addAllFields()" style="cursor:pointer;">&nbsp;${tr.AddAllFields}</span>
+            </div>
+        </if>
+        <if ESADOM && ESADOM.root>
+            <list ESADOM.root.tabledesc.fields.field as field>
+                <div onClick="window.parent.displayField('${field.name._text}')" style="cursor:pointer;">
+                  <img src="apps/core/images/tablevieweditor/tools_menu.gif" style="position:relative;top:7px">&nbsp;${field.name}
+                </div>
+            </list>
+        </if>
+        </div>
+      </td>
+    </tr>
+  </table>          
+      
+  <!-- Field Properties -->
+  <table width="210px" cellpadding="0" cellspacing="0">
+    <tr>
+      <th style="cursor:pointer;" onClick="window.parent.openDiv('GenFieldProperties');">${tr.FieldProperties}</th>
+    </tr>
+    <tr>
+      <td colspan="2" class="tool_bg">
+      
+      <div id="GenFieldProperties_div" style="height:300px;width:210px;overflow-y:scroll;display:none">
+  
+  <if ESADOM && ESADOM.root>
+    <list ESADOM.root.tabledesc.fields.field as field> 
+    
+        <div id="fieldProperties_div_${field.name._text}" style="height:300px;display:none;margin-left:10px;margin-top:5px;">
+          <b>${field.label._text}</b>&nbsp;&nbsp;<i>(&nbsp;${field.name._text}&nbsp;)</i>
+          <br />
+          &nbsp;&nbsp;${tr.ObjectType} :<br />
+          <select id="selectFieldParamSeq_${field.name._text}">
+          <list ESADOM.root.params.param as param>
+            <option value="${param.paramseq._text}" <if field.formType._text == param.paramseq._text>selected="selected"</if>>${param.description._text}</option>
+          </list>
+          </select>
+          <br /><br />
+          &nbsp;&nbsp;${tr.FieldSize} :&nbsp;<input type="text" size="5" value="${field.formsize._text}" id="inputFieldSize_${field.name._text}"/>      
+          <br /><br />
+          &nbsp;&nbsp;${tr.MandatoryField} :&nbsp;<input type="checkbox" id="inputFieldMandatory_${field.name._text}" <if field.mandatory._text == "true">checked="checked"</if>/>
+          <br /><br />
+          &nbsp;&nbsp;<a href="GetRecords?Template=Control/ControlesManagement&DestDBName=${sd.dPortalDBName}&DestTableName=${TableName}&RField=${field.name._text}&RFieldDesc=${field.name._text}&csMulti=${field.multi._text}&RowIndex=${field.order._text}&Controles=${field.control._text}" target="_popup">${tr.EditControl}&nbsp;</a>
+          <if field.control._text != "">
+            <assign type="text">
+          <else>
+            <assign type="hidden">
+          </if>
+          <input type="${type}" value="${field.control._text}" size="30" id="inputFieldControl_${field.name._text}">
+        </div>
+  
+    </list>  
+  </if>
+   
+      </div>
+      </td>
+    </tr>
+  </table>
+    
+</div>     
+
+<if ESADOM && ESADOM.root>
+<list ESADOM.root.tabledesc as table>
+  <div id="genProperties_div" style="display:none">
+    <input type="hidden" id="tbname" name="tbname" value="${table.tbname._text}" onFocus="window.parent.showHideIndexer('close');" onBlur="checkTableName(this.value)" />       
+    <input type="hidden" value="${table.description._text}" id="tableDescrValue" />
+    
+    <form id="indexPropertiesForm" name="indexPropertiesForm">
+    <list ESADOM.root.tabledesc.supinfo.metadata.indexer as index> 
+      <input type="hidden" id="supInfo.indexer.name" value="${index.name._text}" />
+      <input type="hidden" id="supInfo.indexer.incdoc" value="${index.incdoc._text}" />
+      <input type="hidden" id="supInfo.indexer.indexannots" value="${index.indexannots._text}" />
+    </list>
+    </form>
+
+  </div>
+</list>
+</if>
+</body>
+</html>

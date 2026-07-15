@@ -1,0 +1,184 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.26 $ -->
+<title>${tr.EXPORTDOCS}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+
+<script>
+var date = "";
+
+function fSendResult()
+{
+  var vFormWork = document.forms.work;
+  if (vFormWork.TableName.value == "") {
+    alert("${tr.PleaseFillRequiredFields}");
+  }
+  else {
+    vFormWork.heureFin.value = "";
+    vFormWork.CRmig.value = "OPERATION EN COURS";
+    var now = new Date();
+    date = fGetDateTime('yyyyMMdd') + now.getHours() + now.getMinutes() + now.getSeconds();
+    var vFormSend = document.forms.send;
+    var strURL = "";
+    var exportPdf = "false";
+    if (document.getElementById('ExportPdf').checked) {
+      exportPdf = "true";
+    }
+    var exportDocs = "false";
+    if (document.getElementById('ExportDocs').checked) {
+      exportDocs = "true";
+    }
+    vFormSend.DBName.value = vFormWork.DBName.value;
+    vFormSend.TableName.value = vFormWork.TableName.value;
+    vFormSend.ExportPdf.value = exportPdf;
+    vFormSend.ExportDocs.value = exportDocs;
+    vFormSend.FilterDisplay.value = "${FilterDisplay}";
+    vFormSend.Where.value = vFormWork.csWhere.value.replace(/\"/g,"'");
+    vFormSend.Keys.value = vFormWork.csKeys.value;
+    vFormSend.Date.value = date;
+    var time = fGetDateTime('HH:mm:ss');
+    vFormSend.HeureDeb.value = time;
+    vFormWork.heureDeb.value = time;
+    vFormSend.submit();
+ }
+}
+
+function fReadFile(Filename)
+{
+  var ret = prompt("${tr.ChooseExportFolder}", date); 
+  if (ret != "undefined" && ret != null && ret != "null") {
+    date = ret;
+    var vFormWork = document.forms.work;
+    var strURL=
+               'Export'
+              + '?Action=' + Filename
+              + '&DBName=' + vFormWork.DBName.value
+              + '&TableName=' + vFormWork.TableName.value
+              + '&LogPath=impexpDocs'
+              + '&ExportPath=impexpDocs'
+              + '&fileType=.zip'
+              + '&Date=' + date;
+    window.open(strURL, '_blank');
+  }
+}
+
+function initTemplate() {
+  if ('${FilterDisplay}' != undefined && '${FilterDisplay}' != "") {
+     document.getElementById("label_csWhere").style.display = 'none';
+     document.getElementById("csWhere").style.display = 'none';
+  }
+  date = '${Date}';
+}
+
+function sendMessage() {
+    if (!document.getElementById('ExportDocs').checked) {
+      alert("${tr.NoExportDocs}");
+    }
+}
+
+</script>
+
+<body onload="initTemplate();">
+<form id="work" method="POST" action="">
+  <table style="border-collapse: collapse ;" cellpadding="5"  width="800" >
+    <br/>
+    <tbody>
+      <tr>
+                <th size="50" colspan="2"><u><b>${tr.EXPORTDOCS} </b></u></th>
+            </tr>
+      <tr>
+        <td><b>${tr.DataBaseName}</b></td>
+        <td>
+          <input type="text"  id="DBName" name="DBName" size="50"  value="${DBName}" />
+        </td>
+      </tr>
+      <tr>
+        <td><b>${tr.TableName}</b></td>
+        <td>
+          <input type="text"  id="TableName" name="TableName" size="50"  style="border-width: 1px;border-style: solid;border-color:#FF0000;" value="${TableName}" />
+        </td>
+      </tr>
+    </tbody>
+  </table>
+    <FIELDSET>
+    <LEGEND align="left" ><b>${tr.ExportOptions}</b></LEGEND>
+    <table style="border-collapse: collapse ;"  width="800" >
+      <tr>
+      <td></td>
+      <td style="display:none">
+        <textarea type="text"  id="csKeys" name="csKeys" cols="80" >${Keys}</textarea>
+      </td>
+    </tr>
+    <tr>
+      <td valign="left" >
+        <div id="label_csWhere">${tr.Filter}</div>
+      </td>
+      <td>
+        <textarea type="text"  id="csWhere" name="csWhere" cols="80" >${Where}</textarea>
+      </td>
+    </tr>
+    <tr>
+        <td valign="left" width=10%>${tr.CreatePdf}</td>
+        <td valign="left" width=20%>
+          <input type="checkbox" id="ExportPdf" name="ExportPdf">
+        </td>
+      </tr>
+      <tr>
+        <td valign="left" width=10%>${tr.ExportDocs}</td>
+        <td valign="left" width=20%>
+          <input type="checkbox" id="ExportDocs" name="ExportDocs" checked onclick="javascript:sendMessage();" >
+        </td>
+      </tr>
+  </table>
+  </FIELDSET>
+  <FIELDSET>
+    <LEGEND align="left" ><b>${tr.Information}</b></LEGEND>
+    <table style="border-collapse: collapse ;"  width="800" >
+        <tr>
+        <td valign="left">${tr.BeginningHour}</td>
+        <td valign="left">
+          <input type="text"  id="heureDeb" name="heureDeb" size="10"  value="${HeureDeb}" readonly />
+        </td>
+            <td valign="left">${tr.EndHour}</td>
+        <td valign="left">
+          <input type="text"  id="heureFin" name="heureFin" size="10"  value="${HeureFin}" readonly />
+        </td>
+        </tr>
+        <tr>
+        <td valign="left">${tr.TreatmentReport}</td>
+        <td valign="left" colspan="3">
+        <textarea id="CRmig" name="CRmig" cols="60" rows="3" value="" readonly>${Message?web_safe}</textarea>
+        </td>
+      </tr>
+    </table>
+        <a class="button" style="margin-left:35%;margin-top:15px" border="0" href="#" onclick="fSendResult();" csTarget="_self"><span><img src="icons/icon16/ok01.gif" border="0" class="icon">${tr.LaunchTreatment}</span></a>
+        <a class="button" style="margin-top:15px;" border="0" href="#" onclick="fReadFile('ReadLog');" csTarget="_self"><span><img src="icons/icon16/command.gif" border="0" class="icon">${tr.Log}</span></a>
+        <a class="button" style="margin-top:15px" border="0" href="#" onclick="fReadFile('ReadFile');" csTarget="_self"><span><img src="icons/icon16/doc_go.gif" border="0" class="icon">${tr.LastFileExport}</span></a>
+    </FIELDSET>
+</form>
+
+<form id="send" method="post" action="Export" >
+      <input id="Action" name="Action" type="hidden" value="Export" />
+      <input id="Template" name="Template" type="hidden" value="messageExportDocs.htm" />
+      <input id="DBName" name="DBName" type="hidden" value="" />
+      <input id="TableName" name="TableName" type="hidden" value="" />
+      <input id="ExportPdf" name="ExportPdf" type="hidden" value="" />
+      <input id="ExportDocs" name="ExportDocs" type="hidden" value="" />
+      <input id="FilterDisplay" name="FilterDisplay" type="hidden" value="" />
+      <input id="LogPath" name="LogPath" type="hidden" value="impexpDocs" />
+      <input id="ExportPath" name="ExportPath" type="hidden" value="impexpDocs" />
+      <input id="Where" name="Where" type="hidden" value="" />
+      <input id="Keys" name="Keys" type="hidden" value="" />
+      <input id="Date" name="Date" type="hidden" value="" />
+      <input id="HeureDeb" name="HeureDeb" type="hidden" value="" />
+      <input type="hidden" name="ProfileURI" value="${ProfileURI}" />
+      <input type="hidden" name="ProfileContext" value="${ProfileContext}" />
+</form>
+
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/xmlextras.js"></SCRIPT>
+</body>
+</html>
+
+

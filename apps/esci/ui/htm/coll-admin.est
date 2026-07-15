@@ -1,0 +1,705 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>${tr.EverSuite} ${tr.ESCA}</title>
+    
+    <!-- <link rel="stylesheet" type="text/css" href="../themes/base/jquery.ui.all.css"/> -->
+    <link rel="stylesheet" type="text/css" href="${sd.ContextName}/apps/esci/ui/css/admin.css"/>
+    <link rel="stylesheet" type="text/css" href="${sd.ContextName}/apps/esci/ui/css/humanmsg.css"/>
+   
+    <script type="text/javascript" src="../js/jquery-1.6.1.js"></script>
+    <script type="text/javascript" src="../js/jquery.json-2.2.js"></script>
+    <script type="text/javascript" src="../js/jquery.history.js"></script>
+    <script type="text/javascript" src="../js/jquery.tmpl.js"></script>    
+    <script type="text/javascript" src="../js/jquery.tablednd.js"></script>    
+    
+    <script type="text/javascript" src="../js/jquery-ui-1.9.1.js"></script>
+    <script type="text/javascript" src="../js/jquery.tooltip.js"></script>    
+    <script type="text/javascript" src="../js/edgrid.js"></script>  
+    <script type="text/javascript" src="../js/json2.js"></script>  
+    
+    <script type="text/javascript" src="../js/humanmsg.js"></script>  
+
+    <script>
+    if (!es) {
+        var es = {};
+    }
+    var ES_CONTEXT = "${sd.ContextName}";
+    var trVariablesHelp = "${tr.VariablesHelp}";
+    var trCreate = "${tr.Create}";
+    var trCancel = "${tr.Cancel}";
+    var trName = "${tr.Name}";
+    var trDirectory = "${tr.Directory}";
+    var trStoredAutoChecked = "${tr.StoredAutoChecked}";
+    var CAN_CREATE = "${hasRight(CREATE,sis,user,${se.usercode})}";
+    </script>
+
+    <script type="text/javascript" src="../js/coll-admin.js"></script>
+	
+</head>	
+
+<body>
+
+  <div id="waiting-win" style="display: none;">
+    <img src="../images/ajax_loader_blue_128.gif" />
+  </div>
+
+  <!--
+  <h2>${tr.ESCA} - ${tr.Administration}</h2>
+  -->
+  <div id="layout">
+    <div id="cores" class="ui-widget-content">
+      <div class="buttons">
+        <button id="addIndex">${tr.Add Index}</button>
+        <button id="delIndex">${tr.Delete}</button>
+      </div>
+      
+      <div id="cores-list"></div>
+      <div id="dialog-form" title="${tr.Create a new index}">
+        <p class="validateTips"></p> 
+        <form>
+        <fieldset>
+            <div>
+              <label for="name">${tr.Name}</label>
+              <input type="text" name="name" id="name" class="text ui-widget-content ui-corner-all" />
+            </div>
+            <div>
+              <label for="confName">${tr.Config Model}</label>
+              <select name="confName" id="confName"></select>
+            </div>
+            <div>
+              <label for="nbrOfShards">${tr.Number Of Shards}</label>
+              <input type="text" name="nbrOfShards" id="nbrOfShards" class="text ui-corner-all" size="5" pattern="\d{1,3}" />
+            </div>
+            <div>
+              <label for="repFactor">${tr.Replication Factor}</label>
+              <input type="text" name="repFactor" id="repFactor" class="text ui-corner-all" value="2" size="5" pattern="\d{1,2}" />
+            </div>
+        </fieldset>
+        </form>
+    </div>
+      
+     <div id="dialog-confirm" title="${tr.Delete indexes}">
+        <p><span class="ui-icon ui-icon-alert" style="float:left; margin:0 7px 20px 0;">
+        </span>${tr.esca-confDeleteIndex}</p>
+     </div>
+    </div>
+    
+    
+    <div id="main">
+      <ul>
+        <li><a href="#dataSources">${tr.Data Sources}</a></li>
+        <li><a href="#fields">${tr.Fields}</a></li>
+        <li><a href="#otherSchemaParams">${tr.Other Schema Params}</a></li>
+        <li><a href="#appParams">${tr.Application Params}</a></li>
+        <li><a href="#otherFacetParams">${tr.Used Facets}</a></li>
+      </ul>
+      
+      <!-- ///////////////////////////////////////////////////////// -->
+      <!-- Data Sources                                              -->
+      <!-- ///////////////////////////////////////////////////////// -->
+      <div id="dataSources">
+        <div class="container">      
+          <h3>${tr.Data Sources}</h3>
+          <div>
+            <fieldset>
+              <legend>${tr.Database}</legend>
+              <div>
+                <div class="buttons">
+                  <img src="../../../../icons/icon16/icon_plus.png" class="add-btn" _table="tables-table" title="${tr.Add}"/>
+                  <img src="../../../../icons/icon16/icon_bin.png" class="del-btn" _table="tables-table" title="${tr.Delete}"/>
+                  <img src="../../../../icons/icon16/icon_param.png" class="index-btn" _source="db" title="${tr.indexAll}"/>
+                </div>
+                <table id="tables-table" border="1" class="col-cb">
+                  <thead>
+                  <tr>
+                    <th><input type="checkbox" /></th>
+                    <th width="52%">${tr.Database} - ${tr.Table}</th>
+                    <th width="12%">${tr.Indexer Alias}</th>
+                    <th width="12%">${tr.Index on Doc. Change}</th>
+                    <th width="12%">${tr.Index on Annot. Change}</th>
+                    <th width="12%">${tr.Extract Entities}</th>
+                  </tr>
+                  </thead>
+                  <tbody id="tables-list"></tbody>
+                </table>
+              </div>
+            </fieldset>
+          </div>
+          
+          <div>
+            <fieldset>
+              <legend>${tr.File System}</legend>
+              <div>
+                <div class="buttons">
+                  <img src="../../../../icons/icon16/icon_plus.png" class="add-btn" _table="dirs-table" title="${tr.Add}"/>
+                  <img src="../../../../icons/icon16/icon_bin.png" class="del-btn" _table="dirs-table" title="${tr.Delete}"/>
+                  <img src="../../../../icons/icon16/icon_param.png" class="index-btn" _source="fs" title="${tr.indexAll}"/>
+                </div>
+                <table id="dirs-table" border="1" class="col-cb">
+                  <thead>
+                  <tr>
+                    <th><input type="checkbox" /></th>
+                    <th width="34%">${tr.Source_directory}</th>
+                    <th width="28%">${tr.Title}</th>
+                    <th width="17%">${tr.Extensions}</th>
+                    <th width="7%">${tr.Indexer Alias}</th>
+                    <th width="7%">${tr.Indxing Delay}</th>
+                    <th width="7%">${tr.Extract Entities}</th>
+                  </tr>
+                  </thead>
+                  <tbody id="dirs-list"></tbody>
+                </table>
+              </div>
+              <fieldset>
+                <legend>${tr.DirOtherParams}</legend>
+                <table id="dirs-params">
+                  <tr><td>${tr.Output Directory}</td><td><input id="outputDirectory" type="text" /></td></tr>
+                  <tr><td>${tr.Document Element}</td><td><input id="docElement" type="text" /></td></tr>
+                  <tr><td>${tr.Identifier Element}</td><td><input id="idElement" type="text" /></td></tr>
+                </table>
+              </fieldset>
+            </fieldset>
+          </div>
+          
+          <!-- 
+          <div>
+            <fieldset>
+              <legend>${tr.SharePoint}</legend>
+              <div>
+                <div class="buttons">
+                  <img src="../../../../icons/icon16/icon_plus.png" class="add-btn" _table="spsites-table" title="${tr.Add}"/>
+                  <img src="../../../../icons/icon16/icon_bin.png" class="del-btn" _table="spsites-table" title="${tr.Delete}"/>
+                  <img src="../../../../icons/icon16/icon_param.png" class="index-btn" _source="sp" title="${tr.indexAll}"/>
+                </div>
+                <table id="spsites-table" border="1" class="col-cb">
+                  <thead>
+                  <tr>
+                    <th><input type="checkbox" /></th>
+                    <th width="36%">${tr.Site}</th>
+                    <th width="16%">${tr.Realm}</th>
+                    <th width="16%">${tr.Library}</th>
+                    <th width="16%">${tr.UserCode}</th>
+                    <th width="16%">${tr.Password}</th>
+                  </tr>
+                  </thead>
+                  <tbody id="spsites-list"></tbody>
+                </table>
+              </div>
+            </fieldset>
+          </div>
+           -->
+  
+          <!-- 
+          <div>
+            <fieldset>
+              <legend>Web</legend>
+              <div>
+                <div class="buttons">
+                  <img src="../../../../icons/icon16/icon_plus.png" class="add-btn" _table="websites-table" title="${tr.Add}"/>
+                  <img src="../../../../icons/icon16/icon_bin.png" class="del-btn" _table="websites-table" title="${tr.Delete}"/>
+                  <img src="../../../../icons/icon16/icon_publish.png" class="crawl-btn" title="${tr.CrawlAll}"/>
+                  <img src="../../../../icons/icon16/icon_param.png" class="index-btn" _source="web" title="${tr.indexAll}"/>
+                </div>
+                <table id="websites-table" border="1" class="col-cb">
+                  <thead>
+                  <tr>
+                    <th><input type="checkbox" /></th>
+                    <th width="30%">${tr.Site}</th>
+                    <th width="20%">${tr.Title}</th>
+                    <th width="20%">${tr.Local Directory}</th>
+                    <th width="10%">${tr.Nbr of Links}</th>
+                    <th width="10%">${tr.Depth}</th>
+                    <th width="10%">${tr.Nbr of Threads}</th>
+                  </tr>
+                  </thead>
+                  <tbody id="websites-list"></tbody>
+                </table>
+              </div>
+            </fieldset>
+          </div>
+           -->
+          
+        </div>
+                
+      </div>
+
+
+      <!-- ///////////////////////////////////////////////////////// -->
+      <!-- Fields Tab                                                -->
+      <!-- ///////////////////////////////////////////////////////// -->
+      <div id="fields">
+        <div id="fields-div" class="container">      
+          <h3>${tr.Index Schema} ${tr.Fields}</h3>
+          <div class="buttons">
+            <button id="import">${tr.Import}</button>
+            <button id="std-fields">${tr.Standard Fields}</button>
+            <button id="fs-fields">${tr.File System}</button>
+            <!--
+            <button id="sp-fields">${tr.SharePoint}</button>
+            <button id="web-fields">${tr.Web Pages}</button>
+            -->
+            <button id="ne-fields">${tr.Named Entities}</button>
+            <button class="add-btn" _table="fields-table">${tr.Add}</button>
+            <button class="del-btn" _table="fields-table">${tr.Delete}</button>
+          </div>
+  
+          <div>
+            <table id="fields-table" class="col-cb" border="1">
+              <thead>
+                <tr>
+                  <th width="5%"><input type="checkbox" /></th>
+                  <th width="14%">${tr.Name}</th>
+                  <th width="18%">${tr.Label}</th>
+                  <th width="8%">${tr.Type}</th>
+                  <th width="5%">${tr.Indexed}</th>
+                  <th width="5%">${tr.Stored}</th>
+                  <th width="5%">${tr.Multi Valued}</th>
+                  <th width="6%">${tr.Default}</th>
+                  <th width="5%">${tr.List Mode}</th>
+                  <th width="5%">${tr.Doc Mode}</th>
+                  <th width="5%">${tr.Highlight}</th>
+                  <!-- <th width="5%">${tr.Named Entities}</th>  -->
+                  <th width="10%">${tr.Link}</th>
+                  <th width="4%">${tr.Facet Mode}</th>
+                </tr>
+              </thead>
+              <tbody id="field-list"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      
+      
+      <!-- ///////////////////////////////////////////////////////// -->
+      <!-- Other Schema Parameters Tab                               -->
+      <!-- ///////////////////////////////////////////////////////// -->
+      <div id="otherSchemaParams">
+        <div class="container">      
+          <h3>${tr.Other Schema Parameters}</h3>
+          <div>
+            <fieldset>
+              <legend>${tr.Copy Fields}</legend>
+              <div class="buttons">
+                  <img src="../../../../icons/icon16/icon_plus.png" class="add-btn" _table="copyFields-table" title="${tr.Add}"/>
+                  <img src="../../../../icons/icon16/icon_bin.png" class="del-btn" _table="copyFields-table" title="${tr.Delete}"/>
+              </div>
+              <div >
+                <table id="copyFields-table" border="1" style="width: 60%" class="col-cb">
+                  <thead>
+                      <tr>
+                         <th width="10%"><input type="checkbox" /></th>
+                         <th width="50%">${tr.Source Field(s)}</th>
+                         <th width="40%">${tr.Destination Field}</th>
+                      </tr>
+                  </thead>
+                  <tbody id="copyFields-list"></tbody>
+                </table>
+              </div>
+            </fieldset>
+          </div>
+        </div>
+      </div>
+      
+      
+      <!-- ///////////////////////////////////////////////////////// -->
+      <!-- Application Parameters Tab                                -->
+      <!-- ///////////////////////////////////////////////////////// -->
+      <div id="appParams">
+        <div class="container">
+          <h3>${tr.Application Parameters}</h3>
+          <table>
+            <tr>
+              <td width="40%">
+                <fieldset _struct="es.params">
+                  <legend>${tr.General Parameters}</legend>
+                  <div>
+                    <label>${tr.Max Rows}</label>
+                    <input _id="rows" type="text" value="20" />
+                  </div>
+                  <div>
+                    <label>${tr.Facet Limit}</label>
+                    <input _id="facet.limit" type="text" value="15" />
+                  </div>
+                  <div>
+                    <label>${tr.Facet Min Count}</label>
+                    <input _id="facet.mincount" type="text" value="1" />
+                  </div>
+                  <div>
+                    <label>${tr.Title Field}</label>
+                    <input _spec="es" _id="titleField" _helper="field" type="text" value="" />
+                  </div>
+                </fieldset>
+              </td>
+              <td width="60%">
+                <fieldset _struct="es.mlt">
+                  <legend>${tr.MoreLikeThisFeature}</legend>
+                  <div>
+                    <label>${tr.Max Rows}</label>
+                    <input _id="mlt.count" type="text" value="20" />
+                  </div>
+                  <div>
+                    <label>${tr.Min Word Length}</label>
+                    <input _id="mlt.minwl" type="text" value="6" />
+                  </div>
+                  <div>
+                    <label>${tr.Max Query Length}</label>
+                    <input _id="mlt.maxqt" type="text" value="30" />
+                  </div>
+                  <div>
+                    <label>${tr.Fields}</label>
+                    <input _id="mlt.fl" _helper="multi-field"  type="text" value="15" style="width: 70%" />
+                  </div>
+                </fieldset>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <fieldset _struct="es.clusters">
+                  <legend>${tr.eca_Clusters}</legend>
+                  <div>
+                    <label>${tr.Title Field}</label>
+                    <input _id="carrot.title" _helper="field" type="text" value="" />
+                  </div>
+                  <div>
+                    <label>${tr.Snippet Field}</label>
+                    <input _id="carrot.snippet" _helper="field" type="text" value="" />
+                    <input _id="carrot.url" type="hidden" value="id" />
+                  </div>
+                </fieldset>
+              </td>
+              <td>
+                <fieldset _struct="es.graph">
+                  <legend>${tr.Data Graph}</legend>
+                  <div>
+                    <label>${tr.Graph Title}</label>
+                    <input _id="title" type="text" value="" />
+                  </div>
+                  <div>
+                    <label>${tr.Relation Field}</label>
+                    <input _id="facet" _helper="field" type="text" value="" />
+                  </div>
+                </fieldset>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <fieldset _struct="es.calendar">
+                  <legend>${tr.Calendar}</legend>
+                  <div>
+                    <label>${tr.Field Name}</label>
+                    <input _id="fieldName" _helper="field" type="text" value="" />
+                  </div>
+                  <div>
+                    <label>${tr.First Date}</label>
+                    <input _id="firstDate" type="text" value="" style="width: 50%" />
+                  </div>
+                  <div>
+                    <label>${tr.Last Date}</label>
+                    <input _id="lastDate" type="text" value="" style="width: 50%" />
+                  </div>
+                </fieldset>
+              </td>
+              <td>
+                <fieldset _struct="es.treeMap">
+                  <legend>${tr.TreeMap View}</legend>
+                  <div>
+                    <label>${tr.Facet Fields}</label>
+                    <input _id="facets" _helper="multi-field" type="text" value="15" style="width: 70%" />
+                  </div>
+                </fieldset>
+              </td>
+            </tr>
+
+            <tr>
+              <td>
+                <fieldset _struct="es.exportParams">
+                  <legend>${tr.Export Params}</legend>
+                  <div>
+                    <label>${tr.Max Rows}</label>
+                    <input _id="rows" type="text" value="" />
+                  </div>
+                  <div>
+                    <label>${tr.ES URIs}</label>
+                    <input _id="URIs" type="text" value="" />
+                  </div>
+                </fieldset>
+              </td>
+              <td>
+                <fieldset>
+                  <legend>${tr.Sort Criterias}</legend>
+                  <div>
+                    <label>${tr.Default Sort Fields}</label>
+                    <input _spec="es" id="defaultSortFields" _helper="sortFields" type="text" value="" style="width: 70%" />
+                  </div>
+                  <div>
+                    <label>${tr.Allow Field Selection}</label>
+                    <input _spec="es" id="sortFieldSel" type="checkbox"  />
+                  </div>
+                  <table id="sort-table" border="1" style="margin-top: 10px;">
+                    <caption style="text-align: left;">${tr.Predefined Sort Fields}</caption>
+                    <thead>
+                    <tr>
+                        <th width="30%">${tr.Label}</th>
+                        <th width="70%">${tr.Sort Fields}</th>
+                    </tr>
+                    </thead>
+                    <tbody id="sort-list">
+                    </tbody>
+                  </table>
+                </fieldset>
+              </td>
+            </tr>
+
+          </table>
+
+          <fieldset>
+
+            <table id="action-table" border="1" style="margin-top: 20px;">
+              <caption style="text-align: left;">${tr.Actions for Selected Items}</caption>
+              <thead>
+              <tr>
+                  <th width="20%">${tr.Title}</th>
+                  <th width="10%">${tr.Type}</th>
+                  <th width="60%">${tr.Action}</th>
+                  <th width="10%">${tr.Target}</th>
+              </tr>
+              </thead>
+              <tbody id="action-list">
+              </tbody>
+            </table>
+
+            
+            <table id="facet-range-table" border="1" style="margin-top: 20px;">
+              <caption style="text-align: left;">${tr.Ranges}</caption>
+              <thead>
+              <tr>
+                  <th width="12%">${tr.Field Name}</th>
+                  <th width="12%">${tr.Facet Title}</th>
+                  <th width="12%">${tr.Start(name)}</th>
+                  <th width="12%">${tr.End}</th>
+                  <th width="12%">${tr.Gap}</th>
+                  <th width="5%">${tr.Mode}</th>
+                  <th width="35%">${tr.Function_Value}</th>
+              </tr>
+              </thead>
+              <tbody id="facet-range-list">
+              </tbody>
+            </table>
+            
+            <table style="margin-top: 20px;">
+              <tr>
+                <td width="50%">
+                  <table id="queryset-table" border="1">
+                    <caption>${tr.Query Sets}</caption>
+                    <thead>
+                    <tr>
+                        <th width="40%">${tr.Name}</th>
+                        <th width="40%">${tr.Title}</th>
+                        <th width="20%">${tr.Mode}</th>
+                    </tr>
+                    </thead>
+                    <tbody id="queryset-list"></tbody>
+                  </table>
+                </td>
+                <td width="50%">
+                  <table id="query-table" border="1">
+                    <caption>${tr.Queries}</caption>
+                    <thead>
+                    <tr>
+                        <th width="30%">${tr.Title}</th>
+                        <th width="70%">${tr.Text}</th>
+                    </tr>
+                    </thead>
+                    <tbody id="query-list"></tbody>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </fieldset>
+          
+          
+          <fieldset _struct="es.trends">
+            <legend>${tr.Trends Params}</legend>
+            <div>
+              <label>${tr.Default Date Field}</label>
+              <input _id="dateField" type="text" _helper="field" value="" />
+            </div>
+            <div>
+              <label>${tr.Period Type}</label>
+              <select _id="gap">
+                <option value="DAY">${tr.Day}</option>
+                <option value="MONTH">${tr.Month}</option>
+                <option value="YEAR">${tr.Year}</option>
+              </select>
+            </div>
+            <div>
+              <label>${tr.Default Nbr Of Periods}</label>
+              <input _id="nbrOfPerdiods" type="text" />
+            </div>
+            <div>
+              <label>${tr.Relative Start Period}</label>
+              <input _id="minus" type="text" />
+            </div>
+            <div>
+              <label>${tr.Available Fields}</label>
+              <input _id="availFields" type="text" _helper="multi-field" value="" style="width: 60%" />
+            </div>
+            <div>
+              <label>${tr.Threshold for Strong Signals}</label>
+              <input _id="strongSignalThreshold" type="text" value="" />
+            </div>
+          </fieldset>
+          
+          
+          <fieldset _struct="es.pivots._params">
+            <legend>${tr.Pivots}</legend>
+            <div>
+              <label>${tr.Max Number of Values / Facet}</label>
+              <input _id="facet.limit" type="text" value="" />
+            </div>
+            <div>
+              <label>${tr.Min Count / Facet}</label>
+              <input _id="facet.pivot.mincount" type="text" value="" />
+            </div>
+            <table id="pivot-table" border="1" style="margin-top: 10px">
+              <thead>
+                <tr>
+                  <th width="25%">${tr.Pivot Name}</th>
+                  <th width="25%">${tr.Title}</th>
+                  <th width="25%">${tr.Left Facet}</th>
+                  <th width="25%">${tr.Top Facet}</th>
+                </tr>
+              </thead>
+              <tbody id="pivot-list"></tbody>
+            </table>
+          </fieldset>
+
+          <fieldset>
+            <legend>${tr.Motion Charts}</legend>
+            <table id="motions-table" border="1" style="margin-top: 10px">
+              <thead>
+                <tr>
+                  <th width="10%">${tr.Name}</th>
+                  <th width="20%">${tr.Title}</th>
+                  <th width="12%">${tr.x Axis Field}</th>
+                  <th width="12%">${tr.y Axis Field}</th>
+                  <th width="12%">${tr.Main Facet}</th>
+                  <th width="12%">${tr.Date Field}</th>
+                  <th width="10%">${tr.Nb Of Periods}</th>
+                  <th width="12%">${tr.Period Type}</th>
+                </tr>
+              </thead>
+              <tbody id="motions-list"></tbody>
+            </table>
+          </fieldset>
+
+          <fieldset>
+            <legend>${tr.Static Filters}</legend>
+            <table>
+              <tr>
+                <td width="60%">
+                  <table id="sf-fields-table" border="1">
+                    <thead>
+                      <tr>
+                        <th width="20%">${tr.Field Name}</th>
+                        <th width="20%">${tr.Title}</th>
+                        <th width="20%">${tr.Widget Type}</th>
+                        <th width="20%">${tr.Min}</th>
+                        <th width="20%">${tr.Max}</th>
+                      </tr>
+                    </thead>
+                    <tbody id="sf-fields-list"></tbody>
+                  </table>
+                </td>
+            
+                <td width="40%">
+                  <table id="criterias-table" border="1">
+                    <thead>
+                      <tr>
+                        <th width="35%">${tr.Query Title}</th>
+                        <th width="65%">${tr.Criteria}</th>
+                      </tr>
+                    </thead>
+                    <tbody id="criterias-list"></tbody>
+                  </table>
+                  <div id="criteria-div">
+                    <div>${tr.esca-addCriteriaInfo}</div>
+                    <div><textarea id="criteria-ta" style="width: 100%"></textarea></div>
+                  </div>
+                </td>
+              </tr>
+            </table>
+          </fieldset>
+            
+          <fieldset>
+            <legend>${tr.Dynamic Tree}</legend>
+            <table id="dynTree-table" border="1" style="margin-top: 20px;">
+              <thead>
+              <tr>
+                  <th width="40%">${tr.Label}</th>
+                  <th width="60%">${tr.Facet Fields}</th>
+              </tr>
+              </thead>
+              <tbody id="dynTree-list">
+              </tbody>
+            </table>
+          </fieldset>
+            
+        </div>
+      </div>
+
+      <!-- ///////////////////////////////////////////////////////// -->
+      <!-- Used Facets Tab                                           -->
+      <!-- ///////////////////////////////////////////////////////// -->
+      <div id="otherFacetParams">
+        <div class="container">
+          <h3>${tr.Used Facets}</h3>
+          <div class="buttons">
+             <img src="../../../../icons/icon16/icon_plus.png" id="addMissing-btn" title="${tr.Add Missing Facets}"/>
+             <img src="../../../../icons/icon16/icon_bin.png" class="del-btn" _table="ofp-table" title="${tr.Delete}"/>
+          </div>
+          <table id="ofp-table" class="col-cb" border="1" style="width: 50%">
+            <thead>
+              <tr>
+                <th width="10%"><input type="checkbox" /></th>
+                <th width="45%">${tr.Type}</th>
+                <th width="45%">${tr.Name}</th>
+              </tr>
+            </thead>
+            <tbody id="ofp-list"></tbody>
+          </table>
+          <div style="margin-top: 20px; color: green;">
+            [${tr.esca-dragDropFacets}]
+          </div>
+        </div>
+      </div>
+
+
+    </div>
+
+  </div>
+  
+  
+  <div id="store" align="center">
+      <div class="buttons">
+        <button id="save">${tr.Save}</button>
+        <button id="cancel">${tr.Cancel}</button>
+        <button id="try">${tr.Search}</button>
+      </div>
+  </div>
+  
+  <div id="error">
+    <div id="error-status"></div>
+    <div id="error-text"></div>
+    <div id="error-html"></div>
+  </div>  
+
+<!-- 
+  <div id="messages" class="ui-tabs-panel ui-widget-content ui-corner-bottom">
+  </div>
+ -->
+    
+</body>
+</html>	

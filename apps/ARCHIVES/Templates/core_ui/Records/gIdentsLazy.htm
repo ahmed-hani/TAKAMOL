@@ -1,0 +1,708 @@
+<if !UpdateRow>
+<!--
+
+appel javascript :
+
+recordSelected( key);
+
+getLazySelectedKeys() : retourne la liste des clés sélectionnées.
+getResultCount() : nombre total de résultat ( pas forcément tous affichés...
+
+
+
+
+
+
+
+
+<assign specialCol="${decode(ContextParams, R.SPECIALCOL)}">
+<assign specialColFound = "no">
+/*
+<assign tgt="${decode(ContextParams, R.ONCLICK_TARGET)}">
+<assign tgs="${decode(ContextParams, R.ONCLICK_SRC)}">
+<assign no_check="${decode(ContextParams, R.LIST_NO_CHECK)}">
+<assign Multi="no">
+<if no_check != "yes">
+  <assign Multi="yes">
+</if>
+
+*/
+-->
+
+<if Action != "next">
+
+<style>
+
+.glasspane {
+	z-index: 32766;
+	position: absolute;
+	opacity: 0.75;
+	filter: alpha(opacity = 75);
+	-moz-opacity: 0.75;
+	background-color: white;
+	top: 0;
+	left: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: 5px solid #333333;
+}
+
+.modalewindow {
+	opacity: 0.8;
+	filter: alpha(opacity = 80);
+	-moz-opacity: 0.8;
+	z-index: 32767;
+	position: absolute;
+	top: 5%;
+	left: 50%;
+	text-align: center;
+	color: black;
+	font-weight: bold;
+	background-color: transparent;
+	width: 400px;
+	margin-left: -200px;
+}
+</style>
+
+<!--script src="scripts/jquery/jquery-1.9.0.js" type="text/javascript"></script-->
+<!--[if IE 8]>
+<script type="text/javascript">
+	if (typeof String.prototype.trim !== 'function') {
+		  String.prototype.trim = function() {
+		    return this.replace(/^\s+|\s+$/g, '');
+		  }
+		}
+</script>
+<![endif]-->
+
+<script type="text/javascript">
+<assign nbRow="${decode(ContextParams, R.LIST.MaxRows, MaxRows)}">
+
+
+
+
+//public
+
+function getLazySelectedCount() {
+	  <if Multi != "yes">
+	    return (lastKey > -1) ? 1 : 0;
+	    <else>
+
+	  var strValue = 0;
+	    var Objs = document.getElementsByTagName('input');
+	    for (var i = 0; i < Objs.length; i++) {
+	      var Obj = Objs[i];
+	      if (Obj.type == 'checkbox') {
+	        if(Obj.checked ==  true){
+	        	strValue++;
+	        }
+	      }
+	    }
+
+
+	    return strValue;
+	  </if>
+
+}
+
+function getLazySelectedKeys() {
+	  <if Multi != "yes">
+	    return lastKey;
+	    <else>
+
+	  var strValue = "";
+	    var Objs = document.getElementsByTagName('input');
+	    for (var i = 0; i < Objs.length; i++) {
+	      var Obj = Objs[i];
+	      if (Obj.type == 'checkbox') {
+	        if(Obj.checked ==  true){
+	        	if (strValue.length > 0) {
+		        	strValue =strValue + ",";
+	        	}
+	        	strValue =strValue + Obj.getAttribute('value');
+	        }
+	      }
+	    }
+
+
+	    return strValue;
+	  </if>
+
+}
+
+function getResultCount() {
+	return total;
+}
+
+function replaceQTYYonTableForIE(eltid, result) {
+
+	var pos = result.indexOf("BT_NB_DOCS");
+	var val = "?";
+	if (pos < 0) {
+		pos = result.indexOf("VE_NB_BOITES");
+	}
+	if (pos  > 0) {
+		val = result.substring(pos);
+		var pos1 = val.indexOf(">");
+		var pos2 = val.indexOf("<");
+		val = val.substring(pos1+1, pos2-1).trim();
+		var tr = document.getElementById(eltid);
+		var tds = tr.getElementsByTagName("TD");
+		for(var i = 0; i < tds.length;i++) {
+			var td = tds[i];
+			var ntanme = td.getAttribute("csname");
+			if (ntanme == "BT_NB_DOCS") {
+				td.innerHTML = val;
+				return;
+			}
+			if (ntanme == "VE_NB_BOITES") {
+				td.innerHTML = val;
+				return;
+			}
+		}
+	}
+
+}
+
+//private
+function fillWithUrl( purl, eltid, noj){
+	$.ajax( {
+        type : 'POST',
+        url : purl,
+        success : function(result) {
+        	if (eltid != null) {
+        		result = ""+result.trim();
+			    try{
+				    document.getElementById(eltid).innerHTML = result;
+			        if (noj) {
+				        eval(document.getElementById(noj).innerHTML);
+			        }
+			    }
+			    catch(e) {
+			    	if (eltid.indexOf("tbody") >= 0) {
+						$("#"+eltid).html(result);
+			    	}
+			    	else {
+					    //on IE table tr ... are READONLY
+					    //then juste set BT_NB_DOCS or VE_NB_BOITES
+					    replaceQTYYonTableForIE(eltid, result);
+			    	}
+			    }
+        	}
+        	else {
+        		alert(result);
+        	}
+        },
+        dataType : "html"
+    });
+}
+
+function __initUrlLazy() {
+    var vurl = "DBName=${sd.ArchiveDatabase}&TableName=${TableName}";
+    vurl += "&Template=${Template}";
+    vurl += "&ContextParams=${ContextParams}";
+    return encodeURI(vurl);
+}
+
+var curPage = 1;
+var lastRec = 1;
+
+var lastKey = -1;
+var total = "${records_RecordCount}";
+
+function lazyClicked() {
+	nextPage();
+}
+
+function nextPage() {
+	  var nextRow = (curPage *  ${nbRow})+1;
+	  curPage ++;
+	  	  var laz = document.getElementById("lazyBody");
+	  	  var idbody = 'tbody' +curPage;
+		  	var body = document.createElement("tbody");
+		  	body.id = idbody;
+     var vurl = __initUrlLazy() +
+		  	"&LastRec=" + nextRow +
+	          "&Action=next";
+
+	  	  laz.parentNode.appendChild(body);
+
+	  fillWithUrl("GetRecords?"+ vurl, idbody, idbody);
+
+}
+
+
+function removeCtxParam( vurl, name) {
+    var pos = vurl.indexOf(name +"=");
+    if (pos >= 0) {
+	   	 var pos2 = vurl.indexOf(";", pos);
+	   	 if (pos2 > pos) {
+	   		 pos2 ++;
+	       	 vurl = vurl.substring(0, pos) + vurl.substring(pos2);
+	   	 }
+    }
+    return vurl;
+}
+
+
+function sortOneColumn( sortCol, sortType) {
+
+     var vurl = __initUrlLazy() ;
+
+     vurl = removeCtxParam( vurl, "R.LIST.OrderBy");
+     vurl = removeCtxParam( vurl, "R.LIST.SortType");
+
+     vurl += "R.LIST.OrderBy=" + sortCol + ";";
+     vurl += "R.LIST.SortType=" + sortType + ";";
+
+     fillWithUrl("GetRecords?"+ vurl, "lazyTable");
+
+}
+
+
+function replaceRow( id, key) {
+
+     var vurl = __initUrlLazy() ;
+
+     try {
+	     if (id.indexOf("RecordSet.RS1.R") >= 0) {
+	    	 id = id.replace("RecordSet.RS1.R","");
+	         if (id.indexOf(".F999") > 0) {
+	        	 id = id.replace(".F999","");
+	         }
+	     }
+     }
+     catch(e) {
+     }
+
+     vurl = removeCtxParam( vurl, "R.LIST.OrderBy");
+     vurl = removeCtxParam( vurl, "R.LIST.SortType");
+     vurl = removeCtxParam( vurl, "R.LIST.Where");
+     vurl = removeCtxParam( vurl, "R.LIST.Keys");
+
+     vurl += "R.LIST.Keys=" + key + ";";
+     vurl += "&UpdateRow=" + id ;
+ 	<if no_check == "yes">
+    vurl += "&no_check=yes";
+	</if>
+    vurl += "&specialCol=${specialCol}";
+
+     fillWithUrl("GetRecords?"+ vurl, "RecordSet.RS1.R"+id, "script_"+id);
+
+}
+
+
+
+/* don't work
+function insertRecAtTop(keys) {
+	  	  var laz = document.getElementById("lazyBody");
+	  	  var idbody = 'tbody_k' +keys;
+		  	var body = document.createElement("tbody");
+		  	body.id = idbody;
+       var vurl = __initUrlLazy() +
+		  	"&Keys=" + keys;
+	  	alert(vurl);
+	  	  laz.insertBefore(body);
+
+ 	  fillWithUrl("GetRecords?"+ vurl, idbody);
+
+}
+*/
+function rowCheckClicked(idx, key, chk) {
+//	  alert(evt +" " +idx +" " +chk +" ");
+	  lastKey = key;
+//alert("rowCheckClicked " + lastKey)
+	  lazyListSelectionChanged(idx, key);
+}
+
+function setRowSelected( id, key, doNotThrowEvent) {
+	id = id.replace("RecordSet.RS1.R", "");
+	id = id.replace(".F999", "");
+	rowClicked( id, key, doNotThrowEvent);
+
+}
+
+function rowClicked( idx, key,doNotThrowEvent) {
+	return rowClicked( idx, key, false);
+}
+
+
+function getClassName(elt) {
+	var ret = "";
+    try {
+	    ret = elt.className;
+    }
+    catch(e) {
+    	ret = elt.getAttribute('class');
+    }
+	if (ret == null) {
+		ret = "";
+	}
+    return ret.trim();
+}
+
+function setClassName(elt, clsN) {
+	elt.setAttribute('class', clsN);
+    elt.className = clsN;
+}
+
+function rowClicked( idx, key,doNotThrowEvent) {
+	  lastKey = key;
+
+	  <if Multi == "no">
+	    var seltr = document.getElementById("RecordSet.RS1.R"+idx);
+	    var cls = getClassName(seltr);
+	    if (cls.indexOf("selected") < 0) {
+	    	cls += " selected";
+
+	    	var lst = document.getElementsByTagName("TR");
+	    	for(var i = 0; i < lst.length; i++) {
+	    		var cls2 = getClassName(lst[i]);
+	    		cls2 = cls2.replace("selected", "").trim();
+	    		setClassName(lst[i],cls2);
+	    	}
+	    	setClassName(seltr,cls);
+	    }
+
+      </if>
+
+      if (! doNotThrowEvent) {
+    	  lazyListSelectionChanged(idx, key);
+      }
+}
+
+
+function hideLazyButton() {
+ 	 var lb = document.getElementById("FooterToolbarContainer");
+ 	 lb.style.display = "none";
+ 	 lb = document.getElementById("FooterToolbarContainerEnded");
+ 	 lb.style.display = "block";
+
+}
+
+
+function checkAll(elt) {
+	  <if Multi == "yes">
+
+	  var strValue = 0;
+	    var Objs = document.getElementsByTagName('input');
+	    for (var i = 0; i < Objs.length; i++) {
+	      var Obj = Objs[i];
+	      if (Obj.type == 'checkbox') {
+	        Obj.checked =  elt.checked;
+	      }
+	    }
+
+  	  lazyListSelectionChanged(-1, -1);
+	  </if>
+
+
+}
+</script>
+
+<!--
+  <params>
+    <assign L_OrderBy="${decode(ContextParams, R.LIST.OrderBy, OrderBy)}">
+    <assign L_SortType="${decode(ContextParams, R.LIST.SortType, SortType)}">
+    <assign L_Keys="${decode(ContextParams, R.LIST.Keys, Keys)}">
+    <assign L_MaxRows="${decode(ContextParams, R.LIST.MaxRows, MaxRows)}">
+    <param>
+      <DBName>${DBName}</DBName>
+      <TableName>${TableName}</TableName>
+      <ProfileURI>${decode(ContextParams, R.ProfileURI)}</ProfileURI>
+      <ProfileContext>${decode(ContextParams, R.ProfileContext)}</ProfileContext>
+      <Mode>query</Mode>
+      <Where>${decode(ContextParams, R.LIST.Where, Where)}</Where>
+      <OrderBy>${L_OrderBy}</OrderBy>
+      <SortType>${L_SortType}</SortType>
+      <FieldList>min</FieldList>
+      <generic>yes</generic>
+      <Keys>${L_Keys}</Keys>
+      <rs>records</rs>
+      <Count>yes</Count>
+      <MaxRows>${L_MaxRows}</MaxRows>
+      <FieldDescType>FieldDesc2</FieldDescType>
+      <if TableName == "PRET_ELEM"><TransFields>PEL_ETAT</TransFields></if>
+      <if TableName == "BOITE" || TableName == "ELIM_BOITE" || TableName == "BOITE_ELIM" || TableName == "DOSSIER" || TableName == "DOSSIER_ELIM" || TableName == "DOCUMENT" || TableName == "DOCUMENT_ELIM" ><TransFields>BT_ELIM_ETAT,DC_ELIM_ETAT</TransFields></if>
+      <LinkType>both</LinkType>
+      <DocCount><if showDoc == "yes">${sd.DocCount}</if></DocCount>
+    </param>
+  </params>
+  -->
+
+		<if !records>
+		<div width="100%" height="200px" align="center" class="fontred"
+			style="vertical-align: middle;">
+			<table border="0" width="100%">
+				<tr>
+					<td style="vertical-align: middle;" align="center"><img
+						src="icons/icon16/alert.gif"/>&nbsp; <b>${tr.EmptyResultSet}</b>
+					</td>
+				</tr>
+			</table>
+		</div>
+		<br />
+		</if>
+
+		<div>
+
+			<table id="RecordSet.RS1" csDBName="${DBName}"
+				csDBTable="${records_DBTable}" csTableName="${TableName}"
+				csMode="${RSMode}" csCount="${records_RecordCount}"
+				csPageCount="${records_NumberOfRecords}"
+				csKeys="<if Keys>${Keys}<else>${se.keys}</if>" 
+				csATTRIBUTE_UpdatedRecordCode="${UpdatedRecordCode}"
+				csATTRIBUTE_SelectionRecordCode="${SelectionRecordCode}"
+				csATTRIBUTE_SelectionRecordIndex="${SelectionRecordIndex}"
+				csATTRIBUTE_KeepKeys="${KeepKeys}"
+				csATTRIBUTE_BasketType="${BasketType}" csParams="${ContextParams}"
+				csProfileURI="${decode(ContextParams, R.ProfileURI)}"
+				csProfileContext="${decode(ContextParams, R.ProfileContext)}"
+				border="0" width="100%" cellpadding="3" cellspacing="1">
+				<if records>
+				<thead>
+					<tr>
+						<if no_check=="yes">
+						<th width="20px">${tr.Nbr}<input style="display: none;"
+							type="checkbox" title="${tr.CheckUncheckAllLines}"
+							onclick="checkAll(this);" /></th>
+						<else>
+						<th width="20px">${tr.Nbr}</th>
+						<th width="20px"><input type="checkbox"
+							title="${tr.CheckUncheckAllLines}" onclick="checkAll(this);" /></th></if>
+
+
+						<if "${sd.DocCount}" =="yes"> <if showDoc=="yes">
+						<th width="20px" style="text-align: center"><img
+							src="images/attached.gif"/></th>
+						</if> </if>
+						<if FieldDesc2> <if specialCol !="">
+						<th>
+							<table cellpadding="0" cellspacing="0">
+								<tr class="cursorPointer">
+									<th>&nbsp;</th>
+								</tr>
+							</table>
+						</th>
+						</if> <foreach fides in FieldDesc2>
+						<th align="center">
+							<table cellpadding="0" cellspacing="0">
+								<tr class="cursorPointer">
+
+									<if fides.SortType=="asc"> <assign FieldSortType="desc">
+									<else> <assign FieldSortType="asc"></if>
+									<th
+										onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+										title="${tr.SortBy} ${fides.Description}"
+										style="vertical-align: middle;">
+										<div style="height: 15px; overflow: hidden;">${fides.Description}</div>
+									</th>
+									<th align="right" width="10"><if fides.SortType> <if
+											fides.SortType=="asc"> <img id="${fides.Name}.SORT.asc"
+											src="images/orderedUp.gif"
+											onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+											title="${tr.AscendingOrder}" class="cursorPointer" /> </if> <if
+											fides.SortType=="desc"> <img
+											id="${fides.Name}.SORT.desc" src="images/orderedDown.gif"
+											onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+											title="${tr.DescendingOrder}" class="cursorPointer" /> </if> <else>
+										<img id="${fides.Name}.SORT.asc"
+											src="images/orderedUpGrey.gif"
+											onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+											title="${tr.AscendingOrder}" class="cursorPointer" /> <img
+											id="${fides.Name}.SORT.desc" src="images/orderedDownGrey.gif"
+											onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+											title="${tr.DescendingOrder}" class="cursorPointer" /></if></th>
+
+								</tr>
+							</table>
+						</th>
+
+			 			</foreach> <else> <foreach item in FieldDesc>
+						<th>${item}</th>
+			  			</foreach></if>
+					</tr>
+				</thead>
+				</if>
+
+
+				<tbody id="lazyBody">
+
+</if>
+
+
+<if !records>
+      <script type="text/javascript">
+ hideLazyButton();
+</script>
+</if>
+
+</if><list records as record> <assign specialColVal="">
+<compress>
+				    <assign csRow = record.csRow>
+
+					<if UpdateRow>
+					    <assign csRow = UpdateRow>
+					</if>
+
+					<assign ClassTR=""> <if (csRow?number )%2==0><assign ClassTR="alternation"></if>
+</compress>
+<if !UpdateRow>
+					<tr id="RecordSet.RS1.R${csRow}"
+						csCode="${record.UniqueKeyValue}" csIndex="${csRow}"
+						csDocCount="${record.DocCount}"
+						csATTRIBUTE_ViewThumbnails="${sd.ViewThumbnails}"
+
+						style="cursor: pointer;"
+						class="${ClassTR}">
+
+</if>
+<if no_check=="yes">
+						<td class="GridContentCenter" width="20px">${csRow} <input
+							style="display: none;" type="checkbox" id="chk_${csRow}"
+							onclick="rowCheckClicked(${csRow}, '${record.UniqueKeyValue}', this.checked );"
+							value="${record.UniqueKeyValue}" csAction="select" />
+						</td>
+<else>
+						<td class="GridContentCenter" width="20px">${csRow}</td>
+						<td width="20px" class="GridContentCenter"><input type="checkbox"id="chk_${csRow}"
+							onclick="rowClicked(${csRow}, '${record.UniqueKeyValue}');"
+							value="${record.UniqueKeyValue}" csAction="select" /></td>
+</if>
+						<if "${sd.DocCount}" =="yes"> <if showDoc=="yes">
+			<td class="GridContentCenter" width="20px" align="center"><if record.DocCount && record.DocCount &gt;0><img src="images/attached.gif" title="${record.DocCount} ${tr.Documents}"/>
+
+			</if>
+              </td>
+				</if>
+              </if>
+						<if specialCol !="">
+						<td><div style="display: inline; z-index: 20;"
+								id="RecordSet.RS1.R${csRow}.F999"></div>
+						</td>
+						</if>
+						<list record.fields as field>
+						<td id="RecordSet.RS1.R${csRow}.F${field_index+1}"
+							csValue="" csName="${field.name}" csType="${field.type}"
+							onclick="rowClicked(${csRow}, '${record.UniqueKeyValue}' )"
+							csControl="${field.control}" csMulti="${field.multi}"
+							csSep="${field.sep}"><if field.links && !Version> <foreach
+								lnk in field.links> <if lnk.TableName=="">${lnk.VisibleValue}<else>
+							<a
+								id="Record.R${csRow}.F${field_index+1}.L${lnk_index+1}"
+								csDBName="${lnk.DBName}" csTableName="${lnk.TableName}"
+								csCode="${lnk.RealValue}"
+								onclick="viewLink(event, 'R${csRow}.F${field_index+1}.L${lnk_index+1}')"
+								href="javascript:void(0)"> ${lnk.VisibleValue} </a></if> <br />
+							</foreach> <else> <if
+								field.control && field.control?length&gt;3 && field.control[0..3] =="url:">
+							<a class="ctrlUrl" href="${field.value}" target="_blank">${field.value}</a>
+							<else>${field.value}</if></if>
+							   <if specialCol== field.name>
+							     <assign fnam = field.name>
+							     <assign fval = field.value>
+							      <script type="text/javascript" id="script_${csRow}">
+							      addSpecial( "RecordSet.RS1.R${csRow}.F999", "${record.UniqueKeyValue}", "${fnam}", "${fval}");
+							      </script>
+							      <assign specialColFound="yes">
+							   </if>
+							</td>
+						</list>
+
+<if !UpdateRow>
+<if record.csRow == records_RecordCount && records_RecordCount != 0>
+							      <script>
+							      hideLazyButton();
+							      </script>
+</if>
+
+
+					</tr>
+</if>
+					</list>
+
+
+<if !UpdateRow>
+
+<if Action != "next">
+
+           </tbody>
+
+
+
+
+
+			</table>
+			<br/>
+<div id="FooterToolbarContainer">
+	<div style="width:100%;margin:0px;" class="toolbar_main" onclick="javascript:lazyClicked()">
+		<div class="toolbar_left"></div>
+		<div style="width:90%;" class="toolbar_center">
+			<table cellpadding="0" cellspacing="0" height="32px" width="100%" style="margin-top:2px;cursor:pointer;">
+				<tr>
+  				<td width="32px">
+					  <img src="apps/ARCHIVES/images/core_ui/icon/bottomTLB_arrowMore.png" class="icon click" onclick=""/>
+					</td>
+					<td align="center" style="color:#6F6F6F;font-weight:bold;">
+					  ${tr.MoreResult}
+					</td>
+					<td width="32px">
+					  <img src="apps/ARCHIVES/images/core_ui/icon/bottomTLB_arrowMore.png" class="icon click" onclick=""/>
+					</td>
+				</tr>
+			</table>
+		</div>
+		<div class="toolbar_right"></div>
+	</div>
+</div>
+<div id="FooterToolbarContainerEnded" style="display:none">
+	<div style="width:100%;margin:0px;" class="toolbar_main">
+		<div class="toolbar_left"></div>
+		<div style="width:90%;" class="toolbar_center">
+			<table cellpadding="0" cellspacing="0" height="32px" width="100%" style="margin-top:2px;">
+				<tr>
+					<td align="center" style="color:#6F6F6F;font-weight:bold;">
+					  ${tr.NoMoreResult}
+					</td>
+				</tr>
+			</table>
+		</div>
+		<div class="toolbar_right"></div>
+	</div>
+</div>
+		</div>
+
+
+	<if specialColFound="no" && specialCol !="" && records>
+	<div class="glasspane" id="glasspaneCU"></div>
+	<div class="modalewindow" id="modalewindowCU">
+		<p style="font-size: 1.4em'">
+			${tr.ParametersError}<br /> <br />
+			${tr.ThisResultListNeedFieldBelowTobeInMinList}<br /> <br />
+		<p style="color: red">${specialCol}</p>
+		<br /> ${tr.adThisFieldToMinList}
+		</p>
+		${tr.Infos}<br />
+		<table>
+			<tr>
+				<td>DBName</td>
+				<td>${DBName}</td>
+			</tr>
+			<tr>
+				<td>TableName</td>
+				<td>${TableName}</td>
+			</tr>
+			<tr>
+				<td>ProfileURI</td>
+				<td>${decode(ContextParams, R.ProfileURI)}</td>
+			</tr>
+		</table>
+	</div>
+
+
+	</div>
+	</if>
+
+</if>
+</if>

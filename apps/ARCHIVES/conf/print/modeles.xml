@@ -1,0 +1,209 @@
+<?xml version="1.0" ?>
+<models>
+    <!-- model>
+        <name>Fantome</name>	
+        <description>apps/ARCHIVES/Templates/impression/Fantome.xml</description>	
+        <document>apps/ARCHIVES/conf/print/Fantome.sxw</document>	
+        <OMS_MAPPING>
+            <XML_MAPPING><![CDATA[<?xml version="1.0"?>
+				<omsmap>
+					<fields name="pret_elem"
+DBName="${sd.ArchiveDatabase}" 
+Sql="select PRE_CREUSER as EUSER, BT_SITE as BT_SITE, BT_LOCAT as BT_LOCAT, PRE_VALDATE, p.SER_KEY as SER_SER_KEY, PEL_ELEM_TABLE as ETABLE, BT_CODE as ECODE from PRET_ELEM e, PRET p, BOITE a where e.PRE_KEY = p.PRE_KEY and (e.PEL_ELEM_TABLE = 'BOITE' and e.PEL_ELEM_KEY = a.BT_KEY) and PEL_KEY in (${Cles}) union
+select PRE_CREUSER as EUSER, DC_SITE as BT_SITE, DC_LOCAT as BT_LOCAT, PRE_VALDATE, p.SER_KEY as SER_SER_KEY, PEL_ELEM_TABLE as ETABLE, DC_CODE as ECODE from PRET_ELEM e, PRET p, DOCUMENT a where e.PRE_KEY = p.PRE_KEY and (e.PEL_ELEM_TABLE = 'DOCUMENT' and e.PEL_ELEM_KEY = a.DC_KEY) and PEL_KEY in (${Cles})"
+
+
+>
+						<field name="PRE_VALDATE" label="PRET">#item.date</field>
+						<field name="EUSER">#item.user</field>
+						<field name="ETABLE">#item.table</field>
+						<field name="SER_SER_KEY" label="BOITE">#item.service</field>
+						<field name="ECODE">#item.code</field>
+						<field name="BT_SITE" label="BOITE">#item.site</field>
+						<field name="BT_LOCAT" label="BOITE">#item.locat</field>
+					</fields>
+				</omsmap>]]> 
+            </XML_MAPPING>	
+            <OMSDATACLASS>es.cls.oms.HierarchicalOMSData</OMSDATACLASS>	
+        </OMS_MAPPING>
+        <MappingID></MappingID>	
+    </model>	
+    <model>
+        <name>demandeExternalisation</name>	
+        <description>apps/ARCHIVES/Templates/impression/demandeExternalisation.xml</description>	
+        <document>apps/ARCHIVES/conf/print/demandeExternalisation.sxw</document>	
+        <OMS_MAPPING>
+            <XML_MAPPING><![CDATA[<?xml version="1.0"?>
+<omsmap>
+    <fields name="externe" DBName="${sd.ArchiveDatabase}" Sql="select XT_KEY, XT_LIBELLE,XT_RUE,XT_LOCALITE,XT_CP,XT_VILLE from EXTERNE where XT_KEY in (<if Cles != "">${Cles}<else>select distinct( XT_KEY) from BOITE where BT_EXTERNE_ETAT = 5 union 
+select distinct( XT_KEY) from DOCUMENT where (DC_EXTERNE_ETAT = 5) and (BT_KEY is null) and (DOC_DC_KEY is null)</if>) ">
+        <field name="XT_KEY">#item.xcle</field>
+        <field name="XT_LIBELLE">#item.xlibelle</field>
+        <field name="XT_RUE">#item.xrue</field>
+        <field name="XT_LOCALITE">#item.xlocalite</field>
+        <field name="XT_CP">#item.xcp</field>
+        <field name="XT_VILLE">#item.xville</field>
+        <fields name="boites"  DBName="${sd.ArchiveDatabase}" Sql="select BT_KEY, SER_SER_KEY, BT_LIBELLE, BT_CODE from BOITE where (BT_EXTERNE_ETAT = 5) and (XT_KEY = [[XT_KEY]])">
+            <field name="BT_KEY">#subitem.ecle</field>
+            <field name="SER_SER_KEY" label="BOITE">#subitem.eservice</field>
+            <field name="BT_CODE">#subitem.ecode</field>
+            <field name="BT_LIBELLE">#subitem.elibelle</field>
+        </fields>
+        <fields name="dossiers"  DBName="${sd.ArchiveDatabase}" Sql="select DC_KEY, SER_SER_KEY, DC_LIBELLE, DC_CODE from DOCUMENT where (DC_EXTERNE_ETAT = 5) and (BT_KEY is null) and (DOC_DC_KEY is null) and (XT_KEY = [[XT_KEY]])">
+            <field name="DC_KEY">#subitem.ecle</field>
+            <field name="SER_SER_KEY" label="DOCUMENT">#subitem.eservice</field>
+            <field name="DC_CODE">#subitem.ecode</field>
+            <field name="DC_LIBELLE">#subitem.elibelle</field>
+        </fields>
+    </fields>
+    <constants name="constant1" DBName="dPortal" Sql="select FIRSTNAME,LASTNAME from CSUSER where USERCODE = '${se.usercode}'">
+        <field name="FIRSTNAME">userfirst</field>
+        <field name="LASTNAME ">userlast</field>
+    </constants>
+</omsmap>]]> 
+            </XML_MAPPING>	
+            <OMSDATACLASS>es.cls.oms.HierarchicalOMSData</OMSDATACLASS>	
+        </OMS_MAPPING>
+        <MappingID></MappingID>	
+    </model>	
+    <model>
+        <name>demandeElimination</name>	
+        <description>apps/ARCHIVES/Templates/impression/demandeElimination.xml</description>	
+        <document>apps/ARCHIVES/conf/print/demandeElimination.sxw</document>	
+        <OMS_MAPPING>
+            <XML_MAPPING><![CDATA[<?xml version="1.0"?>
+<omsmap>
+    <fields name="services" DBName="${sd.ArchiveDatabase}" 
+        Sql="select SER_KEY, SER_CODE,SER_LIBELLE,SER_RUE,SER_LOCALITE,SER_CP,SER_VILLE,SER_SITE from SERVICE where SER_KEY in (
+        <if Cles != "">
+            select distinct(SER_SER_KEY) from PALETTE where (PALETTE.CE_KEY in (${Cles})) union
+            select distinct(SER_SER_KEY) from BOITE where (BOITE.CE_KEY in (${Cles}) and (BT_ELIM_ETAT = 5)) union
+            select distinct(SER_SER_KEY) from DOCUMENT where (DOCUMENT.CE_KEY in (${Cles}) and (DC_ELIM_ETAT = 5))
+        <else>
+            select distinct(SER_SER_KEY) from PALETTE where (PALETTE.CE_KEY > 0) union 
+            select distinct(SER_SER_KEY) from BOITE where (BOITE.CE_KEY > 0 and (BT_ELIM_ETAT = 5)) union 
+            select distinct(SER_SER_KEY) from DOCUMENT where (DOCUMENT.CE_KEY > 0 and (DC_ELIM_ETAT = 5))
+        </if>
+        ) ">
+        <field name="SER_KEY">#item.ceCle</field>
+        <field name="SER_LIBELLE">#item.ceLibelle</field>
+        <field name="SER_CODE">#item.ceCode</field>
+        <field name="SER_SITE" label="SERVICE" >#item.ceSite</field>
+        <fields name="boites"  DBName="${sd.ArchiveDatabase}" Sql="select BT_KEY, SER_SER_KEY, BT_LIBELLE, BT_CODE from BOITE where (BT_ELIM_ETAT = 5) and (SER_SER_KEY = [[SER_KEY]]) order by BT_CODE">
+            <field name="BT_KEY">#subboite.ecle</field>
+            <field name="SER_SER_KEY" label="BOITE">#subboite.eservice</field>
+            <field name="BT_CODE">#subboite.ecode</field>
+            <field name="BT_LIBELLE">#subboite.elibelle</field>
+        </fields>
+        <fields name="dossiers"  DBName="${sd.ArchiveDatabase}" Sql="select DC_KEY, SER_SER_KEY, DC_LIBELLE, DC_CODE from DOCUMENT where (DC_ELIM_ETAT = 5) and DOC_DC_KEY is null and BT_KEY is null and (SER_SER_KEY = [[SER_KEY]]) order by DC_CODE">
+            <field name="DC_KEY">#subdoc.ecle</field>
+            <field name="SER_SER_KEY" label="DOCUMENT">#subdoc.eservice</field>
+            <field name="DC_CODE">#subdoc.ecode</field>
+            <field name="DC_LIBELLE">#subdoc.elibelle</field>
+        </fields>
+    </fields>
+    <constants name="constants" DBName="dPortal" Sql="select FIRSTNAME,LASTNAME from CSUSER where USERCODE = '${se.usercode}'">
+        <field name="FIRSTNAME">userfirst</field>
+        <field name="LASTNAME ">userlast</field>
+    </constants>
+</omsmap>]]> 
+            </XML_MAPPING>	
+            <OMSDATACLASS>es.cls.oms.HierarchicalOMSData</OMSDATACLASS>	
+        </OMS_MAPPING>
+        <MappingID></MappingID>	
+    </model>	
+    <model>
+        <name>ListeBoites</name>	
+        <description>apps/ARCHIVES/Templates/impression/listeBoites.xml</description>	
+        <document>apps/ARCHIVES/conf/print/listeBoites.sxw</document>	
+        <OMS_MAPPING>
+            <XML_MAPPING><![CDATA[<?xml version="1.0"?>
+<omsmap>
+    <fields name="boites" DBName="${sd.ArchiveDatabase}" Sql="select SER_SER_KEY, BT_SITE, BT_LOCAT, BT_CODE,BT_LIBELLE from BOITE <if Where && Where != "">${Where}</if> order by BT_CODE, BT_LIBELLE">
+        <field name="BT_CODE" >#item.code</field>
+        <field name="BT_LIBELLE" >#item.label</field>
+        <field name="BT_SITE" label="BOITE" >#item.site</field>
+        <field name="BT_LOCAT" label="BOITE" >#item.empl</field>
+        <field name="SER_SER_KEY" label="BOITE" >#item.service</field>
+    </fields>
+</omsmap>]]> 
+            </XML_MAPPING>	
+            <OMSDATACLASS>es.cls.oms.HierarchicalOMSData</OMSDATACLASS>	
+        </OMS_MAPPING>
+        <MappingID></MappingID>	
+    </model>	
+    <model>
+        <name>ListeBoitesEmpl</name>	
+        <description>apps/ARCHIVES/Templates/impression/listeBoitesEmpl.xml</description>	
+        <document>apps/ARCHIVES/conf/print/listeBoitesEmpl.sxw</document>	
+        <OMS_MAPPING>
+            <XML_MAPPING><![CDATA[<?xml version="1.0"?>
+<omsmap>
+    <fields name="boites" DBName="${sd.ArchiveDatabase}" Sql="select SER_SER_KEY, BT_SITE, BT_LOCAT, BT_CODE,BT_LIBELLE from BOITE <if Where && Where != "">${Where}</if> order by SER_SER_KEY, BT_SITE, BT_LOCAT, BT_CODE, BT_LIBELLE">
+        <group blocName="sersite" colsName="SER_SER_KEY, BT_SITE"/>
+        <group blocName="empl" colsName="BT_LOCAT"/>
+        <field name="SER_SER_KEY" label="BOITE" >#item.service</field>
+        <field name="BT_SITE" label="BOITE" >#item.site</field>
+        <field name="BT_LOCAT" label="BOITE" >#subitem.empl</field>
+        <field name="BT_CODE" >#sub2item.code</field>
+        <field name="BT_LIBELLE" >#sub2item.label</field>
+    </fields>
+</omsmap>]]> 
+            </XML_MAPPING>	
+            <OMSDATACLASS>es.cls.oms.HierarchicalOMSData</OMSDATACLASS>	
+        </OMS_MAPPING>
+        <MappingID></MappingID>	
+    </model>	
+    <model>
+        <name>Relance</name>	
+        <description>apps/ARCHIVES/Templates/impression/Relance.xml</description>	
+        <document>apps/ARCHIVES/conf/print/Relance.sxw</document>	
+        <OMS_MAPPING>
+            <XML_MAPPING><![CDATA[<?xml version="1.0"?>
+<omsmap>
+    <fields name="elems" DBName="${sd.ArchiveDatabase}" 
+    
+    Sql="SELECT  s.SER_KEY, SER_CODE,SER_LIBELLE,SER_RUE,SER_LOCALITE,SER_CP,SER_VILLE,SER_SITE, 
+BT_KEY as EKEY, BT_LIBELLE as LIBELLE, BT_CODE as CODE, PEL_VALDATE, PEL_RETOURPREVU, PEL_USERCODE
+ from SERVICE s, BOITE, PRET_ELEM el 
+ where PEL_ELEM_TABLE = 'BOITE' and BT_KEY = PEL_ELEM_KEY and s.SER_KEY = PEL_USERSERVICE
+and PEL_USERCODE = '${USERCODE}' and PEL_FLAG = '${pelFlagValue}'
+union
+SELECT  s.SER_KEY, SER_CODE,SER_LIBELLE,SER_RUE,SER_LOCALITE,SER_CP,SER_VILLE,SER_SITE, 
+DC_KEY as EKEY, DC_LIBELLE as LIBELLE, DC_CODE as CODE, PEL_VALDATE, PEL_RETOURPREVU, PEL_USERCODE
+ from SERVICE s, DOCUMENT, PRET_ELEM el  
+ where PEL_ELEM_TABLE = 'DOCUMENT' and DC_KEY = PEL_ELEM_KEY and s.SER_KEY = PEL_USERSERVICE
+and PEL_USERCODE = '${USERCODE}' and PEL_FLAG = '${pelFlagValue}'
+
+order by SER_CODE, PEL_USERCODE" >
+        <group blocName="servuser" colsName="SER_KEY, SER_CODE,SER_LIBELLE,SER_RUE,SER_LOCALITE,SER_CP,SER_VILLE,SER_SITE"/>
+        <field name="SER_KEY">#item.key</field>
+        <field name="SER_CODE">#item.code</field>
+        <field name="SER_LIBELLE">#item.libelle</field>
+        <field name="SER_RUE">#item.rue</field>
+        <field name="SER_LOCALITE">#item.localite</field>
+        <field name="SER_CP">#item.cp</field>
+        <field name="SER_VILLE">#item.ville</field>
+        <field name="SER_SITE">#item.site</field>
+        
+        <field name="EKEY" >#subitem.key</field>
+        <field name="LIBELLE" >#subitem.libelle</field>
+        <field name="CODE" >#subitem.code</field>
+        <field name="PEL_VALDATE" label="PRET_ELEM" >#subitem.dateemprunt</field>
+        <field name="PEL_RETOURPREVU" label="PRET_ELEM">#subitem.dateretour</field>
+    </fields>
+    <constant name="FIRSTNAME">${FIRSTNAME}</constant>
+    <constant name="LASTNAME">${LASTNAME}</constant>
+    <constant name="EMAIL">${EMAIL}</constant>
+    <constant name="A_FIRSTNAME">${MailAdmin_FIRSTNAME}</constant>
+    <constant name="A_LASTNAME">${MailAdmin_LASTNAME}</constant>
+    <constant name="A_EMAIL">${MailAdmin_EMAIL}</constant>
+    <constant name="TODAY">${today}</constant>
+</omsmap>]]> 
+            </XML_MAPPING>	
+            <OMSDATACLASS>es.cls.oms.HierarchicalOMSData</OMSDATACLASS>	
+        </OMS_MAPPING>
+        <MappingID></MappingID>	
+    </model -->	
+</models>	
+	

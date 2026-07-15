@@ -1,0 +1,189 @@
+<script>
+    function hideObj(obj) {
+      if (obj) {
+        obj.style.display = "none";
+      }
+    }
+    
+    function doOnLoadinsert() {
+        hideObj(document.getElementById('Record.R1.TB1'));
+        hideObj(document.getElementById('tlbSubmit'));
+        hideObj(document.getElementById('tlbSubmitAndInsert'));
+        hideObj(document.getElementById('tlbSubmitMod'));
+        hideObj(document.getElementById('tlbReset'));
+    }
+    
+    function alreadExist(){
+        if(document.getElementById("FIP_CODE")){
+            var code = document.getElementById("FIP_CODE").value;
+            var url = "FPlanUtilities?srvAction=checkIfExist&TreeCode="+code
+            var retemp = SendXmlHttp(url);
+            var xmlDoc = XmlDocument.create();
+            try{
+                xmlDoc.loadXML(retemp);
+                var result=xmlDoc.getElementsByTagName('result')[0]
+            }catch(e){
+                alert(e.message); 
+            }
+            return result.firstChild.nodeValue;
+        }else{
+            return 'false';
+        }
+    }
+    function sendAndConfirmOKPLAN() {
+        if (getRecord().getDBTable() == "CSFILINGPLAN") {
+            sendAndConfirmOKFILINGPLAN();
+        }
+        else {
+            sendAndConfirmOK();
+        }
+    }
+    function sendAndConfirmOKFILINGPLAN() {
+        if(alreadExist()=='false'){
+           try { 
+                var xmlModify = "";
+                var key = "";
+                var fields;
+                if (RECORD.getMode() == Record.MODE_UPDATE) {
+                    RECORD.insert(afterInsertRecord, viewError)
+                }
+                else {
+                    var code = document.getElementById("FIP_CODE");
+                    if(code && code.value==""){
+                        code.value = parent._TreeCode;
+                    }
+                    
+                    
+                    
+                    fields =  RECORD.getNonEmptyFields(true);
+        
+                    xmlModify += RECORD.getXmlPrcHeader(RECORD.getMode()+ "DATA")
+                    xmlModify += '  <record UniqueKeyValue="' + key + '">\n';
+            
+                    for (var i=0; i<fields.length; i++) {
+                        var field =  fields[i];
+                        xmlModify += '    <' + field.getName() + '>' + field.getXMLValue() + '</' + field.getName() + '>\n';
+                    }
+                    if(!code){
+                        xmlModify += '    <FIP_CODE>' + parent._TreeCode + '</FIP_CODE>\n';
+                    }
+                    if(parent && parent._ParentID){
+                        xmlModify += '    <FIP_PARENTID>' + parent._ParentID + '</FIP_PARENTID>\n';
+                    }else{
+                        xmlModify += '    <FIP_PARENTID>0</FIP_PARENTID>\n';
+                    }
+                    
+                    xmlModify += '   </record>'
+                    xmlModify += RECORD.getXmlPrcFooter();
+                    
+                    var xmlHttp = XmlHttp.create();
+            
+                    var url = "Modify?" + 'DBName='+ RECORD.getDBName() + '&Mode=' + RECORD.getMode() +'&TableName=' + RECORD.getTableName()+'&VersionType=' + RECORD.getVersion();
+                    url += "&CheckUnicity=no";
+                    xmlHttp.open('POST', url, false);
+            
+                    xmlHttp.setRequestHeader('charset', 'UTF-8');
+                    xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+                    xmlHttp.send(xmlModify);
+            
+                    var responseText = xmlHttp.responseText;
+                    if (responseText.substr(0, 2) == 'OK' || responseText.substr(0, 6) == 'NewKey') {
+                        afterInsertRecord(this);
+                    }else{
+                        viewError(responseText);
+                    }
+                }
+    
+              }
+              catch(e){
+                alert(e);
+              }
+          }else{
+            alert("${tr.ConfigurationCodeAlreadyExists}")
+          }
+    }
+    
+    function getNonEmptyFields(check) {
+    var fields = new Array();
+    for (var i in Record.fields) {
+      var field = Record.fields[i];
+      try {
+        if (field instanceof ESField) {
+          field_setError(field, false);
+        }
+      }
+      catch (e) {}
+    }
+    for (var i in Record.fields) {
+      var field = Record.fields[i];
+      if (field != null && field instanceof ESField) {
+        var f = field.getName();
+        if(f != "FIP_CODE" && f !="FIP_PARENTID"){
+            if (check) {
+              field.check();
+            }
+            if (field.getVisibleValue() || field.getRealValue()) {
+              fields.push(field);
+            }
+        }
+      }
+    }
+    return fields;
+  }
+
+    
+    function afterInsertRecord(){
+        try{
+                var tree=parent.tree;
+                var parentnode = tree.getSelectionModel().getSelectedNode();
+                if(parentnode){
+                    var parentN = getParent(parentnode);
+                    if(parentN.reload){
+                       parentN.reload();
+                    }else{
+                       tree.root.reload();
+                    }
+                }else{
+                    tree.root.reload();
+                }
+                checkAddSecurityToken();
+                document.location.href= window.__ESSecurity.addSecurityToken("ShowPage?UseFM=yes&Template=Records/done.htm");
+        }catch(e){
+            alert(e.message)
+        }
+    }
+    function checkAddSecurityToken() {
+        if (!window.__ESSecurity){
+            window.__ESSecurity = {};
+        }
+        if (!window.__ESSecurity.addSecurityToken) {
+            window.__ESSecurity.addSecurityToken = donothing;
+        }
+      }
+      function donothing(url) {
+         return url;
+      } 
+    function getParent(parentnode){
+       while(parentnode && parentnode.attributes.TYPE && parentnode.attributes.TYPE !="ROOT"){
+          if(parentnode.parentNode && parentnode.parentNode.attributes.TYPE && parentnode.parentNode.attributes.TYPE !="ROOT" ){
+               parentnode  = parentnode.parentNode;
+          }else{
+               break;
+          }
+       }
+       return parentnode;
+    }
+
+</script>
+<div style="position:relative;top:12px;left:6px;">
+    <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" >
+      <img src="icons/icon16/icon_check.png" title="${tr.Submit}" onclick="sendAndConfirmOKPLAN()" id="submit" style="cursor:pointer;"/>&nbsp;
+    </if>
+    <if "${hasRight(RECORD.INSERT.RESET,ihm,user,${se.usercode})}" == "yes" >
+      <img src="icons/icon16/icon_cancel.png" title="${tr.Reset}" onclick="resetRecord();" style="cursor:pointer;"/>
+    </if>
+</div>
+<script>
+doOnLoadinsert();
+</script>
+

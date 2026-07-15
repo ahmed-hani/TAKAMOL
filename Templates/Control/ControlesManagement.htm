@@ -1,0 +1,660 @@
+<html>
+  <head>
+<!-- Template : ${Template} -->
+  <title>${tr.EverSuite} - ${tr.ModifyTheControl}</title>
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+  <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+  <script type="text/javascript" src="scripts/Records/Context.js"></script>
+
+  <script type="text/javascript" src="scripts/date.js"></script>
+  <if "${sd.AppScript}" != "">
+    <script type="text/javascript" src="${sd.AppScript}"></script>
+  </if>
+
+  <script>
+
+
+
+  var CONTROLSET;
+
+  function getControlSet() {
+    return CONTROLSET;
+  }
+
+
+  //class contolSet
+  function ControlSet(controlList) {
+    this.controlList = controlList;
+    this.currentControl = null;
+    this.size = controlList.length;
+    this.CONTROL = document.getElementById("ControlSet.Cx");
+    this.CONTROL_CONTAINER = document.getElementById("ControlSet.Cx.Container");
+    this.CONTROLS_LIST = document.getElementById("ControlList");
+  }
+
+  ControlSet.prototype.getControlList = function() {
+    var controlList = new Array();
+    for (var i=0; i<this.controlList.length; i++) {
+      var control = this.getControl(i);
+      if (!control.disabled) {
+        controlList.push(control);
+      }
+    }
+    return controlList;
+  }
+
+  ControlSet.prototype.addControl = function(control) {
+    this.controlList.push(control);
+    this.size++;
+  }
+
+  ControlSet.prototype.removeControl = function(control) {
+    control.disabled = true;
+    this.size--;
+  }
+
+  ControlSet.prototype.getNextIndex = function() {
+    return this.controlList.length;
+  }
+
+  ControlSet.prototype.getControl = function(indexControl) {
+    return this.controlList[indexControl];
+  }
+
+
+
+  ControlSet.prototype.getControlIndex = function(obj) {
+    var idx = -1;
+    objectId = obj.id;
+    if (obj.id) {
+      if (objectId.substr(0, 11) == "ControlSet.") {
+        var ids =  objectId.split('.');
+        idx = parseInt(ids[1].substr(1));
+      }
+    }
+    return idx;
+  }
+
+
+
+
+  ControlSet.prototype.getControlFromObj = function(obj) {
+    var control = null;
+
+    var idx = this.getControlIndex(obj);
+    if (idx >=0) {
+      control = this.getControl(idx);
+    }
+    var parent = obj.parentNode;
+    while (parent != obj && parent  && !control) {
+      control = this.getControlFromObj(parent);
+    }
+    return control;
+  }
+
+  ControlSet.prototype.setControlFromObj = function(obj, newControl) {
+    if (obj.value) {
+      var control =   this.getControlFromObj(obj);
+      var idx = this.getControlIndex(control.obj);
+      if (!newControl) {
+        newControl = ControlFactory.getControl(obj.value + ":");
+      }
+
+      newControl.obj = control.obj;
+      newControl.container = control.container;
+      newControl.disabled = false;
+
+      this.controlList[idx] = newControl;
+    }
+    return newControl
+  }
+
+
+
+
+  ControlSet.prototype.getCurrentControl = function() {
+    return this.currentControl;
+  }
+
+  ControlSet.prototype.setCurrentControl = function(currentControl) {
+    this.currentControl = currentControl;
+  }
+
+  ControlSet.prototype.getSize = function() {
+    return this.size;
+  }
+
+
+
+
+
+
+
+
+
+  function loadControls() {
+
+
+
+
+    var controls = document.getElementById("Controls").innerHTML
+    controls = controls.replace(/[\~]+/g,"+");
+    controls = controls.replace(/[\¤]+/g,"&");
+    /*var controls = "link2:DBName=dPortal;TableName=CSROLE;SrcFields=NAME;DestFields=ROLE_lbl;SearchField=NAME;ReturnField=DKEY;"
+    controls += "display:DBName=dPortal;TableName=CSROLE;SrcFields=NAME;"
+    controls += "mandatory:DBName=dPortal;TableName=CSROLE;SrcFields=NAME;"
+    controls += "default:DBName=dPortal;TableName=CSROLE;SrcFields=NAME;"*/
+    CONTROLSET = new ControlSet(ControlFactory.getControls(controls));
+
+    for (var i=0; i<CONTROLSET.getSize();i++) {
+      var control = CONTROLSET.getControl(i);
+      var tab = addNodeControl (CONTROLSET.CONTROL, i);
+      control.obj = tab;
+      tab.style.display = "";
+
+      var labelObj = document.getElementById("ControlSet.C" + i+".tab_search_center");
+      labelObj.innerHTML = "<b>&nbsp;&nbsp;" + control.getControlType() + "&nbsp;&nbsp;</b>";
+
+      var container = addNodeControl (CONTROLSET.CONTROL_CONTAINER, i);
+      control.container = container;
+
+    }
+    initControlList();
+
+    if (CONTROLSET.getSize()>0) {
+      configure(CONTROLSET.getControl(0));
+    }
+    else {
+      addControl()
+    }
+
+
+  }
+
+
+  function initControlList() {
+    var controlsKnown = ControlFactory.CONTROL_LIST;
+    var controlsDeclared = new Array();
+    var HallControls =  [];
+    var allControlsSort =  [];
+
+    var controlOptions = CONTROLSET.CONTROLS_LIST.options;
+    for (i=1; i<controlOptions.length; i++) {
+        var ctrlName = controlOptions[i].value;
+      controlsDeclared[ctrlName] = i;
+      
+      HallControls[ctrlName.toLowerCase()] = ctrlName;
+      
+    }
+
+    for (i=0; i<controlsKnown.length; i++) {
+      var controlName = controlsKnown[i].CONTROLTYPE;
+      if (!controlsDeclared[controlName.toLowerCase()]) {
+          HallControls[controlName.toLowerCase()] = controlName;
+      }  
+    }    
+    
+    for (var ctr in HallControls) {
+        allControlsSort.push(ctr);
+    }
+
+    //sort allControls
+    allControlsSort.sort();
+    
+    //empty select
+    controlOptions.length = 1;    
+
+    //fill select
+    for (j=0; j<allControlsSort.length; j++) {
+       var realLabel = HallControls[allControlsSort[j]];
+       var rank = controlOptions.length;
+       var newControl = new Option(realLabel,realLabel, false, false);
+       controlOptions[rank] = newControl;
+       if (realLabel.length > 4 && realLabel.substr(0,4) == "link" || realLabel == "thes"){
+             controlOptions[rank].disabled = true;
+       } 
+    }
+  }
+
+  function removeControl(obj) {
+    var control = CONTROLSET.getControlFromObj(obj);
+
+    var tab = control.obj;
+    tab.parentNode.removeChild(tab);
+
+    var container = control.container;
+    container.parentNode.removeChild(container);
+    CONTROLSET.removeControl(control);
+    if (CONTROLSET.getSize()==0) {
+      addControl();
+    }
+
+  }
+
+    function modifyControl(control) {
+    var labelObj = document.getElementById(control.obj.id + ".tab_search_center");
+    labelObj.innerHTML = "";
+    var controlListObj = CONTROLSET.CONTROLS_LIST.cloneNode(true);
+    labelObj.appendChild(controlListObj);
+
+    var controlOptions = controlListObj.options;
+    for (i=controlOptions.length-1; i>=0; i--) {
+      var controlName = controlOptions[i].value;
+      if (control.getControlType() == controlName) {
+        controlOptions[i].selected=true;
+      }
+    }
+    controlListObj.focus();
+  }
+
+
+    function modifyControlFromObj(obj) {
+    var control = CONTROLSET.getControlFromObj(obj);
+    modifyControl(control);
+  }
+
+  function showDisplayControl(obj) {
+    if (obj.value) {
+      var control = CONTROLSET.getControlFromObj(obj);
+          var labelObj = document.getElementById(control.obj.id + ".tab_search_center");
+          labelObj.innerHTML = "<b>&nbsp;&nbsp;" + obj.value + "&nbsp;&nbsp;</b>";
+    }
+  }
+
+
+  function addControl() {
+
+    var idx = CONTROLSET.getNextIndex();
+    var control = new ControlPhantom();
+    CONTROLSET.addControl(control);
+
+    var tab = addNodeControl (CONTROLSET.CONTROL, idx);
+    tab.style.display = "";
+
+    var labelObj = document.getElementById("ControlSet.C" + idx+".tab_search_center");
+    labelObj.innerHTML="";
+
+
+    var contolListObj =  CONTROLSET.CONTROLS_LIST.cloneNode(true);
+    labelObj.appendChild(contolListObj);
+    contolListObj.focus();
+    var container = addNodeControl (CONTROLSET.CONTROL_CONTAINER, idx);
+
+    control.obj = tab;
+    control.container = container;
+    control.disabled = true;
+
+    configure(control);
+  }
+
+
+  function updateControlList(obj) {
+    var control = CONTROLSET.getControlFromObj(obj);
+    if (control) {
+      var controlSelected = new Array();
+
+
+      if (CONTROLSET.getSize()>1) {
+        //search if there is at least one first level control
+        var displayAllRank = true;
+        var controlList = CONTROLSET.getControlList();
+        for (i=0; i<controlList.length; i++) {
+          if (controlList[i].getRank()==0 && control!=controlList[i]) {
+            displayAllRank = false;
+          }
+          var controlType = controlList[i].getControlType();
+          if (controlType){
+            controlSelected[controlType] = i;
+          }
+        }
+
+        var controlOptions = obj.options;
+        for (i=controlOptions.length-1; i>=0; i--) {
+          var controlName = controlOptions[i].value;
+          if (!controlOptions[i].selected) {
+            if (controlName) {
+              var ctrl = ControlFactory.getControl(controlName + ":");
+              //filter from rank if there is at least one first level control
+              var deleteOption = false;
+
+              if (!displayAllRank) {
+                if (ctrl==null || ctrl.getRank()==0) {
+                  deleteOption = true;
+
+                }
+              }
+              //filter from id, we can't select twice a control
+              if (controlSelected[controlName] != null) {
+                deleteOption = true;
+              }
+
+              //delete option
+              if (deleteOption) {
+                controlOptions[i]=null;
+              }
+
+            }
+          }
+        }
+      }
+    }
+
+
+  }
+
+
+
+  function addNodeControl (node, controlIndex) {
+    var clone = node.cloneNode(true);
+    changeControlIds(clone, controlIndex);
+    node.parentNode.insertBefore(clone, node);
+    return clone;
+  }
+
+  function changeControl(obj) {
+    var control = CONTROLSET.setControlFromObj(obj);
+    control.container.src = getUrlFromControl(control);
+  }
+
+
+  function changeControlIds(obj, controlIndex) {
+    if (obj.id) {
+        obj.id = obj.id.replace("ControlSet.Cx", "ControlSet.C" + controlIndex);
+    }
+    var child = obj.firstChild;
+    while (child) {
+      changeControlIds(child, controlIndex);
+      child = child.nextSibling;
+    }
+  }
+
+
+
+
+  function configureFromObj(obj) {
+    var control = CONTROLSET.getControlFromObj(obj);
+    configure(control);
+  }
+
+  function configure(control) {
+
+    var container = control.container;
+    if (!container.getAttribute('csIsLoaded')) {
+      var url = getUrlFromControl(control);
+      container.src= url;
+      container.setAttribute('csIsLoaded', 'true');
+    }
+
+
+
+    var currentControl = CONTROLSET.getCurrentControl();
+    if (currentControl != control) {
+      if (currentControl != null) {
+        var containerOld = currentControl.container;
+        if (containerOld) {
+          containerOld.style.display="none";
+        }
+      }
+      CONTROLSET.setCurrentControl(control);
+      container.style.display="";
+    }
+
+  }
+
+
+  function getStandardUrl(controlType) {
+    var vUrl = 'GetRecords?Template=Control/' + controlType;
+    vUrl += '&DestDBName='+'${DestDBName}'+'&DestTableName='+'${DestTableName}';
+    vUrl +='&RField='+'${RField}';
+    vUrl +='&csMulti='+'${csMulti}';
+    vUrl +='&RowIndex='+'${RowIndex}';
+    vUrl +='&RFieldType='+'${RFieldType}';
+    vUrl +='&Control=' + controlType;
+    return vUrl;
+  }
+
+
+  function getUrlFromControl(control) {
+    var controlType = control.getControlType();
+    var urlParams=control.getURLParams();
+
+    return getUrl(controlType, urlParams);
+  }
+
+  function getUrl(controlType, urlParams) {
+    if (controlType) {
+      switch (controlType)
+      {
+        case "date":
+        case "time":
+          url = getStandardUrl(controlType) + "&Mode=" + urlParams;
+          break;
+        case "default":
+        case "force":
+        case "js":
+          url = getStandardUrl(controlType) + "&Val=" + urlParams;
+          break;
+        case "idir":
+          url = getStandardUrl(controlType) + "&" + urlParams;
+          break;
+        case "display" :
+        case "mandatory" :
+        case "disabled" :
+        case "readonly" :
+
+          url = 'GetForm?Template=Control/' + controlType;
+          url += '&DBName='+'${DestDBName}'+'&TableName='+'${DestTableName}';
+          url += '&ControlType=' + controlType;
+          break;
+        case "details" :
+            url = 'GetRecords?Template=Control/' + controlType;
+            url += '&DBName='+'${DestDBName}'+'&DestTableName='+'${DestTableName}';
+            url += '&RField='+'${RField}';
+            url += '&ControlType=' + controlType;
+            break;
+            
+        case "link_gen" :
+            url = getStandardUrl(controlType);
+            if (urlParams)
+            {
+              urlParams = urlParams.replace(/Template=/, 'SearchTemplate=');
+              urlParams = urlParams.replace(/TableName=/, "SrcTableName=");
+              url+= "&" + urlParams;
+            }
+            var params = "${Controles}";
+            var pos = params.indexOf(":")+1;
+            params = params.substring(pos);
+            if ( params != "") {
+                url+= "&Params=" + params;
+            }
+            break;
+
+        case "session" :
+        case "sessupd" :
+        case "sessins" :
+            url = 'GetForm?Template=Control/' + controlType;
+            url += '&DBName=${sd.dPortalDBName}&TableName=CSUSER';
+            url += '&Control=' + controlType;
+            url += "&Attribute=" + urlParams;
+            break;  
+
+        default:
+            url = getStandardUrl(controlType);
+            if (urlParams)
+            {
+              urlParams = urlParams.replace(/Template=/, 'SearchTemplate=');
+              urlParams = urlParams.replace(/TableName=/, "SrcTableName=");
+              urlParams = urlParams.replace(/OrderBy=/, "SrcOrderBy=");
+              url+= "&" + urlParams;
+              url+= "&Params=" + urlParams.replace(/&/g, ";");
+            }
+            break;
+      }
+    }
+    else {
+      url='ShowPage?Template=blank.htm';
+    }
+    var sep = url.indexOf('?')>=0?'&':'?';
+    url = url + sep + "CSRFId=${se.CSRFId}";
+    return url;
+  }
+
+
+
+  function reset() {
+    close();
+  }
+
+  function submit() {
+
+    var controlsString ="";
+    var controlList = CONTROLSET.getControlList();
+    controlList.sort(sortControl);
+    for (var i=0; i<controlList.length;i++) {
+      var control = controlList[i];
+
+      if (controlsString) {
+        if (controlsString.charAt(controlsString.length-1) !=";") {
+          controlsString+=";"
+        }
+      }
+      var container = control.container;
+      if (container.getAttribute('csIsLoaded')) {
+        var frame = container.contentWindow;
+        try {
+            controlsString+=frame.fSendResult();
+        }
+        catch(e) {
+            
+
+        }
+      }
+
+      else {
+        controlsString+=control;
+      }
+    }
+    setCtrl(controlsString,'${RField}', '${RowIndex}');
+  }
+
+
+  function sortControl(controlA, controlB)
+  {
+    return controlA.getRank() - controlB.getRank()
+  }
+
+
+
+  //Function copied from TTFunction
+  function setCtrl(vText, vReturnField, rowIndex) {
+    var controlObj = null;
+    var openerdocument = window.parent.opener.document;
+    if (rowIndex)
+       controlObj = openerdocument.getElementById("control_" + rowIndex);
+    else {
+      var obj = openerdocument.getElementById('fields');
+      if (obj) {
+        var nbr = obj.rows.length;
+        var nbc = obj.rows[1].cells.length;
+        for (var i = 0; i < nbr; i++) {
+          var vCell = obj.rows[i].cells[nbc-2];
+          var vAll = vCell.getElementsByTagName('INPUT');
+          for (var k = 0; k < vAll.length; k++) {
+            var elt = vAll[k];
+            if (elt.getAttribute('csFname') == vReturnField) {
+              controlObj = elt;
+              break;
+            }
+          }
+        }
+      }
+    }
+    if (controlObj) {
+      controlObj.value = vText;
+      reset();
+    }
+  }
+
+
+
+  </script>
+
+
+</head>
+
+<!--
+<params>
+  <param>
+    <command>Select ParamSeq From CSPARAMS Where ParamCode ='HTMLC' order by ParamSeq</command>
+    <DBName>dPortal</DBName>
+    <TableName>CSPARAMS</TableName>
+    <rs>CONTROLS</rs>
+  </param>
+</params>
+-->
+
+<body onload="loadControls()">
+  <table cellpadding="0" cellspacing="0" border="0" width="100%" height="26px">
+      <center><b>${tr.Field} : ${RFieldDesc}</b></center>
+      <tbody>
+        <tr>
+          <td><img src="icons/icon16/add1.gif" title="${tr.add}" style="cursor:pointer" onclick="addControl()" /></td>
+        </tr>
+        <tr>
+          <td style="display:none" id="ControlSet.Cx" align="left" onclick="configureFromObj(this);">
+            <table cellpadding="0" cellspacing="0" border="0"  style="cursor:pointer;">
+              <tr>
+                <td><img id="ControlSet.Cx.tab_search_left" src="images/search_tab_left_on.gif" ></td>
+                <td id="ControlSet.Cx.tab_search_center" style="background-image:url('images/search_tab_center_on.gif');background-repeat:repeat-x;color:#FFFFFF;">
+                  <b>&nbsp;&nbsp;Search&nbsp;&nbsp;</b>
+                </td>
+                <td id="ControlSet.Cx.tab_search_left" style="background-color:#7C7C7C;"></td>
+                <td style="background-image:url('images/search_tab_center_on.gif');background-repeat:repeat-x;color:#FFFFFF;"><img src="icons/icon16/grey_modif.gif" onclick="modifyControlFromObj(this)"/></td>
+                <td style="background-image:url('images/search_tab_center_on.gif');background-repeat:repeat-x;color:#FFFFFF;"><img src="icons/icon16/grey_remove.gif" onclick="removeControl(this)" /></td>
+                <td><img id="ControlSet.Cx.tab_search_right" src="images/search_tab_right_on.gif" /></td>
+              </tr>
+            </table>
+          </td>
+          <td width="100%"></td>
+        </tr>
+      </tbody>
+  </table>
+
+  <div id="Controls" style="display:none">${Controles}</div>
+
+  <div style="display:none">
+    <select id="ControlList" size="1"
+     onblur="showDisplayControl(this);"
+     onchange="changeControl(this)"
+     onfocus="updateControlList(this);"
+     style="padding:0">
+    <option value="">${tr.SelectAControl}</option>
+    
+    <foreach Control in CONTROLS>
+     <assign styleOption =  "">
+     <option ${styleOption} value="${Control.PARAMSEQ}">${Control.PARAMSEQ}</option>
+    </foreach>
+    
+    
+    
+    </select>
+  </div>
+
+
+
+  <iframe style="height:500px;width:100%;display:none" id="ControlSet.Cx.Container"  src="" ></iframe>
+
+  <table width="100%" border="0">
+    <tr>
+      <td>
+        <a style="margin-left:30%;" class="button" border="0" href="#" onclick="submit();" csTarget="_self"><span><img src="icons/icon16/icn_accept.png" border="0" class="icon">${tr.Submit}</span></a><br /><br />
+      </td>
+      <td>
+        <a style="margin-left:30%;" class="button" border="0" href="#" onclick="reset();" csTarget="_self"><span><img src="icons/icon16/icn_remove.png" border="0" class="icon">${tr.Close}</span></a><br /><br />
+      </td>
+    </tr>
+  </table>
+
+</body>
+</html>

@@ -1,0 +1,248 @@
+<html>
+  <head>
+    <!-- Version  : $Revision: 1.4 $ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Roles}</title>
+    <meta http-equiv="Content-Type" content="text/html;"/>
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+    </if>
+    <script type="text/javascript" src="scripts/Records/gIdents.js"></script>
+    <script type="text/javascript" src="scripts/Records/RecordSet.js"></script>
+    <if "${sd.AppScript}" != "">
+      <script type="text/javascript" src="${sd.AppScript}"></script>
+    </if>
+	
+	<script>
+	function getCategories(roleKey){
+		document.forms.getRoleCategories.RoleKey.value = roleKey;
+		document.forms.getRoleCategories.submit();
+	}
+	</script>
+  </head>
+
+  <!--
+  <params>
+    <param>
+      <DBName>${DBName}</DBName>
+      <TableName>${TableName}</TableName>
+      <Mode>query</Mode>
+      <Where>${Where}</Where>
+      <OrderBy>${OrderBy}</OrderBy>
+      <SortType>${SortType}</SortType>
+      <FieldList>min</FieldList>
+      <generic>yes</generic>
+      <Keys>${Keys}</Keys>
+      <rs>records</rs>
+      <Count>yes</Count>
+      <MaxRows>${MaxRows}</MaxRows>
+      <FieldDescType>FieldDesc2</FieldDescType>
+      <LinkType>both</LinkType>
+      <DocCount>yes</DocCount>
+    </param>
+  </params>
+  -->
+
+  <assign DBTable=records_DBTable>
+
+  <body onload="doOnload('RS1', '${DoAfterOnload}');">
+    <form id="work"  name="work" method="POST" action="">
+    <div class="toolbar_main">
+    <div class="toolbar_left"></div>
+    <div class="toolbar_center">
+          <table cellpadding="0" cellspacing="0" border="0" width="800px">
+        <tr style="vertical-align:middle;">
+              <td width="10px"><img src="images/px.gif" width="10px"></td>
+              <td width="25%">
+            <b>${tr.DataObject:}</b> ${records_TableDesc}
+            <br />
+            <b>
+              <if records_RecordCount && records_RecordCount &gt; 1>${tr.NbrReplies}
+              <else>${tr.NbrRep} </else>
+              </if>
+            </b>${records_RecordCount}</td>
+          </td>
+          <if records>
+              <td align="center">
+              <div style="position:relative;top:6px;">
+	              ${tr.Pages}
+	              &nbsp;
+	              <if records_CurrentPage == "1">
+	                <img src="images/Records/gIdent_prevPage_off.gif">
+	              <else>
+	                <img src="images/Records/gIdent_prevPage_on.gif" style="cursor:pointer;" onClick="showPrevPage()">
+	              </if>
+	              &nbsp;
+	              <foreach page in records_Pages>
+	                <assign lastPage = page.PageNbr>
+	                <if records_CurrentPage == page.PageNbr >
+	                  <assign LastRecCurrentPage = page.LastRecNbr>
+	                  <strong>${page.PageNbr}&nbsp;</strong>
+	                <else>
+	                  <a href="javascript:showPage(${page.LastRecNbr});"/>${page.PageNbr}</a>&nbsp;
+	                </if>
+	                <if (records_CurrentPage?number)-1 == page.PageNbr?number>
+	                  <assign prevLastRecIndex=page.LastRecNbr>
+	                </if>
+	                <if (records_CurrentPage?number) + 1 == page.PageNbr?number>
+	                  <assign nextLastRecIndex=page.LastRecNbr>
+	                </if>
+	             </foreach>
+	              &nbsp;
+	             <if records_CurrentPage == lastPage>
+	                <img src="images/Records/gIdent_nextPage_off.gif">
+	             <else>
+	                <img src="images/Records/gIdent_nextPage_on.gif" style="cursor:pointer;" onClick="showNextPage()">
+	             </if>
+	           </div>
+          </td>
+          </if>
+              <td align="right" width="40%">
+                <div style="position:relative;top:2px">
+				            ${tr.LinesPerPage}&nbsp;
+				            <input type="text" name="input_MaxRows" id="input_MaxRows" style="width :30"
+				             value="${MaxRows}"  onkeypress="return verifyNumeric(event)" />
+				              <td>
+				            <img src="icons/icon16/refresh.gif"  style="cursor:pointer;position:relative;top:2px;"
+				             title="${tr.Refresh}" onclick="refresh();" />
+				        </div>
+		          </td>
+          <input id="prevLastRecIndex" type="hidden" value="${prevLastRecIndex}">
+          <input id="nextLastRecIndex" type="hidden" value="${nextLastRecIndex}">
+        </tr>
+      </table>
+</div>
+<div class="toolbar_right"></div>
+</div>
+
+      <if !records>
+        <div align="center" class="fontred"><br/><br/>${tr.EmptyResultSet}</div>
+      </if>
+	  
+      <br/>
+      <table id="RecordSet.RS1"  csDBName="${DBName}" csDBTable="${records_DBTable}"
+        csTableName="${TableName}" csMode="${RSMode}" csCount="${records_RecordCount}"
+        csPageCount="${records_NumberOfRecords}"
+        csKeys="<if Keys>${Keys}<else>${se.keys}</if>"
+        csWhere="${Where}"
+        csATTRIBUTE_KeepKeys="${KeepKeys}"
+        csATTRIBUTE_BasketType="${BasketType}"
+        border="1" style="border-collapse: collapse;border-color:white;"
+        width="100%" >
+        <if records>
+        <thead>
+          <tr>
+            <th width=20>${tr.Nbr}</th>
+          <if FieldDesc2>
+              <foreach fides in FieldDesc2>
+			  <if fides.Name?lower_case =="dkey" ||fides.Name?lower_case =="name" || fides.Name?lower_case == "description">
+                <th align="center">
+                  <table width="100%" cellpadding="0" cellspacing="0" >
+                    <tr class="cursorPointer">
+
+                      <if fides.SortType == "asc">
+                        <assign FieldSortType = "desc">
+                      <else>
+                        <assign FieldSortType = "asc">
+                      </if>
+                      <th onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+                       title="${tr.SortBy} ${fides.Description}">${fides.Description}
+                      </th>
+                      <th align="right" width="10" >
+                        <if fides.SortType>
+                          <if fides.SortType == "asc">
+                            <img id="${fides.Name}.SORT.asc" src="images/orderedUp.gif"
+							               onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+                             title="${tr.AscendingOrder}" class="cursorPointer"/>
+                          </if>
+                          <if fides.SortType == "desc">
+                            <img id="${fides.Name}.SORT.desc" src="images/orderedDown.gif"
+							               onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+                             title="${tr.DescendingOrder}" class="cursorPointer"/>
+                          </if>
+          				<else>
+							<img id="${fides.Name}.SORT.asc" src="images/orderedUpGrey.gif"
+							 onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+							 title="${tr.AscendingOrder}" class="cursorPointer"/>
+							<img id="${fides.Name}.SORT.desc" src="images/orderedDownGrey.gif"
+						    onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+						    title="${tr.DescendingOrder}" class="cursorPointer"/>
+                        </if>
+                      </th>
+                    </tr>
+                  </table>
+                </th>
+				</if>
+              </foreach>
+            <else>
+              <foreach item in FieldDesc>
+                <th>${item}</th>
+              </foreach>
+            </if>
+
+  
+          </tr>
+        </thead>
+        </if>
+        <tbody>
+
+
+          <list records as  record>
+            <assign ClassTR = "">
+            <if (record.csRow?number)%2==0><assign ClassTR = "alternation"></if>
+            <tr id="RecordSet.RS1.R${record_index+1}"   onclick="getCategories('${record.UniqueKeyValue}')";
+              onmouseover="onMouseOverRecord(this)"  onmouseout="onMouseOutRecord(this)"
+              style="cursor:pointer;" class="${ClassTR}">
+              <td class="GridContentCenter" width=20 >${record.csRow}</td>
+              <list record.fields as field >
+                <assign FieldClass="">
+                <if field.name=="${OrderBy}"><assign FieldClass= "selection"></if>
+				<if field.name?lower_case=="dkey" ||field.name?lower_case =="name" || field.name?lower_case == "description">
+                <td id="RecordSet.RS1.R${record_index+1}.F${field_index+1}" class="${FieldClass}"
+                  csValue="" csName="${field.name}" csType="${field.type}"
+                  csControl="${field.control}" csMulti="${field.multi}" csSep="${field.sep}">
+        					
+                      ${field.value}
+                </td>
+                </if>
+              </list>
+            </tr>
+          </list>
+        </tbody>
+      </table>
+    </form>
+
+	 <form id="getRoleCategories" method="POST" action="ELUtilities" target="frmCategories">
+      <input type="hidden" name="Template" value="apps/everlinked/templates/administration/role_Categories.htm" />
+      <input type="hidden" name="Service" value="gen" />
+      <input type="hidden" name="RoleKey" value="" />
+      <input type="hidden" name="SpaceId" value="${SpaceId}" />
+      <input type="hidden" name="ShowSpace" value="${ShowSpace}" />
+      <input type="hidden" name="action" value="getRoleCategories" />
+	 </form>
+
+    <form id="send" method="POST" action="${Servlet}">
+      <input type="hidden" name="Template" value="${Template}" />
+      <input type="hidden" name="DBName" value="${DBName}" />
+      <input type="hidden" name="TableName" value="${TableName}" />
+      <input type="hidden" name="Action" value="this" />
+      <input type="hidden" name="LastRec" value="${LastRec}" />
+      <input type="hidden" name="OrderBy" value="${OrderBy}" />
+      <input type="hidden" name="MaxRows" value="${MaxRows}" />
+      <input type="hidden" name="SortType" value="${SortType}" />
+      <input type="hidden" name="Keys" value="${Keys}" />
+      <input type="hidden" name="Where" value="${Where}" />
+
+      <input type="hidden" name="KeepKeys" value="${KeepKeys}" />
+      <input type="hidden" name="RSMode" value="${RSMode}" />
+      <input type="hidden" name="DoAfterOnload" value="" />
+      <input type="hidden" name="Servlet" value="${Servlet}" />
+      <input type="hidden" name="Query" value="${Query}" />
+    </form>
+	
+  </body>
+</html>
+
+

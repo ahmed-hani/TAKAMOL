@@ -1,0 +1,615 @@
+<html
+<if "${se.language}"=="AR"> dir="rtl" <else> dir="ltr" </if>
+>
+<head>
+<!-- Version  : $Revision: 1.52.2.2 $ -->
+<!-- Template : ${Template} -->
+<title>${tr.EverSuite} - ${tr.Results}</title>
+<meta http-equiv="pragma" content="no-cache">
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+<style>
+    img {
+        position:relative;
+        top:1px;
+        margin-left:10px;
+    }
+    a {
+        font-size:.8em;
+    }
+</style>
+<script>
+    /*
+     ChronosEtat = ${ChronosEtat}
+     <assign curEtape = ChronosEtat>
+
+     <if curEtape == "">
+     <assign curEtape = "5">
+     </if>
+
+     */
+
+    var ETAT = "${ChronosEtat}";
+    var ELEMTYPE = "";
+
+    function setElemType(etat) {
+        ELEMTYPE = etat;
+    }
+
+    function recharge(etat) {
+        var div0 = document.getElementById("div0");
+        var div10 = document.getElementById("div10");
+        var div20 = document.getElementById("div20");
+        var divL0 = document.getElementById("divL0");
+        var divL10 = document.getElementById("divL10");
+        var tab0 = document.getElementById("tab0");
+        var tab10 = document.getElementById("tab10");
+        var tab20 = document.getElementById("tab20");
+        var tabcur = null;
+        var divcur = null;
+
+        div0.style.display = "none";
+        div10.style.display = "none";
+        div20.style.display = "none";
+        divL0.style.display = "none";
+        divL10.style.display = "none";
+
+        tab0.className = "tabOff";
+        tab10.className = "tabOff";
+        tab20.className = "tabOff";
+
+        if (etat == "0") {
+            divcur = div0;
+            tabcur = tab0;
+            ETAT = etat;
+        }
+        if (etat == "10") {
+            divcur = div10;
+            tabcur = tab10;
+            ETAT = etat;
+        }
+        if (etat == "20") {
+            divcur = div20;
+            tabcur = tab20;
+            ETAT = etat;
+        }
+
+        if (tabcur != null) {
+            tabcur.className = "tabOn";
+        }
+        if (divcur != null) {
+            divcur.style.display = "inline";
+        }
+
+        //var whr = "(CE_ETAT = '" + ETAT + "')";
+        var whr = '<criteria oper="AND" ><criterion field="CE_ETAT" oper="EQ" >'+ETAT+'</criterion></criteria>';
+
+        hideElimAction();
+
+        var vUrl2 = "ShowPage?Template=apps/ARCHIVES/Templates/core_ui/blank";
+        window.open(vUrl2, 'chrono_elems');
+        window.open(vUrl2, "elemstype");
+
+        var vUrl = "GetRecords?DBName=${sd.ArchiveDatabase}&TableName=CHRONO_ELIMINATION";
+        vUrl += "&Where=" + whr+ "&ContextParams=R.LIST.OrderBy=CE_SERVICE, CE_CREDATE desc;R.LIST.MaxRows=10;R.ONCLICK_TARGET=elimheader;R.ONCLICK_SRC=chronos";
+        vUrl += "&Template=apps/ARCHIVES/Templates/core_ui/Records/gIdents";
+
+        window.open(vUrl, 'chronos');
+
+    }
+
+    function valideChrono() {
+        var frmp = findFrame("chronos");
+        var docp = frmp.document;
+        var tt = getSelectedKeys(docp);
+        var frm = document.forms.validechrono;
+        if (tt.length > 0) {
+            frm.ChronosCles.value = tt;
+            frm.submit();
+        }
+    }
+
+    function supprimeChrono() {
+        var frmp = findFrame("chronos");
+        var docp = frmp.document;
+        var tt = getSelectedKeys(docp);
+        var frm = document.forms.supprimechrono;
+        if (tt.length > 0) {
+            frm.ChronosCles.value = tt;
+            frm.submit();
+        }
+    }
+
+    function elimine() {
+        var frmp = findFrame("chronos");
+        var docp = frmp.document;
+        var tt = getSelectedKeys(docp);
+        var frm = document.forms.elimine;
+        if (tt.length > 0) {
+            frm.ChronosCles.value = tt;
+            frm.submit();
+        }
+    }
+
+    function localRemoveElem() {
+        var frmp = findFrame("chrono_elems");
+        var docp = frmp.document;
+        var keys = getSelectedKeys(docp);
+        if (keys.length > 0) {
+            removeElem(keys);
+        }
+    }
+
+    function localValideElem(key) {
+        var frmp = findFrame("chrono_elems");
+        var docp = frmp.document;
+        var keys = getSelectedKeys(docp);
+        if (keys.length > 0) {
+            valideElem(keys);
+        }
+    }
+
+    function localCancelElem(key) {
+        var frmp = findFrame("chrono_elems");
+        var docp = frmp.document;
+        var keys = getSelectedKeys(docp);
+        if (keys.length > 0) {
+            cancelElem(keys);
+        }
+    }
+
+    function localPasseDroitElem(key) {
+        var frmp = findFrame("chrono_elems");
+        var docp = frmp.document;
+        var keys = getSelectedKeys(docp);
+        if (keys.length > 0) {
+            passeDroitElem(keys);
+        }
+    }
+
+    function localChangeSortFinal() {
+        var frmp = findFrame("chrono_elems");
+        var docp = frmp.document;
+        var keys = getSelectedKeys(docp);
+        var sor = document.getElementById("SFCHANGE").value;
+        if ((keys.length > 0) && (sor != "")) {
+            changeSort(keys, sor);
+        }
+    }
+
+    function showElimAction(vUrl, dest) {
+        var frrm = parent.document.getElementById('ELIMFRMCHRONOELEM')
+
+        window.open(vUrl, dest)
+        frrm.rows = "240,35,*";
+    }
+
+    function hideElimAction() {
+        var frrm = parent.document.getElementById('ELIMFRMCHRONOELEM')
+        frrm.rows = "0,35,*";
+    }
+
+    function localChangeService() {
+        var vUrl = "ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/Service/changeService&UseFM=yes&frmDocName=chrono_elems";
+        vUrl += "&frmForClose=elimheader";
+        vUrl += "&fctForClose=hideElimAction";
+        vUrl += "&TableName=" + ELEMTYPE;
+        showElimAction(vUrl, 'elimaction');
+    }
+
+    function localChangeDateElim() {
+        var vUrl = "ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/elim/changeDateElim&UseFM=yes&frmDocName=chrono_elems";
+        vUrl += "&frmForClose=elimheader";
+        vUrl += "&fctForClose=hideElimAction";
+        vUrl += "&TableName=" + ELEMTYPE;
+        showElimAction(vUrl, 'elimaction');
+    }
+
+    function printDemande() {
+        var frmp = findFrame("chronos");
+        var docp = frmp.document;
+        var tt = getSelectedKeys(docp);
+        if (tt.length > 0) {
+            if ("${sd.archivesOmsdemandeElimination}" != "") {
+                var strUrl = "omsManager?Action=CreateJob&DBName=${sd.ArchiveDatabase}&OmsStorageDataBase=${sd.ArchiveDatabase}&Template=apps/ARCHIVES/Templates/core_ui/print/frmPrintResult&MappingID=${sd.archivesOmsdemandeElimination}&Cles="
+                        + tt;
+                openPopup(strUrl, "_ViewImp", "500", "450", "250", "100");
+
+            } else {
+                var tt = getSelectedKeys(docp);
+                if (tt.length > 0) {
+                    var strUrl = "GetRecords?Template=/apps/ARCHIVES/Templates/core_ui/impression/demandeElimination.xsl";
+                    strUrl += "&ceKey=" + tt;
+
+                    var wnd = window
+                            .open(
+                                    strUrl,
+                                    "_ViewDemande",
+                                    "toolbar=no, location=no, directories=no, status=no, menubar=yes, scrollbars=yes, width=500, height=450, left=250, top=100");
+                    wnd.focus();
+                }
+            }
+        } else {
+            alert("${tr.EmptySelection}");
+        }
+
+    }
+
+    // methodes commandees par la frame "chronos"
+    function clickedOnRecord(trget, key) {
+        if (trget == "chronos") {
+
+            chronoClicked(key);
+            var divL5 = document.getElementById("divL5");
+            var divL10 = document.getElementById("divL10");
+            if (ETAT == "0") {
+                divL0.style.display = "inline";
+            }
+            if (ETAT == "10") {
+                divL10.style.display = "inline";
+            }
+        }
+        if (trget == "chrono_elems") {
+        }
+    }
+
+    function chronoClicked(key) {
+
+        var whr = "(CE_KEY = " + key + ")";
+        var vUrl = "GetRecords?DBName=${sd.ArchiveDatabase}&TableName=CHRONO_ELIMINATION";
+        if (ETAT == 0) {
+            vUrl += "&ContextParams=R.SPECIALCOLSCRIPT=apps/ARCHIVES/Templates/core_ui/elim/btn_etat0.js;";
+            vUrl += "&Template=apps/ARCHIVES/Templates/core_ui/elim/chronoElemType";
+        } else if (ETAT == 10) {
+            vUrl += "&ContextParams=R.SPECIALCOLSCRIPT=apps/ARCHIVES/Templates/core_ui/elim/btn_etat10.js;";
+            vUrl += "&Template=apps/ARCHIVES/Templates/core_ui/elim/chronoElemType";
+        } else {
+            vUrl += "&ContextParams=R.LIST_NO_CHECK=yes;R.SPECIALCOLSCRIPT=;";
+            vUrl += "&Template=apps/ARCHIVES/Templates/core_ui/elim/chronoElemType2";
+        }
+
+        vUrl += "&ceKey=" + key;
+
+        hideElimAction();
+        window
+                .open(
+                        "ShowPage?Template=apps/ARCHIVES/Templates/core_ui/blank.htm&UseFM=yes",
+                        "elemstype");
+        window
+                .open(
+                        "ShowPage?Template=apps/ARCHIVES/Templates/core_ui/blank.htm&UseFM=yes",
+                        "chrono_elems");
+        window.open(vUrl, 'elemstype');
+
+    }
+
+    // methodes commandees par la frame "chrono_elems"
+
+    function changeSort(keys, sortCode) {
+        var frm = document.forms.changeSortBoite;
+        var elem = frm.BoitesCles;
+
+        if (ELEMTYPE == "DOSSIER") {
+            frm = document.forms.changeSortDoc;
+            elem = frm.DocumentsCles;
+        }
+        if (keys.length > 0) {
+            frm.SortCode.value = sortCode;
+            elem.value = keys;
+            frm.submit();
+        }
+    }
+
+    function removeElem(key) {
+        var frm = document.forms.removeBoite;
+        var elem = frm.BoitesCles;
+
+        if (ELEMTYPE == "DOSSIER") {
+            frm = document.forms.removeDoc;
+            elem = frm.DocumentsCles;
+        }
+        if (key.length > 0) {
+            elem.value = key;
+            frm.submit();
+        }
+    }
+
+    function valideElem(key) {
+        var frm = document.forms.valideBoite;
+        var elem = frm.BoitesCles;
+
+        if (ELEMTYPE == "DOSSIER") {
+            frm = document.forms.valideDoc;
+            elem = frm.DocumentsCles;
+        }
+        if (key.length > 0) {
+            elem.value = key;
+            frm.submit();
+        }
+    }
+
+    function cancelElem(key) {
+        var frm = document.forms.annuleBoite;
+        var elem = frm.BoitesCles;
+
+        if (ELEMTYPE == "DOSSIER") {
+            frm = document.forms.annuleDoc;
+            elem = frm.DocumentsCles;
+        }
+        if (key.length > 0) {
+            elem.value = key;
+            frm.submit();
+        }
+    }
+
+    function passeDroitElem(key) {
+        if (key.length > 0) {
+            var vUrl = "ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/elim/byPassElim&UseFM=yes&frmDocName=chrono_elems";
+            vUrl += "&frmForClose=elimheader";
+            vUrl += "&fctForClose=hideElimAction";
+            vUrl += "&TableName=" + ELEMTYPE;
+            vUrl += "&key=" + key;
+            showElimAction(vUrl, 'elimaction');
+        }
+    }
+
+    function getSortsOptions() {
+        var sortsFopts = "";
+        <if sortfinals>
+        sortsFopts += "<option value=\"\"></option>";
+        <list sortfinals as  sorf>
+        sortsFopts += "<option value=\"${sorf.SF_CODE}\">${sorf.SF_LIBELLE}</option>";
+        </list>
+        </if>
+        return sortsFopts;
+    }
+
+    function fLoader() {
+    }
+</script>
+</head>
+<!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>CHRONO_ELIMINATION</TableName>
+    <Mode>query</Mode>
+    <command>select CE_KEY,CE_CREUSER,CE_LIBELLE,CE_CREDATE from CHRONO_ELIMINATION where CE_ETAT = ${ChronosEtat}</command>
+    <OrderBy>${OrderBy}</OrderBy>
+    <generic>yes</generic>
+    <rs>records</rs>
+    <Count>yes</Count>
+    <MaxRows><if !MaxRows>10<else>${MaxRows}</if></MaxRows>
+    <FieldDescType>FieldDesc2</FieldDescType>
+    <LinkType>both</LinkType>
+  </param>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>SORT_FINAL</TableName>
+    <Mode>query</Mode>
+    <command>select SF_CODE,SF_LIBELLE from SORT_FINAL order by SF_CODE</command>
+    <OrderBy>${OrderBy}</OrderBy>
+    <generic>yes</generic>
+    <rs>sortfinals</rs>
+    <Count>yes</Count>
+    <MaxRows>1000</MaxRows>
+    <FieldDescType>FieldDesc2</FieldDescType>
+    <LinkType>both</LinkType>
+  </param>
+</params>
+-->
+<foreach cstables in CSTABLES> <assign
+    DBTable=cstables.DBTABLE></foreach>
+
+<body csTableName="${TableName}" csDBName="${DBName}"
+    csDBTable="${DBTable}" csUKType="${records_UKType}"
+    csTemplate="${Template}" csFirstRec="${records_FirstRecNbr}"
+    csLastRec="${records_LastRecNbr}" onLoad="fLoader();recharge('0');">
+
+    <!--pour l ecran complet-->
+    <table width="100%">
+        <tr>
+            <td height="100%" align="center">
+                <!--pour barre etats-->
+                <table style="border-collapse: collapse; border-color: white;" width="100%">
+                    <tr>
+                        <td height="25px">
+                            <div class="tabs_container" style="display:block;" id="divTabs">
+                                    <div id="tab0" valign="middle" align="center" class="tabOff" onclick="recharge('0')">
+                                        ${tr.ChronosWaitingForValidation}
+                                    </div>
+                                    <div id="tab10" valign="middle" align="center" class="tabOff" onclick="recharge('10')">${tr.ValidatedChrono}</div>
+                                    <div id="tab20" valign="middle" align="center" class="tabOff" onclick="recharge('20')">${tr.ChronoOver}</div>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+        <tr>
+            <td>
+                <table width="100%">
+                   <tr>
+                      <td width="50%" align="left">
+                        <div>
+                            <table cellpadding="0" cellspacing="0" border="0" width="100%">
+                                <tr>
+                                    <td>
+                                        <div id="div0" name="div0"
+                                            <if ChronosEtat !="0">style="display:none;position:relative;top:-7px"<else>style="position:relative;top:-7px"</if>
+                                            >
+                                            <a href="#" onclick="valideChrono();" title="${tr.validateChrono}"><span><img src="icons/icon16/icon_check.png"/></span></a>
+                                            <a href="#" onclick="supprimeChrono();" title="${tr.deleteChrono}"><span><img src="icons/icon16/icon_bin.png"/></span></a>
+                                        </div>
+                                        <div id="div10" name="div10"
+                                            <if ChronosEtat !="10">style="display:none;position:relative;top:-7px"<else>style="position:relative;top:-7px"</if>
+                                            >
+                                            <a href="#" onclick="printDemande();" title="${tr.printChrono}"><span><img src="icons/icon16/icon_printer.png"/></span></a>
+                                            <a href="#" onclick="elimine();" title="${tr.StartElim}"><span><img src="icons/icon16/icon_flag.png"/></span></a>
+                                        </div>
+                                        <div id="div20" name="div20"
+                                            <if ChronosEtat !="20">style="display:none;position:relative;top:-7px"<else>style="position:relative;top:-7px"</if>
+                                            >
+                                            <a href="#" onclick="supprimeChrono();" title="${tr.Delete}"><span><img src="icons/icon16/icon_bin.png"/></span></a>
+                                        </div> <!-- --  -->
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                  </td>
+                  <td align="right">
+                        <div>
+                            <div>
+                                <div id="divL0" name="divL0" style="display: none">
+                                    <if "${hasRight(ELIMINATION.ADMINISTRATION.ELEMENTS.SUIVI.ENLEVEELEM.,ARCHIVES,user,${se.usercode})}" == "yes" >
+                                    <a href="#" onclick="localRemoveElem();" title="${tr.Remove}"><span><img src="icons/icon16/icon_bin.png"/></span></a>
+                                    </if>    
+                                </div>
+                                <div id="divL10" name="divL10" style="display: none;text-align:left;">
+                                    <if "${sd.DestructionAnticipee}" != "0">
+                                        <span>${tr.DestructionAnticipeeAutorisee} ${sd.DestructionAnticipee} ${tr.Days}</span>
+                                    </if>
+                                    <if "${hasRight(ELIMINATION.ADMINISTRATION.ELEMENTS.SUIVI.VALIDER.,ARCHIVES,user,${se.usercode})}" == "yes" >
+                                        <a href="#" onclick="localValideElem();" title="${tr.AcceptElim}"><span><img src="icons/icon16/icon_check.png"/></span></a>
+                                    </if>
+                                    <if "${hasRight(ELIMINATION.ADMINISTRATION.ELEMENTS.SUIVI.REFUSER.,ARCHIVES,user,${se.usercode})}" == "yes" >
+                                        <a href="#" onclick="localCancelElem();" title="${tr.RejectElim}"><span><img src="icons/icon16/icon_cancel.png"/></span></a>
+                                    </if>
+                                    <if "${hasRight(ELIMINATION.ADMINISTRATION.ELEMENTS.SUIVI.CHANGE_SERVICE.,ARCHIVES,user,${se.usercode})}" == "yes" >
+                                        <a href="#" onclick="localChangeService();" title="${tr.changeServiceVersant}"><span><img src="icons/icon16/icon_users.png"/></span></a>
+                                    </if>
+                                    <if "${hasRight(ELIMINATION.ADMINISTRATION.ELEMENTS.SUIVI.CHANGE_DATE.,ARCHIVES,user,${se.usercode})}" == "yes" >
+                                        <a href="#" onclick="localPasseDroitElem();" title="${tr.byPassElim}"><span><img src="icons/icon16/icon_alert.png"/></span></a>
+                                    </if>                                   
+                                    <if "${hasRight(ELIMINATION.ADMINISTRATION.ELEMENTS.SUIVI.CHANGE_DATE.,ARCHIVES,user,${se.usercode})}" == "yes" >
+                                        <a href="#" onclick="localChangeDateElim();" title="${tr.changeDateElim}"><span><img src="icons/icon16/icon_calendar.png"/></span></a>
+                                    </if>    
+                                    <if "${hasRight(ELIMINATION.ADMINISTRATION.ELEMENTS.SUIVI.CHANGE_SORT_FINAL.,ARCHIVES,user,${se.usercode})}" == "yes" >
+                                        <if sortfinals> <select id="SFCHANGE">
+                                            <list sortfinals as sorf>
+                                            <option value="${sorf.SF_CODE}">${sorf.SF_LIBELLE}</option>
+                                            </list>
+                                        </select>
+                                        <a href="#" onclick="localChangeSortFinal();" title="${tr.changeSortFinal}"><span><img src="icons/icon16/icon_branch.png"/></span></a>
+                                        </if>    
+                                    </if>
+                                    <if "${hasRight(ELIMINATION.ADMINISTRATION.ELEMENTS.SUIVI.ENLEVEELEM.,ARCHIVES,user,${se.usercode})}" == "yes" >
+                                        <a href="#" onclick="localRemoveElem();" title="${tr.Remove}"><span><img src="icons/icon16/icon_bin.png"/></span></a>
+                                    </if>
+                                    </div>
+                            </div>
+                        </div>
+                      </td>
+                   </tr>
+                </table>
+
+            </td>
+        </tr>
+    </table>
+    <!--FIN pour ecran complet-->
+
+    <form id="validechrono" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" value="ElimChronoValide" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=chronos;frm2Clear=elemstype;frm2Clear2=chrono_elems;UseFM=yes" />
+        <input type="hidden" id="ChronosCles" name="ChronosCles" value="" />
+        <input type="hidden" id="ServiceCle" name="ServiceCle" value="${se.ARCH_ENV_USER_ALT_SERVICE;-1}" />
+    </form>
+
+    <form id="supprimechrono" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" value="ElimChronoSupprime" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=chronos;frm2Clear=elemstype;frm2Clear2=chrono_elems;UseFM=yes" />
+        <input type="hidden" id="ChronosCles" name="ChronosCles" value="" />
+    </form>
+
+    <form id="elimine" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" value="ElimChronoElimine" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=chronos;frm2Clear=elemstype;frm2Clear2=chrono_elems;UseFM=yes" />
+        <input type="hidden" id="ChronosCles" name="ChronosCles" value="" />
+    </form>
+
+    <form id="removeBoite" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" size="50" value="ElimChronoEnleveBoites" />
+        <input type="hidden" id="BoitesCles" name="BoitesCles" value="" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=chrono_elems;UseFM=yes" />
+    </form>
+
+    <form id="valideBoite" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" size="50" value="ElimChronoConfirmeBoites" />
+        <input type="hidden" id="BoitesCles" name="BoitesCles" value="" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=chrono_elems;UseFM=yes" />
+    </form>
+
+    <form id="annuleBoite" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" size="50" value="ElimChronoAnnuleBoites" />
+        <input type="hidden" id="BoitesCles" name="BoitesCles" value="" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=chrono_elems;UseFM=yes" />
+    </form>
+
+    <form id="changeDateBoite" method="POST" action="Archives" target="hframe">
+         <input type="hidden" id="Motif" name="Motif" value="" />
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" size="50" value="ElimChronoChangeDateBoites" />
+        <input type="hidden" id="BoitesCles" name="BoitesCles" value="" />
+        <input type="hidden" id="DateIsoCourt" name="DateIsoCourt" value="-1" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=chrono_elems;UseFM=yes" />
+    </form>
+
+    <form id="changeSortBoite" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" size="50" value="ElimChronoChangeSortFinalElems" />
+        <input type="hidden" id="BoitesCles" name="BoitesCles" value="" />
+        <input type="hidden" id="SortCode" name="SortCode" value="-1" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=chrono_elems;UseFM=yes" />
+    </form>
+
+    <form id="removeDoc" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" size="50" value="ElimChronoEnleveDocuments" />
+        <input type="hidden" id="DocumentsCles" name="DocumentsCles" value="" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=chrono_elems;UseFM=yes" />
+    </form>
+
+    <form id="valideDoc" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" size="50" value="ElimChronoConfirmeDocuments" />
+        <input type="hidden" id="DocumentsCles" name="DocumentsCles" value="" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=chrono_elems;UseFM=yes" />
+    </form>
+
+    <form id="annuleDoc" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" size="50" value="ElimChronoAnnuleDocuments" />
+        <input type="hidden" id="DocumentsCles" name="DocumentsCles" value="" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=chrono_elems;UseFM=yes" />
+    </form>
+
+    <form id="changeDateDoc" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="Motif" name="Motif" value="" />
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" size="50" value="ElimChronoChangeDateDocuments" />
+        <input type="hidden" id="DocumentsCles" name="DocumentsCles" value="" />
+        <input type="hidden" id="DateIsoCourt" name="DateIsoCourt" value="-1" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=chrono_elems;UseFM=yes" />
+    </form>
+
+    <form id="changeSortDoc" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" size="50" value="ElimChronoChangeSortFinalElems" />
+        <input type="hidden" id="DocumentsCles" name="DocumentsCles" value="" />
+        <input type="hidden" id="SortCode" name="SortCode" value="-1" />
+        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=chrono_elems;UseFM=yes" />
+    </form>
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+
+</body>
+</html>
+
+

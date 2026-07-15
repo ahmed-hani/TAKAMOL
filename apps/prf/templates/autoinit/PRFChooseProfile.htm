@@ -1,0 +1,163 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">	
+    <title>${tr.viewModifProfile}</title>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+    <script type="text/javascript" src="scripts/jquery-ui/js/jquery-1.6.2.min.js"></script>
+    <script>
+        function doOnLoad() {
+        document.getElementById("esSQLWhere").value = getSQLWhere();
+        }
+
+        function fctAddToProfile() {
+            var objPrf   = document.forms.ProfileList.PrfCodeLst;
+            var objOptionSelected = objPrf.options[objPrf.options.selectedIndex];
+            document.getElementById("esPrfDBName").value  = objOptionSelected.getAttribute('esPrfDBName');
+            document.getElementById("esPrfDBTable").value = objOptionSelected.getAttribute('esPrfDBTable');
+          
+            if (document.forms.ProfileList.PrfCodeLst.value != "") {
+                var sSQLWhere = document.getElementById("esSQLWhere").value;
+                if (sSQLWhere != getSQLWhere()) {
+                
+                    document.addToProfile.PRFService.value = "MngDatas";
+                    document.addToProfile.PRFDBName.value = "${PRFDBName}";
+                    document.addToProfile.Command.value = "QryAddToProfile";
+                    document.addToProfile.ProfileURI.value = objOptionSelected.getAttribute('esPrfURI');
+                    document.addToProfile.DBName.value = objOptionSelected.getAttribute('esPrfDBName');
+                    document.addToProfile.TBName.value = objOptionSelected.getAttribute('esPrfDBTable');
+                    document.addToProfile.Where.value = sSQLWhere;
+                    document.addToProfile.Valid.value = "true";
+                    
+                    $.post("PRFMngProfiles", $("form#addToProfile").serialize(), function(response) {
+                        var xmlstr ="";
+                        //IE
+                        if (window.ActiveXObject) { 
+                            xmlstr = response.xml;
+                            
+                        // code for Mozilla, Firefox, Opera, etc.
+                        }else{
+                            xmlstr = new XMLSerializer().serializeToString(response.documentElement);
+                        }
+                        populateIframe("XmlRes",xmlstr);
+                    
+                    }).done(function() {
+                    });
+                } else {
+                    alert("${tr.YouMustSpecifySQLWhere}");
+                }
+            } else {
+                alert("${tr.YouMustSelectAProfile}");
+            }
+        }
+          
+          function populateIframe(id,text) {
+            var iframe = parent.document.getElementById(id); 
+            var doc; 
+            if(iframe.contentDocument) { 
+                doc = iframe.contentDocument; 
+            } else {
+                doc = iframe.contentWindow.document; 
+            }
+            doc.body.innerHTML = '<textarea disabled rows="30%" cols="60%" style="border: none; height: auto; width : auto;font-size:12px; color:#003399">'+text+'</textarea>'; 
+        }
+
+        function getSQLWhere() {
+            return "${tr.AddRecordsToProfileSQLWhereClause}";
+        }
+        function onChangeProfile() {
+          if (document.forms.ProfileList.PrfCodeLst.value != "") {
+            var objPrf   = document.forms.ProfileList.PrfCodeLst;
+            var objOptionSelected = objPrf.options[objPrf.options.selectedIndex];
+            document.getElementById("esPrfDBName").innerHTML  = objOptionSelected.getAttribute('esPrfDBName');
+            document.getElementById("esPrfDBTable").innerHTML = objOptionSelected.getAttribute('esPrfDBTable');
+          } else {
+            document.getElementById("esPrfDBName").innerHTML  = "";
+            document.getElementById("esPrfDBTable").innerHTML = "";
+          }
+        }
+    </script>
+  </head>
+
+  <body onload="javascript:doOnLoad();">
+    <center>
+      <p class="pagetitle"><i>${tr.AddToProfile}</i></p>
+  <form id="ProfileList">
+    <table>
+      <tr>
+        <td colspan="2"><i></i></td>
+      </tr>
+      <tr>
+        <td>${tr.ChooseProfile}</td>
+        <td>
+          <select id = 'PrfCodeLst' onChange="onChangeProfile();">
+              <option esPrfCode    = ""
+                      esPrfURI     = ""
+                      esPrfDBName  = ""
+                      esPrfDBTable = ""
+                      value        = "" /></option>
+          <list PRFDOM.MngProfiles.ProfilesList.Profile as objProfile>
+            <assign bOK = 1>
+            <if FilterDBName && "${FilterDBName}" != "">
+              <if objProfile.ProfileDBName._text != "${FilterDBName}">
+                <assign bOK = 0>
+              </if>
+            </if>
+            <if objProfile.ProfileDBTable._text != "" && bOK == 1>
+              <option esPrfCode    = "${objProfile.ProfileCode._text}"
+                      esPrfURI     = "${objProfile.ProfileURI._text}"
+                      esPrfDBName  = "${objProfile.ProfileDBName._text}"
+                      esPrfDBTable = "${objProfile.ProfileDBTable._text}"
+                      value        = "${objProfile.ProfileId._text}" />
+              ${objProfile.ProfileLabel._text}
+              </option>
+            </if>
+          </list>
+          </select>
+        </td>
+      </tr>
+      <tr>
+        <td>${tr.DBName}</td>
+        <td id="esPrfDBName"></td>
+      </tr>
+      <tr>
+        <td>${tr.DBTable}</td>
+        <td id="esPrfDBTable"></td>
+      </tr>
+      <tr>
+        <td>${tr.SQLWhere}</td>
+        <td>
+          <textarea id="esSQLWhere" name="esSQLWhere" rows="3" cols="50"></textarea>
+        </td>
+      </tr>
+          <tr>
+            <td colspan="2" align="center">
+						  <table>
+							  <tr>
+								  <td>
+        						<a class="button" border="0" href="javascript:fctAddToProfile()"><span><img src="icons/icon16/valid.gif" border="0" class="icon">${tr.SubmitAdd}</span></a>
+									</td>
+								</tr>
+							</table>
+            </td>
+          </tr>
+    </table>
+  </form>
+
+    </center>
+    
+    <form name="addToProfile" id="addToProfile" method="POST" action="PRFMngProfiles" target="XmlRes">
+        <input id="PRFService" type="hidden" name="PRFService" value=""> 
+        <input id="PRFDBName" type="hidden" name="PRFDBName" value=""> 
+        <input id="Command" type="hidden" name="Command" value=""> 
+        <input id="ProfileURI" type="hidden" name="ProfileURI" value=""> 
+        <input id="DBName" type="hidden" name="DBName" value=""> 
+        <input id="TBName" type="hidden" name="TBName" value=""> 
+        <input id="Where" type="hidden" name="Where" value="">
+        <input id="Valid" type="hidden" name="Valid" value="">
+    </form>
+  </body>
+</html>
+

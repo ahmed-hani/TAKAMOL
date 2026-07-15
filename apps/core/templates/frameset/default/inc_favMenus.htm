@@ -1,0 +1,126 @@
+<style>
+.parent { 
+  margin-left:20px;
+  position:relative;
+  top:-5px;
+ }
+.root {}
+.item { 
+  text-overflow:ellipsis; 
+  overflow:hidden; 
+  margin:0px;
+}
+
+.root a:hover, a:visited, a:active{
+  text-decoration:none;
+  font-family:Arial,Helvetica, sans-serif;
+  color:#000000;
+  font-size:11px;
+}
+.item a:hover, a:visited, a:active{
+  text-decoration:none;
+  font-family:Arial,Helvetica, sans-serif;
+  color:#000000;
+  font-size:11px;
+}
+</style>
+<script>
+	var vSel;
+
+	function doMenuClick(vElt) {
+	  try {
+
+		if (vElt.tagName == 'IMG') vElt = vElt.parentElement;
+
+		if (vElt.className != 'parent' && vElt.className != 'item' && vElt.className != 'root') return;
+		var vSib = vElt.nextSibling;
+		if (vSib != null && vSib.nodeType == 3) vSib = vSib.nextSibling;
+		if (vSib != null && vSib.className == 'parent') {
+		  var t = vElt.id;
+		  var imgname = eval("document.images.chip_" + t.substring(4,t.length));
+      
+		  if (vSib.style.display == 'none') {
+			vSib.style.display = 'block';
+					var o = imgname.getAttribute('levelid');
+					var p = o + ".gif";
+			imgname.setAttribute("src", p);
+
+		  } else {
+
+			vSib.style.display = 'none';
+					var q = imgname.getAttribute('levelid');
+					var r = q + "_C.gif";
+			imgname.setAttribute("src", r);
+		  }
+		}
+	  } catch (e) {
+	//    alert(e.description);
+	  }
+
+    var vEltAction = vElt.getAttribute('csAction');
+    var vEltTarget = vElt.getAttribute('csTarget');
+    if (vEltAction != ''){
+      window.open(vEltAction, vEltTarget);
+    }
+	}
+
+		function refreshFrame () {
+			frames["menu_tree"].location.reload();
+		}
+
+
+</script>
+
+<form method="POST" action="">
+
+
+<assign csLevel = 1>
+<assign csFirst = "yes">
+<assign inBookMarkMenu = "false">
+<assign menucounter =0>
+<div align="left">
+
+  <foreach record in allmenus>
+
+    <if record.NAME == "${se.usercode}" + "_" + record.CAPTION>
+    <if record.int_level \gt csLevel>
+      <div class="parent" <if record.int_level != 1>style="display: none"</if>>
+    </if>
+
+    <if record.int_level \lt csLevel>
+      <assign csLevel = csLevel - 1 >
+      <assign COUNT = record.int_level..csLevel>
+      <foreach i in COUNT></div></foreach>
+    </if>
+
+    <assign csLevel = record.int_level>
+    <br/>
+  
+	<div style="display:inline" nowrap title="${record.TITLE}" <if record.int_level == 1>class="root" <else>class="item"</if> csTarget="${record.TARGET}" csAction="${record.ACTION}" onclick="doMenuClick(this);" id="div_${record.DKEY}" DKEY="${record.DKEY}" >
+			&nbsp;&nbsp;
+      <if record.NAME != "BookMark">
+        <assign menucounter = menucounter + 1> 
+        <if record.ACTION == "">
+          <a href="#" >
+            <img src="images/Chip/chip_checked_C.gif" border="0" style="position:relative;top:2px;">&nbsp;&nbsp;${record.CAPTION}
+          </a>
+        <else>
+          <a href="#" >${record.CAPTION}</a>        
+        </if>
+			<else>
+        <a href="#" >
+          <img src="images/Chip/chip_checked_C.gif" border="0">${record.CAPTION}
+        </a>
+			</if>
+	</div>
+	</if>
+  </foreach>
+  <assign COUNT = 2..csLevel>
+  <foreach i in COUNT></div></foreach></div>
+</form>
+<if menucounter == 0>
+  <div style="position:absolute;top:50px;left:35px;width:160px;height:200px;text-align:center;">
+    <b>${tr.NoFavMenu} !</b><br />
+    <a href="ShowPage?Template=apps/core/templates/presentation.htm&UseFM=yes" target="main">${tr.ClickHereToKnowMoreAndConfigureBookmarks}</a>
+  </div>
+</if>

@@ -1,0 +1,82 @@
+<script language="javascript">
+	function hideObj(obj) {
+	    if (obj) {
+	      obj.style.display = "none";
+	    }
+	}
+	
+	function hideModifButtons() {
+	    hideObj(document.getElementById('Record.R1.TB1'));
+	    hideObj(document.getElementById('Record.R1.TB5'));
+	    hideObj(document.getElementById('Record.R1.TB8'));
+	    hideObj(document.getElementById('Record.R1.TB11'));
+	    
+	    if("${Mode}" == "UPDATE"){
+	    	hideObj(document.getElementById('Record.R1.TB2'));
+		    hideObj(document.getElementById('Record.R1.TB3'));
+		    hideObj(document.getElementById('Record.R1.TB4'));
+	    }
+	}
+	
+	function sendAnddConfirmOK(){
+		if("${Mode}" == "SPLIT"){
+			splitFolder();
+		} else {
+			sendAndConfirmOK();
+			window.opener.parent.document.location.href = window.opener.parent.document.location.href;
+		}
+		window.close();
+	}
+	
+	function splitFolder(){
+		var form = document.forms['Form_splitFld'];
+		form.xmlFields.value = getXML();
+		form.xmlItems.value = window.opener.createXML();
+		form.srvAction.value= "split";
+		form.submit();
+		window.opener.parent.parent.frames["list"].location.href = window.opener.parent.parent.frames["list"].location.href;
+	}
+	
+	function getXML(){
+		try{
+			var xml;
+			var fields = RECORD.getNonEmptyFields(false);
+			xml ='    <FIELDS>\n';
+			for (var i=0; i<fields.length; i++) 
+			{
+				var field =  fields[i];
+				xml+= '        <FIELD>\n';
+				xml+= '            <NAME>' + field.getName() + '</NAME>\n';
+				xml+= '            <VALUE>' + field.getXMLValue().substring(6,field.getXMLValue().length-6) + '</VALUE>\n';
+				xml+= '        </FIELD>\n';
+			}
+			xml+= '    </FIELDS>\n';
+			return xml;
+		}catch(e){
+			alert(e)
+			return "";
+		}
+	}
+	
+	hideModifButtons();
+	
+	function confirmOK(){
+		window.opener.parent.document.location.href = window.opener.parent.document.location.href;	    
+	    window.close();
+	}
+
+</script>
+<!-- 
+<li class="active has-sub"><a href='#'><span>${tr.Folder}</span></a>
+    <ul>
+        <li class='last'><a href="javascript:createUpdateFolder();"><span>${tr.Submit}</span></a></li>
+        <li class='last'><a href="javascript:resetRecord();"><span>${tr.Reset}</span></a></li>
+    </ul>
+</li>
+-->
+<form id="Form_splitFld" method="post" action="FLDUtilities" target="pli">
+    <input type="hidden" name= "srvAction" value="${srvAction}">
+    <input Type="hidden" name= "xmlItems" value ="">
+    <input Type="hidden" name= "xmlFields" value ="">
+    <input Type="hidden" name= "fldKey" value ="${folderID}">
+</form>

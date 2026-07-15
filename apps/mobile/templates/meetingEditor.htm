@@ -1,0 +1,202 @@
+<html>
+    <head>
+        <!-- version : $Revision: 1.5 $  -->
+        <!-- Template : ${Template} -->
+        <META http-equiv="PRAGMA" content="NO-CACHE" />
+        <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+        <script type="text/javascript" src="scripts/xmlextras.js"></script> 
+        <script type="text/javascript" src="apps/drm/scripts/actions.js"></script>
+        <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=scripts/TTFunctions.js"></script>
+        <script type="text/javascript" language="JavaScript" src="scripts/XMLFunctions.js"></script>
+        <script>
+            function createMeeting() {
+                    var formSend = document.forms.send;
+                    var admins = getAddedUsers("div_users");
+                    var mtngSubject =document.getElementById("txtSubject")
+                    var mtngDate=document.getElementById("txtStartDate");
+                    if(admins!=""){
+                        admins += ",";
+                    }
+                    formSend.MtngUsers.value = admins + "${se.usercode}";
+                    if(mtngSubject.value=="" || mtngDate.value==""){
+                         alert("Please fill all data!");
+                    }
+                    else{
+	                    formSend.MtngSubject.value = mtngSubject.value;
+	                    formSend.MtngStartDate.value = mtngDate.value;
+	                    formSend.submit();  
+                    }
+                
+            }
+            
+            function getAddedUsers(divID){
+                var allUsers="";
+                var usersSpan = document.getElementById(divID).getElementsByTagName('span');
+                for(var i=0;i<usersSpan.length;i++){
+                    var usercode = usersSpan[i].childNodes[0].nodeValue.replace(/\s+$/g,'');
+                    if(allUsers.length>0){
+                        allUsers += ",";
+                    }
+                    if(allUsers.indexOf(usercode)==-1){
+                        allUsers += usercode;
+                    }
+                }
+                return allUsers
+            }
+            
+            function addPeople(selectID, divId){
+              var selectO = document.getElementById(selectID);
+              if(selectO && selectO.value!=""){
+                var d=document.getElementById(divId);
+                var s=document.createElement("span");
+                s.setAttribute("class", "PepoleSpan"); //For Most Browsers
+                s.setAttribute("className", "PepoleSpan");
+                s.innerHTML=selectO.value+" <img style='cursor:pointer' title='${tr.Remove}' onclick='removeUserDiv(this,"+divId+")' src='icons/icon16/icon_bin.png'/>  ";
+                d.insertBefore(s,null);
+              }
+            }
+            
+            
+            function removeUserDiv(img, divO){
+                if(img.parentNode){
+                    divO.removeChild(img.parentNode);
+                }else{
+                    alert("{tr.CouldNotProcessYourRequest}")
+                }
+                
+            }
+            function getUsers(){
+            	 var url = "EFUtilities?action=getUsers";
+                 var retemp =SendXmlHttp(url);  
+                 var xmlDoc = XmlDocument.create();
+                 try{
+                        xmlDoc.loadXML(retemp);
+                        var users = xmlDoc.getElementsByTagName('User');
+                        var select = document.getElementById("selectUsers");
+                        for(var c = 0; c < users.length; c++){
+                            var usercode=users[c].getAttribute("usercode");
+                            var option = document.createElement("option");
+                            option.text = usercode;
+                            option.value = usercode;
+                            select.appendChild(option);
+                 }
+                 
+            }catch(e){
+                alert("${tr.Error} \""+e+"\"");    
+            }
+            	
+            }
+            function SendXmlHttp(sURL,sData, bAsync) //it works with FIREFOX and IE
+            {
+            
+                var rtVal = "";
+                if (bAsync == null) 
+                                bAsync = false;
+                var xmlHttp = XmlHttp.create();
+                xmlHttp.open("POST", sURL, bAsync);
+                var LikeNetScape = /Netscape/i;
+                if (LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) 
+                {
+                    xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); // Netscape Browser
+                    xmlHttp.setRequestHeader('charset','UTF8');
+                    xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+                    xmlHttp.send(sData);
+                }  
+                else
+                {
+                    xmlHttp.setRequestHeader('charset', 'UTF-8');
+                    xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+                    xmlHttp.send();
+                }                              
+                if (!bAsync) 
+                    rtVal = xmlHttp.responseText;
+                return rtVal;
+        }
+        </script>
+        <style>
+        
+        .alternation{
+            background:#E6E6E6;
+         }
+        .PeopleSpan{
+            font-style: bold;
+            background-color:#E5E5E5;
+            margin:1 1 1 1;
+            font-family:sans-serif;
+        }
+        .PeopleDiv{
+            font-size:12px;
+            font-family:sans-serif; 
+            width:500px;
+        }
+        .PeopleTxt{
+            font-family:sans-serif;
+            height:20px;
+            width:150px;
+            border:0;
+        }
+        
+        </style>
+    </head>
+  
+    <body onload="getUsers()">
+    <table  border="0" cellpadding="5" cellspacing="5" style="margin-top:50px;">
+           <tr>
+                <td align="center" >
+                    
+                </td>
+                <th width="100px">${tr.CreateMeeting}</th>
+                <td></td>
+            </tr>
+            </table>
+        <table border="0" cellpadding="5" cellspacing="5" width="100%" style="margin-top:50px;border-collapse: collapse;border-color:white;">
+            <tr>
+                <td align="center" >
+                    
+                </td>
+                <td width="10px">${tr.Sujet} : </td>
+                <td><input type="text" id="txtSubject" /></td>
+            </tr>
+            <tr>
+                <td class="alternation" align="center" >
+                
+                </td>
+                <td class="alternation"  width="15%">${tr.ParticipatingUsers} : </td>
+                <td class="alternation"><div id="div_users" class="PeopleDiv" ></div></td>
+            </tr>
+            <tr>
+                <td align="center" ></td>
+                <td>${tr.AddAUser}</td>
+                <td>
+                <select id="selectUsers">
+                </select>
+          
+                <img src="apps/mobile/images/valid.png" onClick="addPeople('selectUsers', 'div_users')" id="imgCheckedAdmin" title="${tr.Add}" style='cursor:pointer'/>
+            </td>
+            </tr>
+            <tr>
+                <td class="alternation" align="center" >
+              
+                </td>
+                <td class="alternation">${tr.StartDate} : </td>
+                <td class="alternation"><input type="text" id="txtStartDate" size="20" />
+                <img src="apps/mobile/images/calendar.gif" onClick="fOpenFormDate('ShowPage?Template=calendrierFormat&UseFM=yes&DateFormat=yyyyMMdd', document.getElementById('txtStartDate'),this);" id="imgMenu" title="${tr.AddMenu}" style='cursor:pointer;position:relative;top:4px;'/>
+                </td>
+            </tr>
+          <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.MOBILE_DBNAME},${mtngTableName})}" == "yes">
+            <tr>
+                <td align="center" colspan="3">
+                    <a class="button" style="margin-left:40%;margin-top:25px;" border="0" href="#" onclick="createMeeting();" ><span><img src="icons/icon16/icon_check.png" border="0" class="icon">${tr.Submit}</span></a>
+                </td>
+            </tr>
+          </if>
+        </table>
+        <form name="send" method="POST" action="EFUtilities" target="_self">
+            <input type="hidden" name="action" value="addMeeting" />
+            <input type="hidden" name="MtngSubject" value="" />
+            <input type="hidden" name="MtngUsers" value="" />
+            <input type="hidden" name="MtngStartDate" value="" />
+            <input type="hidden" name="UseFM" value="yes"/>
+        </form>
+    </body>
+</html>

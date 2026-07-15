@@ -1,0 +1,115 @@
+<html>
+  <head>
+    <!-- Version  : $Revision$ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Thumbnails}</title>
+	
+    <meta http-equiv="pragma" content="no-cache" />
+
+    <link rel="stylesheet"  id="csslink" type="text/css" href="apps/hds/css/eshds.css" />
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}" />
+    </if>
+
+    <script type="text/javascript" src="ShowPage?UseFM=yes&Template=scripts/Records/Thumbnails.js"></script>
+    <script type="text/javascript" src="scripts/Records/Context.js"></script>
+    <script type="text/javascript" src="scripts/Records/DocSet.js"></script>
+    <if "${sd.appScriptDir}" != "">
+        <script type="text/javascript" src="${sd.appScriptDir}/Records/Thumbnails.js"></script>
+    </if>
+    <script>
+      function showDoc(sDocURI,sExt) {
+        var url = 'ShowPage?UseFM=yes&Template=ais/frmAis.htm&Page=1&Location=' + sDocURI + '&Scale=FULLWIDTH';
+        if (sExt == "SVG") {
+          url += "&Format=application/pdf";
+        }
+        window.open(url, 'hdsFmDoc','toolbar=no, location=no, directories=no, status=no, menubar=no, width=500 height=500');
+      }
+      function intHdsThumbnails(NbDocs) {
+        if (NbDocs == 0) {
+          if (window.parent.hideThumbnails) {
+            window.parent.hideThumbnails();
+          }
+        }
+      }
+    </script>
+
+  </head>
+
+  <body onload="initThumbnails('${Refresh}');intHdsThumbnails('${Documents.Documents.Document?size}');">
+  <form>
+  <table id="DocSet.DS1" csDBName="${DBName}" csTableName="${TableName}" csCode="${Code}"
+   csCount="${Documents.Documents.Document?size}" csATTRIBUTE_AutoLoad="${sd.DocAutoLoad}"
+   width="100%" cellpadding="0" cellspacing="5" >
+  <list Documents.Documents.Document as Document>
+  <assign lastestRevision = Document.Revisions.Revision[0]>
+    <tr id="DocSet.DS1.D${Document_index+1}"
+     csURI="${lastestRevision.URI._text}"
+     csKey="${lastestRevision.ID._text}"
+     csExt="${lastestRevision.File.Extension._text}"
+     csFileName="${lastestRevision.File.Name._text}"
+     csRight_DELETE="${lastestRevision.Rights.Delete._text}"
+     csRight_UPDATE="${lastestRevision.Rights.Update._text}"
+     csIndex="${Document_index+1}"
+     csParams="${ContextParams}"
+     class="thumbnail_off" style="cursor:pointer;"
+     onclick="selectDoc(event, '${Document_index+1}');">
+      <td class="thumbnail_off">
+        <table width="100%" cellpadding="0" cellspacing="1">
+          <tr>
+            <td height="15" align="right">
+              <if lastestRevision.@isOriginal._text != "true">
+              <img title="${tr.ImageIsNotOriginal}"
+               src="images/Records/exclam.gif"
+              </if>
+            </td>
+          </tr>
+          <tr>
+            <td align="center">
+              <if lastestRevision.File.Extension._text == "TIF"  ||
+                  lastestRevision.File.Extension._text == "TIFF" ||
+                  lastestRevision.File.Extension._text == "BMP"  ||
+                  lastestRevision.File.Extension._text == "JPG"  ||
+                  lastestRevision.File.Extension._text == "JPEG" ||
+                  lastestRevision.File.Extension._text == "GIF"  ||
+                  lastestRevision.File.Extension._text == "PNG"  ||
+                  lastestRevision.File.Extension._text == "SVG">
+                <assign ImgSrc="AisManager?Action=ViewDoc&Page=1&Format=image/jpeg&MaxSize=100&Location=" + lastestRevision.URI._text>
+              <elseif lastestRevision.File.Extension._text == "DOC">
+                <assign ImgSrc="icons/icon48/docType_DOC.png">
+              <elseif lastestRevision.File.Extension._text == "XLS">
+                <assign ImgSrc="icons/icon48/docType_XLS.png">
+              <elseif lastestRevision.File.Extension._text == "PDF">
+                <assign ImgSrc="icons/icon48/docType_PDF.png">
+              <elseif lastestRevision.File.Extension._text == "PPT">
+                <assign ImgSrc="icons/icon48/docType_PPT.png">
+              <elseif lastestRevision.File.Extension._text == "TXT">
+                <assign ImgSrc="icons/icon48/docType_TXT.png">
+              <else>
+                <assign ImgSrc="icons/icon48/docType_MIME.png">
+              </if>
+
+              <img title="${lastestRevision.File.Name._text}"
+                   src="${ImgSrc}"
+                   onclick="showDoc('${lastestRevision.URI._text}','${lastestRevision.File.Extension._text}');"/>
+            </td>
+          </tr>
+          <tr>
+            <td height="15" align="center">
+              <assign FileDescription=lastestRevision.File.Description._plaintext>
+              <div id="DocSet.DS1.D${Document_index+1}.File.Description" style="display:none">${FileDescription}</div>
+              <div onClick="showDoc('${lastestRevision.URI._text}','${lastestRevision.File.Extension._text}');">
+                <a title="${FileDescription}" href="javascript:"><if FileDescription><if FileDescription?length&gt;15>${FileDescription[0..13]}...<else>${FileDescription}</if></if></a>
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </list>
+  </table>
+  </form>
+
+  </body>
+  <script>createDocSet("DS1")</script>
+</html>

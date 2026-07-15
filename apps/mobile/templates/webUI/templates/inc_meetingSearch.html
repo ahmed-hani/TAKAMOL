@@ -1,0 +1,80 @@
+<div id="search_loader" style="display:none;position:absolute;top:40%;left:50%;margin-left:-24px;">
+    <img src="apps/mobile/images/loader.gif" />
+</div>
+<div id="search_container" style="display:block;">
+    <h1 style="margin:0px;padding:0px;">${tr.SearchADocument}</h1>
+    <div id="mail-object-container">
+        <input type="text" style="width:90%;font-weight:bold;" id="search_criteria" value="${tr.EnterYourSearchCriteria}" onkeypress="searchByEnter();" onfocus="if(this.value=='${tr.EnterYourSearchCriteria}')this.value='';" onblur="if(this.value=='')this.value='${tr.EnterYourSearchCriteria}';">
+    </div>
+    <div id="mail-message-container">
+        <form name="SearchTypeForm" id="SearchTypeForm">
+        <if "${meetingId}" != "">
+            <input type="radio" checked="true" name="SearchTypeRadio" id="meeting-only" value="meeting-only"/>&nbsp;${tr.SearchInMeeting}
+            <br/>
+            <input type="radio" name="SearchTypeRadio" id="all-meeting" value="all-meeting"/>&nbsp;${tr.SearchInAllMeeting}
+        <else>
+            <input type="radio" checked="true" style="display:none;" name="SearchTypeRadio" id="all-meeting" value="all-meeting"/>
+        </if>
+            <div style="padding-top:10px;font-weight:300;width:100%;">
+                <input type="checkbox" id="include-organ-holding" />&nbsp;${tr.IncludeDocumentHolding}<br/>
+                <input type="checkbox" id="include-company-holding" />&nbsp;${tr.IncludeCompanyHolding}
+            </div>
+        </form>
+    </div>
+    <center style="margin-top:5px;">
+        <input type="button" value="${tr.Search}" onclick="searchDocuments();">
+        <input type="button" value="${tr.Cancel}" style="background-color:#99999a;" onclick="closemodal();">
+    </center>
+</div>
+<script>
+$("#search_criteria").focus();
+document.getElementById('search_criteria').onkeypress = function(e){
+    if (!e) e = window.event;
+    var keyCode = e.keyCode || e.which;
+    if (keyCode == '13'){
+      searchDocuments();
+    }
+  }
+function searchDocuments(){
+    var search_criteria = $("#search_criteria").val();
+    var organ_holding = $("#include-organ-holding").is(':checked');
+    var company_holding = $("#include-company-holding").is(':checked');
+    var meeting_search = $("#meeting-only").is(':checked');
+    var company_search = $("#all-meeting").is(':checked');
+    var context="";
+    var meetingId;
+    if(organ_holding){
+        context += "&context=ORGAN";
+    }
+    if(company_holding){
+        context += "&context=COMPANY";
+    }
+    if(meeting_search){
+        meetingId = "&meetingId=${meetingId}";
+    }
+    if(company_search){
+        meetingId = "&meetingId=";
+    }
+    if(search_criteria != "" && search_criteria != "${tr.EnterYourSearchCriteria}"){
+        var sURL = "IBUtilities?action=meetingsearch&keyword=" + search_criteria + "&Template=apps/mobile/templates/webUI/templates/inc_meetingSearchResult.html"+meetingId+context;
+        $( "#search_container" ).fadeOut( "fast", function() {
+            $( "#search_loader" ).fadeIn();
+        });
+        $.ajax( {
+            type : 'POST',
+            url : sURL,
+            success : function(result){
+                $( "#modal-window-frame" ).animate({
+                    top: 0,
+                    bottom: 0
+                  }, 500, function() {
+                        $("#modal-window-frame").html(result);
+                  });
+            },
+            dataType : "html"
+        });
+    }else{
+        openmodal("noSearchCriteria","${Context}");
+    }
+}
+</script>

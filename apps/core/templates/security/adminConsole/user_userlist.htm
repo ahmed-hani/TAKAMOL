@@ -1,0 +1,115 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"> 
+<html>
+  <!-- template ${Template} -->
+  <head>
+  <!-- Version : $Revision: 1.22.2.2 $ -->
+  <title>${tr.EverSuite} - ${tr.ChooseStorageServer}</title>
+  
+  <meta http-equiv="pragma" content="no-cache"/>
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/>
+  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+	 <script>
+	    var xmlHttpTmp = XmlHttp.create();
+		function sendURL(sURL,data) {
+			xmlHttpTmp.open('POST', sURL , false);
+			xmlHttpTmp.setRequestHeader('charset', 'UTF-8');
+			xmlHttpTmp.setRequestHeader('RequestType', 'XmlHttpStream');
+			if (data) {
+				xmlHttpTmp.send(data);
+			} else {
+				xmlHttpTmp.send('');
+			}
+			var responseText = xmlHttpTmp.responseText;
+			if(responseText.indexOf('ERROR') == -1 ){
+				window.parent.fShowResult("${tr.CommandSuccessfull}"); 
+			}else{
+				var xmlDoc = XmlDocument.create();
+				try{
+					xmlDoc.loadXML(responseText);
+					var error = xmlDoc.getElementsByTagName('ERROR')[0];
+					if(error){
+						window.parent.fShowResult(error.firstChild.nodeValue);
+					}
+				}catch(e){
+					e=e.message?e.message:e;
+					window.parent.fShowResult("${tr.Error} \""+e+"\"");
+				}
+			}      
+			return responseText;
+		}
+		
+	   function fModifUser(UserCode){
+		   if(UserCode){
+           var vURL = "CoreMng?Template=apps/core/templates/security/adminConsole/user_modif.htm&Category=User&Action=get&UserCode="+UserCode;
+  		        window.open(vURL,'ifr_usermanagement');
+	       }
+		 }
+		 function fShowResult(vResp){
+		   document.getElementById("div_innerText").innerHTML = vResp;
+		   Effect.Appear("div_result");
+			 window.open("","ifr_usermanagement");			 
+		 }
+		 function fCloseResult(){
+		   Effect.Fade("div_result");			 
+		 }
+		 function fSearchUser(){
+		   var vFilter = document.getElementById("searchterm").value;
+		   var vURL = "CoreMng?Category=User&Action=List&Template=apps/core/templates/security/adminConsole/user_userlist.htm&FieldName=USERCODE&userCount=${userCount}&Filter=" + vFilter;
+ 		   window.open(vURL,'ifr_userlist');
+		 }
+		 function fCreateBasket(user){
+		   var vURL = "BSKUtilities?BSKService=MngBasket&Command=CreateUserBasket&UserCode=" + user;
+		   sendURL(vURL);
+		 }
+	 </script>
+</head>
+<body style="padding:3px;margin:0px;">
+<center>
+  <table border="0" cellpadding="0" cellspacing="0">
+    <tr>
+      <td width="250px">
+			 <div align = "left" style="width:100%;height:50px;position:relative;float:top;">
+			 <assign urlCreate="CoreMng?Template=apps/core/templates/security/adminConsole/user_create.htm&Category=User&Action=List">
+			 <if userCount &gt; 15> 
+			  <assign urlCreate="ShowPage?Template=apps/core/templates/security/adminConsole/user_create.htm&UseFM=yes">
+			 </if>
+				 <a href="#" onclick="javascript:window.open('${urlCreate}','ifr_usermanagement');"><img src="icons/icon16/icon_plus.png" border="0" style="position:relative;top:6px;margin-right:5px;" alt="">${tr.CreateUser}</a>
+				 <br />
+				 <a href="#" onclick="javascript:window.open('ShowPage?Template=apps/core/templates/security/adminConsole/adminConsole.htm&UseFM=yes&RoleName=${RoleName}&RoleKey=${RoleKey}&AppName=${AppName}&UserCode=${UserCode}&MaxSize=${MaxSize}','targetSubMenu');"><img src="icons/icon16/icon_first.png" border="0" style="position:relative;top:6px;margin-right:5px;" alt="">${tr.BackToAdminConsole}</a>
+			 </div>
+			<div align = "left" style="width:100%;height:520px;position:relative;float:top;top:25px;overflow-y:auto;overflow-x:hidden;">
+				<b>${tr.ModifyDeleteAnExistingUser} :</b>
+			  <br /><br />
+			  ${tr.SearchUser}&nbsp;:&nbsp;<br />
+        &nbsp;&nbsp;&nbsp;&nbsp;<input type="text" id="searchterm" size="20" value="${Filter}">&nbsp;&nbsp;<input type="image" src="icons/icon16/icon_check.png" title="${tr.Search}" onClick="fSearchUser()" style="curosr:pointer;position:relative;top:6px;left:3px;border-width:0px;background-color:transparent">&nbsp;<input type="image" src="icons/icon16/icon_bin.png" onClick="window.open('CoreMng?Category=User&Action=List&Template=apps/core/templates/security/adminConsole/user_userlist.htm','ifr_userlist');" style="curosr:pointer;position:relative;top:6px;left:3px;border-width:0px;background-color:transparent" title="${tr.Clear}">
+			  <br />
+			  <ul style="position:relative;left:-40px" id="usersResultList">
+				 <assign checked = "">
+			   <if Core >
+			   <list Core.Users.User as user>
+                <if user.USERCODE._text == "${UserCode}">
+					   <assign checked = "checked=true">
+						 <script>fModifUser('${user.USERCODE._text}')</script>
+					 </if>
+           <span class="${user.USERCODE._text}">
+                   <a href="javascript:fCreateBasket('${user.USERCODE._text}');" title="${tr.CreateBasketToUser} ${user.USERCODE._text}"><img src="icons/icon16/icon_basket.png" border="0" style="position:relative;top:2px;margin-right:5px;"></a>
+				   <input type="radio" ${checked} style="position:relative;top:3px;cursor:pointer;" name="userSelection" onClick="fModifUser('${user.USERCODE._text}')">${user.USERCODE._text}<br/>
+           </span>
+  				 <assign checked = "">
+			   </list>
+			  </if>
+			
+			  <if UserCode && !Core >
+			  <script>fModifUser('${UserCode}')</script>
+        <span class="${UserCode}">
+			  <a href="javascript:fCreateBasket('${UserCode}');" title="${tr.CreateBasketToUser} ${UserCode}"><img src="icons/icon16/icon_basket.png" border="0" style="position:relative;top:2px;margin-right:5px;"></a>
+			  <input type="radio" checked=true style="position:relative;top:3px;cursor:pointer;" name="userSelection" onClick="fModifUser('${UserCode}')">${UserCode}<br/>
+        </span>
+			  </if>
+		 	  </ul>
+		  </div>
+      </td>
+	</table>
+</center>
+</body>
+</html>

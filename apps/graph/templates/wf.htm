@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<html>
+<head>
+<META http-equiv="Cache-Control" content="no-cache">
+<META http-equiv="Pragma" content="no-cache">
+<META http-equiv="Expires" content="0">
+
+<title>${tr.EverSuite} - ${tr.DesignerWorkFlow}</title>
+
+
+<link rel="stylesheet" type="text/css" href="apps/graph/css/ext-all.css">
+<link rel="stylesheet" type="text/css" href="apps/graph/css/wf.css">
+
+<style>
+.shapeText {position: absolute; border: 1px solid gray; overflow: auto; z-index: 100; background-color: yellow;}
+</style>
+
+</head>
+<body  onload="init('${ProcessName}')">
+
+<div id="loading-mask" style="width:100%;height:100%;background:#c3daf9;position:absolute;z-index:20000;left:0;top:0;">&#160;</div>
+
+<div id="loading" style="position: absolute; width: 100%; height: 100%; z-index: 1000; text-align: center; vertical-align: middle;">
+  <div style="position: relative; top: 50%">
+    <img src="apps/graph/images/default/grid/loading.gif" style="width:16px;height:16px;" align="absmiddle">&#160;Loading...
+  </div>
+  <div id="loaded" style="margin-top: 20px;"></div>
+</div>
+
+
+<div id="whiteboardContainer" style="cursor: default; position: absolute;  background-image: url('apps/graph/images/wf/grid_10.png')">
+    <div id="whiteboard" style="position:absolute;width: 1600px; height: 1200px;" ></div>
+</div>
+
+<script type="text/javascript" src="scripts/dynamic.js"></script>
+
+<script type="text/javascript" src="apps/graph/scripts/pgf/prototype.js"></script>
+
+<script type="text/javascript" src="apps/graph/scripts/pgf/pgf-core.js"></script>
+<script type="text/javascript" src="apps/graph/scripts/pgf/pgf-renderer.js"></script>
+<script type="text/javascript" src="apps/graph/scripts/pgf/es-renderer.js"></script>
+
+
+<script type="text/javascript" src="apps/graph/scripts/processDefinition.js"></script>
+
+<script type="text/javascript" src="apps/graph/scripts/wf-shapes.js"></script>
+<script type="text/javascript" src="apps/graph/scripts/wf-toolManagers.js"></script>
+<script type="text/javascript" src="ShowPage?Template=apps/graph/scripts/wf.js"></script>
+<script type="text/javascript" src="ShowPage?Template=apps/graph/scripts/forms.js"></script>
+
+<script type="text/javascript" src="apps/graph/scripts/ext-base.js"></script>
+<script type="text/javascript" src="apps/graph/scripts/ext-all.js"></script>
+
+<!-- <script type="text/javascript" src="apps/graph/scripts/ext-core.js"></script> -->
+<script type="text/javascript" src="apps/graph/package/tabs/tabs.js"></script>
+
+<script type="text/javascript" src="ShowPage?Template=apps/graph/scripts/FileManager.js"></script>
+<script type="text/javascript" src="apps/graph/scripts/xmlextras.js"></script>
+
+<script type="text/javascript" src="apps/graph/scripts/trimpath-template-1.0.38.js"></script>
+<script type="text/javascript" src="ShowPage?Template=apps/cfs/scripts/workflow/graph/cfstask.js"></script>
+<script>
+  Ext.BLANK_IMAGE_URL = "apps/graph/images/default/s.gif";
+  var ctx = "apps/graph";
+  var trActionName = "${tr.ActionName}";
+  var trProcessName = "${tr.ProcessName}";
+  var trEdit = "${tr.Edit}";
+  var trOpen = "${tr.Open}";
+  var trName = "${tr.Name}";
+  var trAccess = "${tr.Access}";
+  var trValue = "${tr.Value}";
+  var trMappedName = "${tr.MappedName}";
+  var trSuccess = "${tr.SuccessfullOperation}";
+  var trAddVariable = "${tr.AddVariable}";
+  var trDeleteVariable = "${tr.DeleteVariable}";
+</script>
+
+<div id="toolbar"></div>
+
+<div id="tools">
+  <div><a href="javascript: setMode('select')"><img src="apps/graph/images/wf/select.gif" />${tr.Select}</a></div>
+  <div class="horsep">&nbsp;</div>
+  <div><a href="javascript: setMode('start')"><img src="apps/graph/images/wf/start.gif" />${tr.Begin}</a></div>
+  <!-- <div><a href="javascript: setMode('state')"><img src="apps/graph/images/wf/state.gif" />${tr.State}</a></div>-->
+  <if Context == "cfs">
+    <div><a href="javascript: setMode('endCFS')"><img src="apps/graph/images/wf/end.gif" />${tr.End}</a></div>
+  <else>
+    <div><a href="javascript: setMode('end')"><img src="apps/graph/images/wf/end.gif" />${tr.End}</a></div>
+  </if>
+  <div class="horsep">&nbsp;</div>
+  <div><a href="javascript: setMode('task')"><img src="apps/graph/images/wf/task.gif" />${tr.TaskNode}</a></div>
+  <if Context == "cfs">
+    <div><a href="javascript: setMode('taskCFS')"><img src="apps/graph/images/wf/process_state.gif" />${tr.CFSTask}</a></div>
+  </if>
+  <div><a href="javascript: setMode('node')"><img src="apps/graph/images/wf/node.gif" />${tr.Node}</a></div>
+  <div><a href="javascript: setMode('procState')"><img src="apps/graph/images/wf/process_state.gif" />${tr.ProcessState}</a></div>
+  <div class="horsep">&nbsp;</div>
+  <div><a href="javascript: setMode('decision')"><img src="apps/graph/images/wf/decision.gif" />${tr.Decision}</a></div>
+  <div><a href="javascript: setMode('fork')"><img src="apps/graph/images/wf/fork.gif" />${tr.Fork}</a></div>
+  <div><a href="javascript: setMode('join')"><img src="apps/graph/images/wf/join.gif" />${tr.Join}</a></div>
+  <div><a href="javascript: setMode('link')"><img src="apps/graph/images/wf/connect.gif" />${tr.Transition}</a></div>
+
+  <!-- <div><a href="javascript: setMode('superState')"><img src="apps/graph/images/wf/super_state.gif" />Super état</a></div>-->
+
+</div>
+
+
+
+<div id="variables" >
+  <select id="read-write" style="display: none;">
+    <option value="read">${tr.Read}</option>
+    <option value="write">${tr.Write}</option>
+  </select>
+  <div id="grid-panel" style="height:520px;">
+    <div id="editor-grid"></div>
+  </div>
+</div>
+
+
+
+<div id="properties" class="x-layout-inactive-content">
+  <div id="gen-div"></div>
+  <div id="action-div"></div>
+  <div id="ok-cancel-div">
+    <input type="button" value="OK" onclick="saveNodeInfo()" />
+    <input type="button" value="Cancel" />
+  </div>
+</div>
+
+
+<div id="dlg" style="visibility:hidden; position:absolute; top:0px;">
+  <div id="dlg-title" class="x-dlg-hd" style="position: relative;">${tr.NodeProperties}</div>
+  <div class="x-dlg-bd" style="position: relative;">
+    <div class="x-dlg-tab" style="position: relative; height: 90%;">
+      <div id="dlg-content" class="inner-tab" style="position: relative; width: 98%; height: 100%; overflow: auto; background-color: white"></div>
+    </div>
+    
+  </div>
+</div>
+
+
+
+
+<div id="dlg2"></div>
+
+<div id="hidden-divs" style="position: absolute; left: -10000px; top: -10000px;">
+  <div id="resp"></div>
+  <div id="hd-task">
+    ${inc#ShowPage?Template=apps/graph/templates/task.htm;#}
+  </div>
+  <div id="hd-node">
+    ${inc#ShowPage?Template=apps/graph/templates/node.htm;#}
+  </div>
+  <div id="hd-link">
+    ${inc#ShowPage?Template=apps/graph/templates/link.htm;#}
+  </div>
+
+  <div id="hd-processState">
+    ${inc#ShowPage?Template=apps/graph/templates/processState.htm;#}
+  </div>
+
+  <div id="hd-actions"></div>
+
+  <div style="display:none">
+        <table>
+            <tr id="hd-fieldlist"  >
+                <td><input class="x-form-text x-form-field" type="text" autocomplete="off"  style="width: 90%" value=""></input></td>
+                <td width="30px">
+                   <img id="Record.R1.RemoveCriteria" src="icons/icon16/delete1.gif"
+                    style="cursor:pointer;" title="${tr.DeleteRow}" onclick="removeRow(this)" />
+                </td>
+            </tr>
+        </table>
+  </div>
+
+  <div id="hd-controller">
+    <select id="read-write" style="display: none;">
+      <option value="read">${tr.Read}</option>
+      <option value="write">${tr.Write}</option>
+    </select>
+    <div id="node_grid-panel" style="width:500px;height:300px;">
+        <div id="node_editor-grid"></div>
+    </div>
+  </div>
+
+
+  <div id="hd-source" >
+    <textarea id="source-container" ></textarea>
+  </div>
+  <noparse>
+  ${inc#ShowPage?Template=apps/graph/templates/js-templates.htm#}
+  </noparse>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,333 @@
+<html>
+<!-- template PublishAll.htm -->
+<head>
+<!-- Version : $Revision: 1.31 $ -->
+
+<title>PUBLICATION</title>
+
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+
+<SCRIPT language=JavaScript src="scripts/xmlextras.js"></SCRIPT>
+<script language="JavaScript">
+
+function  fxml(vUrl) {
+   var doc;
+   var async;
+
+   doc       = XmlDocument.create();
+   async     = false;  
+   doc.async = false
+   doc.load(vUrl);
+
+   return doc;
+}
+
+function fSendResult()
+{
+  var vForm = document.forms.work;
+  var vParams = "";
+  for (i=0; i < vForm.elements.length; i++) {
+    
+    var obj = vForm.elements[i];
+
+    if ((obj.tagName == 'SELECT' ||  obj.tagName == 'INPUT')
+          &&  (obj.type != 'button'  && obj.type != 'reset'))
+    {
+      var vValue = "";
+      if (obj.type == 'checkbox') {
+        if (obj.checked)
+          vValue = "yes";
+        else
+          vValue = "no";
+      }
+			else if (obj.type == 'radio') {
+        if (obj.checked)
+					 vValue = obj.value;
+			}
+			else
+        vValue = escape(obj.value);
+
+    if (vValue != "")
+      if (vParams =="")
+        vParams = obj.name + "=" + vValue;
+      else
+        vParams += "&" + obj.name + "=" + vValue;  
+    }
+  } 
+//	alert(vParams);
+  var vCmd = "Publish?" + vParams;
+  window.open (vCmd, null);
+}
+
+
+function fReset () {
+	var vForm = document.forms.work;
+  for (i=1; i < vForm.elements.length; i++) {
+    var obj = vForm.elements[i];
+		if (obj.name == 'FileExtension')
+			 obj.checked = false;	
+	}
+}	
+
+function fChangeBase() {
+   var objDBName;
+   var vUrl;
+   var xml_doc;  
+   var i;
+   var n_elems;
+   var elems;
+  
+   objDBName = document.forms.work.elements.DBName;
+   vUrl      = "GetRecords?Where=DBName like '"+ objDBName.value + "'&TableName=CSTABLES&OrderBy=TableName";  
+   xml_doc   = fxml(vUrl);
+   elems     = xml_doc.getElementsByTagName('TABLENAME');  
+   n_elems   = elems.length; 
+    
+   objSelect = document.getElementById("TableName");
+  
+   fDeleteOptions(objSelect);
+   fAddOption(objSelect, "${tr.No_Database}","", false);
+   for (i = 0; i < n_elems; i++) {
+     var tableName;
+
+     tableName = elems[i].firstChild.nodeValue; 
+     fAddOption(objSelect, tableName, tableName, false)
+   }
+  
+   objDBName.setAttribute ('csFieldName', 'DBNAME');
+   objDBName.setAttribute ('csChanged', 'true');
+}
+
+</script>
+
+<!--
+<params>
+  <param>
+    <if !DBName> <assign DBName="dPortal"> </if>
+    <command>Select DBName From CSDATABASES order by DBName</command>
+    <TableName>CSDATABASES</TableName>
+    <rs>DATABASES</rs>
+  </param>
+  <param>
+    <command>
+      Select TableName From CSTABLES Where DBName='${DBName}' order by TableName</command>
+    <TableName>CSTABLES</TableName>
+    <rs>Tables</rs>
+  </param>
+  <param>
+    <command>Select ${db.FIELDS} From CSTABLES Where TableName='${SrcTableName}' And DBName='${DBName}' </command>
+    <TableName>CSTABLES</TableName>
+    <rs>csTables</rs>
+    <xml>yes</xml>
+  </param>
+</params>
+-->
+
+<body onload="fInitFields()">
+<center>
+<form id="work" method="POST" action="">
+  <br />
+  <h1>${tr.Publication}</h1>
+	
+  <table style="border:1px solid #000000;border-collapse:collapse;" border="1" cellspacing="6" cellpadding="6" width="90%" 
+    <tr>
+      <th colspan="3" height="25">${tr.SelectDatabaseAndTable}</th>
+    </tr>
+		<tr>
+      <td width="160px"><b>${tr.DataBase}</b></td>
+      <td width="230px">
+        <select id="DBName" size="1" name="DBName" csValue="${DBName}" csMulti="unchecked" csSep="" onChange="javascript:fChangeBase(this);"  > 
+					<!--          onchange="javascript:fSendCtrlSelection(this);" >-->
+        <foreach DataBase in DATABASES>
+	        <option value="${DataBase.DBNAME}">${DataBase.DBNAME}</option>
+        </foreach>
+      </td >
+      <td  >&nbsp;</td>
+		</tr>
+    <tr border=3>
+      <td><b>${tr.Table}</b></td>
+      <td >
+        <select id="TableName" size="1" name="TableName"
+          csValue="${SrcTableName}" csMulti="unchecked" csSep=""
+          onchange="javascript:fSendCtrlSelection(this);"  >
+        <if !SrcTableName>
+          <option value="">${tr.No_Table_}</option>
+        </if>
+        <foreach Table in Tables>
+	        <option value="${Table.TABLENAME}">${Table.TABLENAME}</option>
+        </foreach>
+      </td>
+      <td >&nbsp;</td>
+    </tr>
+    <tr>
+      <th colspan="3">${tr.SearchConditions}</th>
+    </tr>
+	  <tr>
+      <td><b>${tr.Filter}</b></td>
+      <td > <input id="Where" name="Where" value ="" size="35"> </td>
+      <td ><i>Condition SQL<br />${tr.ForExample_Abbr} [CTYPE like 'page']</i></td>
+		</tr>
+    <tr>
+      <th colspan="3">${tr.OutputFilesAndformats}</th>
+    </tr>  
+    <tr>
+      <td><b>${tr.TemplateOut}</b></td>
+      <td   > 
+			   <select id="TemplateOut" size="1" name="TemplateOut"
+            csValue="" csMulti="unchecked" csSep="" csParse="no">
+         <option value="">${tr.XMLFormatNoForm}</option>
+				 <option value="gRecord">${tr.HTMLListCSS}</option>
+				 <option value="Publish/Vertical.xsl">${tr.HTMLListXSL}</option>
+				 <option value="Publish/VerticalFO.xsl">${tr.PDFList}</option>
+				 <option value="Publish/VerticalDocsFO.xsl">${tr.PDFListDocs}</option>	
+				 <option value="Publish/HorizontalFO.xsl">${tr.PDFTable}</option>
+				 <option value="Publish/CstablesTabule.xsl" csFileExtension="xls">${tr.DefineStructure}</option>
+				 </select> 
+      <td ><i>${tr.ChooseTemplateForTable}</i></td>
+		</tr>
+		<tr>
+      <td><b>${tr.FileExtension}</b></td>
+			<td   >
+						<input  type="radio" name="FileExtension" id="FileExtension" value ="htm" style="border-width:0px;">&nbsp;htm&nbsp;&nbsp;
+						<input  type="radio" name="FileExtension" value ="pdf" style="border-width:0px;">&nbsp;pdf&nbsp;&nbsp;
+						
+						<input src="icons/icon16/icn_remove.png" type="image" name="resetCmd" id="Reset" value="${tr.Cancel}" onclick="fReset()" style="border:0px;float:right;">
+
+			</td>
+      <td ><i>${tr.SpecifyExtensionDifferentFromTemplate}</i></td>
+		</tr>
+    <tr>
+        <td><b>${tr.FileLabelField}</b></td>
+				<td >
+          <select id="FieldLabel" size="1" name="FieldLabel"
+            csValue=""
+            csMulti="unchecked" csSep="">
+          <if SrcTableName>
+          <option value="">${tr.No_Field}</option>
+          <foreach field in csTables.csTables.record.FIELDS.table.field >
+								<script>
+									var vText = '${field.name._text}';
+									document.write('<option value="'+vText.toUpperCase()+'">${field.desc._text}</option>');
+								</script>
+          </foreach>
+          <else>
+            <option value="">${tr.SelectATable}</option>
+          </if>
+        </td>
+       <td >&nbsp;</td>
+  	</tr>    
+    <tr>
+      <td><b>${tr.SortField}</b></td>
+      <td >
+           <select id="OrderBy" size="1" name="OrderBy"
+            csValue=""
+            csMulti="unchecked" csSep="">
+          <if SrcTableName>
+          		<option value="">${tr.No_Field}</option>
+						  <foreach field in csTables.csTables.record.FIELDS.table.field >
+								<script>
+									var vText = '${field.name._text}';
+									document.write('<option value="'+vText.toUpperCase()+'">${field.desc._text}</option>');
+								</script>
+						 </foreach>
+          <else>
+              <option value="">${tr.SelectATable}</option>
+          </if>
+      </td>
+      <td >&nbsp;</td>
+		</tr>  		
+    <tr>
+      <td><b>${tr.GroupByFields}</b></td>
+      <td class="block" align="center">
+            <input type="image" src="icons/icon16/icn_add.png" value="${tr.Add}" onclick="cloneRow(getBlockCell(this));return false;" style="border:0px">
+            <input type="image" src="icons/icon16/icn_delete.png" value="${tr.Delete}" onclick="removeRow(getBlockCell(this));return false;" style="border:0px">
+			</td>	
+      <td>&nbsp;</td>
+  	</tr>
+		<tr>
+      <td>&nbsp;</td>
+			<td colspan="2"> 
+			    <table border="0" cellpadding="2" cellspacing="0" id="FIELDS">
+		        <tbody >
+ 							<tr>
+  					     <td>
+                   <select id="ClassField" size="1" name="ClassField"
+                   csValue=""
+                   csMulti="unchecked" csSep="">
+                   <if SrcTableName>
+                    <option value="">${tr.No_Field}</option>
+                      <foreach field in csTables.csTables.record.FIELDS.table.field >
+													<script>
+  													var vText = '${field.name._text}';
+  													document.write('<option value="'+vText.toUpperCase()+'">${field.desc._text}</option>');
+													</script>
+                     </foreach>
+                   <else>
+                    <option value="">${tr.SelectATable}</option>
+                  </if>
+                 </td>
+               </tr>
+						 </tbody >
+			   </table>
+    </tr>
+    <tr>
+      <td><b>${tr.ConsolidateFiles}</b></td>
+      <td > <input  type="checkbox" id="Group" name="Group" value ="" style="border-width:0px;"></td>
+      <td >&nbsp;</td>
+	  </tr>
+		<tr>
+      <td><b>${tr.ZipFile}</b></td>
+      <td><input  type="checkbox" id="ZipFile" name="ZipFile" value ="" style="border-width:0px;"></td>
+      <td><i>${tr.OnServerOrLocally}</i></td>
+		</tr>
+  </table>
+  <br /><br />
+	<table border="1" style="border-width:1px;border-color:#000000;border-collapse:collapse;" width="90%" cellpadding="6" cellspacing="6"> 
+    <tr>
+      <th colspan="3"  height="25">${tr.ExpertSetupConsultAdministrator}</th>
+    </tr>
+    <tr>
+      <td width="160px"><b>${tr.Template}</b></td>
+      <td width="230px"><input   id="Template" name="Template" value ="Publish"> </td>
+      <td>&nbsp;</td>
+    </tr>
+    <tr>
+      <td><b>${tr.TemplateProgress}</b></td>
+      <td><input   id="TemplateProgress" name="TemplateProgress" value ="PublishProgress.htm"> </td>
+      <td>&nbsp;</td>
+    </tr>
+		<tr>
+      <td><b>${tr.PathRootPub}</b></td>
+      <td><input id="PathRoot" name="PathRoot" value =""> </td>
+      <td align="left"><i>${tr.DefaultDirPublish}</i></td>
+    </tr>
+    	  <tr>
+      <td><b>${tr.OutputFile}</b></td>
+      <td><input id="FileResult" name="FileResult" value =""> </td>
+      <td align="left"><i>${tr.DefaultDirIndex} </i></td>
+    </tr>      
+ </table>
+
+
+   <center>
+    <a class="button" border="0" href="javascript:fSendResult();"><span><img src="icons/icon16/icn_accept.png" border="0" class="icon">${tr.Submit}</span></a>
+    <a class="button" border="0" href="javascript:document.forms.work.reset();" style="background:#99999a;"><span><img src="icons/icon16/icn_remove.png" border="0" class="icon">${tr.Reset}</span></a>
+    </center>
+</form>
+
+
+<form id="send" method="post" action="GetRecords">
+    <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+    <input id="SrcTableName" name="SrcTableName" type="hidden" value="" />
+    <input id="Template" name="Template" type="hidden" value="${Template}" />
+</form>
+
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/ecsform.js"></SCRIPT>
+</center>
+</body>
+</html>
+
+

@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+<head>
+<!-- Version : $Revision: 1.11.2.3 $ -->
+<!-- Template : ${Template} : /apps/jbpm/templates/process.htm -->
+<title>${tr.EverSuite} - ${tr.Process}</title>
+<META http-equiv="PRAGMA" content="NO-CACHE">
+
+<link rel="stylesheet" type="text/css" href="apps/graph/css/ext-all.css">
+<link rel="stylesheet" type="text/css" href="apps/graph/css/wf.css">
+
+<script type="text/javascript" src="apps/graph/scripts/pgf/prototype.js"></script>
+
+<script type="text/javascript" src="scripts/dynamic.js"></script>
+<script type="text/javascript" src="apps/graph/scripts/ext-base.js"></script>
+<script type="text/javascript" src="apps/graph/scripts/ext-all.js"></script>
+<script type="text/javascript" src="apps/graph/scripts/xmlextras.js"></script>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/window.js"></SCRIPT>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=scripts/xmlextras.js"></SCRIPT>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="apps/dfs/scripts/utils.js"></SCRIPT>
+<style>
+.x-layout-panel{
+  border-width:0px;
+}
+#worktable td{
+  font-size:0.9em;
+}
+#worktable{
+  width:50%;
+  margin-left:25%;
+  border:1px solid black
+}
+.button, a.button span, a.button_inactive span {
+    padding:1 !important;
+    margin:0 !important;
+    border-radius:2px;
+    font-size:0.8em;
+}
+a.button span, a.button_inactive span {
+    padding:3px 9px;
+}
+</style>
+
+<script>
+var INIT=true;
+function init() {
+    var layout = new Ext.BorderLayout(document.body, {
+        north: {
+            split: false,
+            initialSize: 30
+        },
+        south: {
+            split: false,
+            initialSize: 30
+        },
+        center: {
+            autoScroll: true
+        }
+        });
+    layout.beginUpdate();
+    
+  
+    if ($("CPProcess")) {
+      cpProcess =  new Ext.ContentPanel("CPProcess", {title: 'process', closable: false});
+      layout.add('center', cpProcess);
+    }
+    
+     
+    var cpGraph =  new Ext.ContentPanel("CPGraph", {title: 'Diagramme', closable: false});
+    cpGraph.on('activate', loadIframe);
+    layout.add('center', cpGraph);
+	
+    var cpTransitions =  new Ext.ContentPanel("CPTransitions", {title: 'transitions', closable: false});
+    layout.add('south', cpTransitions);  
+
+/*
+    var cpHead =  new Ext.ContentPanel("CPHead", {title: 'head', closable: false});
+    layout.add('north', cpHead);    
+*/
+    INIT = false;
+    var region = layout.getRegion("center");
+    var tabs = region.getTabs();
+    if (tabs) {
+        tabs.getTab(0).activate();
+    }
+    else {
+        loadIframe(cpGraph)
+    }
+    layout.addListener('layout', resizeIframes);
+    resizeIframes(layout) ;
+    
+    layout.endUpdate();
+    
+    
+}
+
+
+
+function resizeIframes(layout) {
+  var height;
+  var width;
+  var regionCenter = layout.getRegion("center");
+  var tabs = regionCenter.getTabs();
+  
+  if (tabs) {
+    height = tabs.bodyEl.getHeight();
+    width  = tabs.bodyEl.getWidth();
+  }
+  else {
+    height = regionCenter.getEl().getHeight();
+    width  = regionCenter.getEl().getWidth();
+  }
+  
+  var lFrames = document.getElementsByTagName("iframe");
+  for(var i=0; i<lFrames.length; i++) {
+    var iFrame = lFrames[i];
+    iFrame.height = height - 4 ;
+    iFrame.width = width - 4;
+  } 
+}
+
+
+
+function loadIframe(cp) {
+    if (!INIT) {
+        var div = $(cp.getId())
+        var src = div.getAttribute("csURL");
+        var iframe = $(div).down();
+        var loaded = div.getAttribute("csLoaded");
+        if (!loaded) {
+            iframe.src = src;
+            div.setAttribute("csLoaded", true);
+        }
+    }
+}   
+
+function fStart(processId) {
+  var lFrames = document.getElementsByTagName("iframe");
+  try {
+      for(var i=0; i<lFrames.length; i++) {
+        var iFrame = lFrames[i];
+        if (iFrame.contentWindow.fTaskSubmited) {
+            iFrame.contentWindow.fTaskSubmited();
+        } 
+      }
+      fStartProcess(processId);
+  }
+  catch (e) {
+    alert(e);
+  }
+  
+}
+
+var dialog;
+function showError(message) {
+    if(!dialog){ 
+        // lazy initialize the dialog and only create it once
+        dialog = new Ext.BasicDialog("msg-dlg", {autoCreate: true, 
+               height: 400,
+               width: 500,
+               minHeight: 100,
+               minWidth: 150,
+               modal: true,
+               proxyDrag: true,
+               shadow: true
+        });
+        dialog.body.dom.innerHTML = message;
+        dialog.addKeyListener(27, dialog.hide, dialog);
+        dialog.addButton('Close', dialog.hide, dialog);
+    }
+    dialog.show();
+}
+
+
+</script>
+</head>
+<!----${WORKFLOW}--->
+<body onload="init()">
+
+<if WORKFLOW.PROCESS.data_set.DATA?size &gt;0>
+<div id="CPProcess">
+<form id="output" onsubmit="fRefresh();return false;">
+    <table id="worktable" border="0" cellpadding="4" cellspacing="8" >
+        <tr>
+            <th align="center">
+            <table width="100%" >
+                <tr>
+                    <th>${tr.variableName}</th>
+                </tr>
+            </table>
+            </th>
+            <th align="center">
+            <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                    <th>${tr.variableValue}</th>
+
+                </tr>
+            </table>
+            </th>
+
+        </tr>
+    <list WORKFLOW.PROCESS.data_set.DATA as DATA>
+       
+        <tr>
+            <td>${DATA.NAME._text}</td>
+            <td>
+                <INPUT type="text" name="${DATA.NAME._text}"  value="${DATA.VALUE._text}">
+            </td>
+        </tr>
+        
+    </list>
+    </table>
+    </form>
+</div>
+</if>
+
+
+
+<div id="CPHead">
+  <div>
+    <font style="font-size:20px;color:#333333;margin:15px;">${WORKFLOW.PROCESS.ATTRIBUTES.NAME._text}</font>
+  </div>
+</div>
+
+
+<div id="CPGraph" csURL="ShowPage?CSRFId=${CSRFId}&UseFM=yes&Template=apps/jbpm/templates/graph.htm&ProcessId=${WORKFLOW.PROCESS.ID._text}">
+  <iframe width="99%" height="4000px" src=""></iframe>
+</div>
+
+<div id="CPTransitions">
+     <div style="margin-left:42%">
+       <a class="button" border="0" href="javascript:fStart('${WORKFLOW.PROCESS.ID._text}');"><span>${tr.Submit}</span></a>
+     </div>
+</div>
+
+
+
+
+
+
+
+
+
+<form id="redirectStartProcess" method="POST" action="Wkf">
+      <input type="hidden" id="Template" name="Template" value="apps/dfs/templates/TasksList.htm" />
+      <input type="hidden" id="TemplateError" name="TemplateError" value="apps/dfs/templates/TplError.htm" />
+      <input type="hidden" id="StateTask" name="StateTask" value="ACTIVE" />
+      <input type="hidden" id="SortFieldName" name="SortFieldName" value="REGISTRATION_DATE" />
+      <input type="hidden" id="SortAscending" name="SortAscending" value="false" />
+      <input type="hidden" id="Page" name="Page" value="0"/>
+      <input type="hidden" id="MaxPerPage" name="MaxPerPage" value="20"/>
+      <input type="hidden" id="Basket" name="Basket" value="${Basket}"/>
+      <input type="hidden" id="TableName" name="TableName" value="${TableName}"/>
+</form>
+    
+
+
+
+</body>
+</html>

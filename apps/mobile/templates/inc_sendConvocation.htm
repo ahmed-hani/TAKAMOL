@@ -1,0 +1,125 @@
+
+<script type="text/javascript" src="ShowPage?Template=scripts/xmlextras.js"></script>
+<script type="text/javascript" src="scripts/dynamic.js"></script>
+<script type="text/javascript" src="scripts/window.js"></script>
+<script type="text/javascript" src="scripts/HtmlArea/htmlarea.js"></script>
+<script type="text/javascript" src="scripts/HtmlArea/htmlarea-lang-en.js"></script>
+<script type="text/javascript" src="scripts/HtmlArea/dialog.js"></script>
+<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+<script type="text/javascript" src="scripts/Records/Context.js"></script>
+<script type="text/javascript" src="scripts/Records/recordSetUtils.js"></script>
+<script type="text/javascript" src="scripts/date.js"></script>
+
+<script language="JAVASCRIPT">
+    function sendWholeMail() {
+        try {
+            document.forms.send_mail.action = "sendmail?${sd.KeepMail}";
+            document.forms.send_mail.Data.value = document.getElementById("mail_msg").value;
+            document.forms.send_mail.submit();
+        } catch (e) {
+            alert(e);
+        }
+    }
+
+    function buildMailAndSend(){
+        var one_user_is_checked = false;
+        var msg_subject = document.getElementById("SUJET");
+        var msg_content = document.getElementById("mail_msg");
+        var recipients_container = document.getElementById("TO");
+        var recipients_list = document.getElementById("mail-dest-list").getElementsByTagName("input");
+        for(var i=0 ; i<recipients_list.length ; i++){
+            if(recipients_list[i].checked == true){
+                one_user_is_checked = true;
+                var user_mail = recipients_list[i].getAttribute("userMail");
+                if(recipients_container.value != ""){
+                    recipients_container.value = recipients_container.value + ",";
+                }
+                recipients_container.value = recipients_container.value + user_mail;
+            }
+        }
+        if(one_user_is_checked == false){
+            alert("${tr.PleaseSelectAtLeastOneUser}");
+        }else if( msg_subject.value == "" ){
+            alert("${tr.PleaseAddTitleToMessage}");
+        }else if( msg_content.value == "" || msg_content.value == "${tr.TypeYourMessageHere}..."){
+            alert("${tr.PleaseAddAMessage}");
+        }else{
+            sendWholeMail();
+            closemodal();
+        }
+    }
+
+    $( document ).ready(function() {
+        $.ajax( {
+            type : 'POST',
+            url : 'IBUtilities?action=getusersmeeting&Template=apps/mobile/templates/webUI/templates/inc_sendMailRecipient.html&meetingId=${meetingId}',
+            success : function(result){
+                $("#board_userlist").html(result);
+            },
+            dataType : "html"
+        });
+    });
+</script>
+
+<!--
+<params>
+  <param>
+    <Keys>${Data}</Keys>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <FieldList>min</FieldList>
+    <generic>yes</generic>
+    <rs>RS</rs>
+    <LinkType>both</LinkType>
+    <DocInfo>mail</DocInfo>
+    <xml>yes</xml>
+  </param>
+</params>
+-->
+
+    <h1 style="margin-top:0px;">${tr.ChoiceOfRecipients}</h1>
+    <div id="board_userlist">
+        <img src="apps/mobile/images/loader.gif" />
+    </div>
+
+    <table width="100%" style="border-width: 0px" cellpadding="0" cellspacing="0">
+        <tr>
+            <td align="left">
+                <h1 style="margin-top:0px;padding-top:0px;">${tr.SendMail}</h1>
+            </td>
+        </tr>
+        <tr>
+            <td align="left" width="100%">
+                <form name="send_mail" id="send_mail" action="sendmail" method="POST">
+                    <table id="Record.R1" border="0" cellpadding="1" cellspacing="1" width="95%">
+                        <tr>
+                            <td>
+                                <input id="SUJET" name="subject" type="text" style="width:100%;font-weight:bold;" value="${tr.MessageTitle}" onfocus="if(this.value=='${tr.MessageTitle}')this.value='';" onblur="if(this.value=='')this.value='${tr.MessageTitle}';"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <textarea id="mail_msg" style="margin-top:20px;width:100%;height:150px;" onfocus="if(this.value == '${tr.TypeYourMessageHere}...') this.value='';" onblur="if(this.value == '') this.value='${tr.TypeYourMessageHere}...';">${tr.TypeYourMessageHere}...</textarea>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td align="center">
+                                <input type="button" value="Send" onclick="buildMailAndSend();">
+                                <input type="button" value="Cancel" style="background-color:#99999A" onclick="closemodal();">
+                            </td>
+                        </tr>
+                    <table>
+
+                    <input type="hidden" id="redirect" name="redirect" value="javascript:closemodal();" />
+                    <input id="TO" name="to" type="hidden" value="" />
+                    <input type="hidden" name="DBName" value="${DBName}" />
+                    <input type="hidden" name="TableName" value="${TableName}" />
+                    <input type="hidden" name="Data" value="${URLEncode(${Data})}" />
+                    <input type="hidden" name="from" value="${se.email}" />
+                    <input type="hidden" name="Keys" value="21" />
+                    <input type="hidden" name="MaxRows" value="2147483647" />
+                </form>
+
+            </td>
+        </tr>
+    </table>

@@ -1,0 +1,555 @@
+<html>
+<head>
+<!-- Version : $Revision$ -->
+<meta http-equiv="Content-Type" content="text/html"; charset="windows-1252">
+<title>${tr.EverSuite} - ${tr.WorkFlow}</title>
+<script type="text/javascript" src="scripts/jquery-ui/js/jquery-1.6.2.min.js"></script>
+<script src="scripts/jquery-ui/js/jquery-ui-1.8.16.custom.min.js"  type="text/javascript"></script>
+<script type="text/javascript" language="JavaScript" src="apps/ihm/scripts/uiManager.js"></script>
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/window.js"></SCRIPT>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=scripts/xmlextras.js"></SCRIPT>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&Template=apps/dfs/scripts/utils.js"></SCRIPT>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&Template=apps/dfs/scripts/tasksList.js"></SCRIPT>
+<link rel="stylesheet" type="text/css" href="scripts/jquery-ui/css/ui-lightness/jquery-ui-1.8.16.custom.css">
+<link rel="stylesheet" type="text/css" href="css/default.css" />
+
+<style>
+html, body{
+    margin:0px;
+    padding:0px;
+}
+h1{
+    margin:0;
+    padding:0px;
+}
+#SearchContainer{
+    background: #ffffff;
+    position:fixed;
+    top:20%;
+    left:25%;
+    bottom:20%;
+    right:25%;
+    min-width:400px;
+    min-height:200px;
+    padding:5px !important;
+    z-index:500;
+    -webkit-box-shadow: 0 0 20px 5px #787878;
+    box-shadow: 0 0 20px 5px #787878;
+    z-index:1000;
+    overflow:auto;
+ }
+ #SearchContainerBg{
+    background:#ffffff;
+    position:fixed;
+    top:0;
+    left:0;
+    bottom:0;
+    right:0;
+    opacity:0.8;
+    z-index:999;
+    cursor:pointer;
+}
+.iconMargin{
+    margin : 1px;
+    padding : 2px;
+}
+.iconOver{
+    border-style : solid;
+    border-color : #2579C5;
+    border-width : 1px;
+    padding : 2px;
+}
+.cfstask_inwaiting{
+  background-color: #FFCC99;
+}
+.cfstask_inlate{
+  background-color: #FF6666;
+}
+#iconsTable{
+    padding-top:5px;
+}
+#TASK_FRAME, #TASK{
+    width:100%;
+    height:100%;
+    margin:0;
+    border:0;
+    padding:0;
+}
+#TASK_CONTAINER{
+    -webkit-transition: all 0.4s ease;
+    -moz-transition: all 0.4s ease;
+    -o-transition: all 0.4s ease;
+    -ms-transition: all 0.4s ease;
+    transition: all 0.4s ease;
+    top:0;
+    position:absolute;
+    left:0;
+    bottom:0;
+    right:0;
+    z-index:50;
+    display:none;
+}
+.priority{
+    opacity:0.6;
+    -webkit-transition: all 0.4s ease;
+    -moz-transition: all 0.4s ease;
+    -o-transition: all 0.4s ease;
+    -ms-transition: all 0.4s ease;
+    transition: all 0.4s ease;
+    padding:2px;
+    border:2px solid #f8f8f8;
+}
+.priority_active{
+    padding:2px;
+    opacity:1;
+    border:2px solid #99999a;
+}
+.priority:hover{
+    opacity:1;
+}
+.tlb_container{
+    background-color:#f8f8f8;
+    float:left;
+    min-height:40px;
+    max-height:40px;
+    padding-top:5px;
+    padding-bottom:5px;
+    padding-left:10px;
+    padding-right:10px;
+    margin-left:10px;
+    margin-right:10px;
+    vertical-align:middle;
+}
+.tlb_container a, .tlb_container img{
+    position:relative;
+    top:7px;
+    cursor:pointer;
+}
+.tlb_container a img{
+    position:relative;
+    top:4px;
+    cursor:pointer;
+}
+.tasklist_table img{
+    opacity:0.7;
+    cursor:pointer;
+    -webkit-transition: all 0.4s ease;
+    -moz-transition: all 0.4s ease;
+    -o-transition: all 0.4s ease;
+    -ms-transition: all 0.4s ease;
+    transition: all 0.4s ease;
+}
+.tasklist_table img:hover{
+    opacity:1;
+}
+/* Task#109346 : IE 9 compatibility */
+img {
+    border:0;
+}
+iframe { 
+    display: block;
+    line-height: 0; 
+}
+</style>
+
+<script>
+var menusLibrairy = {
+        openMenu : function(url, target) {
+            jSend(url, target);
+        }
+}
+/*
+ * FROM FRMTASKS.HTM + NEW SCRIPTS
+ */
+
+$(function() {
+    $.ajaxSetup({
+        contentType: "application/x-www-form-urlencoded; charset=UTF-8"
+    });
+     $.ajax( {
+        type : 'POST',
+        url : "ShowPage?UseFM=yes&Template=apps/cfs/templates/tasks/tasks_tlb.htm&DBName=${DBName}&TableName=${TableName}&StateTask=ACTIVE&SortFieldName=PRIORITY&SortAscending=FALSE&BasketCode=${BasketCode}&DisplayTasks=${DisplayTasks}&TemplateError=apps/cfs/templates/tasks/TplError.htm&FilterXML=${FilterXML}&MaxPerPage=${MaxPerPage}&AccessToGED=${AccessToGED}&ContextParams=${URLEncode(${ContextParams})}",
+        success : function(result) {
+            $("#TASKS_TLB").html(result);
+            initToobarAndDisplayTask('${FilterXML}', '${DisplayTasks}', '${sd.cfsModeDocs}');
+        },
+        dataType : "html"
+    });
+})
+
+function hideTlb() {
+    document.getElementById("TASKS_TLB").style.display = "none";
+    _bShowIdent = false;
+}
+
+function showTlb() {
+    document.getElementById("TASKS_TLB").style.display = "block";
+    _bShowIdent = true;
+}
+
+function fRefresh() {
+    fSetPagingInfos();
+    $.ajax( {
+        type : 'POST',
+        url : "CaseManager?Action=SearchTasks&Template=apps/cfs/templates/tasks/tasks.htm",
+        data : $('#send').serialize(),
+        success : function(result) {
+            $("#TASKS_LIST").html(result);
+            displaySearchTools();
+        },
+        dataType : "html"
+    });
+}
+
+
+
+
+
+
+function showHideCriteria(){
+    var zDiv = document.getElementById("SearchContainer");
+    if(zDiv.style.display == "block" || zDiv.style.display == ""){
+        $("#SearchContainer").fadeOut();
+        $("#SearchContainerBg").fadeOut();
+    }else{
+        $("#SearchContainerBg").fadeIn();
+        $("#SearchContainer").fadeIn();
+    }
+}
+
+/*
+ * FROM TASKS_TLB.HTM
+ */
+
+function setPriority(obj, priority) {
+    var formSend = document.forms.send;
+    formSend.Priority.value = priority;
+    var imgs = document.getElementsByName("imgFilterPriority");
+    for (var i=0; i<imgs.length; i++) {
+        imgs[i].className = "priority";
+    }
+    obj.className="priority_active";
+    displayTasks();
+}
+
+
+function displayTasks () {
+		var basketName = $("#basketSelect").val();
+		var formSend = document.forms.send;
+		formSend.Basket.value=basketName;
+		if (RECORD_R1) {
+				formSend.DBName.value = RECORD_R1.getDBName();
+				formSend.TableName.value = RECORD_R1.getTableName();
+		}
+		$.ajax( {
+				type : 'POST',
+				url : "CaseManager?Action=SearchTasks&Template=apps/cfs/templates/tasks/tasks.htm",
+				data : $('#send').serialize(),
+				success : function(result) {
+						$("#TASKS_LIST").html(result);
+						displaySearchTools();
+				},
+				dataType : "html"
+		});
+}
+
+function changeCaseBasket(obj) {
+    var basket = obj.value;
+    var url = "CaseManager?Action=GetSearchFields&Template=apps/cfs/templates/tasks/include/SearchRecordFields.htm";
+    url += "&BasketCode=" + basket;
+    url += "&DBName=${DBName}&TableName=${TableName}";
+    
+    $.ajax( {
+        type : 'POST',
+        url : url,
+        success : function(result) {
+            displaySearchTools();
+            $("#SearchContainer").html(result);
+            displayTasks();
+        },
+        dataType : "html"
+    });
+}
+
+var _sWidth = screen.width-20;
+var _sHeight = screen.height-20;
+
+var _sFeatures = "top=0,left=0,width="+_sWidth+",height="+_sHeight+",toolbar=no,menubar=no,status=yes,resizable=no,scrollbars=yes,fullscreen=no,fullsize=no,location=no";
+var actualFrameSize = 'open';
+
+function initToobarAndDisplayTask(sFilterXml, bDisplayTasks, modeDocs) {
+    displaySearchTools();
+    
+    var formSend = document.forms.send;
+    if (sFilterXml && sFilterXml != "") {
+        formSend.FilterXML.value=sFilterXml;
+        if (window.parent && window.parent.hideTlb) {
+        	hideTlb();
+        }
+    } 
+    formSend.ContextParams.value = getContextParams(modeDocs);
+    
+    if (bDisplayTasks != 'false' ) {
+        displayTasks();
+    }
+}
+
+function getContextParams(modeDocs) {
+    var contextParams = "${ContextParams}";
+    if (modeDocs == "MERGE") {
+        contextParams += ";R.DOC.Template=apps/cfs/templates/task/docs/frmDocs.htm";
+    }else if (modeDocs == "FIRSTDOC") {
+        contextParams += ";R.DOC.FirstDoc=yes";
+    }
+    return contextParams;
+}
+
+function refresh() {
+    var viewTaskContext = false;
+    if (window.unlock) {
+        unlock(document.forms.refresh);
+        visuTaskContext = true;
+    }
+    var formSend = document.forms.send;
+	formSend.FilterXML.value=getFilterXML();
+	
+    if (!viewTaskContext) {
+        displayTasks();
+    }
+}
+
+
+
+
+
+function setSort(sortFieldName, sortAscending, sortRA) {
+    var formSend = document.forms.send;
+    formSend.SortFieldName.value = sortFieldName;
+    formSend.SortAscending.value = sortAscending;
+    formSend.SortRA.value = sortRA;
+}
+
+function displayNextTask(taskid) {
+    
+    var basketName = document.getElementById("basketSelect").value;
+    var formSend = document.forms.sendVisu;
+    formSend.Template.value="apps/cfs/templates/tasks/nextTask.htm";
+    formSend.Basket.value=basketName;
+    formSend.FilterXML.value=getFilterXML();
+    formSend.xmlrpc.value = "";
+    
+    if (taskid) {
+        var ignoreMemory = formSend.IgnoreMemory.value;
+        if (ignoreMemory) {
+            ignoreMemory+= ",";
+        }
+        else {
+            ignoreMemory = "";
+        }
+        ignoreMemory+=taskid;
+        formSend.IgnoreMemory.value = ignoreMemory;
+    }
+    formSend.action = "Wkf";
+    displayInDialogBox(formSend);
+}
+
+function displayInDialogBox(form) {
+    $("#TASK_FRAME").attr('src', $(form).attr('action') + "?" + $(form).serialize());
+    $( "#TASKS_TLB" ).fadeOut();
+    $( "#TASKS_LIST" ).fadeOut( "fast", function() {
+        $("#TASK_CONTAINER").fadeIn();
+    });
+}
+
+function showTasks() {
+    $( "#TASK_CONTAINER" ).fadeOut( "fast", function() {
+        $( "#TASKS_TLB" ).fadeIn();
+        $("#TASKS_LIST").fadeIn();
+    });
+    $("#TASK_FRAME").attr('src', "ShowPage?CSRFId=${se.CSRFId}&Template=blank.htm");
+}
+
+
+
+function callResize() {
+    changeSize(actualFrameSize);
+    var imgToClick = document.getElementById('OpenCloseTlb');
+    if(actualFrameSize == 'close') {
+        imgToClick.src = 'images/Records/tlb_close.gif';
+        actualFrameSize = 'open';
+    } else {
+        imgToClick.src = 'images/Records/tlb_open.gif';
+        actualFrameSize = 'close';
+    }
+}
+
+function changeSize(currState) {
+    var currLink = parent.document.getElementById('TASKS');
+    if(currState == 'open') {
+        currLink.rows = '15, *';
+        hideAllIcons();
+    }
+    else if (currState == 'close') {
+        currLink.rows = '30,*';
+        showAllIcons();
+    }
+}
+
+function hideAllIcons() {
+    document.getElementById('iconsTable').style.display = 'none';
+}
+
+function showAllIcons() {
+    document.getElementById('iconsTable').style.display = 'block';
+}
+
+function displaySearchTools() {
+    if (filterExists()) {
+        $("#Filter").show();
+        $("#SearchContainer").fadeOut();
+        $("#SearchContainerBg").fadeOut();
+    }else{
+        $("#Filter").hide();
+        $("#SearchContainer").fadeOut();
+        $("#SearchContainerBg").fadeOut();
+    }
+    winInit();
+}
+
+function accessToGED(modeDocs) {
+    var url = "ShowPage?Template=/apps/cfs/templates/esviewFrame.htm"
+    url += "&ServiceName=CFS&UseFM=yes&TableAction=SEARCH"
+    url += "&ContextParams="  + getContextParams(modeDocs) + ";"
+    url += window.open(url,'_blank',_sFeatures);
+}
+
+/*
+ * FROM TASKS.HTM
+ */
+
+function annot(demand_key){
+    var url="CaseManager?Action=SearchAnnots&Template=Records/annotations.htm&DemandKey=" + demand_key;
+    var features = 'toolbar=no,menubar=no,status=no,resizable=yes,scrollbars=yes';
+    window.open(url,'_blank',features);
+}
+
+function history(dbname, code){
+    var url="GetRecords?UseFM=yes&Template=Records/frmIdents.htm";
+    url += "&DBName=" + dbname;
+    url += "&TableName=CASE_HISTORIC";
+    url += "&Where=DEMAND_KEY='" + code+"'";
+    url += "&OrderBy=DKEY desc";
+    url += "&ContextParams=R.LIST.Browse=no";
+    var features = 'toolbar=no,menubar=no,status=no,resizable=yes,scrollbars=yes';
+    window.open(url,'_blank',features);
+}
+
+function viewProcess(taskId){
+    var url = "ShowPage?UseFM=yes&Template=apps/jbpm/templates/graph.htm&TaskId=" + taskId;
+    var features = 'toolbar=no,menubar=no,status=no,resizable=yes,scrollbars=yes';
+    window.open(url,'_blank',features);
+}
+
+function deleteDemand(demandId){
+    var url = "CaseManager?Action=DeleteDemand&DeleteDocs=true&DeleteProcess=false&DemandKey=" + demandId;
+    var xmlHttp = XmlHttp.create();
+    var bAsync = false;
+    xmlHttp.open('POST', url, bAsync);
+    xmlHttp.setRequestHeader('charset', 'UTF-8');
+    xmlHttp.send(null);
+    fRefresh();
+}
+
+function fSortA(SortFieldName, SortAscending) {
+    setPersistenceSort(SortFieldName, SortAscending, "false")
+    displayTasks();
+}
+
+function fSortRA(SortFieldName, SortAscending) {
+    setPersistenceSort(SortFieldName, SortAscending, "true")
+    displayTasks();
+}
+
+function setPersistenceSort(SortFieldName, SortAscending, SortRA) {
+    setSort(SortFieldName, SortAscending, SortRA);
+}
+
+function fVisuTask(task_id,task_locker,task_waiting) {
+    var waitingTaskContinue = true;
+    if(task_waiting == "W"){
+        waitingTaskContinue = confirm("${tr.WaitingTaskDoYouWantToContinue}");
+    }
+    if(waitingTaskContinue){
+        var xml = '';
+        xml += getXmlRpcHeaderWKF("getUserTask");
+        xml += '<TASK>';
+        xml += '  <ID>' + task_id + '</ID>';
+        xml += '</TASK>';
+        xml += getXmlRpcFooterWKF();
+
+        var formVisu = document.forms.sendVisu
+        var formSend = document.forms.send;
+        formVisu.TaskId.value = task_id;
+        formVisu.xmlrpc.value = xml;
+        formVisu.waiting.value = task_waiting;
+        formVisu.Basket.value = formSend.Basket.value;
+
+        displayInDialogBox(formVisu);
+    }
+}
+
+
+function closeDialog() {
+    $("#TASK").dialog('close');
+}
+
+
+function fSetPage(page) {
+    var formSend = document.forms.send;
+    formSend.Page.value = page;
+    $.ajax( {
+    type : 'POST',
+    url : "CaseManager?Action=SearchTasks&Template=apps/cfs/templates/tasks/tasks.htm",
+    data : $('#send').serialize(),
+    success : function(result) {
+        $("#TASKS_LIST").html(result);
+        displaySearchTools();
+    },
+        dataType : "html"
+    });
+}
+
+function transferTo() {
+    var tasksId = new Array();
+    var basketCode = document.getElementById("basket").value;
+    var tableTasks = document.getElementById("TASKS");
+    var rows = tableTasks.tBodies[0].rows;
+    for (var i=0; i<rows.length; i++) {
+        var checkbox = rows[i].cells[1].getElementsByTagName("INPUT")[0];
+        if (checkbox.checked) {
+            var taskId = checkbox.value;
+            tasksId.push(taskId);
+        }
+    }
+    if (tasksId.length>0) {
+        var url ="CaseManager?Action=TransferTo&TasksId=" + tasksId.join(",") +"&BasketCode=" + basketCode;
+        var xmlHttp = XmlHttp.create();
+        xmlHttp.open("POST", url, false);
+        xmlHttp.send(null);
+        var responseText = xmlHttp.responseText;
+        if (responseText.toUpperCase().indexOf("ERROR") != -1) {
+            alert(responseText);
+        }else {
+            fRefresh()
+        }
+    }
+}
+
+</script>
+</head>
+<body csDBNAME="${DBName}" csTableName="${TableName}">
+    <div id="TASKS_TLB" style="position:absolute;top:0;left:0;height:50px;right:0;"></div>
+    <div id="TASKS_LIST" style="position:absolute;top:50px;left:0;bottom:0;right:0;">&nbsp;</div>
+    <div id="TASK_CONTAINER"><iframe frameborder='0' border='0' id='TASK_FRAME' src=""></iframe></div>
+</body>
+</html>

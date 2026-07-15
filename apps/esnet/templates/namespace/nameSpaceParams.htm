@@ -1,0 +1,440 @@
+<html>
+	<head>
+		<!-- Version : $Revision: 1.5 $ -->
+		<!-- Template : ${Template} -->
+		<title>${tr.EverSuite} - ${tr.NameSpaceParams}</title>
+		<META http-equiv="PRAGMA" content="NO-CACHE">
+		<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+		<script language="JavaScript" src="scripts/TTFunctions.js"></script>
+		<script>
+
+			function showHideCmbAuto() {
+				if(document.getElementById("hdsAuto").checked) {
+					document.getElementById("hdsDiv").style.display = "block";
+				} else if(document.getElementById("hdsAsk").checked) {
+					document.getElementById("hdsDiv").style.display = "none";
+				}
+			}
+			
+			function clearRow(id,tbodyId) {
+				var curTBody = document.getElementById(tbodyId);
+				var rowCount = curTBody.getElementsByTagName('TR').length;
+				var row = document.getElementById(id).parentNode.parentNode;
+				if(rowCount == 2){
+					curTBody.removeChild(row);
+					if(tbodyId=="hdsTbody") {
+						addHdsRow('1');
+					} else if(tbodyId=="cfsTbody") {
+						addCfsRow('1');
+					} else if(tbodyId=="esnetTbody") {
+						addEsnetRow('1');
+					}
+				} else {
+					curTBody.removeChild(row);
+				}
+			}
+			
+			function fAssistant(dbname,rootId) {
+				var sUrl = "HDSTreeView?Template=${sd.hdsPrfPath}/templates/TreeRoot.htm&DefaultDBName="+dbname+"&Command=GetListNode&FullNodes=True&FullObjects=True&Refresh=True&NodeLst=True&ExecMode=assistant&Id="+rootId;
+				window.open(sUrl, "_blank", "resizable=yes, toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=500, height=400, left=200, top=200");
+			}
+			
+			function fRapatriateNameIDPath(sIdCtrl, p_sVal, p_sValId, p_sValPath) {
+				document.getElementById(sIdCtrl+"_td").innerHTML = "<b>" + p_sValPath + "</b>";
+				document.getElementById(sIdCtrl+"_id").value = p_sValId;
+				document.getElementById(sIdCtrl+"_path").value = p_sValPath;
+			}
+			
+			function addHdsRow(nodeCtr) {
+				while(document.getElementById("node_"+nodeCtr+"_id")){
+					nodeCtr++;
+				}
+				var curTBody = document.getElementById('hdsTbody');
+				var row = document.createElement("TR");
+				
+				var column1 = document.createElement("TD");
+				column1.setAttribute("id","node_"+nodeCtr+"_td");
+				column1.innerHTML="<b></b>";
+				row.appendChild(column1);
+				
+				var column2 = document.createElement("TD");
+				var imgHtml = "<img src='images/xmledit/clear.gif' class='tlb' style='cursor:pointer' title='${tr.Clear}' align='absmiddle' onclick='clearRow(\"node_"+nodeCtr+"_id\",\"hdsTbody\");' />";
+				imgHtml += "&nbsp;<img onclick='fAssistant(\"${ESNSDOM.NamespaceConfig.service.hds.hdsParams.DBName._text}\", \"node_"+nodeCtr+"\")' style='cursor:pointer' src='images/assist_thes.gif' align='absBottom' />";
+				imgHtml += "&nbsp;<img onclick='addHdsRow(\""+nodeCtr+"\")' style='cursor:pointer' src='apps/hds/images/Plus.gif' align='absmiddle' />";
+				imgHtml += "<input type='hidden' id='node_"+nodeCtr+"_id' name='node_"+nodeCtr+"_id' value=''/>";
+				imgHtml += "<input type='hidden' id='node_"+nodeCtr+"_path' name='node_"+nodeCtr+"_path' value=''/>";
+				column2.innerHTML=imgHtml;
+				row.appendChild(column2);
+				
+				curTBody.appendChild(row);
+			}
+			
+			function addCfsRow(cfsCmbId) {
+
+				while(document.getElementById("cfs_"+cfsCmbId)){
+					cfsCmbId++;
+				}
+				var curTBody = document.getElementById('cfsTbody');
+				var row = document.createElement("TR");
+				
+				var column1 = document.createElement("TD");
+				var cmbHtml = "<select id='cfs_"+cfsCmbId+"' name='cfs_"+cfsCmbId+"' onchange='refreshCfsCmbs()'>";
+				cmbHtml += "<option value='' selected></option>";
+				cmbHtml += "</select>";
+				column1.innerHTML=cmbHtml;
+				row.appendChild(column1);
+				
+				var column2 = document.createElement("TD");
+				var imgHtml = "<img src='images/xmledit/clear.gif' style='cursor:pointer' class='tlb' title='${tr.Clear}' align='absmiddle' onclick='clearRow(\"cfs_"+cfsCmbId+"\",\"cfsTbody\");refreshCfsCmbs();' />";
+				imgHtml += "&nbsp;<img onclick='addCfsRow("+cfsCmbId+")' style='cursor:pointer' src='apps/hds/images/Plus.gif' align='absmiddle' />";
+				
+				column2.innerHTML=imgHtml;
+				row.appendChild(column2);
+				
+				curTBody.appendChild(row);
+				refreshCfsCmbs();
+			}
+			
+			function refreshCfsCmbs() {
+				var allCfsProfiles = new Array;
+				//fill all profiles in the array allCfsProfiles
+				var arrayCtr = 0;
+				<list ESNSDOM.NamespaceConfig.service.cfs.Profiles.Profile as prf>
+					allCfsProfiles[arrayCtr] = new Array;
+					allCfsProfiles[arrayCtr][0]="${prf.Label._text}";
+					allCfsProfiles[arrayCtr][1]="${prf.URI._text}";
+					arrayCtr++;
+				</list>
+				
+				//get all combo values and remove from allCfsProfiles array
+				var cfsTbody = document.getElementById('cfsTbody');
+				var cfsRows = cfsTbody.getElementsByTagName('TR');
+				for(var i=1; i<cfsRows.length; i++){
+					var cfsUri = cfsRows[i].getElementsByTagName('TD')[0].getElementsByTagName('SELECT')[0].value;
+					if(cfsUri != "") {
+						for(var j=0; j<allCfsProfiles.length; j++) {
+							if(allCfsProfiles[j][1]==cfsUri) {
+								allCfsProfiles.splice(j,1);
+								break;
+							}
+						}
+					}
+				}
+				
+				//refill all combos
+				for(var k=1; k<cfsRows.length; k++){
+					var select = cfsRows[k].getElementsByTagName('TD')[0].getElementsByTagName('SELECT')[0];
+					var selectedLabel = select.options[select.selectedIndex].text;
+					var selectedValue = select.value;
+					select.innerHTML="";
+					select.options[select.options.length] = new Option(selectedLabel, selectedValue);
+					for(var l=0; l<allCfsProfiles.length; l++) {
+						select.options[select.options.length] = new Option(allCfsProfiles[l][0], allCfsProfiles[l][1]);
+					}
+					if(selectedLabel != "") {
+						select.options[select.options.length] = new Option("", "");
+					}
+				}
+			}
+			
+			function addEsnetRow(esnetCtr) {
+				while(document.getElementById("esnet_action_"+esnetCtr)){
+					esnetCtr++;
+				}
+				var curTBody = document.getElementById('esnetTbody');
+				var row = document.createElement("TR");
+				
+				var column1 = document.createElement("TD");
+				column1.innerHTML="<input type='text' id='esnet_action_"+esnetCtr+"' name='esnet_action_"+esnetCtr+"' value=''/>";
+				row.appendChild(column1);
+				
+				var column2 = document.createElement("TD");
+				column2.innerHTML="<input type='text' id='esnet_label_"+esnetCtr+"' name='esnet_label_"+esnetCtr+"' value=''/>";
+				row.appendChild(column2);
+				
+				var column3 = document.createElement("TD");
+				var imgHtml = "<img src='images/xmledit/clear.gif' class='tlb' style='cursor:pointer' title='${tr.Clear}' align='absmiddle' onclick='clearRow(\"esnet_action_"+esnetCtr+"\",\"esnetTbody\");' />";
+				imgHtml += "&nbsp;<img onclick='addEsnetRow(\"esnetCtr\")' src='apps/hds/images/Plus.gif' style='cursor:pointer' align='absmiddle' />";
+				column3.innerHTML=imgHtml;
+				row.appendChild(column3);
+				
+				curTBody.appendChild(row);
+			}
+			
+			function reloadParams() {
+				window.location.reload();
+			}
+			
+			function saveParams() {
+				var params = "<service>";
+				
+				//ihm service
+				params += "<ihm>";
+				if(document.getElementById('hdsAsk').checked) {
+					params += "<versiondoctype>"+document.getElementById('hdsAsk').value+"</versiondoctype>";
+					params += "<versiondocdefault>${ESNSDOM.NamespaceConfig.service.ihm.versiondocdefault._text}</versiondocdefault>";
+				} else {
+					params += "<versiondoctype>"+document.getElementById('hdsAuto').value+"</versiondoctype>";
+					params += "<versiondocdefault>"+document.getElementById('hdsCmbAuto').value+"</versiondocdefault>";
+				}
+				params += "</ihm>";
+				
+				//hds service
+				params += "<hds>";
+				params += "<rootfolders>";
+				var hdsTbody = document.getElementById('hdsTbody');
+				var hdsRows = hdsTbody.getElementsByTagName('TR');
+				for(var i=1; i<hdsRows.length; i++){
+					var hdsId = hdsRows[i].getElementsByTagName('TD')[1].getElementsByTagName('INPUT')[0].value;
+					var hdsPath = hdsRows[i].getElementsByTagName('TD')[1].getElementsByTagName('INPUT')[1].value;
+					if(hdsId != "") {
+						params += "<node id='"+hdsId+"'>"+hdsPath+"</node>";
+					}
+				}
+				params += "</rootfolders>";
+				params += "</hds>";
+				
+				//cfs service
+				params += "<cfs>";
+				params += "<createdemandauto>";
+				var cfsTbody = document.getElementById('cfsTbody');
+				var cfsRows = cfsTbody.getElementsByTagName('TR');
+				for(var j=1; j<cfsRows.length; j++){
+					var cfsUri = cfsRows[j].getElementsByTagName('TD')[0].getElementsByTagName('SELECT')[0].value;
+					if(cfsUri != "") {
+						params += "<profile>"+cfsUri+"</profile>";
+					}
+				}
+				params += "</createdemandauto>";
+				params += "</cfs>";
+				
+				//esnet service
+				params +="<esnet>";
+				params +="<rootfolders>";
+				var esnetTbody = document.getElementById('esnetTbody');
+				var esnetRows = esnetTbody.getElementsByTagName('TR');
+				for(var k=1; k<esnetRows.length; k++){
+					var esnetAction = esnetRows[k].getElementsByTagName('TD')[0].getElementsByTagName('INPUT')[0].value;
+					var esnetLabel = esnetRows[k].getElementsByTagName('TD')[1].getElementsByTagName('INPUT')[0].value;
+					
+					if(fTrim(esnetAction) != "" && fTrim(esnetLabel) != "") {
+						params += "<dropfolder action='"+esnetAction+"'>"+esnetLabel+"</dropfolder>";
+					}
+				}
+				params +="</rootfolders>";
+				params +="</esnet>";
+				
+				//prf service
+				params +="<prf>";
+				if(document.getElementById("usePrf").checked) {
+					params +="<useprf>true</useprf>";
+				} else {
+					params +="<useprf>false</useprf>";
+				}
+				params +="</prf>";
+				
+				params += "</service>";
+				document.forms.frmParams.xmlParams.value = params;
+				document.forms.frmParams.submit();
+			}
+			
+		</script>
+	</head>
+	<body onload="showHideCmbAuto();refreshCfsCmbs();">
+		<table border="0" cellpadding="0" cellspacing="0" height="40px" width="40%" style="margin-left:10px;margin-right:10px;">
+			<tr>
+				<td>
+					<fieldset>
+						<legend><b>${tr.ihm}</b></legend>
+						<table cellpadding="3" cellspacing="2">
+							<tr>
+								<td>
+									<input name="hdsRadio" id="hdsAsk" type="radio" value="ASK" onclick="showHideCmbAuto();" <if ESNSDOM.NamespaceConfig.service.ihm.versiondoctype._text == "ASK">checked</if>/>
+								</td>
+								<td>	
+									<b>${tr.Ask}</b>
+								</td>	
+							</tr>
+							<tr>
+								<td>
+									<input name="hdsRadio" id="hdsAuto" type="radio" value="AUTO" onclick="showHideCmbAuto();" <if ESNSDOM.NamespaceConfig.service.ihm.versiondoctype._text == "AUTO">checked</if>/>
+								</td>
+								<td>	
+									<b>${tr.Auto}</b>
+								</td>	
+								<td>	
+									<div id="hdsDiv" style="display:none">
+										<select id="hdsCmbAuto" name="hdsCmbAuto">
+											<option value="MAJ" <if ESNSDOM.NamespaceConfig.service.ihm.versiondocdefault._text == "MAJ">selected</if>>MAJ</option>
+											<option value="MIN" <if ESNSDOM.NamespaceConfig.service.ihm.versiondocdefault._text == "MIN">selected</if>>MIN</option>
+											<option value="MDF" <if ESNSDOM.NamespaceConfig.service.ihm.versiondocdefault._text == "MDF">selected</if>>MDF</option>
+											<option value="REPLACE" <if ESNSDOM.NamespaceConfig.service.ihm.versiondocdefault._text == "REPLACE">selected</if>>REPLACE</option>
+										</select>
+									</div>
+								</td>	
+							</tr>
+						</table>	
+					</fieldset>
+				</td>
+			</tr>
+			<tr>
+				<td>
+					<br><br>
+				</td>
+			</tr>
+			<tr>
+				<td>
+					<fieldset>
+						<legend><b>${tr.hds}</b></legend>
+						<table cellpadding="3" cellspacing="2">
+							<tbody id='hdsTbody'>
+								<tr>
+									<th>${tr.RefFolder}</th>
+									<th>${tr.Clear}/${tr.hdsTree}/${tr.Add}</th>
+								</tr>
+								<if ESNSDOM.NamespaceConfig.service.hds.rootfolders.node>
+									<assign nodeCtr = 0>
+									<list ESNSDOM.NamespaceConfig.service.hds.rootfolders.node as node>
+										<assign nodeCtr = nodeCtr+1>
+										<tr>
+											<td id="node_${nodeCtr}_td"><b>${node._text}</b></td>
+											<td>
+												<img src="images/xmledit/clear.gif" style="cursor:pointer" class="tlb" title="${tr.Clear}" align="absmiddle" onclick="clearRow('node_${nodeCtr}_id','hdsTbody');" />
+												<img onclick="fAssistant('${ESNSDOM.NamespaceConfig.service.hds.hdsParams.DBName._text}', 'node_${nodeCtr}')" style="cursor:pointer" src="images/assist_thes.gif" align="absBottom" />
+												<img onclick="addHdsRow('${nodeCtr}')" style="cursor:pointer" src="apps/hds/images/Plus.gif" align="absmiddle" />
+												<input type="hidden" id="node_${nodeCtr}_id" name="node_${nodeCtr}_id" value="${node.@id._text}"/>
+												<input type="hidden" id="node_${nodeCtr}_path" name="node_${nodeCtr}_path" value="${node._text}"/>
+											</td>
+										</tr>
+									</list>
+								<else>
+									<script>addHdsRow('1')</script>
+								</if>	
+							</tbody>	
+						</table>	
+					</fieldset>
+				</td>
+			</tr>
+			<tr>
+				<td>
+					<br><br>
+				</td>
+			</tr>
+			<tr>
+				<td>
+					<fieldset>
+						<legend><b>${tr.cfs}</b></legend>
+						<table cellpadding="3" cellspacing="2">
+							<tbody id='cfsTbody'>
+								<tr>
+									<th>${tr.CFSProfile}</th>
+									<th>${tr.Clear}/${tr.Add}</th>
+								</tr>
+								<if ESNSDOM.NamespaceConfig.service.cfs.createdemandauto.profile>
+									<assign prfCtr = 0>
+									<list ESNSDOM.NamespaceConfig.service.cfs.createdemandauto.profile as prfSelected>
+										<assign prfCtr = prfCtr+1>
+										<tr>
+											<td>
+												<select id="cfs_${prfCtr}" name="cfs_${prfCtr}" onchange="refreshCfsCmbs()">
+													<list ESNSDOM.NamespaceConfig.service.cfs.Profiles.Profile as prf>
+														<if prfSelected._text==prf.URI._text>
+															<option value="${prf.URI._text}">${prf.Label._text}</option>
+														</if>
+													</list>
+												</select>
+											</td>
+											<td>
+												<img src="images/xmledit/clear.gif" style="cursor:pointer" class="tlb" title="${tr.Clear}" align="absmiddle" onclick="clearRow('cfs_${prfCtr}','cfsTbody');refreshCfsCmbs();" />
+												<img onclick="addCfsRow('${prfCtr}')" style="cursor:pointer" src="apps/hds/images/Plus.gif" align="absmiddle" />
+											</td>
+										</tr>
+									</list>
+								<else>
+									<script>addCfsRow('1')</script>
+								</if>	
+							</tbody>
+						</table>	
+					</fieldset>
+				</td>
+			</tr>
+			<tr>
+				<td>
+					<br><br>
+				</td>
+			</tr>
+			<tr>
+				<td>
+					<fieldset>
+						<legend><b>${tr.esnet}</b></legend>
+						<table cellpadding="3" cellspacing="2">
+							<tbody id='esnetTbody'>
+								<tr>
+									<th>${tr.Action}</th>
+									<th>${tr.Label}</th>
+									<th>${tr.Clear}/${tr.Add}</th>
+								</tr>
+								<if ESNSDOM.NamespaceConfig.service.esnet.rootfolders.dropfolder>	
+									<assign esnetCtr = 0>
+									<list ESNSDOM.NamespaceConfig.service.esnet.rootfolders.dropfolder as fold>
+										<assign esnetCtr = esnetCtr+1>
+										<tr>	
+											<td>
+												<input type="text" id="esnet_action_${esnetCtr}" name="esnet_action_${esnetCtr}" value="${fold.@action._text}"/>
+											</td>
+											<td>
+												<input type="text" id="esnet_label_${esnetCtr}" name="esnet_label_${esnetCtr}" value="${fold._text}"/>
+											</td>
+											<td>
+												<img src="images/xmledit/clear.gif" style="cursor:pointer" class="tlb" title="${tr.Clear}" align="absmiddle" onclick="clearRow('esnet_action_${esnetCtr}','esnetTbody');" />
+												<img onclick="addEsnetRow('${esnetCtr}')" style="cursor:pointer" src="apps/hds/images/Plus.gif" align="absmiddle" />
+											</td>
+										</tr>
+									</list>
+								<else>
+									<script>addEsnetRow('1')</script>
+								</if>
+							</tbody>
+						</table>	
+					</fieldset>
+				</td>
+			</tr>
+			<tr>
+				<td>
+					<br><br>
+				</td>
+			</tr>
+			<tr>
+				<td>
+					<fieldset>
+						<legend><b>${tr.prf}</b></legend>
+						<table cellpadding="3" cellspacing="2">
+							<tr>
+								<td><b>${tr.UseProfile}:</b></td>
+								<td>
+									<input type="checkbox" id="usePrf" name="usePrf" <if ESNSDOM.NamespaceConfig.service.prf.useprf._text=="true">checked</if>>
+								</td>
+							</tr>
+						</table>	
+					</fieldset>
+				</td>
+			</tr>
+			<tr>
+				<td>
+					<br>
+				</td>
+			</tr>
+			<tr>
+				<td align="right">
+					<input type="button" value="${tr.Reset}" class="button" onclick="reloadParams()">
+					<input type="button" value="${tr.Save}" class="button" onclick="saveParams()">
+				</td>
+			</tr>
+		</table>
+		<form id="frmParams" name="frmParams" action="ESNETUtilities" method="POST">
+			<input type="hidden" name="action" value="saveParams"/>
+			<input type="hidden" name="xmlParams" value=""/>
+			<input type="hidden" name="redirect" value="ESNameSpace?action=getparams&Template=apps/esnet/templates/namespace/nameSpaceParams.htm"/>			
+		</form>
+	</body>
+</html>

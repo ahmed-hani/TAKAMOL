@@ -1,0 +1,218 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+
+<head>
+<!-- Version  : $Revision: 1.21 $ -->
+<!-- Template : ${Template} -->
+
+<meta http-equiv="pragma" content="no-cache">
+<link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" ></link>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"  ></link>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+
+
+
+<script language="JavaScript">
+	
+    function refreshTree(DivId) {
+        if (document.getElementById("ServiceInput").value == "") {
+            alert("${tr.PleaseSelectAService}")
+        }
+        else if (document.getElementById("DivActorName").value == "") {
+            alert("${tr.PleaseSelectA}${actor_type}")
+        }
+        else {
+            var ActorName = document.getElementById("DivActorName").value;
+            var form;
+
+            form = document.forms.tree_right;
+            form.ActorName.value = ActorName;
+            form.submit();
+
+        }
+    }
+    function selectServiceName(ServiceName) {
+        if (ServiceName) {
+            if (document.getElementById(ServiceName)) {
+                document.getElementById(ServiceName).selected = "selected";
+            }
+        }
+        else {
+            document.getElementById("selectTitle").selected = "selected";
+        }
+    }
+
+    function getTableName(dBname) {
+        var divValue = "";
+        if (dBname == "") {
+            divValue = "<select id='cmbTable' disabled><option value='&lt;select&gt;'>&lt;select&gt;</option></select>";
+        }
+        else {
+            var url;
+            divValue = "<select id='cmbTable' ><option value='&lt;select&gt;'>&lt;select&gt;</option>";
+            var retemp;
+            var where = "<CRITERIA><CRITERION><FIELD>DBNAME</FIELD><OPERATOR>EQ</OPERATOR><VALUE>"
+                + dBname + "</VALUE></CRITERION></CRITERIA>";
+            url = "GetRecords?DBName=dPortal&TableName=CSTABLES&Indicator=FieldList&FieldList=TABLENAME&Where="+where+"&OrderBy=TABLENAME";
+            retemp = SendXmlHttp(url);
+            var xmlDoc = XmlDocument.create();
+            xmlDoc.loadXML(retemp);
+            for (i = 0; i < xmlDoc.getElementsByTagName('record').length; i++) {
+                var tbn = xmlDoc.getElementsByTagName('record')[i]
+                        .getElementsByTagName("TABLENAME")[0].firstChild.nodeValue;
+                divValue += "<option value='"+tbn+"'>" + tbn + "</option>";
+            }
+            divValue += "</select>";
+        }
+
+        document.getElementById("cmbTablesdiv").innerHTML = divValue;
+
+    }
+    function SendXmlHttp(sURL, sData, bAsync) //it works with FIREFOX and IE
+    {
+
+        var rtVal = "";
+        if (bAsync == null)
+            bAsync = false;
+        var xmlHttp = XmlHttp.create();
+        xmlHttp.open("POST", sURL, bAsync);
+        var LikeNetScape = /Netscape/i;
+        if (LikeNetScape.exec(navigator.appName)
+                || navigator.userAgent.indexOf('Opera') != -1) {
+            xmlHttp.setRequestHeader('Content-Type',
+                    'application/x-www-form-urlencoded'); // Netscape Browser
+            xmlHttp.setRequestHeader('charset', 'UTF8');
+            xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+            xmlHttp.send(sData);
+        }
+        else {
+            xmlHttp.setRequestHeader('charset', 'UTF-8');
+            xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+            xmlHttp.send();
+        }
+        if (!bAsync)
+            rtVal = xmlHttp.responseText;
+        return rtVal;
+    }
+</script>
+<style>
+  .step{
+     font-size:20px;
+     color: #666666;
+     font-weight:bold;
+     font-family:verdana;
+  }
+</style>
+</head>
+<!--
+<?xml version="1.0"?>
+<params>
+  <param>
+     <DBName>dPortal</DBName>
+     <rs>RS</rs>   
+     <if actor_type == "role"> 
+         <command>select DKEY AS ID, NAME AS ACTOR_ID from CSROLE</command>
+         <TableName>CSROLE</TableName>          
+     <else>
+         <command>select DKEY AS ID, USERCODE AS ACTOR_ID from CSUSER</command>
+         <TableName>CSUSER</TableName>     
+     </if>  
+  </param>
+  <param>
+        <DBName>${sd.dPortalDBName}</DBName>
+        <TableName>CSDATABASES</TableName>
+        <command>SELECT DBNAME FROM CSDATABASES</command>
+        <rs>dbnames</rs>
+      </param>
+</params>
+-->
+<body onLoad="selectServiceName('${ServiceName}');">
+<table width="100%" border="0">
+<!-- Listing des Services -->
+  <tr>
+    <td><font class="step">1.</font>&nbsp;&nbsp;${tr.ChooseService} :</td>
+  </tr>
+  <tr>
+    <td>
+       &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${inc#ServiceManager?action=serviceslist;Template=Admin/security/inc_serviceList.htm;UseFM=yes;ServiceName=${ServiceName};#}
+       <br/>
+    </td>
+  </tr>
+<!-- Listing des Roles / Users -->
+  <tr>
+     <if actor_type == "role"> 
+       <td><font class="step">2.</font>&nbsp;&nbsp;${tr.ChooseRole} :</td>
+    <else>
+       <td><font class="step">2.</font>&nbsp;&nbsp;${tr.ChooseUser} :</td>
+    </if>
+  </tr>
+  <tr>
+    <td align="left">
+		&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+       <select id="DivActorName">
+		  <option value="" id ="RoleUserSelect">< ${tr.select} ${actor_type} ></option>
+          <list RS as record>
+			<option value = "${record.ACTOR_ID}">${record.ACTOR_ID}</option>
+          </list>
+       </select>
+	   <br/>
+    </td>
+  </tr>
+<!--  ---------------------------------  --> 
+  <tr>
+    <td><font class="step">3.</font>&nbsp;&nbsp;${tr.RefineConfiguration} :</td>
+  </tr>
+  <tr>
+    <td align="center">
+
+        <form name="tree_right" action="Right" target="tree">
+           <input type="hidden" name="ActorType"   value="${actor_type}" />
+           <input type="hidden" name="ActorName"   value="admin" />
+           <input type="hidden" name="Command"     value="tree" />
+           <input type="hidden" name="ContentType" value="text/html" />
+		   <input type="hidden" name="Service"      value="${ServiceName}"  id="ServiceInput"/>
+   
+       <table width="75%" class="tdgrey" style="border-width:1px;border-style:solid;border-color:#000000;">     
+         <tr>         
+           <td>dbname</td>
+           <td>
+			<select id="DBSelect" name="DBSelect"  onChange="getTableName(this.value)">
+				<option value="" ></option>
+				<foreach dbname in dbnames>
+					<option value="${dbname.DBNAME}"> ${dbname.DBNAME}</option>
+				</foreach>
+			</select>
+		   </td>
+         </tr>
+         <tr>
+           <td>tablename</td>
+           <td>
+			<div id="cmbTablesdiv">
+				<select disabled >
+					<option>< ${tr.select} ></option>
+				</select>
+			</div>
+		   </td>
+         </tr>
+         <tr>
+           <td>recordkey</td>
+           <td><input type="text" name="RecordKey"    value="" /></td>
+         </tr>
+         <tr>
+           <td>suppid</td>
+           <td><input type="text" name="SuppId"       value="" /></td>
+         </tr>
+       </table>
+	   <br/>
+     </td>
+   </tr>
+   <tr align = "center">
+	<td>
+	  <input type="button" id="divBtn_valid" onclick="refreshTree()" value="${tr.ViewRightsTree}" />
+	</td>
+   </tr>
+ </table>  
+</form>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<html>
+  	<head>
+	    <!-- version : $Revision: 1.4 $  -->
+	    <!-- Template : ${Template} -->
+	    <META http-equiv="PRAGMA" content="NO-CACHE" />
+	    <meta http-equiv="Content-Type" content="text/html;"/>
+	    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+	    <script type="text/javascript" src="apps/drm/scripts/actions.js"></script>
+	    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=scripts/TTFunctions.js"></script>
+		<script type="text/javascript" language="JavaScript" src="scripts/XMLFunctions.js"></script>
+	   
+	    <script>
+	        var hasRightExport = parent.parent.frames['drToolbar'].dr["RIGHTS.EXPORT"];
+	        <assign hasExportRight = "no">
+	        if(hasRightExport){
+	          <assign hasExportRight = "yes">
+	        }
+
+	    	function CheckAll(btn){
+				var inputs = document.getElementsByTagName('input');
+		  		var chkbox;
+		  		for (var i = 0; i < inputs.length; i++) {
+		    		chkbox = inputs[i];
+		    		if (chkbox && chkbox.name.substring(0,4) == "chk_") {
+		      			chkbox.checked= btn.checked;
+		    		}
+		  		}
+				
+			}
+			
+	    	function publishDocs(){
+	    		var sendForm = document.getElementById('send');
+	    		var inputs = document.getElementsByTagName('input');
+		  		var chkbox;
+		  		var ctr = 0;
+		  		for (var i = 0; i < inputs.length; i++) {
+		    		chkbox = inputs[i];
+		    		if (chkbox && chkbox.name.substring(0,4) == "chk_") {
+		      			if(chkbox.checked){
+		      				var eltURI = document.createElement('INPUT');
+						    eltURI.type = "hidden";
+						    eltURI.id = "URI";
+						    eltURI.name = "URI";
+						    eltURI.value = chkbox.getAttribute('csURI');;
+						    
+						    var eltPath = document.createElement('INPUT');
+						    eltPath.type = "hidden";
+						    eltPath.id = "Path";
+						    eltPath.name = "Path";
+						    eltPath.value = chkbox.getAttribute('csPath');;
+						    sendForm.appendChild(eltURI);
+						    sendForm.appendChild(eltPath);
+						    ctr++;
+		      			}
+		    		}
+		  		}
+		  		sendForm.Comment.value = document.getElementById("txtComment").value;
+		  		sendForm.ExportMetadata.value = document.getElementById("exportMetadata").checked;
+		  		if(ctr != 0) {
+		  			sendForm.submit();
+		  		} else {
+		  			alert("${tr.PleaseChooseARecord}");
+		  		}
+	    	}
+	    	
+	    </script>
+	</head>
+
+	<body>
+		<if !DRMDOM.ELEMENTS.ELEMENT>
+	    	<div align="center" class="fontred"><br/><br/>${tr.EmptyResultSet}</div>
+	    </if>
+	    <if DRMDOM.ELEMENTS.ELEMENT>
+		    <table border="0" style="border-collapse: collapse;border-color:white;" width="100%">
+		    	<tr>
+		    		<td>
+						<table border="0" style="border-collapse: collapse;border-color:white;" width="100%">
+				        	<thead>
+			          			<tr>
+			          				<th width="20"></th>
+			          				<th align="left">${tr.Name}</th>
+			          				<th align="left">${tr.Path}</th>
+			          				<th align="left"><if Published == "false" && Status == "OPEN" && hasRight == "true"><input type="checkbox" checked="true"  name="chkAll" onClick="CheckAll(this)" ></if></th>
+			          			</tr>
+			          		</thead>
+			          		<tbody>
+			          		<assign counter = 0>
+			      				<list DRMDOM.ELEMENTS.ELEMENT as Element>
+			      				<assign ClassTR = "alternation_col2">
+			      				 <if counter%2 ==0><assign ClassTR = "alternation_col1" ></if>
+			      					<tr id="${Element.URI._text}" style="cursor:pointer;" class="${ClassTR}">
+										<td align="left" width="20" onclick="openOneRecordFrame('${Element.DBNAME._text}', '${Element.TBNAME._text}', '${Element.UKVALUE._text}')"><img src="icons/icon16/icon_doc.png"/></td>
+										<td align="left" onclick="openOneRecordFrame('${Element.DBNAME._text}', '${Element.TBNAME._text}', '${Element.UKVALUE._text}')">${Element.LABEL._text}</td>
+										<td align="left" onclick="openOneRecordFrame('${Element.DBNAME._text}', '${Element.TBNAME._text}', '${Element.UKVALUE._text}')">${Element.@PATH._text}</td>
+										<td align="left"><if Published == "false" && Status == "OPEN" && hasRight == "true"><input type="checkbox" checked="true" csURI="${Element.URI._text}" csPath="${Element.@PATH._text}" name="chk_${Element.URI._text}"></if></td>
+									</tr>
+									 <assign counter = counter + 1>
+								</list>
+			          		</tbody>
+				      	</table>
+	      			</td>
+	      		</tr>
+	      		<tr><td><br/></td></tr>
+	      		<tr>
+	      			<td>
+	      				<if Published == "false" && Status == "OPEN" && hasRight == "true">
+		      				<table border="0" style="border-collapse: collapse;border-color:white;" width="100%">
+						    	<tr>
+						    		<td><b>${tr.AddAComment} : </b></td>
+						    		<td align="left"><input type="text" style="width:500px" id="txtComment" /></td>
+						    	</tr>
+						    	<tr><td><br/></td></tr>
+						    	<tr>
+						    		<td><b>${tr.ExportMetadata} : </b></td>
+						    		<td align="left" ><input type="checkbox" checked="true" id="exportMetadata"></td>
+						    	</tr>
+						    	<tr>
+						    	   <if hasExportRight == "yes">
+						    		<td colspan="2">
+						    			<a class="button" style="margin-left:40%;margin-top:25px;" border="0" href="#" onclick="publishDocs();" ><span><img src="icons/icon16/icon_check.png" border="0" class="icon">${tr.Publish}</span></a>
+						    		</td>
+						    	 </if>
+						    	</tr>
+						    </table>
+						</if>
+	      			</td>
+	      		</tr>
+	      	</table>
+	    </if>
+      	<form id="send" name="send" method="POST" action="DRMUtilities" target="drContent">
+      		<input type="hidden" id="DRKey" name="DRKey" value="${DRKey}" />
+      		<input type="hidden" id="srvAction" name="srvAction" value="publishDocs" />
+      		<input type="hidden" id="Publisher" name="Publisher" value="${Publisher}" />
+      		<input type="hidden" id="Comment" name="Comment" value="" />
+      		<input type="hidden" id="ExportMetadata" name="ExportMetadata" value="" />
+      		<input type="hidden" id="UseFM" name="UseFM" value="yes" />
+      		<input type="hidden" id="Template" name="Template" value="apps/drm/templates/done.htm" />
+    	</form>
+	</body>
+</html>

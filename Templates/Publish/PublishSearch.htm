@@ -1,0 +1,225 @@
+<html>
+<!-- template PublishSearch.htm -->
+
+<head>
+<!-- Version : $Revision: 1.47 $ -->
+
+<title>PUBLICATION</title>
+<link rel="stylesheet" type="text/css" href="css/default.css">
+
+<script>
+function fSendResult()
+{
+  var vFormSend = document.forms.send;
+  var group = "no";
+	if (document.getElementById('chkGroup').checked) {
+	  group = "yes";
+	}
+	
+	var zipFile = "no";
+	if (document.getElementById('chkZipFile').checked) {
+	  zipFile = "yes";
+	}
+  vFormSend.Group.value = group;
+  vFormSend.ZipFile.value = zipFile;
+  vFormSend.submit();
+}
+
+function fChangeTemplateOut(obj) {
+  for (var j = 0; j < obj.length; j++)
+	  if (obj.options[j].selected == true){
+      var optFileExtension = obj.options[j].getAttribute("csFileExtension");
+      objFileExtension =document.forms.send.FileExtension;
+      objFileExtension.value = "";
+      if (optFileExtension)
+        objFileExtension.value = optFileExtension;
+        
+        
+      var optUsePDFMerger = obj.options[j].getAttribute("csUsePDFMerger");
+      objUsePDFMerger =document.forms.send.UsePDFMerger;
+      objUsePDFMerger.value = "";
+      if (optUsePDFMerger)
+        objUsePDFMerger.value = optUsePDFMerger;  
+        
+        
+      var optParse = obj.options[j].getAttribute("csParse");  
+      objParse =document.forms.send.Parse;
+      objParse.value = "";
+      if (optParse)
+        objParse.value = optParse;        
+
+      break;
+    }
+}
+
+</script>
+<!--
+<params>
+ <param>
+    <command>Select ${db.FIELDS} From CSTABLES Where TableName='${TBName}' And DBName='${DBName}'</command>
+    <TableName>CSTABLES</TableName>
+    <rs>csFields</rs>
+    <xml>yes</xml>
+  </param>
+</params>
+-->
+
+
+<body>
+    <center>
+        <form id="send" method="post" action="Publish">
+            <input type="hidden" id="DBName" name="DBName" value="${DBName}">
+            <input type="hidden" id="DBTable" name="DBTable" value="${DBTable}">
+            <input type="hidden" id="TableName" name="TableName" value="${TBName}">
+            <input type="hidden" id="Template" name="Template" value="Publish">
+            <input type="hidden" id="TemplateProgress" name="TemplateProgress" value="PublishProgress">
+            <input type="hidden" id="Keys" name="Keys" value="${KeysToPublish}">
+            <input type="hidden" name="FileExtension" id="FileExtension" value="">
+            <input type="hidden" name="Parse" id="Parse" value="">
+            <input type="hidden" name="TemplateOut" id="TemplateOut" value="">
+            <input type="hidden" name="FieldLabel" id="FieldLabel" value="">
+            <input type="hidden" name="OrderBy" id="OrderBy" value="${FOrderBy}">
+            <input type="hidden" name="Group" id="Group" value="">
+            <input type="hidden" name="ZipFile" id="ZipFile" value="">
+            <input type="hidden" name="UsePDFMerger" value="">
+
+            <table width="713px" border="0" cellpadding="0" cellspacing="0" class="tablecontainer">
+                <tr>
+                    <td>
+                        <h1>${tr.Publication} - ${tr.Table:} ${TBName}, ${tr.Application:} ${DBName}</h1>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <table width="90%" border="0" rules="groups" border="0" cellpadding="5" style="position: relative; left: 40px">
+                            <tr>
+                                <td colspan="3" height="25"><font>${tr.OutputFileFormat}</font></td>
+                            </tr>
+                            <tr>
+                                <td><b>${tr.TemplateOut}</b></td>
+                                <td>
+                                    <select id="TemplateOut" size="1" name="TemplateOut" csValue="" csMulti="unchecked" csSep="" onchange="fChangeTemplateOut(this)">
+                                        <option value="">${tr.XMLFormatNoForm}</option>
+                                        <option value="Publish/HorizontalFO.xsl" csFileExtension="pdf">${tr.PDFTable}</option>
+                                        <option value="Publish/VerticalFO.xsl" csFileExtension="pdf">${tr.PDFList}</option>
+                                        <option value="Publish/VerticalDocsFO.xsl" csFileExtension="pdf" csUsePDFMerger="yes">${tr.PDFListDocs}</option>
+                                        <option value="Publish/Vertical.xsl" csFileExtension="html">${tr.HTMLListXSL} </option>
+                                        <option value="Publish/Vertical.xsl" csFileExtension="doc" csParse="yes">${tr.WORDListXSL}</option>
+                                        <option value="Publish/Extract_0">${tr.HTMLListCSS}<i></option>
+                                        <option value="Publish/PresseFO.xsl" csFileExtension="pdf">${tr.PDFPresse}</option>
+                                        <option value="Publish/Presse.xsl" csFileExtension="htm">${tr.HTMLPresse}</option>
+                                        <option value="Publish/CstablesTabule.xsl" csFileExtension="xls">${tr.DefineStructureExcel}</option>
+                                </select>
+                                <td><i>${tr.SelectTemplateForYourTable}</i></td>
+                            </tr>
+                            </tr>
+                            <tr valign="top">
+                                <td colspan="3" height="25"><font><br />${tr.FileNamesAndSort}</font></td>
+                            </tr>
+                            <tr>
+                                <td><b>${tr.FileLabelField}</b></td>
+                                <td>
+                                    <select id="FieldLabel" size="1" name="FieldLabel" csValue="" csMulti="unchecked" csSep="">
+                                        <if TBName>
+                                            <option value="">${tr.No_Field}</option>
+                                            <foreach field in csFields.csFields.record.FIELDS.table.field>
+                                            <option value="${field.name._text}">${field.desc._text}</option>
+                                            </foreach>
+                                        <else>
+                                            <option value="">${tr.SelectATable}</option>
+                                        </if>
+                                    </select>
+                                </td>
+                                <td><i>${tr.KeyIsDefault}</i></td>
+                            </tr>
+                            <tr>
+                                <td><b>${tr.SortField}</b></td>
+                                <td>
+                                    <select id="OrderBy" size="1" name="OrderBy" csValue="" csMulti="unchecked" csSep="">
+                                        <if TBName>
+                                            <option value="">${tr.No_Field}</option>
+                                            <foreach field in csFields.csFields.record.FIELDS.table.field>
+                                            <option value="${field.name._text}">${field.desc._text}</option>
+                                            </foreach>
+                                        <else>
+                                            <option value="">${tr.SelectATable}</option>
+                                        </if>
+                                    </select>
+                                </td>
+                                <td><i>${tr.OrderOfFilesInFolder}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="2" height="25"><font><br />${tr.OrderingAndGroupingFiles}</font></td>
+                                <td>
+                                    <br />
+                                    <i>${tr.YouCanChooseSeveralGroupingLevels}</i>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><b>${tr.GroupByFields}</b></td>
+                                <td colspan="2" align="center">
+                                    <a border="0" href="#" title="${tr.Delete}" onclick="removeRow(getBlockCell(this))">
+                                        <img src="icons/icon16/icon_bin.png" border="0" class="icon">
+                                    </a>
+                                    <a border="0" href="#" title="${tr.Add}" onclick="cloneRow(getBlockCell(this))">
+                                        <img src="icons/icon16/icon_plus.png" border="0" class="icon"></span>
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>&nbsp;</td>
+                                <td colspan="2">
+                                    <table border="0" cellpadding="2" cellspacing="0" id="FIELDS">
+                                        <tbody>
+                                            <tr>
+                                                <td>
+                                                    <select id="ClassField" size="1" name="ClassField" csValue="" csMulti="unchecked" csSep="">
+                                                        <if TBName>
+                                                            <option value="">${tr.No_Field}</option>
+                                                            <foreach field in csFields.csFields.record.FIELDS.table.field>
+                                                            <option value="${field.name._text}">${field.desc._text}</option>
+                                                            </foreach>
+                                                        <else>
+                                                            <option value="">${tr.SelectATable}</option>
+                                                        </if>
+                                                    </select>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><b>${tr.ConsolidateFiles}</b></td>
+                                <td>
+                                    <input type="checkbox" id="chkGroup" name="chkGroup" value="">
+                                </td>
+                                <td><i>${tr.FilesConsolidatedByGroupByField}</i></td>
+                            </tr>
+                            <tr>
+                                <td valign="top"><b>${tr.ZipFile}</b></td>
+                                <td>
+                                    <input type="checkbox" id="chkZipFile" name="chkZipFile" value="">
+                                </td>
+                                <td><i>${tr.ZIPFileCreatedLocallyOrOnServer}</i></td>
+                            </tr>
+                        </table>
+                        <br />
+                        <br />
+                    </td>
+                </tr>
+            </table>
+        </form>
+
+
+        <input type="button" onclick="fSendResult();" value="${tr.Submit}" />
+        <input type="button" onclick="document.forms.send.reset();" value="${tr.Reset}" style="background:#99999a;"/>
+
+        <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+        <SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+        <SCRIPT LANGUAGE="JavaScript" SRC="scripts/ecsform.js"></SCRIPT>
+    </center>
+</body>
+</html>
+
+

@@ -1,0 +1,1 @@
+This directory may contain EverSuite SQL & FT filters

@@ -1,0 +1,318 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+  <HEAD>
+    <!-- Version : $Revision: 1.22 $ -->
+    <!-- Template : ${Template} -->
+    
+    <!-- Call example
+        License?Cmd=GetCreationSkel&Template=/apps/license/templates/CreateLicense.htm&UseFM=yes
+    -->
+    
+    <!-- Example of XML to prepare the template
+    <?xml version="1.0" encoding="ISO-8859-1"?>
+    <LicenseResult>
+       <Cmd>GetCreationSkel</Cmd>
+       <ResultCode>0</ResultCode>
+       <ResultMsg />
+       <LicenseCreationSkeleton>
+          <creationdate>2008-09-12 16:13:14</creationdate>
+          <creatordn></creatordn>
+          <esversion></esversion>
+          <services>
+             <service name="core">
+                <restraint label="Max Date" name="maxdate" value="" />
+                <restraint label="Max Users" name="maxusers" value="" />
+             </service>
+          </services>
+       </LicenseCreationSkeleton>
+    </LicenseResult>
+    -->
+    <!-- Example of XML result
+    <?xml version="1.0" encoding="ISO-8859-1" ?>
+    <PKIResult>
+        <Cmd>CreateLicense</Cmd>
+        <ResultCode>PKIErrNoUserCertificate</ResultCode>
+        <Result>PKI+***+Pas+de+certificat+dans+le+d%E9pot+PKI+pour+l%27utilisateur+LicenseJMF</Result>
+        <Identity>LicenseJMF</Identity>
+    </PKIResult>
+    -->
+    
+    <LINK REL="stylesheet" TYPE="text/css" HREF="css/${se.stylesheet}"/>
+    <link rel="stylesheet" type="text/css" href="apps/license/css/license.css">    
+    <script type="text/javascript" language="JavaScript" src="ShowPage?Template=/apps/license/scripts/CreateLicense.js&ContentType=text/javascript&UseFM=yes"></script>
+    <script type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=../scripts/AsyncCmd.js&ContentType=text/javascript&UseFM=yes"></script>
+  </HEAD>
+  
+  <BODY>
+<if FMRoot.PKIResult && FMRoot.PKIResult.ResultCode != "0">
+            <script>
+    <if FMRoot.PKIResult.Result != "">
+                alert( "${FMRoot.PKIResult.Result._text}" ); 
+    <else>
+                alert( "${FMRoot.PKIResult.ResultCode._text}" ); 
+    </if> 
+            </script>
+<else>
+    <if isRedirect = "yes">
+      <assign step1Disp = "none">
+      <assign step2Disp = "block">
+    <else>
+      <assign step1Disp = "block">
+      <assign step2Disp = "none">
+    </if>
+    <assign LIC = FMRoot.LicenseResult.LicenseCreationSkeleton>
+      <div id="DivStepLicenseEditExisting" style="display:${step1Disp};">
+        <table width="100%" border="0" style="margin-left:150px;margin-top:100px;">
+        <caption>${tr.LicenseEditExisting}</caption>
+        <form id="Form_ReadLicense" name="Form_ReadLicense" ENCTYPE="multipart/form-data" method="post" action="License" target="_self">
+        
+           <tr>
+             <td align="center">
+               <h3 style="cursor:pointer;" onClick="document.getElementById('div_existingLicense').style.display = 'block';" onMouseOver="document.getElementById('importIcon').src='apps/license/images/icn_import_on.gif';" onMouseOut="document.getElementById('importIcon').src='apps/license/images/icn_import_off.gif';" >
+                 <img src="apps/license/images/icn_import_off.gif" id="importIcon" style="position:relative;top:20px;">&nbsp;${tr.ImportLicense}
+               </h3>
+               <div id="div_existingLicense" style="display:none;">
+                 <table width="90%" cellpadding="12">
+                   <tr>
+                      <td>${tr.LicenseExistingPath}</td>
+                      <td><input type="file" id="ReadPath"  name="ReadPath" value="${ReadPath}" /></td>
+                      <td><input type="button" id="divBtn_import" onclick="importLicense()" value="${tr.LicenceReadButton}" /></td>
+                   </tr>
+                 </table>
+               </div>
+               <h3 onClick="openStep('2');" style="cursor:pointer;" onMouseOver="document.getElementById('createIcon').src='apps/license/images/icn_create_on.gif';" onMouseOut="document.getElementById('createIcon').src='apps/license/images/icn_create_off.gif';" >
+                 <img src="apps/license/images/icn_create_off.gif" id="createIcon" style="position:relative;top:20px;">&nbsp;${tr.CreateaNewLicense}
+               </h3>
+             </td>
+           </tr>
+    
+          <input id="Cmd" name="Cmd" type="hidden" value="ReadLicense" />
+          <input id="FM" name="FM" type="hidden" value="yes" />
+          <input id="Template" name="Template" type="hidden" value="/apps/license/templates/CreateLicense.htm" />
+          <input type="hidden" name="isRedirect" value="yes">
+        </form>
+        </table>
+      </div>
+    
+      <div id="DivStepLicenseGlobalAttrs" style="display:${step2Disp};">
+        <table width="100%" border="0">
+           <tr>
+             <td align="center">
+              <div style="font-size:11px;text-align:left">
+                <b>${tr.CreationDate}</b>:&nbsp;<input type="input" id="CreationDate" value="${LIC.creationdate._text}" readonly class="readonly" /><br/>
+        <if LIC.creatordn._text && LIC.creatordn._text != "">
+                <b>${tr.LicenseCreatorDN}</b>:&nbsp;<input type="input" id="CreatorDN" size="50" class="readonly" value="${LIC.creatordn._text}" readonly/>
+        <else>
+                <input type="hidden" id="CreatorDN" class="readonly" value="${LIC.creatordn._text}" />
+        </if>
+              </div>
+             </td>
+           </tr>
+        </table>
+      </div>
+    
+      <div id="DivStepLicenseServicesSpecific" style="display:${step2Disp};">
+        <table width="100%" border="0">
+        <caption>${tr.LicenseServicesSpecific}</caption>
+           
+           <tr style="vertical-align:top;">
+             <td align="left">
+              <table width="400px" cellpadding="0" border="0">
+               <tr>
+                  <td align="left"><b>${tr.LicenseESVersion}</b>&nbsp;:&nbsp;<input type="input" id="ESVersion" value="${LIC.esversion._text}" /></td>
+               </tr>
+               <tr>
+                  <td align="left"><b>${tr.LicenseOwner}</b>&nbsp;:&nbsp;<input type="input" id="LicenseOwner" value="${LIC.licenseowner._text}" /><br/><br/><br/></td>
+               </tr>
+               <tr>
+                 <td align="center">
+    <list LIC.services.service as SV>
+    <assign LAST_SVINDEX = SV_index>
+    <assign SERVICEID = "service_" + SV_index>
+    <assign SERVICENAME = SV.@name._text>
+    <if SERVICENAME == "core">
+      <assign STYLE = "display:block">
+      <assign TITLE = "Noyau EverSuite">
+    <else>
+      <assign STYLE = "display:none">
+      <assign TITLE = SERVICENAME>
+    </if>
+                 <div id="divService_${SERVICENAME}" style="${STYLE}" >
+                   <table id="${SERVICEID}" name="${SERVICENAME}" width="99%" cellpadding="6" class="defaultGenTable" style="margin-bottom:30px;">
+                     <tr><td colspan="3" class="title"><img src="images/dot.gif">&nbsp;${TITLE}</td></tr>
+        
+        <list SV.restraint as RT>
+        <assign RESTID = SERVICEID + "_rest_" + RT_index>
+        <assign RESTNAME = RT.@name._text>
+        <assign RESTVALUE = RT._text>
+                     <script>showServiceIfValue("${RESTVALUE}", "${SERVICENAME}");</script>
+                     <tr>
+                        <td>${RT.@label._text}</td>
+                        <td><input type="input" id="${RESTID}" name="${RESTNAME}" value="${RESTVALUE}" /></td>
+                        
+        <if RESTNAME == "maxdate">
+                        <td style="font-size:10px;font-style:italic;">${tr.LicenseDateFormat_YYYY-MM-DD_hh:mm:ss}</td>
+        </if>
+                     </tr>
+        </list>
+        
+                   </table>
+                 </div>
+    </list>
+    
+    
+    <assign LAST_SVINDEX = LAST_SVINDEX + 1>
+    <assign SERVICEID = "service_" + LAST_SVINDEX>
+    <assign SERVICENAME = "contentmanagement">
+    <assign STYLE = "display:none">
+    <assign TITLE = "Content Management">
+                 <div id="divService_${SERVICENAME}" style="${STYLE}" >
+                   <table id="${SERVICEID}" name="${SERVICENAME}" width="99%" cellpadding="6" class="defaultGenTable" style="margin-bottom:30px;">
+                      <tr><td colspan="3" class="title"><img src="images/dot.gif">&nbsp;${TITLE}</td></tr>
+    
+                      <script>showServiceIfValue("", "${SERVICENAME}");</script>
+                      <tr>
+                            <td>Limite date</td>
+                            <td><input type="input" value="" name="maxdate" id="${SERVICEID}_rest_0"></td>                   
+                            <td style="font-size:10px;font-style:italic;">(Format: YYYY-MM-DD hh:mm:ss)</td>
+                      </tr>
+                      <script>showServiceIfValue("", "${SERVICENAME}");</script>
+                      <tr>
+                            <td>Max users</td>
+                            <td><input type="input" value="" name="maxusers" id="${SERVICEID}_rest_1"></td>                    
+                      </tr>
+                      <script>showServiceIfValue("", "${SERVICENAME}");</script>
+                      <tr>
+                            <td>Max user sessions</td>
+                            <td><input type="input" value="" name="maxactiveusers" id="${SERVICEID}_rest_2"></td>
+                      </tr>
+                    </table>
+                </div>
+    
+    <assign LAST_SVINDEX = LAST_SVINDEX + 1>
+    <assign SERVICEID = "service_" + LAST_SVINDEX>
+    <assign SERVICENAME = "desktopintegration">
+    <assign STYLE = "display:none">
+    <assign TITLE = "Desktop Integration">
+                 <div id="divService_${SERVICENAME}" style="${STYLE}" >
+                   <table id="${SERVICEID}" name="${SERVICENAME}" width="99%" cellpadding="6" class="defaultGenTable" style="margin-bottom:30px;">
+                      <tr><td colspan="3" class="title"><img src="images/dot.gif">&nbsp;${TITLE}</td></tr>
+    
+                      <script>showServiceIfValue("", "${SERVICENAME}");</script>
+                      <tr>
+                			<td>Limite date</td>
+                			<td><input type="input" value="" name="maxdate" id="${SERVICEID}_rest_0"></td>                   
+                			<td style="font-size:10px;font-style:italic;">(Format: YYYY-MM-DD hh:mm:ss)</td>
+            		  </tr>
+                      <script>showServiceIfValue("", "${SERVICENAME}");</script>
+                      <tr>
+                			<td>Max users</td>
+                			<td><input type="input" value="" name="maxusers" id="${SERVICEID}_rest_1"></td>                    
+                	  </tr>
+                      <script>showServiceIfValue("", "${SERVICENAME}");</script>
+                	  <tr>
+                			<td>Max user sessions</td>
+                			<td><input type="input" value="" name="maxactiveusers" id="${SERVICEID}_rest_2"></td>
+                	  </tr>
+                	</table>
+                </div>
+    
+    <assign LAST_SVINDEX = LAST_SVINDEX + 1>
+    <assign SERVICEID = "service_" + LAST_SVINDEX>
+    <assign SERVICENAME = "outlookintegration">
+    <assign STYLE = "display:none">
+    <assign TITLE = "Outlook Integration">
+                <div id="divService_${SERVICENAME}" style="${STYLE}" >
+                  <table id="${SERVICEID}" name="${SERVICENAME}" width="99%" cellpadding="6" class="defaultGenTable" style="margin-bottom:30px;">
+                    <tr><td colspan="3" class="title"><img src="images/dot.gif">&nbsp;${TITLE}</td></tr>
+                    
+                    <script>showServiceIfValue("", "${SERVICENAME}");</script>
+            		<tr>
+            			<td>Limite date</td>
+            			<td><input type="input" value="" name="maxdate" id="${SERVICEID}_rest_0"></td>                   
+            			<td style="font-size:10px;font-style:italic;">(Format: YYYY-MM-DD hh:mm:ss)</td>
+            		</tr>
+                    <script>showServiceIfValue("", "${SERVICENAME}");</script>
+            		<tr>
+            			<td>Max users</td>
+            			<td><input type="input" value="" name="maxusers" id="${SERVICEID}_rest_1"></td>                    
+            		</tr>
+                    <script>showServiceIfValue("", "${SERVICENAME}");</script>
+            		<tr>
+            			<td>Max user sessions</td>
+            			<td><input type="input" value="" name="maxactiveusers" id="${SERVICEID}_rest_2"></td>
+            		</tr>
+            	  </table>
+                </div>
+    
+    
+    
+                 </td>
+               </tr>
+              </table>          
+             </td>
+             <td align="right">
+                    <!-- Liste des Services pour select -->
+                    <table width="300px" border="0" cellpadding="0" cellspacing="0" class="serviceListTable" onClick="openServiceList()">
+                      <tr>
+                        <td class="serviceListDivLeft">&nbsp;</td>
+                        <td class="serviceListDivCenter"><b>${tr.AddRestrictionToSpecifiedService}</b></td>
+                        <td class="serviceListDivRight">&nbsp;</td>              
+                      </tr>
+                    </table>
+                    <div id="divChooseServiceList" class="chooseServiceDiv">
+                    <h3 style="padding-top:0px;padding-bottom:0px;margin-top:5px;margin-bottom:5px;">JAVA Services</h3>
+          <list LIC.services.service as SV>
+          <assign SERVICENAME = SV.@name._text>
+          <if SERVICENAME != "core">
+                       <div style="padding:1px;cursor:pointer;padding-left:5px;" onClick="selectServiceToAdd('${SERVICENAME}');">${SERVICENAME}</div>
+          </if>
+          </list>
+                       <h3 style="padding-top:0px;padding-bottom:0px;margin-top:5px;margin-bottom:5px;">Sharepoint Services</h3>
+                       <div style="padding:1px;padding-left:5px;cursor:pointer;" onClick="selectServiceToAdd('contentmanagement');">content management</div>
+                       <div style="padding:1px;padding-left:5px;cursor:pointer;" onClick="selectServiceToAdd('outlookintegration');">outlook integration</div>
+                       <div style="padding:1px;padding-left:5px;cursor:pointer;" onClick="selectServiceToAdd('desktopintegration');">desktop integration</div>
+                    </div>
+                    <!-- Fin de la liste -->
+    
+             </td>
+           </tr>
+           <tr>
+             <td align="center" colspan="2">
+               <input type="button" id="divBtn_next" onclick="openStep('3')" value="${tr.Next}" />
+             </td>
+           </tr>
+        </table>
+      </div>
+    
+      <div id="DivStepLicenseCreate" style="display:none;">
+        <table width="100%" border="0">
+        <caption>${tr.LicenseCreate}</caption>
+           <tr>
+            <td align="right">
+              <input type="button" id="divBtn_previous" onclick="openStep('2')" value="${tr.Back}" />
+            </td>
+            <td align="right">
+              <input type="button" id="divBtn_sample" onclick="showHideXML()" value="${tr.Result}" />
+            </td>
+            <td align="left">
+              <input type="button" id="divBtn_valid" onclick="fCreateLicense()" value="${tr.LicenseCreateButton}" />
+            </td>
+           </tr>
+           <tr>
+            <td colspan="3" align="center"><TEXTAREA id="LicenseXML" readonly="true" cols="70" rows="20" style="display:none;"></TEXTAREA></td>
+           </tr>
+        </table>
+      </div>
+    
+        <form id="Form_CreateLicense" name="Form_CreateLicense" ENCTYPE="multipart/form-data" method="post" action="PKI" target="_self">
+          <input id="Action" name="Action" type="hidden" value="Admin" />
+          <input id="Cmd" name="Cmd" type="hidden" value="CreateLicense" />
+          <input id="Data" name="Data" type="hidden" value="" />
+          <input id="FM" name="FM" type="hidden" value="yes" />
+          <input id="Template" name="Template" type="hidden" value="/apps/license/templates/CreateLicense.htm" />
+          <input type="hidden" name="isRedirect" value="yes">
+        </form>
+</if>
+  </BODY>
+</HTML>

@@ -1,0 +1,321 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- Version : $Revision: 1.6 $ -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    <meta http-equiv="Content-Language" content="fr">
+    <title>${tr.ManageBatches}</title>
+    <link rel="stylesheet" type="text/css" href="apps/mss/css/esmss.css">
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <script>
+    <!--
+      var fctXMLDoc = XmlDocument.create();
+      fctXMLDoc.async=false;
+      //
+      //Affichage dans un div ou alert
+      //du message éventuel du servlet
+      function sendXmlHttp( vUrl, divname)
+      {
+        var xmlHttp = XmlHttp.create();
+        var bAsync = false;
+        xmlHttp.open('POST', vUrl, bAsync);
+        xmlHttp.send(null);
+        fctXMLDoc.loadXML(xmlHttp.responseText);
+        var vStr = fctXMLDoc.documentElement.childNodes[0].firstChild.nodeValue;
+
+        if (vStr == "ERROR") {
+          alert("Erreur de traitement");
+        }
+        return true;
+      }
+
+      //Appel du formulaire de création des lots
+      function fOpenLot() {
+        var vLotKey="";
+        var vLockOK="";
+        //Récupération du lot selectionné
+        var formopenlot = document.forms.OpenLot;
+        var formwork = document.forms.work;
+        var rdLocalPath = document.getElementsByName ("rdLocalPath");
+        for (i = 0; i < rdLocalPath.length; i++) {
+          if ( rdLocalPath[i].checked == true) {
+            vLotKey = rdLocalPath[i].value;
+          }
+        }
+        if (vLotKey) {
+          //Appel XmlHttp pour lock du LOT
+          var xmlHttp = XmlHttp.create();
+          var bAsync = false;
+          xmlHttp.open('POST', "SCNAPI?Action=LockLot&Lotdkey=" + vLotKey + "&TableName=SCNLOTS&DBName=${DBName}", bAsync);
+          xmlHttp.send(null);
+
+          //vLockOK = xmlHttp.responseText;
+          fctXMLDoc.loadXML(xmlHttp.responseText);
+          vLockOK = fctXMLDoc.documentElement.childNodes[0].firstChild.nodeValue;
+
+          if (vLockOK != "ERROR") {
+            //Appel XmlHttp pour ouverture du LOT et recuperation clef mode adhoc + JssTetxe
+            var bAsync = false;
+            xmlHttp.open('POST', "SCNAPI?Action=OpenLot&Lotdkey=" + vLotKey + "&TableName=SCNLOTS&DBName=${DBName}", bAsync);
+            xmlHttp.send(null);
+            fctXMLDoc.loadXML(xmlHttp.responseText);
+            var vRespOpen = fctXMLDoc.documentElement.childNodes[1].childNodes[0].firstChild.nodeValue;
+            var parts = vRespOpen.split(",");
+            var vModeKey = parts[0];
+            var vJssTexte = parts[1];
+            var vCnfConfName = "";
+
+            var vUrl = "GetRecords?Template=apps/mss/templates/SCNNumerisation&DBName=${DBName}&TableName=${TableName}"
+            vUrl += "&LOTKEY=" +vLotKey+ "&MODEKEY=" +vModeKey+ "&JSSTEXTE=" + vJssTexte+ "&CnfConfName="+vCnfConfName;
+            window.open(vUrl, "_self");
+          }
+          else {
+            alert ("${tr.CannotOpenRecordUnavailable}");
+          }
+        }
+        else {
+          alert ("${tr.SelectABatch}");
+        }
+      }
+
+      function fCreateLot() {
+        window.open('SCNAPI?Action=EnumMode&Template=apps/mss/templates/SCNInsertLot', '_blank', 'width=350,height=200');
+      }
+
+
+      function fValidateLot() {
+        var vLotKey="";
+        //Récupération du lot selectionné
+        var formwork = document.forms.work;
+        var rdLocalPath = document.getElementsByName ("rdLocalPath");
+        for (i = 0; i < rdLocalPath.length; i++) {
+          if ( rdLocalPath[i].checked == true) {
+            vLotKey = rdLocalPath[i].value;
+          }
+        }
+
+        //Contrôler qu'il y a bien un lot sélectionné
+        if (vLotKey)
+        {
+          if (sendXmlHttp("SCNAPI?Action=ValidateLot&Lotdkey=" + vLotKey, "")) {
+            refreshLocal();
+          }
+        }
+        else
+        {
+          alert ("${tr.SelectABatch}");
+        }
+      }
+      function refreshLocal() {
+        window.location.href=window.location;
+      }
+
+      function fUnlockLot() {
+        var vLotKey="";
+        //Récupération du lot selectionné
+        var formwork = document.forms.work;
+        var rdLocalPath = document.getElementsByName ("rdLocalPath");
+        for (i = 0; i < rdLocalPath.length; i++) {
+          if ( rdLocalPath[i].checked == true) {
+            vLotKey = rdLocalPath[i].value;
+          }
+        }
+
+        //Contrôler qu'il y a bien un lot sélectionné
+        if (vLotKey)
+        {
+          if(sendXmlHttp("SCNAPI?Action=UnlockLot&Lotdkey=" + vLotKey + "&TableName=SCNLOTS&DBName=${DBName}", "")) {
+            refreshLocal();
+          }
+        }
+        else
+        {
+          alert ("${tr.SelectABatch}");
+        }
+      }
+
+
+      function fSupLot() {
+        var vLotKey="";
+        //Récupération du lot selectionné
+        var formwork = document.forms.work;
+        var rdLocalPath = document.getElementsByName ("rdLocalPath");
+        for (i = 0; i < rdLocalPath.length; i++) {
+          if ( rdLocalPath[i].checked == true) {
+            vLotKey = rdLocalPath[i].value;
+          }
+        }
+
+        //Contrôler qu'il y a bien un lot sélectionné
+        if (vLotKey)
+        {
+          //Affichage dans une div plutôt que dans un alert mais le reload ne fonctionne plus ...
+          if (sendXmlHttp( "SCNAPI?Action=AbortLot&Lotdkey=" + vLotKey + "&TableName=SCNLOTS&DBName=${DBName}", "")) {
+          //Rafraichir la liste des lots dans l'état 1
+            refreshLocal();
+          }
+        }
+        else
+        {
+          alert ("${tr.SelectABatch}");
+        }
+      }
+
+      function fAnnuler() {
+        var sUrl = "";
+        sUrl += "ShowPage?Template=apps/mss/templates/SCNNumMenu";
+        sUrl += "&UseFM=yes";
+        window.open(sUrl, "_self");
+      }
+    //-->
+    function fSort(p_sTemplate, p_sDBName, p_sTableName, p_sSortType,
+      p_sSortField, p_sFirstRec, p_sMaxRows)
+    {
+      var sCom="";
+      sCom+="GetRecords";
+      sCom+="?Template="+p_sTemplate;
+      sCom+="&DBName="+p_sDBName;
+      sCom+="&TableName="+p_sTableName;
+    //  sCom+="&Page=${records_CurrentPage}";
+      sCom+="&OrderBy="+p_sSortField;
+      sCom+="&Action=this";
+    //  sCom+="&FirstRec="+p_sFirstRec;
+      sCom+="&FirstRec=0";
+      sCom+="&MaxRows="+p_sMaxRows;
+      if('a'==p_sSortType || 'A'==p_sSortType) {
+        //sCom+="&SortType=asc";
+      } else if('d'==p_sSortType || 'D'==p_sSortType) {
+        sCom+="&SortType=desc";
+      }
+      window.open(sCom, "_self");
+    }
+    </script>
+
+</head>
+<!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <Mode>query</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <rs>records</rs>
+    <Count>yes</Count>
+    <Where> SCN_ETATLOT = '1' </Where>
+    <OrderBy>${OrderBy}</OrderBy>
+    <LinkType>both</LinkType>
+    <ProcessLF>yes</ProcessLF>
+  </param>
+</params>
+-->
+  <body csTableName="${TableName}" csDBName="${DBName}" csTemplate="gIdents">
+    <CENTER>
+    <form id="work" method="POST" action="">
+		
+    <table width="100%">
+        <tr height="60px">
+          <td align="center" class="titleBg">
+          <br/><br/>		
+          <if !records>
+            <div align="center" class="fontred">${tr.NoBatchFound}</div>
+          <else>
+             <div class="titleTxt">${tr.BatchList}</div>
+          </td>
+        </tr>
+		</table>
+    <table id="worktable" border="0" style="border-collapse: collapse;margin-top:20px" onkeyup="doKeyUp()" width="100%">
+          <col span="9"/>
+          <col id="dropCol" style="display:none" span="1"/>
+          <thead>
+            <tr>
+              <th width=20></th>
+                <assign champs = [
+                {"name":"CSUKFIELD",       "tr":"${tr.dKey}"},
+                {"name":"SCN_ETATLOT",     "tr":"${tr.BatchStatus}"},
+                {"name":"SCN_NBDOCS",      "tr":"${tr.NbrDocuments}"},
+                {"name":"SCN_NBFILES",      "tr":"${tr.NbrFiles}"},
+                {"name":"SCN_LOCALSCANDIR",  "tr":"${tr.LocalScanBatchDir}"},
+                {"name":"SCN_SERVSCANDIR",  "tr":"${tr.ServerScanBatchDir}"},
+                {"name":"SCN_SCANMODE",    "tr":"${tr.Mode}"}]>
+
+              <foreach champ in champs>
+                <th>
+                  <table border="0" cellspacing="0" cellpadding="0" >
+                    <tr><th valign="middle" >${champ.tr}&nbsp;&nbsp;</th>
+                      <td>
+                        <table border="0" cellspacing="0" cellpadding="0" >
+                          <tr><td>
+                            <img src="images/orderedUp.gif" title="AscendingOrder" onclick="javascript: fSort('apps/mss/templates/SCNGestionLot', '${DBName}', '${TableName}', 'a', '${champ.name}', '0', '');" />
+                          </td></tr>
+                          <tr><td>
+                            <img src="images/orderedDown.gif" title="DescendingOrder" onclick="javascript: fSort('apps/mss/templates/SCNGestionLot', '${DBName}', '${TableName}', 'd', '${champ.name}', '0', '');" />
+                          </td></tr>
+                        </table>
+                      </td>
+                    </tr>
+                  </table>
+                </th>
+              </foreach>
+            </tr>
+          </thead>
+
+        <tbody>
+          <foreach record in records>
+            <tr <if (record.csRow?number)%2==0> class="alternation" </if> onkeypress="fKeyPress(this);" >
+              <td width=20 ><!--class="GridContentCenter"-->
+                <input type="radio" <if (record.csRow?number)==1>checked="checked"</if> value="${record.CSUKFIELD}" csTableName="${record.SCN_TABLENAME}" csDBTable="${record.SCN_DBTABLE}" name="rdLocalPath" csAction="select" />
+              </td>
+              <td width="20">${record.CSUKFIELD}</td>
+              <td>${record.SCN_ETATLOT}</td>
+              <td>${record.SCN_NBDOCS}</td>
+              <td>${record.SCN_NBFILES}</td>
+              <td>${record.SCN_LOCALSCANDIR}</td>
+              <td>${record.SCN_SERVSCANDIR}</td>
+              <td>${record.SCN_SCANMODE}</td>
+            </tr>
+          </foreach>
+        </tbody>
+      </table>
+    </if>
+  </form>
+  <br><div id="workdiv" style="display: none"></div>
+
+  <table>
+    <tr>
+      <td>
+        <input type="button" id="divBtn_scan" onclick="fOpenLot()" value="${tr.Scan}" />
+      </td>
+      <td>
+        <input type="button" id="divBtn_lot" onclick="fCreateLot()" value="${tr.CreateBatch}" />
+      </td>
+      <td>
+        <input type="button" id="divBtn_lotDelete" onclick="fSupLot()" value="${tr.DeleteBatch}" />
+      </td>
+      <if "${se.usercode}" == "admin">
+        <td>
+        <input type="button" id="divBtn_unlock" onclick="fUnlockLot()" value="${tr.UnlockBatch}" />
+        </td>
+      </if>
+    <tr>
+  </table>
+  </CENTER>
+  <br><div id="msgdiv" style="display: none"></div>
+
+  <form id="send" method="POST" action="GetRecords">
+    <input type="hidden" name="redirect" value="GetRecords?Template=${Template}&OrderBy=${OrderBy}&SortType=${SortType}" />
+    <input type="hidden" id="Template" name="Template" value="" />
+    <input type="hidden" id="DBName" name="DBName" value="${DBName}" />
+    <input type="hidden" id="TableName" name="TableName" value="${TableName}" />
+    <input type="hidden" id="Code" name="Code" value="" />
+    <input type="hidden" id="OrderBy" name="OrderBy" value="" />
+    <input type="hidden" id="SortType" name="SortType" value="" />
+    <input type="hidden" id="MaxRows" name="MaxRows" value="" />
+    <input type="hidden" id="dKey" name="dKey" value=cskey />
+  </form>
+
+  <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+  <SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+  <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+  </body>
+</html>

@@ -1,0 +1,187 @@
+<if "${hasRight(RECORD.UPDATE.WORKFLOW,ihm,user,${se.usercode})}" != "yes" >
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script>
+    var xmlHttpTmp = XmlHttp.create();
+    var fctXMLDoc = XmlDocument.create();
+    fctXMLDoc.async=false;
+
+       
+    
+    function sendURL(sURL,data) {
+      xmlHttpTmp.open('POST', sURL , false);
+      xmlHttpTmp.setRequestHeader('charset', 'UTF-8');
+      xmlHttpTmp.setRequestHeader('RequestType', 'XmlHttpStream');
+      if (data) {
+        xmlHttpTmp.send(data);
+      } else {
+        xmlHttpTmp.send('');
+      }
+      var responseText = xmlHttpTmp.responseText;
+      return responseText;
+    }
+
+  var _sFolderID = "";
+
+  var _sFeatures = 'toolbar=no,menubar=no,status=no,resizable=yes,scrollbars=yes';
+  function statsDoc() {
+    var record = getRecord();
+    var url = "GetRecords?Template=/apps/bam/templates/stats/DocsStats.htm"
+            + "&RecDBName="  + record.getDBName()
+            + "&RecTBName="  + record.getTableName()
+            + "&RecDBTable=" + record.getDBTable()
+            + "&RecCode="    + record.getCleanKey();
+    window.open(url,'_blank',_sFeatures);
+  }
+  function historyDemande(){
+    var url;
+    var record = getRecord();
+    if (_sFolderID != "") {
+      url = "ShowPage?UseFM=yes"
+          + "&Template=Records/frmIdents.htm"
+          + "&DBName=${sd.cfsDBName}"
+          + "&TableName=CASE_HISTORIC"
+          + "&Where=DEMAND_KEY="+_sFolderID;
+    } else {
+      url = "FLDUtilities?srvAction=getItemFolders"
+          + "&ItemURI=esdb:///"+record.getDBName()+"/"+record.getTableName()+"/"+record.getCleanKey()
+          + "&ContextService=cfs"
+          + "&redirect=GetRecords?UseFM=yes"
+          + ";Template=Records/frmIdents.htm"
+          + ";DBName=${sd.cfsDBName}"
+          + ";TableName=CASE_HISTORIC"
+          + ";Where=DEMAND_KEY=FLDKey";
+    }
+    window.open(url,'_blank',_sFeatures);
+  }
+  function gotoFolder() {
+    var record = getRecord();
+    var sURL = "ShowPage?Template=${sd.hdsPrfPath}/templates/FolderFrameTree.htm"
+             + "&Manage=yes"
+             + "&NodeLst=True"
+             + "&UseFM=yes"
+             + "&NodeType=${sd.hdsDfltNodeType}"
+             + "&ObjectURI=esdb:///"+record.getDBName()+"/"+record.getTableName()+"/"+record.getCleanKey()
+             + "&PrfURI="+record.getProfileURI();
+    window.open(sURL,'_blank',_sFeatures);
+  }
+  function cfsPrintPDF (docTemplate) {
+    var document = getRecord()
+    var roles    = document.getContext().getParam('UserRoles');
+    var recDB    = document.getDBName();
+    var recTable = document.getTableName();
+    var recCode  = document.getKey();
+
+    var vurl = "Doc?Action=MergeFromRecord&DBName=" + recDB;
+    vurl += "&TableName=" + recTable;
+    vurl += "&Code=" + recCode;
+    vurl += "&DocInfo=insert";
+    vurl += "&Template=" + docTemplate;
+    vurl += "&WantAnnot=yes";
+    vurl += "&NotPrintable=no";
+    vurl += "&AddAnnotTemplate=Publish/annotationFO.xsl" ;
+    window.open( vurl);
+  }
+  function getFilterXML(sValue) {
+    var xml = "<FILTER><FIELD_NAME><RECORD_FIELD><NAME>DEMAND_KEY</NAME></RECORD_FIELD></FIELD_NAME><OPERATOR>LIKE</OPERATOR><VALUE>"+sValue+"</VALUE></FILTER>";
+    return xml;
+  }
+  function showTasks(){
+    var url;
+    var record = getRecord();
+    if (_sFolderID != "") {
+      url = "ShowPage?UseFM=yes"
+          + "&Template=apps/cfs/templates/tasks/frmTasks.htm"
+          + "&DBName=${sd.cfsDBName}"
+          + "&TableName=${sd.cfsSearchTableName}"
+          + "&DisplayTasks=yes"
+          + "&FilterXML="+getFilterXML(_sFolderID);
+    } else {
+      url = "FLDUtilities?srvAction=getItemFolders"
+          + "&ItemURI=esdb:///"+record.getDBName()+"/"+record.getTableName()+"/"+record.getCleanKey()
+          + "&ContextService=cfs"
+          + "&redirect=ShowPage?UseFM=yes"
+          + ";Template=apps/cfs/templates/tasks/frmTasks.htm"
+          + ";DBName=${sd.cfsDBName}"
+          + ";TableName=${sd.cfsSearchTableName}"
+          + ";DisplayTasks=yes"
+          + ";FilterXML="+getFilterXML("FLDKey");
+     }
+     window.open(url,'_blank',_sFeatures);
+  }
+ var _SchemaEsdb = "esdb";
+ var _Sep = "/";
+ var _FullSchemaEsdb = _SchemaEsdb +":"+_Sep+_Sep+_Sep;
+ var _LgthFullSchemaEsdb = 8;
+  function isURIEsdb(sEsdbURI) {
+    var bRet = false;
+    if (sEsdbURI.length > _LgthFullSchemaEsdb) {
+      if (sEsdbURI.substr(0,_LgthFullSchemaEsdb) == _FullSchemaEsdb) {
+        bRet = true;
+      }
+    }
+    return bRet;
+  }
+  function getRecordAtributes(sURI) {
+    var recordAttributes = new Array();
+    if (isURIEsdb(sURI)) {
+      var tmpURI = sURI.substring(_LgthFullSchemaEsdb, sURI.length);
+      var firstSlashIndex = tmpURI.indexOf(_Sep);
+      var lastSlashIndex  = tmpURI.lastIndexOf(_Sep);
+      recordAttributes[0] = tmpURI.substring(0, firstSlashIndex);
+      if (lastSlashIndex != -1) {
+        recordAttributes[1] = tmpURI.substring(firstSlashIndex+1, lastSlashIndex);
+        recordAttributes[2] = tmpURI.substring(lastSlashIndex+1, tmpURI.length);
+      } else {
+        recordAttributes[1] = tmpURI.substring(firstSlashIndex+1);
+        recordAttributes[2] = "";
+      }
+    }
+    return recordAttributes;
+  }
+  function templateLoaded() {
+    var record = getRecord();
+    var url = "FLDUtilities?srvAction=getItemFolders"
+            + "&ItemURI=esdb:///"+record.getDBName()+"/"+record.getTableName()+"/"+record.getCleanKey()
+            + "&ContextService=cfs";
+    var sRes = sendURL(url,null);
+    fctXMLDoc.loadXML(sRes);
+    if (fctXMLDoc.documentElement != null) {
+      var vFldIDsLst = fctXMLDoc.documentElement.getElementsByTagName("folder");
+      if (vFldIDsLst.length > 0) {
+        var recordAttributes = getRecordAtributes(vFldIDsLst[0].firstChild.nodeValue);
+        _sFolderID = recordAttributes[2];
+        //for(var j=0; j < vFldIDsLst.length; j++) {
+        //}
+      }
+    }
+    if (_sFolderID != "") {
+        if(document.getElementById("li_cfsDemandsHisto")){
+            document.getElementById("li_cfsDemandsHisto").style.display = "block";
+        }
+        if(document.getElementById("li_cfsViewTasks")){
+            document.getElementById("li_cfsViewTasks").style.display = "block";
+        }
+      } else {
+        if(document.getElementById("li_cfsDemandsHisto")){
+            document.getElementById("li_cfsDemandsHisto").style.display = "none";
+        }
+        if(document.getElementById("li_cfsViewTasks")){
+            document.getElementById("li_cfsViewTasks").style.display = "none";
+        }
+    }
+  }
+</script>
+
+
+    <li class="active has-sub"><a href='#'><span>${tr.Tasks}</span></a>
+        <ul>
+            <li class='last'><a href="javascript:statsDoc();"><span>${tr.ViewDocsStats}</span></a></li>
+            <li id="li_cfsDemandsHisto" class='last'><a href="javascript:historyDemande();"><span>${tr.ViewDemandsHisto}</span></a></li>
+            <li class='last'><a href="javascript:gotoFolder();"><span>${tr.ViewTree}</span></a></li>
+            <li class='last'><a href="javascript:cfsPrintPDF('Publish/VerticalFO.xsl');"><span>${tr.PrintRecordAndDocs}</span></a></li>
+            <li class='last'><a href="javascript:cfsPrintPDF('');"><span>${tr.PrintPDF}</span></a></li>
+            <li id="li_cfsViewTasks" class='last'><a href="javascript:showTasks('');"><span>${tr.ViewTasks}</span></a></li>
+        </ul>
+    </li>
+
+</if>

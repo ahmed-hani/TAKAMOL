@@ -1,0 +1,136 @@
+<!-- Version  : $Revision$ -->
+<!-- Template : ${Template} -->
+<script type="text/javascript" src="scripts/Records/DocSet.js"></script>
+
+<!--
+  <params>
+    <param>
+      <DBName>${DBName}</DBName>
+      <TableName>${TableName}</TableName>
+      <FieldList>all</FieldList>
+      <generic>yes</generic>
+      <Mode>show</Mode>
+      <rs>records</rs>
+      <Keys>${Code}</Keys>
+      <LinkType>both</LinkType>
+      <ProcessLF>yes</ProcessLF>
+      <VersionNbr>${Version}</VersionNbr>
+    </param>
+  </params>
+-->
+
+<script>
+
+    var vURL = "Doc?Action=SearchFromRecord";
+    vURL = vURL+"&Code=${Code}";
+    vURL = vURL+"&TableName=${TableName}";
+    vURL = vURL+"&DBName=${DBName}";
+    vURL = vURL+"&RecIndex=${RecIndex}";
+    vURL = vURL+"&Template=Records/ThumbnailsDetails.htm";
+
+    $.ajax( {
+        type : 'POST',
+        url : vURL,
+        success : function(result) {
+          $("#thumbnails").html(result);
+          createDocSet("DS1");
+          initThumbnails();
+          if( document.getElementById("DocSet.DS1.D1") ){
+              $(".record-detail-container").css("bottom","160px");
+              $("#thumbnails").show();
+          }else{
+              $(".record-detail-container").css("bottom","0");
+              $("#thumbnails").hide();
+          }
+        },
+        dataType : "html"
+    });
+
+
+
+</script>
+<style>
+#thumbnails{
+    position:absolute;
+    height:160px;
+    right:0px;
+    left:0px;
+    bottom:0px;
+    overflow:hidden;
+    background-color:#f2f2f2;
+}
+.button-detail-container{
+    position:absolute;
+    height:60px;
+    right:0px;
+    left:0px;
+    bottom:0px;
+    overflow:hidden;
+    text-align:center;
+    background:#f2f2f2;
+}
+.thumb-container{
+    padding:15px;
+    margin:15px;
+    cursor:pointer;
+    -webkit-transition: all 0.4s ease;
+    -moz-transition: all 0.4s ease;
+    -o-transition: all 0.4s ease;
+    -ms-transition: all 0.4s ease;
+    transition: all 0.4s ease;
+    border:3px solid #ffffff;
+    background-color:#ffffff;
+    float:left;
+}
+.thumb-container:hover{
+    background-color:#f2f2f2;
+    border:3px solid #00ae8d;
+}
+.record-detail-container{
+    position:absolute;
+    top:60px;
+    left:0px;
+    bottom:40%;
+    right:0px;
+    overflow:auto;
+}
+</style>
+
+<if records>
+    <assign record = records[0]>
+    <if !RecordId><assign RecordId = "R1"></if>
+
+    <div onclick="fCloseModal()" id='cssmenu'>
+     <img src="icons/icon32/icon_closemodal.png" style="float:right">
+    </div>
+    <div class="record-detail-container">
+       <foreach record in records>
+            <assign field_nbr = 0>
+            <foreach field in record.fields>
+                <if field.value != "">
+                <assign field_nbr = field_nbr+1>
+                <if field_nbr &lt; 8>
+                <div style="display:table;width:90%;padding:5px;">
+                  <div style="display:table-cell;width:30%" >${field.desc}</div>
+                  <div style="display:table-cell;width:60%;color:#606060;" >
+                  <if field.links> 
+                    <foreach lnk in field.links>
+                        ${lnk.VisibleValue}
+                      <br/>
+                    </foreach>
+                  <else>
+                    <if field.control && field.control?length&gt;3 && field.control[0..3] == "url:">
+                       <a href="${field.value}">${field.value}</a>
+                    <else>
+                       ${field.value}
+                    </if>
+                  </if>
+                  </div>
+                </div>
+                </if>
+                </if>
+            </foreach>
+    </foreach>
+    </div>
+    <div id="thumbnails"></div>
+</if>

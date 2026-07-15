@@ -1,0 +1,144 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">	
+    <title>${tr.viewModifProfile}</title>
+		<link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}">
+    <script>
+      function doOnLoad() {
+        var sParentFrame = "${RefreshFrame}";
+        if (sParentFrame != "") {
+          var objParentFrame = window.parent.frames[sParentFrame];
+          if (objParentFrame && objParentFrame.refreshLocal) {
+            window.parent.frames[sParentFrame].refreshLocal();
+          }
+        }
+      }
+
+      function hideTBDIVs() {
+        <list PRFDOM.doAutoInit.init.DBs.DB as objDB>
+          document.getElementById('${objDB.DBName._text}_DIVTB').style.display = "none";
+        </list>
+      }
+      function onProfileDBChange() {
+        var selValue = document.forms.formProfile.ProfileDBNameSelect.value;
+        hideTBDIVs();
+        if (selValue != "") {
+          var objTBDIV = document.getElementById(selValue+'_DIVTB');
+          objTBDIV.style.display = "";
+        }
+      }
+      function getCheckedServices() {
+        var sReturn = "";
+        <list PRFDOM.doAutoInit.init.PRFServices.PRFService as objService>
+          var objChk = document.getElementById("${objService._text}");
+          if (objChk && objChk.checked) {
+            sReturn += "${objService._text},"
+          }
+        </list>
+        return sReturn;
+      }
+      function fullInit() {
+        var sProfileDBName     = document.forms.formProfile.ProfileDBNameSelect.value;
+        var sProfileDBTable    = "";
+        if (sProfileDBName != "") {
+          sProfileDBTable      = document.getElementById(sProfileDBName+'_ProfileDBTableSelect').value;
+          var sURL = "PRFMngProfiles?PRFService=AutoInit"
+                   + "&Command=fullTableInit"
+                   + "&DBName="+sProfileDBName
+                   + "&TBName="+sProfileDBTable
+                   + "&Services="+getCheckedServices()
+                   + "&Template=${sd.prfPath}/templates/showXmlRes.htm";
+          window.open(sURL,"XmlRes");
+        }
+      }
+    </script>
+  </head>
+<!--
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<doAutoInit>
+  <init>
+    <DBs>
+      <DB>
+        <DBName><![CDATA[...]]></DBName>
+        <Tables>
+          <TableName><![CDATA[...]]></TableName>
+          ...
+        </Tables>
+      </DB>
+      ...
+    </DBs>
+    <PRFServices>
+      <PRFService></PRFService>
+      ...
+    </PRFServices>
+  </init>
+</doAutoInit>
+-->
+
+  <body onload="javascript:doOnLoad();">
+  <center>
+      <h1>${tr.ProfileAutoInitialization}</h1>
+      <form id="formProfile">
+        <table border="0" width="60%" cellpadding="2" cellspacing="5">
+          <tr>
+            <td class="tdgrey">${tr.DBName}</td>
+            <td width="70%">
+              <select id="ProfileDBNameSelect" name="ProfileDBNameSelect" type="text" onChange="onProfileDBChange();" <if ModeTpl == "Show">readonly disabled</if>>
+                <option value=""></option>
+                <list PRFDOM.doAutoInit.init.DBs.DB as objDB>
+                  <option value="${objDB.DBName._text}"
+                          <if PRFDOM.doAutoInit.init.Profile.ProfileDBName._text == objDB.DBName._text>selected</if>>
+                    ${objDB.DBName._text}
+                  </option>
+                </list>
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <td class="tdgrey">${tr.DBTable}</td>
+            <td  width="70%">
+              <list PRFDOM.doAutoInit.init.DBs.DB as objDB>
+                <div id="${objDB.DBName._text}_DIVTB" style="<if PRFDOM.doAutoInit.init.Profile.ProfileDBName._text == objDB.DBName._text><else>display:none;</if>">
+                  <select id="${objDB.DBName._text}_ProfileDBTableSelect" name="${objDB.DBName._text}_ProfileDBNameIdSelect" type="text" onChange="" <if ModeTpl == "Show">readonly disabled</if>>
+                    <option value=""></option>
+                      <list objDB.Tables.TableName as objTB>
+                      <option value="${objTB._text}"
+                              <if PRFDOM.doAutoInit.init.Profile.ProfileDBTable._text == objTB._text>selected</if>>
+                        ${objTB._text}
+                      </option>
+                    </list>
+                  </select>
+                </div>
+              </list>
+            </td>
+          </tr>
+          <tr>
+            <td class="tdgrey">${tr.Services}</td>
+            <td  width="70%">
+              <list PRFDOM.doAutoInit.init.PRFServices.PRFService as objService>
+                <input type = "checkbox"
+                       name = "${objService._text}"
+                       id   = "${objService._text}"/>&nbsp;${objService._text}
+              </list>
+            </td>
+          </tr>
+          <tr>
+            <td colspan="2" align="center">
+						  <table>
+							  <tr>
+								  <td>
+        						<a class="button" border="0" href="javascript:fullInit()"><span><img src="icons/icon16/valid.gif" border="0" class="icon">${tr.SubmitAdd}</span></a>
+									</td>
+								</tr>
+							</table>
+            </td>
+          </tr>
+        </table>
+      </form>
+  </center>
+  </body>
+</html>
+

@@ -1,0 +1,102 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+   <!-- Version : $Revision: 1.6 $ -->
+   <!-- Template : ${Template}      -->
+<title>${tr.EverSuite} - ${tr.Webmail}</title>
+<meta http-equiv="pragma" content="no-cache">
+<link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+<link rel="stylesheet" type="text/css" href="apps/mms/css/esmms.css">
+<link rel="stylesheet" id="IDCSS" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+	<script type="text/javascript" src="scripts/xmlextras.js"></script> 
+     <script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+ 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+ 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script>  
+	<script type="text/javascript" src="ShowPage?Template=apps/mms/scripts/checkmail/webmail.js"></script> 
+	<script type="text/javascript" src="apps/mms/scripts/checkmail/tools.js"></script>
+<script>
+
+
+var fullMail = "${MMS.MMS.mailPLT.@FullEmail._text}";
+var tr_mailBox="<b>${tr.MailBox}</b> - " + fullMail;
+var tr_LoadingMailBox = "${tr.LoadingMailBox}";
+var tr_Mail = "<b>${tr.Mail}</b>";
+var tr_OtherConfigurations = "<b>${tr.OtherConfigurations}</b>";
+var tr_Archive = "<b>${tr.Archive}</b>";
+var tr_save = "${tr.Save}";
+var tr_cancel = "${tr.Cancel}";
+var tr_EversuiteWebmail = "${tr.EversuiteWebmail}";
+var tr_mailConfiguration = "${tr.MailConfiguration}";
+var tr_AuthenticationFailed = "<b>${tr.AuthenticationFailed}</b>";
+
+var cfgCode = "${MMS.MMS.mailPLT.@Configuration._text}";
+var sourcefolder = "${MMS.MMS.mailPLT.@SrcFolderName._text}";
+
+var confArray = new Array();
+<assign counter = 0>
+<list MMS.MMS.mailPLT.mailconfigs.mailconfig as cfg>
+	<if MMS.MMS.mailPLT.@Configuration._text!=cfg.@_code._text>
+		confArray[${counter}] = new Object();
+		confArray[${counter}] = {"text" : "${cfg._text}", "id" : "${cfg._text}", "value": "${cfg.@_code._text}", "usercode" : "${cfg.@_usercode._text}" ,"domain":"${cfg.@_domain._text}","leaf" : true};
+		<assign counter = counter + 1>
+	</if>
+
+</list>
+
+var prfArray = new Array();
+<assign counter = 0>
+<list MMS.MMS.mailPLT.ROUTERMAPPINGS.ROUTERPROFILE as rtprf>
+	prfArray[${counter}] = new Object();
+	prfArray[${counter}] = {"text" : "${rtprf._text}", "id" : "${rtprf.@ProfileCode._text}", "value": "${rtprf.@ProfileURI._text}", "prfTBname" : "${rtprf.@ProfileTBName._text}", "leaf" : true};
+<assign counter = counter + 1>
+</list>
+ 
+
+
+function checkConf(){
+	msg = '';
+	msgType = '';
+	var error = "${MMS.MMS.ERROR.fatal_error._text}";
+	if(error!=""){
+		if(error.indexOf("AuthenticationFailedException")!=-1 || error.indexOf("Logon failure")!=-1){
+			msgType = "error";
+		    msg = "<img src='images/error.png'/>"+tr_AuthenticationFailed;	    		
+		}else{
+		    alert(error);
+		    return;	    		
+		}	
+	}
+	else if("${MMS.MMS.mailPLT.@Configuration._text}"=="unavailable"){
+		msgType = "unavailable";
+		msg = "<b>${tr.MailConfDoesNotExistPleaseFillForm}</b>";
+	}
+	if(msg!=''){
+		var url = 'ShowPage?Template=apps/mms/templates/checkmail/mailUserConfigs.htm&usercode=${MMS.MMS.CfgUserCode._text}&conf=${MMS.MMS.Configuration._text}';
+		openConfWindow(tr_mailConfiguration,url,'430','180',true, msg, msgType, true);
+	}
+
+}
+</script>
+
+</head>
+<body onload="checkConf()" id="bWebmail">
+<list MMS.MMS.mailPLT.mailconfigs.mailconfig as cfg>
+	<if MMS.MMS.mailPLT.@Configuration._text!=cfg.@_code._text>
+		<input type="hidden" id="${cfg.@_code._text}" name="${cfg.@_code._text}" value="cnxNotChecked"/>
+	</if>
+</list>
+
+<form id="mail_refresh" name="mail_refresh"  method="post" action="MMSAPI">
+	<input type="hidden" id="Action" name="Action" value="chk_getlistmails"/>
+	<input type="hidden" id="Template" name="Template" value="apps/mms/templates/checkmail/webmail.htm"/>
+	<input type="hidden" id="chkaction" name="chkaction" value="mailInfo"/>
+	<input type="hidden" id="mailsaction" name="mailsaction" value="checkMailCnx"/>
+	<input type="hidden" id="mail_EmailsMaxCount" name="mail_EmailsMaxCount" value="${MMS.MMS.mailPLT.@EmailsMaxCount._text}">
+	<input type="hidden" id="mail_SelectedConfiguration" name="mail_SelectedConfiguration" value="${MMS.MMS.mailPLT.@Configuration._text}">
+	<input type="hidden" id="mail_UnSeenMsgOnly" name="mail_UnSeenMsgOnly" value="${MMS.MMS.mailPLT.@UnSeenMsgOnly._text}">
+</form>
+</body>
+</html>

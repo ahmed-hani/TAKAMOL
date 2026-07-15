@@ -1,0 +1,229 @@
+<html>
+
+
+    <head>
+    <!-- Version  : $Revision: 1.3 $ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Configurations}</title>
+    
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" id="csslink" type="text/css"   href="css/${se.stylesheet}" />
+    <if "${sd.AppScript}" !="">
+    <script type="text/javascript" src="${sd.AppScript}"></script>
+    
+    </if>
+    <script type="text/javascript" src="scripts/ajax/prototype.js"></script>
+    
+    <script>
+
+    removeListener = function(id) {
+        ajaxR("EMSManager?Action=RemoveListener&Id=" +id, refreshConfiguration);
+    }  
+
+    showListener = function(id, readonly) {
+		    showModaleWind();
+        ajax("EMSManager", "Action=GetListener&Template=apps/ems/templates/listener.htm&Id=" + id + "&ReadOnly=" + readonly, "modalewindow");
+    }
+
+    showMessageType = function(messagetype, readonly) {
+		    showModaleWind();
+        ajax("EMSManager", "Action=GetMessageType&Template=apps/ems/templates/messagetype.htm&MessageType=" + messagetype + "&ReadOnly=" + readonly, "modalewindow");
+    }
+    
+    addListener = function (service) {
+		    showModaleWind();
+        ajax("EMSManager", "Action=GetDestinations&Template=apps/ems/templates/listener.htm&Service=" + service + "&ReadOnly=false", "modalewindow");
+    }
+
+    refreshConfiguration =function() {
+        ajax('EMSManager', 'Action=GetConfiguration&Service=' + $F("Service") + '&Template=apps/ems/templates/configuration.htm', 'server-content');
+    }
+
+    function showModaleWind() {
+       document.getElementById('glasspane').style.display = 'block'; 
+       document.getElementById('modalewindow').style.display = 'block'; 
+    }
+
+    function hideModaleWind() {
+       document.getElementById('glasspane').style.display = 'none'; 
+       document.getElementById('modalewindow').style.display = 'none'; 
+    }
+    
+    </script>
+    <style>
+    DIV#configuration{
+        position: relative;
+        top: 0;
+        left: 0;
+        width:100%;
+        overflow:auto;
+    }
+			.glasspane {
+       z-index: 32766; 
+    	 position: absolute;
+       opacity : 0.75;
+       filter : alpha(opacity=75); 
+    	 background-color: #FFFFFF; 
+    	 top: 0; 
+    	 left: 0; 
+    	 display: none;
+    	 width:100%;
+    	 height:100%;
+			}
+      .modalewindow {
+			  z-index: 32767; 
+				position: absolute; 
+				background-color: white;
+				width:500px;
+				top:15%;
+				left:50%;
+				margin-left:-250px; 
+				border: 1px solid black; 
+				padding: 10px;
+				display: none;
+				-moz-border-radius:5px;
+		  }
+    </style>
+    
+    </head>
+  <body>
+
+  <div  id="configuration" csService="${Service}">
+    <input type="hidden" id="Service" value="${Service}"></input>
+  
+    <h1>${tr.ServiceConfiguration}&nbsp;:&nbsp;${Service}</h1>
+    
+		<table width="100%" border="0" cellpadding="0" cellspacing="0">
+		  <tr>
+			  <td class="texturebg">
+             <h2>${tr.Messages}</h2>
+				</td>
+			</tr>
+		</table>
+		 
+    <table width="100%">
+    <tr>
+    <th></th>
+    <th>${tr.Class}</th>
+    <th>${tr.Destination}</th>
+    </tr>
+    
+    <assign readonly = EMS.ConfigurationInstance.@readonly._text>
+    
+    <list EMS.ConfigurationInstance.MessageTypeInstances.MessageTypeInstance as mti>
+  
+        <tr>
+            
+            <td>
+                <if readonly == "false">
+                    <img  title="${tr.Update}"  src="icons/icon16/doc_write.gif" onclick="showMessageType('${mti.MessageType.ClassName._text}', '${readonly}')">
+                <else>
+                    <img  title="${tr.View}"  src="icons/icon16/doc_view.gif" onclick="showMessageType('${mti.MessageType.ClassName._text}', '${readonly}')">
+                </if>   
+            </td>
+            <td>${mti.MessageType.ClassName._text}</td>
+            <td>${mti.Destination.Label._text}</td>
+        </tr>
+        </list>
+    
+    </table>
+    
+    &nbsp;&nbsp;
+     
+		<table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin-top:20px;">
+		  <tr>
+			  <td class="texturebg">
+             <h2>${tr.StaticListeners}</h2>
+				</td>
+			</tr>
+		</table>
+			
+    <table  width="100%" >
+        <tr>
+            <th>${tr.MessageType}</th>
+            <th>${tr.Handler}</th>
+            <th>${tr.Destination}</th>
+            <th>${tr.NoLocal}</th>
+            <th>${tr.Status}</th>
+            <th>${tr.Count}</th>
+            <th>${tr.Message}</th>
+            
+        </tr>
+        
+        <list EMS.ConfigurationInstance.StaticListenerInstances.ListenerInstance as li>
+  
+        <tr>
+            
+            <td>${li.Listener.MessageType._text}</td>
+            <td>${li.Listener.Handler._text}</td>
+            <td>${li.Destination.Label._text}</td>
+            <td>${li.Listener.@nolocal._text}</td>
+            <td>${li.Status.Code._text}</td>
+            <td>${li.@count._text}</td>
+            <td>${li.Status.Message._text}</td>
+            
+        </tr>
+        </list>
+    </table>
+    
+    &nbsp;&nbsp;
+ 
+  		<table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin-top:20px;">
+  		  <tr>
+  			  <td class="texturebg">
+               <h2>${tr.Listeners}</h2>
+  				</td>
+  			</tr>
+  		</table>
+
+    <if readonly == "false">
+  		<a class="button" style="margin-bottom:10px;" border="0" href="#" onclick="addListener('${Service}')" csAction="${action}" csTarget="_self"><span><img src="icons/icon16/add.gif" border="0" class="icon">${tr.addListener}</span></a>
+    </if>
+    <table  width="100%" id="listeners">
+        
+        <tr>
+            <th colspan="2"></th>
+            <th>${tr.Description}</th>
+            <th>${tr.Handler}</th>
+            <th>${tr.Destination}</th>
+            <th>${tr.NoLocal}</th>
+            <th>${tr.Status}</th>
+            <th>${tr.Count}</th>
+            <th>${tr.Message}</th>
+        </tr>
+        
+        <list EMS.ConfigurationInstance.ListenerInstances.ListenerInstance as li>
+  
+        <tr>
+            <td>
+                <if readonly == "false">
+                    <img  title="${tr.Delete}" src="icons/icon16/delete.gif" onclick="removeListener('${li.Listener.@id._text}')">
+                </if> 
+            </td>
+            <td>
+                <if readonly == "false">
+                    <img  title="${tr.Update}"  src="icons/icon16/doc_write.gif" onclick="showListener('${li.Listener.@id._text}', false)">
+                <else>
+                    <img  title="${tr.View}"  src="icons/icon16/doc_view.gif" onclick="showListener('${li.Listener.@id._text}', true)">
+                </if>                     
+            </td>
+            <td>${li.Listener.Description._text}</td>
+            <td>${li.Listener.Handler._text}</td>
+            <td>${li.Destination.Label._text}</td>
+            <td>${li.Listener.@nolocal._text}</td>
+            <td>${li.Status.Code._text}</td>
+            <td>${li.@count._text}</td>
+            <td>${li.Status.Message._text}</td>
+        </tr>
+        </list>
+    </table>
+
+</div>
+
+
+    <div class="glasspane" id="glasspane"></div>
+
+		<div class="modalewindow" id="modalewindow"></div>
+  
+  
+  </body>

@@ -1,0 +1,196 @@
+<!-- <template SqlToolBar.htm> -->
+<!--
+<params>
+  <param>
+    <TableName>CSNEWDICO</TableName>
+    <DoEmptyCommand>no</DoEmptyCommand>
+  </param>
+</params>
+-->
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<script>
+var s_sQueryName = "${QueryName}";
+var s_sQueryKey = "${QueryKey}";
+var s_sQM = "${QueryMode}";
+var s_sFieldList="";
+var s_sOrderBy="";
+
+function fGetSearchType2() { 
+   var sQueryMode  = "${QueryMode}";
+   var sGroupQuery = "${GroupQuery}";
+   var sSearchType = "${SearchType}";
+   
+   var sRet;
+   
+   if(sQueryMode == "FullText") {
+      if(sGroupQuery == "yes") {
+         sRet=sSearchType+"_group";
+      }
+      else if(sSearchType == "DefQuery") {
+         sRet=sSearchType;
+      }
+      else {
+         sRet=sSearchType+"_ft";
+      }
+  }
+  else {
+     sRet=sSearchType;
+  }
+  
+  return sRet;  
+}
+
+function fSetFieldList(p_s) {s_sFieldList = p_s;}
+function fSetOrderBy(p_s) {s_sOrderBy = p_s;}
+function fGetFieldList() {return s_sFieldList;}
+function fGetOrderBy() {return s_sOrderBy;}
+function fPutQuerySqlToolBar(p_sType) {
+  var sCom = "", sSql = "", sQN=s_sQueryName;
+  var elQV = document.forms.SqlToolBarWork.QueryValues;
+  if(window.fBuildRequest)
+    sSql = window.fBuildRequest(elQV);
+  if("" == sSql || "#Erreur1#" == sSql) {
+    alert("${tr.InvalidQuerySyntax}");
+  } else {
+    if(("Save" == p_sType && "" == s_sQueryName) || ("SaveAs" == p_sType)) {
+      sQN=prompt("${tr.EnterQueryName}", ("" == s_sQueryName)?("${tr.Default}"):(s_sQueryName));
+    }
+    if(sQN && "" != sQN) {
+      bCnf = confirm("${tr.ConfirmSaveQuery} « " + sQN + " » ?");
+      if(bCnf) {
+        s_sQueryName = sQN;
+        sCom  = "PutQuery";
+        sCom += "?xTemplate=SqlToolBar";
+        sCom += "&DBName=${DBName}";
+        sCom += "&TableName=${TableName}";
+        sCom += "&SearchType=" + fGetSearchType2();
+        sCom += "&QueryName="   + escape(fDuplikot(s_sQueryName, "'"));
+        sCom += "&QueryValues=" + escape(fDuplikot(elQV.value, "'"));
+        sCom += "&QueryMode=" + s_sQM;
+        sCom += "&ResponseType=xml";
+        sCom += "&GroupQuery=${GroupQuery}";
+
+        var xmlHttp=XmlHttp.create();
+        var bAsync=false;
+        xmlHttp.open("POST", sCom, bAsync);
+        xmlHttp.send(null);
+        var el = xmlHttp.responseXML;
+        var arr=new Array();
+        while(null != (el = fGetNextElem(el, arr))) {
+          if("QueryKey" == el.tagName) {
+            s_sQueryKey = el.text;
+            showMsg("YourQueryHasBeenSavedWithKey", s_sQueryKey, "Info");
+            break;
+          }
+        }
+      }
+    }
+  }
+}
+function fQueryList() {
+  var sCom="";
+  sCom ="GetRecords?DoEmptyCommand=no";
+  sCom+="&Template=SqlQueries";
+  sCom+="&SearchType=" + fGetSearchType2();
+  sCom+="&DBName=${DBName}";
+  sCom+="&TableName=${TableName}";
+  sCom+="&DBTable=${DBTable}";
+  sCom+="&QueryMode=${QueryMode}";
+  sCom+="&GroupQuery={GroupQuery}";
+  window.open(sCom, null, "toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=500, height=400, left=250, top=250");
+}
+function fDeleteQuery() {
+  var sCom, sTBS, sQN, sQK, bRep;
+
+  if(s_sQueryName && "" != s_sQueryName) {
+    bRep = confirm("${tr.SureDeleteQuery}"+" « "+s_sQueryName+" » "+"(${tr.Key}"+" = "+s_sQueryKey+")");
+    if(bRep) {
+      sCom  = "Delete";
+      sCom += "?DBName=${sd.dPortalDBName}";
+      sCom += "&TableName=CSQUERIES";
+      sCom += "&Code="+s_sQueryKey;
+      sCom += "&redirect=Telvres01";
+      s_sQueryName="";
+      s_sQueryKey="";
+      window.open(sCom, "hframe");
+    }
+  } else {
+    //alert("Aucune requête enregistré n'est en cours.");
+    alert("${tr.NoCurrentQuery}");
+  }
+}
+
+function fExecuter() {
+  sendSpec();
+}
+function fFieldList() {
+  var sCom="";
+  sCom+="NewTemplate?DoEmptyCommand=no";
+  sCom+="&Template=FieldListChoice";
+  sCom+="&DBName=${DBName}";
+  sCom+="&TableName=${DBTable}";
+  sCom+="&FieldList="+s_sFieldList;
+  sCom+="&OrderBy="+s_sOrderBy;
+  window.open(sCom, null, "toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=500, height:500, left=250, top:50");
+}
+function fVoirConfig() {
+  var sCom="";
+  sCom+="s_sQueryName='"+s_sQueryName+"'\n";
+  sCom+="s_sQueryKey='"+s_sQueryKey+"'\n";
+  sCom+="s_sQM='"+s_sQM+"'\n";
+  sCom+="SearchType='${SearchType}\n";
+  sCom+="GroupQuery='${GroupQuery}\n";
+  sCom+="Separator='${Separator}"+"'\n";
+  sCom+="DBName='${DBName}'\n";
+  sCom+="TableName='${TableName}'\n";
+  sCom+="DBTable='${DBTable}'\n";
+  sCom+="s_sFieldList='"+s_sFieldList+"'\n";
+  sCom+="s_sOrderBy='"+s_sOrderBy+"'\n";
+  alert(sCom);
+}
+    </script>
+
+    <form name="SqlToolBarWork">
+      <table>
+        <tbody>
+          <tr>
+            <td width="30">
+              <img src="icons/icon16/folder.gif" title="${tr.OpenSavedQuery}" xalt="Ouvrir une requête enregistr&eacute;e" onclick="javascript: fQueryList();"/>
+            </td>
+            <td width="30">
+              <img src="icons/icon16/floppy.gif" title="${tr.SaveCurrentQuery}" xalt="Enregistrer la requête en cours" onclick="javascript: fPutQuerySqlToolBar('Save');"/>
+            </td>
+            <td width="30">
+              <img src="icons/icon16/floppyAs.gif" title="${tr.SaveAs}" xalt="Enregistrer sous..." onclick="javascript: fPutQuerySqlToolBar('SaveAs');"/>
+            </td>
+            <td width="30">
+              <img border=0 src="icons/icon16/delete.gif" title="${tr.DeleteCurrentQuery}" xalt="Supprimer la requête en cours" onclick="javascript: fDeleteQuery();" />
+            </td>
+<!--============
+            <td>
+              <input type="button" value="VoirConfig" onclick="javascript: fVoirConfig();" />
+            </td>
+==============-->
+            <td >
+              <img border=0 src="icons/icon16/valid.gif" title="${tr.ExecuteTheQuery}" onclick="javascript: fExecuter();" />
+            </td>
+            <td>
+              <img border=0 src="icons/icon16/pencil.gif" title="${tr.ViewQuery}" onclick="javascript: if(${Function1}) ${Function1}();" ></img>
+            </td>
+            <td>
+              <img border=0 src="icons/icon16/list.gif" title="${tr.FieldList}" onclick="javascript: fFieldList();" ></img>
+            </td>
+            <td>
+              <img border=0 src="icons/icon16/undo.gif" title="${tr.Reset}" onclick="javascript: if(window.fReset) fReset();" ></img>
+            </td>
+            <td>
+              ${inc#GetRecords?Template=webcomp/combo2;DBName=${DBName};TbName=${TableName};id=selForm;name=selForm;size=1;xcsTitre=${tr.SelectATemplate};QueryMode=${QueryMode};DefaultForm=${DefaultForm};DefaultFormDesc=${DefaultFormDesc}#}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <input id="QueryValues" name="QueryValues" type="hidden" value="" />
+    </form>
+                    <!-- </template SqlToolBar.htm> -->

@@ -1,0 +1,60 @@
+<script>
+  
+  
+function addDocuments(demandKey) {
+    var rs = getRecordSet();
+	var records = rs.getSelectedRecords();
+	if (records.length>0) {
+		var docsuri = "";
+		for (var i=0; i<records.length; i++) {
+		    if (docsuri) {
+				docsuri += ",";
+			}
+			docsuri += "esdb:///" + records[i].getDBName() + "/" + records[i].getTableName() + "/" + records[i].getCleanKey();
+		}
+
+
+		var url = "CaseManager?Action=AddDocuments&DemandKey=" + demandKey;
+		url += "&DocsURI=" + docsuri;
+		
+		
+		var ajax = new Ajax.Request(url, {
+	        method: "post", 
+	        onSuccess: function(resp) {
+	          if (resp.responseText.indexOf("<error>") > -1) {
+	            alert(getErrorMsg(resp.responseXML));
+	          } else {
+	            if (window.parent.parent.parent.parent.opener.reloadRecordDocument) {
+					window.parent.parent.parent.parent.opener.reloadRecordDocument();
+				}
+				window.parent.parent.parent.parent.close();
+	          }
+	        }, 
+	        onFailure: function(resp) {
+	          alert("Error : " + resp.responseText);
+	        } 
+	    });
+		
+	}
+	else {
+		alert( "${tr.YouMustSelectAtLeastOneRecord}");
+	}
+}
+
+function getErrorMsg(doc) {
+    var message = "";
+	var rootElement = doc.documentElement;
+	if (rootElement.tagName == "error") {
+		var elts = doc.getElementsByTagName('message');
+		if (elts.length >0) {
+		  message =elts .item(0).firstChild.nodeValue;
+		}
+	}
+	return message;
+}
+
+  
+</script>
+<assign L_DemandKey="${decode(ContextParams, CFS.DemandKey, Demankey)}">
+		  <img style="cursor:pointer;position:relative;top:3px" class="out" src="apps/cfs/icons/addDoc.gif" title="${tr.AddDocuments}" onMouseOver="this.className='over';" onMouseOut="this.className='out';" onclick="addDocuments('${L_DemandKey}');"/>
+

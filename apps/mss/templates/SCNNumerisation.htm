@@ -1,0 +1,269 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN"><HTML>
+<head>
+	<title>${tr.ScanBatches}</title>
+
+	<META http-equiv="PRAGMA" content="NO-CACHE">
+	
+
+	<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+    </if>
+
+	<!-- version : $Revision: 1.10 $ -->
+	<!-- Template : ${Template} -->
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+</head>
+
+<!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <mode>query</mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <Keys>${LOTKEY}</Keys>
+    <rs>records</rs>
+    <Count>yes</Count>
+    <FieldDescType>FieldDesc2</FieldDescType>
+    <command></command>
+  </param>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>SCNMODES</TableName>
+    <mode>query</mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <Keys>${MODEKEY}</Keys>
+    <rs>moderecords</rs>
+    <Count>yes</Count>
+    <FieldDescType>FieldDesc2</FieldDescType>
+    <command></command>
+  </param>
+</params>
+-->
+
+  <SCRIPT LANGUAGE=VBScript>
+  Sub prevPg()
+    EverNumLot.ShowPrevPg
+  end sub
+  Sub nextPg()
+    EverNumLot.ShowNextPg
+  end sub
+  Sub prevDc()
+    EverNumLot.ShowPrevDoc
+  end sub
+  Sub nextDc()
+    EverNumLot.ShowNextDoc
+  end sub
+  </SCRIPT>
+
+  <script LANGUAGE="JavaScript1.2">
+  <!--
+  var FromComponent = "0";
+  var timerRunning = false;
+  var timerID;
+
+    var fctXMLDoc = XmlDocument.create();
+    fctXMLDoc.async=false;
+    function sendXmlHttp( vUrl, divname) {
+      var xmlHttp = XmlHttp.create();
+      var bAsync = false;
+      xmlHttp.open('POST', vUrl, bAsync);
+      xmlHttp.send(null);
+      fctXMLDoc.loadXML(xmlHttp.responseText);
+      var vStr = fctXMLDoc.documentElement.childNodes[0].firstChild.nodeValue;
+
+      if (vStr == "ERROR") {
+        alert("${tr.SCNError}");
+      }
+   }
+
+    function doUnLoad()
+    {
+       var formopenlot = document.forms.OpenLot;
+//       Fermeture depuis l'appel d'un autre menu
+//       formopenlot.redirect.value += "&LOTKEY=${LOTKEY}&MODEKEY=${MODEKEY}";
+//       formopenlot.submit();
+//     Fermeture du navigateur
+//       alert ("${tr.BatchMustBeValidate}");
+
+       if (FromComponent=="0")
+       {
+          //Unlock de l'enregistrement
+          sendXmlHttp("SCNAPI?Action=UnlockLot&Lotdkey=${LOTKEY}&TableName=SCNLOTS&DBName=${DBName}", "");
+          //Verifier si on arrive a fermer cette propre fenetre depuis l'OCX...
+          window.open('GetRecords?Template=apps/mss/templates/SCNNumerisation.htm&DBName=${DBName}&TableName=${TableName}&LOTKEY=${LOTKEY}&MODEKEY=${MODEKEY}','_self');
+       }
+    }
+
+
+    //Fonction JS appelee depuis l'ActiveX
+    //
+    function fFromComponent(Oper, nbDocs, nbFiles)
+    {
+       FromComponent = "1";
+       //Recuperation dans l'OCX des valeurs NbDocs et NbFiles
+
+       //Appel XmlHttp pour unlock et maj du LOT
+       sendXmlHttp("SCNAPI?Action=CloseLot&Lotdkey=${LOTKEY}&TableName=SCNLOTS&DBName=${DBName}&NbDocs="+nbDocs+"&NbFiles="+nbFiles, "");
+
+       //Unlock du lot correspondant
+       sendXmlHttp("SCNAPI?Action=UnlockLot&Lotdkey=${LOTKEY}&TableName=SCNLOTS&DBName=${DBName}", "");
+
+       if (Oper == "1") {
+         //Validation du lot
+         if ("${sd.scpUseApplet}" == "true") {
+           var sURL = "ShowPage?Template=/apps/mss/templates/applet/uploadFiles.htm"
+                    <if moderecords && moderecords[0]>
+                    + "&Files=${moderecords[0].SCN_MAPPINGSHARE}/LOT${LOTKEY}"
+                    </if>
+                    + "&Lotdkey=${LOTKEY}"
+                    + "&DBName=${DBName}"
+                    + "&UseFM=yes";
+           window.open(sURL,"_blank","resizable=no,fullscreen=no,toolbar=no,location=no,directories=no,status=no,menubar=no,scrollbars=no,width=420px,height=20px,left=200,top=200");
+         } else {
+           sendXmlHttp("SCNAPI?Action=ValidateLot&Lotdkey=${LOTKEY}&TableName=SCNLOTS&DBName=${DBName}", "");
+           callback_close();
+         }
+       } else {
+         if (Oper == "0") {
+           //Annulation du lot
+           sendXmlHttp("SCNAPI?Action=AbortLot&Lotdkey=${LOTKEY}&TableName=SCNLOTS&DBName=${DBName}", "");
+         }
+         if (Oper == "-1") {
+           //demande de fermeture de l'OCX sans action sur le lot
+           //rien a faire
+         }
+         callback_close();
+       }
+    }
+    function callback_close() {
+       //Retour a la gestion des lots
+       //On peut aussi retourner a la gestion d'un autre template
+        var DestRetourLot = document.forms.gestionlot;
+        DestRetourLot.submit();
+    }
+
+
+
+    function just_unload()
+    {
+    	sendXmlHttp("SCNAPI?Action=UnlockLot&Lotdkey=${LOTKEY}&TableName=SCNLOTS&DBName=${DBName}", "");
+    }
+  //-->
+  </script>
+  <body onUnload=just_unload()> <!--onunload="javascript:doUnLoad();"-->
+
+   <SCRIPT ID=clientEventHandlersJS LANGUAGE=javascript>
+   <!--
+     function EverNumLot_ObjEndSession(Oper,NbDocs,NbFiles) {
+       fFromComponent(Oper,NbDocs, NbFiles);
+     }
+   //-->
+   </SCRIPT>
+
+   <SCRIPT LANGUAGE=javascript FOR=EverNumLot EVENT=ObjEndSession(Oper,NbDocs,NbFiles)>
+   <!--
+    EverNumLot_ObjEndSession(Oper,NbDocs,NbFiles)
+   //-->
+   </SCRIPT>
+      <p>
+        <object classid="clsid:2FDAF31B-6CFF-4015-9D41-A3FDF724DD6E" id="EverNumLot" width="100%" height="100%">
+          <param name="_Version" value="65536">
+          <param name="_ExtentX" value="2646">
+          <param name="_ExtentY" value="1323">
+          <param name="_StockProps" value="96">
+          <param name="BorderStyle" value="0">
+          <param name="Enabled" value="1">
+          <param name="Code" value="${JSSTEXTE}">
+          <if records && records[0]>
+            <param name="ScanPath" value="${records[0].SCN_LOCALSCANDIR}">
+          </if>
+          <if moderecords && moderecords[0]>
+          	<param name="ServPath" value="${moderecords[0].SCN_MAPPINGSHARE}/LOT${LOTKEY}">
+          </if>
+          <param name="UserName" value="${se.usercode}">
+          <param name="LotNumber" value="${LOTKEY}">
+          <param name="AddLotNumberOnPath" value="0">
+          <param name="DlgAttestation" value="0">
+          <param name="SkipBlankPages" value="0">
+          <param name="KeepJssPageInDoc" value="0">
+          <param name="AutoRemoveBlackBorderMode" value="1">
+          <param name="AutoOrientDocMode" value="1">
+          <param name="ConvertDocToPdf" value="0">
+          <param name="MergeAttestationToEachDoc" value="0">
+          <param name="AllowChangeArchiveRoom" value="1">
+          <param name="ScnWorkingMode" value="1">
+
+          <param name="AllowSelectScanner" value="1">
+          <param name="AllowValidation" value="1">
+          <param name="AllowScanning" value="1">
+          <param name="AllowCorrection" value="1">
+          <param name="ScannerParameterMode" value="2">
+          <if CnfConfName && CnfConfName != "">
+              <param name="CnfConfName" value="${CnfConfName}">
+          <else>
+            <if moderecords && moderecords[0]>
+              <param name="CnfConfName" value="${moderecords[0].SCN_SCNCNFNAME}">
+            </if>
+          </if>
+          <param name="QFactorMaxScan" value='20'>              <!-- 2 (quality) ... 255 (compressed) -->
+          <param name="QFactorMaxImg" value='20'>               <!-- 2 (quality) ... 255 (compressed) -->
+          <param name="UsrLang" value="${se.language1}">
+          <!--
+          <param name="AllowSelectScanner" value="0">
+          <param name="AllowValidation" value="1">
+          <param name="AllowScanning" value="1">
+          <param name="AllowCorrection" value="1">
+          <param name="ScannerParameterMode" value="2">
+          <param name="CnfConfName" value="${CnfConfName}">
+          -->
+
+          <!-- OCR -->
+          <param name="AllowOCR" value="0">                     <!-- 0/1 -->
+          <param name="OCRExportFormat" value="1">              <!-- 1=text, 10=pdf -->
+          <param name="OCRPdfExportMode" value="1">             <!-- 1=TEXTANDIMAGE, 2=IMAGEONTEXT, 3=TEXTONIMAGE -->
+          <param name="OCRTextPageSeparator" value="----------- PAGE -------------">
+        </object>
+      </p>
+    </CENTER>
+    <form id="gestionlot" method="post" action="GetRecords?Template=apps/mss/templates/SCNGestionLot&DBName=${DBName}&TableName=SCNLOTS&UseFM=yes" target="_self">
+    </form>
+
+    <form id="OpenLot" name="OpenLot" method="post" action="SCNAPI" target="_self">
+      <input id="Template" name="Template" type="hidden" value="apps/mss/templates/SCNNumerisation.htm" />
+      <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+      <input id="TableName" name="TableName" type="hidden" value="${TableName}" />
+      <input type="hidden" name="redirect" value="GetRecords?Template=apps/mss/templates/SCNNumerisation.htm&DBName=${DBName}&TableName=${TableName}" />
+      <input id="Lotdkey" name="Lotdkey" type="hidden" value="" />
+      <input id="Action" name="Action" type="hidden" value="OpenLot" />
+    </form>
+<!--
+          <img src     = "icons/icon24/previous_fast.gif"
+               style   = "cursor:pointer;"
+               border  = "0"
+               title   = "${tr.PreviousDocument}"
+               onclick = "javascript:prevDc();"/>
+          <img src     = "icons/icon24/previous.gif"
+               style   = "cursor:pointer;"
+               border  = "0"
+               title   = "${tr.PreviousPage}"
+               onclick = "javascript:prevPg();"/>
+          <img src     = "icons/icon24/next.gif"
+               style   = "cursor:pointer;"
+               border  = "0"
+               title   = "${tr.NextPage}"
+               onclick = "javascript:nextPg();"/>
+          <img src     = "icons/icon24/next_fast.gif"
+               style   = "cursor:pointer;"
+               border  = "0"
+               title   = "${tr.NextDocument}"
+               onclick = "javascript:nextDc();"/>
+-->
+  </body>
+
+</html>
+
+

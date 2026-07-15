@@ -1,0 +1,822 @@
+<!--
+<SCRIPT language=JavaScript src="scripts/xmlextras.js"></SCRIPT>
+<if "${sd.AppScript}" !="">
+<script type="text/javascript" language="JavaScript"
+    SRC="${sd.AppScript}"></script>
+</if>
+<assign hideArchToolBar = "${decode(ContextParams, A.hideArchToolBar)}"/>
+ -->
+<script type="text/javascript" language="JavaScript"
+    src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=/apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+<script src="scripts/jquery-ui/js/jquery-1.6.2.min.js" type="text/javascript"></script>
+<script src="scripts/jquery-ui/js/jquery-ui-1.8.16.custom.min.js" type="text/javascript"></script>
+
+<SCRIPT language=JavaScript>
+
+function API_trimResult( strRes) {
+      return strRes.replace( '\r', '').replace( '\n', '').replace( ' ', '');
+    }
+
+
+<assign arch_obj = "${decode(ContextParams, A.Archive_Obj, "")}">
+
+function fXmlHttp(p_sUrl, p_sCmd, p_sRet) {
+
+    var xmlHttp = XmlHttp.create();
+        xmlHttp.open('POST', p_sUrl, false);
+        xmlHttp.setRequestHeader('Content-Type',
+                'application/x-www-form-urlencoded');
+        xmlHttp.setRequestHeader('charset', 'UTF-8');
+
+        //alert ( p_sUrl + "?ssss" + p_sCmd);
+
+        xmlHttp.send(p_sCmd);
+        if (p_sRet == 'text')
+            return xmlHttp.responseText;
+        else if (p_sRet == 'xml')
+            return xmlHttp.responseXML;
+        else
+            return null;
+    }
+
+    function changeService(vUrl) {
+        hideAction();
+
+        var tt = getIdentSelectedKeys();
+        if (tt.length > 0) {
+            if ("${arch_obj}" == "DOCUMENT" || "${arch_obj}" == "DOSSIER") {
+                tt = fXmlHttp("Archives", "Action=filterDocumentKeys&Where=and (DC_SUPPORT!='E')&Keys="+tt, "text").trim();
+                if (tt.length <= 0) {
+                    alert("${tr.YouMustSelectAtLeastOnePhysicalDocument}");
+                    return ;
+                }
+            }
+            showAction(vUrl);
+        } else {
+            alert("${tr.YouMustSelectAtLeastOneRecord}");
+        }
+
+    }
+    
+    var $createContainerDialog = $("#createContainer").dialog({
+                 modal: true,
+                 autoOpen: false,
+                 resizable: false,
+                 height: "480",
+                 width: "600",
+                 closeOnEscape: "true"
+             });
+
+    function createBoxAndAttach() {
+        
+        if ("${arch_obj}" == "DOSSIER") {
+            hideAction();
+            var tt = getIdentSelectedKeys();
+            if (tt.length > 0) {
+                var strUrl = "DBName=${DBName}&TableName=DOCUMENT";
+                strUrl += "&Template=/apps/ARCHIVES/Templates/core_ui/addons/documentsInfos.xsl";
+                strUrl += "&Keys=" + tt;
+                
+                var ddm = fXmlHttp("GetRecords", strUrl, "text");
+                var doit = true;
+
+                if (ddm.indexOf('validated="0"') < 0) {
+                <if ("${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESVALID.DOSSIER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes") >
+                    alert("${tr.PartOfSelectionIsValidatedAndYouCannotModifyValidatedDatas}");
+                    doit = false;
+                </if>
+                }
+
+                if (doit) {
+                    if (ddm.indexOf('noneAreInBox') > 0) {
+                        doit = true;
+                    }
+                    else {
+                        var msg = "${tr.PartOfSelectionIsAlreadyInBox}";
+                        if (ddm.indexOf('allAreInBox') > 0) {
+                            msg = "${tr.WholeSelectionIsAlreadyInBox}";
+                        }
+                        doit = confirm( msg + "\r\n\r\n${tr.ContinueWillRemoveSelectionFromPreviousBoxes}");
+                    }
+                }
+
+                if (doit) {
+                    var url = "ShowPage?UseFM=yes&Template=Records/frmInsert&DBName=${DBName}&TableName=BOITE&ContextParams=AppScript=apps/ARCHIVES/scripts/addons/insert.js;A.Archive_Obj=${arch_obj};R.ServicesList=ARCHIVES;";
+                    window.open(url,'_popup','width=600, height=700, resizable=yes');
+                }
+
+            }
+        }
+
+    }
+    
+    function createTransferAndAttach() {
+        
+        if ("${arch_obj}" == "BOITE") {
+            hideAction();
+            var tt = getIdentSelectedKeys();
+            if (tt.length > 0) {
+                var strUrl = "DBName=${DBName}&TableName=BOITE";
+                strUrl += "&Template=/apps/ARCHIVES/Templates/core_ui/addons/boitesInfos.xsl";
+                strUrl += "&Keys=" + tt;
+                
+                var ddm = fXmlHttp("GetRecords", strUrl, "text");
+                var doit = true;
+
+                if (ddm.indexOf('validated="0"') < 0) {
+                <if ("${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESVALID.BOITE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes") >
+                    alert("${tr.PartOfSelectionIsValidatedAndYouCannotModifyValidatedDatas}");
+                    doit = false;
+                </if>
+                }
+                
+                if (doit) {
+                    if (ddm.indexOf('noneAreInVers') > 0) {
+                        doit = true;
+                    }
+                    else {
+                        var msg = "${tr.PartOfSelectionIsAlreadyInTransfer}";
+                        if (ddm.indexOf('allAreInVers') > 0) {
+                            msg = "${tr.WholeSelectionIsAlreadyInTransfer}";
+                        }
+                        doit = confirm( msg + "\r\n\r\n${tr.ContinueWillRemoveSelectionFromPreviousTransfer}");
+                    }
+                }
+
+                if (doit) {
+                    var url = "ShowPage?UseFM=yes&Template=Records/frmInsert&DBName=${DBName}&TableName=VERSEMENT&ContextParams=AppScript=apps/ARCHIVES/scripts/addons/insert.js;A.Archive_Obj=${arch_obj};R.ServicesList=ARCHIVES;";
+                    
+                    //$("#createContainer").html($("<iframe frameborder='0' border='0'>").attr("src", url).attr("height", "100%").attr("width", "100%")).dialog('open');
+                    window.open(url,"_blank","width=500, height=650");
+                }
+            }
+        }
+
+    }
+    
+    function closeDialog(strCle) {
+        if (strCle && strCle.length > 0) {
+            $("#createContainer").dialog("close");
+            refreshAndUncheck();
+            alert("${tr.ARCHUpdateDone}");
+        }
+    }
+
+    function refreshAndUncheck() {
+        refresh(null, false);
+    }
+
+
+
+    function printBordereau(dbname, tablename) {
+        hideAction();
+
+        var tt = getIdentSelectedKeys();
+        if (tt.length > 0) {
+            if ("${arch_obj}" == "DOCUMENT" || "${arch_obj}" == "DOSSIER") {
+                tt = fXmlHttp("Archives", "Action=filterDocumentKeys&Where=and (DC_SUPPORT!='E')&Keys="+tt, "text").trim();
+                if (tt.length <= 0) {
+                    alert("${tr.YouMustSelectAtLeastOnePhysicalDocument}");
+                    return ;
+                }
+            }
+            var strUrl = "GetRecords?DBName=${DBName}&TableName=PRET&Template=/apps/ARCHIVES/Templates/core_ui/impression/BordereauVersement.xsl";
+            strUrl += "&veKey=" + tt;
+
+            window.open(strUrl,'_popup','width=800, height=700, resizable=yes');
+        } else {
+            alert("${tr.YouMustSelectAtLeastOneRecord}");
+        }
+    }
+
+    function imprEtiqEmpl() {
+        hideAction();
+
+        var strUrl = "ShowPage?Template=apps/ARCHIVES/Templates/core_ui/magasin/etiquette/EmplacementFromKeys&UseFM=yes&Keys=";
+        var tt = getIdentSelectedKeys();
+        if (tt.length > 0) {
+            if ("${arch_obj}" == "DOCUMENT" || "${arch_obj}" == "DOSSIER") {
+                tt = fXmlHttp("Archives", "Action=filterDocumentKeys&Where=and (DC_SUPPORT!='E')&Keys="+tt, "text").trim();
+                if (tt.length <= 0) {
+                    alert("${tr.YouMustSelectAtLeastOnePhysicalDocument}");
+                    return ;
+                }
+            }
+            strUrl = strUrl + tt;
+            window.open(strUrl,'_popup','width=800, height=700, resizable=yes');
+        } else {
+            alert("${tr.YouMustSelectAtLeastOneRecord}");
+        }
+    }
+
+    function addToPret() {
+        hideAction();
+
+        var tt = getIdentSelectedKeys();
+        if (tt.length > 0) {
+            if ("${arch_obj}" == "DOCUMENT" || "${arch_obj}" == "DOSSIER") {
+                tt = fXmlHttp("Archives", "Action=filterDocumentKeys&Where=and (DC_SUPPORT!='E')&Keys="+tt, "text").trim();
+                if (tt.length <= 0) {
+                    alert("${tr.YouMustSelectAtLeastOnePhysicalDocument}");
+                    return ;
+                }
+            }
+            var strUrl = "GetRecords?DBName=${DBName}&TableName=PRET&Template=/apps/ARCHIVES/Templates/core_ui/comm/pretAddElem";
+            strUrl += "&elemType=${TableName}&keys=" + tt;
+
+            var wnd = showAction(strUrl);
+            if (wnd) {
+                wnd.focus();
+            }
+        } else {
+            alert("${tr.YouMustSelectAtLeastOneRecord}");
+        }
+    }
+
+    function addToElim(dbname, tablename) {
+        hideAction();
+
+        var tt = getIdentSelectedKeys();
+        if (tt.length > 0) {
+            if ("${arch_obj}" == "DOCUMENT" || "${arch_obj}" == "DOSSIER") {
+                tt = fXmlHttp("Archives", "Action=filterDocumentKeys&Where=and (DC_SUPPORT!='E')&Keys="+tt, "text").trim();
+                if (tt.length <= 0) {
+                    alert("${tr.YouMustSelectAtLeastOnePhysicalDocument}");
+                    return ;
+                }
+            }
+            var strUrl = "GetRecords?DBName=${DBName}&TableName=CHRONO_ELIMINATION&Template=/apps/ARCHIVES/Templates/core_ui/elim/elimAddElem";
+            strUrl += "&elemType=${TableName}&keys=" + tt;
+
+            var wnd = showAction(strUrl);
+            if (wnd) {
+                wnd.focus();
+            }
+        } else {
+            alert("${tr.YouMustSelectAtLeastOneRecord}");
+        }
+    }
+
+    function valider() {
+        var tt = getIdentSelectedKeys();
+        var strCle = "";
+        if (tt.length > 0) {
+            var strUrl = "";
+
+            if ("${arch_obj}" == "BOITE") {
+                strUrl = "Action=DescBoitesValide";
+                strUrl += "&DBName=${DBName}&BoitesCles=" + tt;
+                strUrl += "&Where=BT_STATUS < 10";
+                strCle = fXmlHttp("Archives", strUrl, "text");
+            }
+            if ("${arch_obj}" == "DOCUMENT" || "${arch_obj}" == "DOSSIER") {
+                strUrl = "Action=DescDocumentsValide";
+                strUrl += "&DBName=${DBName}&DocsCles=" + tt;
+                strUrl += "&Where=(DC_STATUS < 10)";
+                strCle = fXmlHttp("Archives", strUrl, "text");
+            }
+            if ("${arch_obj}" == "VERSEMENT") {
+                strUrl = "Action=DescVersementsValide";
+                strUrl += "&DBName=${DBName}&VersementsCles=" + tt;
+                strUrl += "&Where=(VE_STATUS < 10)";
+                strCle = fXmlHttp("Archives", strUrl, "text");
+            }
+            if (strCle.length > 0) {
+                alert("${tr.ARCHUpdateDone}");
+            }
+        } else {
+            alert("${tr.YouMustSelectAtLeastOneRecord}");
+        }
+
+    }
+
+function manageSortieDef(mwState){
+    if(mwState == "open"){
+    document.getElementById("mw-background").style.display = "block";
+    document.getElementById("mw-container").style.display = "block";
+    }else{
+        document.getElementById("mw-background").style.display = "none";
+        document.getElementById("mw-container").style.display = "none";
+    }
+}
+
+function SortieDef( ) {
+
+    var m=prompt("${tr.Motif}","${tr.MotifExemple}");
+//    var m = document.getElementById("motif-value").value;
+        var tt = getIdentSelectedKeys();
+          var strCle =  "";
+
+        if (tt.length > 0) {
+          var strUrl = "";
+
+          if (confirm("${tr.ThisActionIsIrreversibleClickOkToContinue}")) {
+              if ("${arch_obj}" == "BOITE") {
+                  strUrl = "Action=DescBoitesSortieDef";
+                  strUrl += "&Motif="+encodeURIComponent(m)+"&DBName=${DBName}&BoitesCles=" + tt;
+                  strCle = fXmlHttp("Archives", strUrl, "text");
+                }
+              if ("${arch_obj}" == "DOCUMENT" || "${arch_obj}" == "DOSSIER") {
+                  strUrl = "Action=DescDocumentsSortieDef";
+                  strUrl += "&Motif="+encodeURIComponent(m)+"&DBName=${DBName}&DocsCles=" + tt;
+                  strCle = fXmlHttp("Archives", strUrl, "text");
+                }
+              if (strCle.length > 0) {
+                alert ("${tr.ARCHUpdateDone}");
+              }
+          }
+        }
+        else {
+            alert("${tr.YouMustSelectAtLeastOneRecord}");
+        }
+}
+
+
+    function prevaliderVers() {
+        var tt = getIdentSelectedKeys();
+        var strCle = "";
+        if (tt.length > 0) {
+            if ("${arch_obj}" == "DOCUMENT" || "${arch_obj}" == "DOSSIER") {
+                tt = fXmlHttp("Archives", "Action=filterDocumentKeys&Where=and (DC_SUPPORT!='E')&Keys="+tt, "text").trim();
+                if (tt.length <= 0) {
+                    alert("${tr.YouMustSelectAtLeastOnePhysicalDocument}");
+                    return ;
+                }
+            }
+            var strUrl = "";
+
+            if ("${arch_obj}" == "VERSEMENT") {
+                strUrl = "Action=DescVersementsPrevalide";
+                strUrl += "&DBName=${DBName}&VersementsCles=" + tt;
+                strUrl += "&Where=(VE_STATUS < 10)";
+                strCle = fXmlHttp("Archives", strUrl, "text");
+                strCle = API_trimResult( strCle);
+            }
+            if (strCle.length > 0) {
+                alert("${tr.ARCHUpdateDone}");
+            }
+            else {
+                alert("${tr.PrevalidateNotDone}");
+            }
+        } else {
+            alert("${tr.YouMustSelectAtLeastOneRecord}");
+        }
+
+    }
+
+    function libererEmpl() {
+        var tt = getIdentSelectedKeys();
+        var strCle = "";
+
+        if (tt.length > 0) {
+            if ("${arch_obj}" == "DOCUMENT" || "${arch_obj}" == "DOSSIER") {
+                tt = fXmlHttp("Archives", "Action=filterDocumentKeys&Where=and (DC_SUPPORT!='E')&Keys="+tt, "text").trim();
+                if (tt.length <= 0) {
+                    alert("${tr.YouMustSelectAtLeastOnePhysicalDocument}");
+                    return ;
+                }
+            }
+            var frm = document.forms.liberer;
+
+            frm.LocCles.value = tt;
+
+            frm.submit();
+        } else {
+            alert("${tr.YouMustSelectAtLeastOneRecord}");
+        }
+    }
+
+    function printBordereauEnlev() {
+
+        var tt = getIdentSelectedKeys();
+        if (tt.length > 0) {
+            if ("${arch_obj}" == "DOCUMENT" || "${arch_obj}" == "DOSSIER") {
+                tt = fXmlHttp("Archives", "Action=filterDocumentKeys&Where=and (DC_SUPPORT!='E')&Keys="+tt, "text").trim();
+                if (tt.length <= 0) {
+                    alert("${tr.YouMustSelectAtLeastOnePhysicalDocument}");
+                    return ;
+                }
+            }
+            var frm = document.forms.imprimerEnlev;
+            frm.ClesBoites.value = tt;
+            frm.submit();
+        } else {
+            alert("${tr.YouMustSelectAtLeastOneRecord}");
+        }
+    }
+
+    function effacerAncienneLoc() {
+        var tt = getIdentSelectedKeys();
+        if (tt.length > 0) {
+            if ("${arch_obj}" == "DOCUMENT" || "${arch_obj}" == "DOSSIER") {
+                tt = fXmlHttp("Archives", "Action=filterDocumentKeys&Where=and (DC_SUPPORT!='E')&Keys="+tt, "text").trim();
+                if (tt.length <= 0) {
+                    alert("${tr.YouMustSelectAtLeastOnePhysicalDocument}");
+                    return ;
+                }
+            }
+            var frm = document.forms.effaceLoc;
+            <if arch_obj == "BOITE_ELIM">
+            frm.BoitesCles.value = tt;
+            </if>
+            <if arch_obj == "DOCUMENT_ELIM" || arch_obj == "DOSSIER_ELIM">
+            frm.DocsCles.value = tt;
+            </if>
+            frm.submit();
+        } else {
+            alert("${tr.YouMustSelectAtLeastOneRecord}");
+        }
+
+    }
+
+    function ElimSupprimer() {
+        var tt = getIdentSelectedKeys();
+        if (tt.length > 0) {
+            if ("${arch_obj}" == "DOCUMENT" || "${arch_obj}" == "DOSSIER") {
+                tt = fXmlHttp("Archives", "Action=filterDocumentKeys&Where=and (DC_SUPPORT!='E')&Keys="+tt, "text").trim();
+                if (tt.length <= 0) {
+                    alert("${tr.YouMustSelectAtLeastOnePhysicalDocument}");
+                    return ;
+                }
+            }
+            var frm = document.forms.detruireElim;
+            <if arch_obj == "BOITE_ELIM">
+            frm.BoitesCles.value = tt;
+            </if>
+            <if arch_obj == "DOCUMENT_ELIM" || arch_obj == "DOSSIER_ELIM">
+            frm.DocsCles.value = tt;
+            </if>
+            frm.submit();
+        } else {
+            alert("${tr.YouMustSelectAtLeastOneRecord}");
+        }
+    }
+
+    function specificOnLoad() {
+
+    }
+    
+    function destroyElt(){
+        
+        var tt = getIdentSelectedKeys();
+        
+        if (tt.length > 0) {
+            
+            try{
+                
+                var data = {};
+                data.DetruireSousDocs = "yes";
+                if("${arch_obj}" == "BOITE_A_DETRUIRE") {
+                    
+                    data.Action = "ElimChronoBoitesToDestructDelete";
+                    data.TableName = "BOITE_A_DETRUIRE";
+                    data.BoitesCles = tt;
+                }
+                
+                if("${arch_obj}" == "DOSS_P_A_DETRUIRE" || "${arch_obj}" == "DOSS_E_A_DETRUIRE") {
+                    
+                    data.Action = "ElimChronoDocsToDestructDelete";
+                    data.TableName = "DOC_A_DETRUIRE";
+                    data.DocsCles = tt;
+                }
+                
+                $.ajax({
+                    type: "POST",
+                    url: "Archives",
+                    data: data,
+                    async : false,
+                    success: function(response){
+                        
+                    	alert("${tr.Succeeded}");
+                        refresh();
+                    },
+                    error : function(response) {
+                        
+                        alert(response.responseText);
+                    }
+                    
+                  });
+            }
+            catch(e) {
+                
+                alert(e.message);
+            }
+            
+        } else {
+            alert("${tr.YouMustSelectAtLeastOneRecord}");
+        }
+    }
+    
+    function printInfos(){
+        var tt = getIdentSelectedKeys();
+        if (tt.length > 0) {
+            var vurl = "GetRecords?Template=/apps/ARCHIVES/Templates/core_ui/impression/BordereauEnleveBoiteElim.xsl&ClesBoites="+tt+"&filetype=.pdf";
+            window.open(vurl);
+        } else {
+            alert("${tr.YouMustSelectAtLeastOneRecord}");
+        }
+        //code to be added
+    }    
+
+    <if arch_obj == "SYNCHRO_RPS">
+
+        function synchRPS() {
+
+            var synchroRpsKeys = getIdentSelectedKeys();
+            
+            window.parent.parent.parent.$("#modalewindow").show();
+            window.parent.parent.parent.$("#glasspane").show();
+            $.ajax({
+                url: "Archives?Action=RpsSynchronize&Keys="+synchroRpsKeys+"&xml=yes&Template=apps/ARCHIVES/Templates/core_ui/rps/synchro/results",
+                complete : function (data) {
+                    openmodal(data.responseText);
+                }
+            });
+
+        }
+        
+        function openmodal(html){
+            window.parent.parent.parent.$("#modalewindow").animate({
+                bottom: "20%",
+                top: "20%",
+                left: "50%",
+                marginLeft:"-150px",
+                width:"350px",
+                height:"450px"
+            }, 300, function() {
+                window.parent.parent.parent.$("#modalewindow").stop(true);
+                window.parent.parent.parent.$("#modalewindow").html(html);
+            });
+        }
+        
+
+    </if>
+    
+    
+    
+    <if arch_obj =="BOITE_A_DETRUIRE" >
+
+    function TiersDemandeElimine() {
+        var keys = getIdentSelectedKeys();
+        if (keys.length > 0)  {
+            var frm = document.forms.frmDemandeTiers
+            frm.BoitesCles.value = keys;
+            frm.submit();
+        }
+    }
+
+
+
+    function printDemandeExterne() {
+        var tt = getIdentSelectedKeys();
+        if (tt.length > 0) {
+            var strUrl = "GetRecords?Template=/apps/ARCHIVES/Templates/core_ui/impression/demandeEliminationExterne.xsl";
+            strUrl += "&boiteKeys=" + tt;
+
+            var wnd = window
+                    .open(
+                            strUrl,
+                            "_ViewDemandeExterne",
+                            "toolbar=no, location=no, directories=no, status=no, menubar=yes, scrollbars=yes, width=500, height=450, left=250, top=100");
+            wnd.focus();
+        } else {
+            alert("${tr.EmptySelection}");
+        }
+
+    }
+
+    
+    </if>
+
+    function printBarcodeLabels() {
+      window.open('ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/magasin/etiquette/Element&elemType=${TableName}&UseFM=yes','_blank','width=700, height=700, resizable=yes');
+    }
+    
+</SCRIPT>
+
+<if hideArchToolBar!="true">
+
+<li class='active has-sub'><a href='#'><span>${tr.Archive_menu}</span></a>
+    <ul>
+    <if arch_obj=="DOCUMENT">
+        <if "${hasModuleRight(DESCRIPTIONARCHIVES.TRANSFERT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes">
+            <li class='last' title="${tr.TransfererFond}"><a href="javascript:showAction('GetRecords?Template=/apps/ARCHIVES/Templates/core_ui/changeNature&elemType=${TableName}&UseFM=yes');"><span>${tr.TransfererFond}</span></a></li>
+        </if>
+        <if ("${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.VALIDATION.DOCUMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes")>
+            <li class='last' title="${tr.ValidateInput}"><a href="javascript:valider();"><span>${tr.ValidateInput}</span></a></li>
+        </if>
+        <if ("${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.CHANGEMENTSERVICE.DOCUMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes" )>
+            <li class='last' title="${tr.changeServiceVersant}"><a href="javascript:changeService( 'ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/Service/changeService&TableName=DOCUMENT&UseFM=yes&frmForClose=recordView&fctForClose=hideAction&frmDocName2=frmIdents_container');"><span>${tr.changeServiceVersant}</span></a></li>
+        </if>
+        <if "${hasModuleRight(ELIMINATION.UTILISATION.SORTIEDEFINITIVE.DOCUMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes">
+            <li class='last' title="${tr.DefinitiveExit}"><a href="javascript:SortieDef();"><span>${tr.DefinitiveExit}</span></a></li>
+        </if>
+    </if>
+
+    <if arch_obj=="DOSSIER">
+        <if "${hasModuleRight(DESCRIPTIONARCHIVES.TRANSFERT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes">
+            <li class='last' title="${tr.TransfererFond}"><a href="javascript:showAction('GetRecords?Template=/apps/ARCHIVES/Templates/core_ui/changeNature&elemType=${TableName}&UseFM=yes');"><span>${tr.TransfererFond}</span></a></li>
+        </if>
+        <if "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.VALIDATION.DOSSIER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes">
+            <li class='last' title="${tr.ValidateInput}"><a href="javascript:valider();"><span>${tr.ValidateInput}</span></a></li>
+        </if>
+        <if "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.CHANGEMENTSERVICE.DOSSIER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes">
+            <li class='last' title="${tr.changeServiceVersant}"><a href="javascript:changeService( 'ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/Service/changeService&TableName=DOCUMENT&UseFM=yes&frmForClose=recordView&fctForClose=hideAction&frmDocName2=frmIdents_container');"><span>${tr.changeServiceVersant}</span></a></li>
+        </if>
+        <if "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.ASSOCIATION.CREATIONBOITEAUTOMATIQUE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes">
+            <li class='last' title="${tr.CreateBoxAndAttachToIt}"><a href="javascript:createBoxAndAttach();"><span>${tr.CreateBoxAndAttachToIt}</span></a></li>
+        </if>
+        <if "${hasModuleRight(ELIMINATION.UTILISATION.DEMANDE.CREER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes">
+            <li class='last' title="${tr.AjouterSelectionDemandeElim}"><a href="javascript:addToElim();"><span>${tr.AjouterSelectionDemandeElim}</span></a></li>
+        </if>
+        <if "${hasModuleRight(ELIMINATION.UTILISATION.SORTIEDEFINITIVE.DOSSIER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes">
+            <li class='last' title="${tr.DefinitiveExit}"><a href="javascript:SortieDef();"><span>${tr.DefinitiveExit}</span></a></li>
+        </if>
+    </if>
+
+    <if arch_obj=="BOITE">
+        <if "${hasModuleRight(DESCRIPTIONARCHIVES.TRANSFERT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes">
+            <li class='last' title="${tr.TransfererFond}"><a href="javascript:showAction('GetRecords?Template=/apps/ARCHIVES/Templates/core_ui/changeNature&elemType=${TableName}&UseFM=yes');"><span>${tr.TransfererFond}</span></a></li>
+        </if>
+        <if "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.VALIDATION.BOITE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes">
+            <li class='last' title="${tr.ValidateInput}"><a href="javascript:valider();"><span>${tr.ValidateInput}</span></a></li>
+        </if>
+        <if "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.CHANGEMENTSERVICE.BOITE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes">
+            <li class='last' title="${tr.changeServiceVersant}"><a href="javascript:changeService( 'ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/Service/changeService&TableName=BOITE&UseFM=yes&frmForClose=recordView&fctForClose=hideAction&frmDocName2=frmIdents_container');"><span>${tr.changeServiceVersant}</span></a></li>
+        </if>
+        <if "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.ASSOCIATION.CREATIONVERSEMENTAUTOMATIQUE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes">
+            <li class='last' title="${tr.CreateTransferAndAttachToIt}"><a href="javascript:createTransferAndAttach();"><span>${tr.CreateTransferAndAttachToIt}</span></a></li>
+        </if>
+        <if "${hasModuleRight(LOCALISATION.LOCALISER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes">
+            <li class='last' title="${tr.PlacerEnMagasin}"><a href="javascript:showAction('ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/magasin/main_placer&elemType=${DBTable}&UseFM=yes');"><span>${tr.PlacerEnMagasin}</span></a></li>
+        </if>
+        <if "${hasModuleRight(LOCALISATION.DELOCALISER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes">
+            <li class='last' title="${tr.EnleverMagasin}"><a href="javascript:showAction('ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/magasin/main_enlever&elemType=${DBTable}&UseFM=yes');"><span>${tr.EnleverMagasin}</span></a></li>
+        </if>
+        <if "${hasModuleRight(EXTERNALISATION.UTILISATION.DEMANDE.CREER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes">
+            <li class='last' title="${tr.ExternalizeSelection}"><a href="javascript:showAction('GetRecords?Template=/apps/ARCHIVES/Templates/core_ui/exte/externePropose&elemType=${TableName}&UseFM=yes');"><span>${tr.ExternalizeSelection}</span></a></li>
+        </if>
+        <if "${hasModuleRight(ELIMINATION.UTILISATION.DEMANDE.CREER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes">
+            <li class='last' title="${tr.AjouterSelectionDemandeElim}"><a href="javascript:addToElim();"><span>${tr.AjouterSelectionDemandeElim}</span></a></li>
+        </if>
+        <if "${hasModuleRight(ELIMINATION.UTILISATION.SORTIEDEFINITIVE.BOITE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes">
+            <li class='last' title="${tr.DefinitiveExit}"><a href="javascript:SortieDef();"><span>${tr.DefinitiveExit}</span></a></li>
+        </if>
+    </if>
+
+    <if arch_obj=="VERSEMENT">
+        <if "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.VALIDATIONSERVICEVERSANT.VERSEMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes">
+            <li class='last' title="${tr.PrevalidVersement}"><a href="javascript:prevaliderVers();"><span>${tr.PrevalidVersement}</span></a></li>
+        </if>
+        <if "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.VALIDATION.VERSEMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes">
+            <li class='last' title="${tr.ValidateTransfer}"><a href="javascript:valider();"><span>${tr.ValidateTransfer}</span></a></li>
+        </if>
+        <if "${hasModuleRight(IMPRESSION.ETIQUETTE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes">
+            <li class='last' title="${tr.ImprimerBordereauVersement}"><a href="javascript:printBordereau( '${DBName}', '${DBTable}');"><span>${tr.ImprimerBordereauVersement}</span></a></li>
+        </if>
+    </if>
+
+    <if arch_obj== "BOITE" || arch_obj == "DOCUMENT" || arch_obj == "DOSSIER">
+        <if "${hasModuleRight(PRET.UTILISATION.DEMANDE.CREER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes">
+            <li class='last' title="${tr.AjouterSelectionDemandePret}"><a href="javascript:addToPret();"><span>${tr.AjouterSelectionDemandePret}</span></a></li>
+        </if>
+        <if "${hasModuleRight(IMPRESSION.ETIQUETTE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes">
+            <li class='last' title="${tr.ImprimerEtiquettesCodesBarre}"><a href="javascript:printBarcodeLabels();"><span>${tr.ImprimerEtiquettesCodesBarre}</span></a></li>
+        </if>
+    </if>
+
+    <if arch_obj=="EMPLACEMENT">
+        <if "${hasModuleRight(LOCALISATION.RESERVER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes">
+            <li class='last' title="${tr.ReserverEmplacements}"><a href="javascript:showAction('GetRecords?Template=/apps/ARCHIVES/Templates/core_ui/magasin/ReserverListeEmplacement.htm&Mode=service&elemType=${DBTable}');"><span>${tr.ReserverEmplacements}</span></a></li>
+            <li class='last' title="${tr.LibererEmplacements}"><a href="javascript:libererEmpl();"><span>${tr.LibererEmplacements}</span></a></li>
+        </if>
+        <if "${hasModuleRight(IMPRESSION.ETIQUETTE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes">
+            <li class='last' title="${tr.PrintStickers}"><a href="javascript:imprEtiqEmpl();"><span>${tr.PrintStickers}</span></a></li>
+        </if>
+    </if>
+
+    <if arch_obj=="BOITE_ELIM">
+        <li class='last' title="${tr.clearLocInformations}"><a href="javascript:effacerAncienneLoc();"><span>${tr.clearLocInformations}</span></a></li>
+        <li class='last' title="${tr.Delete}"><a href="javascript:ElimSupprimer();"><span>${tr.Delete}</span></a></li>
+    </if>
+
+    <if arch_obj == "SYNCHRO_RPS">
+        <li class='last' title="${tr.RPSSynchronize}"><a href="javascript:synchRPS();"><span>${tr.RPSSynchronize}</span></a></li>
+    </if>
+
+    <if arch_obj =="BOITE_A_DETRUIRE" || arch_obj == "DOSS_P_A_DETRUIRE" || arch_obj == "DOSS_E_A_DETRUIRE">
+        <if arch_obj =="BOITE_A_DETRUIRE" && "${sd.ExchangeFolder_3p}" != "" >
+            <li class='last' title="${tr.printDemandeDestructionExterne}"><a href="javascript:printDemandeExterne();"><span>${tr.printDemandeDestructionExterne}</span></a></li>
+            <li class='last' title="${tr.SendQueryToThirdPart}"><a href="javascript:TiersDemandeElimine();"><span>${tr.SendQueryToThirdPart}</span></a></li>
+        </if>
+        <form id="frmDemandeTiers" style="display:none"  method="post" name="frmDemandeTiers" action="Archives" target="hframe" >
+            <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+            <input id="Action"  name="Action" type="hidden" value="ExternaliseTiersDemandeElimination" />
+            <input id="BoitesCles"  name="BoitesCles" type="hidden" size="20"  value="" />
+            <input id="redirect"  name="redirect" type="hidden" size="20" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=frmIdents_container;UseFM=yes" />
+            <input id="Code"  name="Code" type="hidden" value="" />
+        </form>
+
+        <li class='last' title="${tr.DestroyElement}"><a href="javascript:destroyElt();"><span>${tr.DestroyElement}</span></a></li>
+    
+        <form id="detruirexxAD" style="display:none" method="post" action="Archives" target="hframe">
+            <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" /> 
+            <if arch_obj=="BOITE_A_DETRUIRE">
+                <input type="hidden" id="Action" name="Action" value="ElimChronoBoitesToDestructDelete" />
+                <input type="hidden" id="TableName" name="TableName" value="BOITE_A_DETRUIRE" />
+                <input type="hidden" id="BoitesCles" name="BoitesCles" value="" /> 
+            </if> 
+            <if arch_obj == "DOSS_P_A_DETRUIRE" || arch_obj == "DOSS_E_A_DETRUIRE">
+                <input type="hidden" id="Action"     name="Action" value="ElimChronoDocsToDestructDelete" /> 
+                <input type="hidden"     id="TableName" name="TableName" value="DOC_A_DETRUIRE" /> 
+                <input type="hidden" id="DocsCles" name="DocsCles" value="" /> 
+            </if> 
+            <input type="hidden" id="DetruireSousDocs" name="DetruireSousDocs" value="yes" />
+            <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=frmIdents_container;UseFM=yes" />
+        </form>
+    </if>
+
+    <if arch_obj=="BOITE_A_DETRUIRE" >
+        <li class='last' title="${tr.PrintBordereauEnleve}"><a href="javascript:printBordereauEnlev();"><span>${tr.PrintBordereauEnleve}</span></a></li>
+
+        <form id="imprimerEnlev" method="post" action="Export" target="_ViewBordereau">
+            <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+            <input type="hidden" id="TableName" name="TableName" value="BOITE_A_DETRUIRE" />
+            <input type="hidden" id="Template" name="Template" value="/apps/ARCHIVES/Templates/core_ui/impression/BordereauEnleveBoiteElim.xsl" />
+            <input type="hidden" id="ClesBoites" name="ClesBoites" value="" />
+       </form>
+    </if>
+    
+    <if arch_obj=="VERSEMENT" || arch_obj == "DOCUMENT" || arch_obj == "DOSSIER" || arch_obj=="BOITE" >
+        <assign title = "${tr.boxCreate}">
+        <if arch_obj=="BOITE">
+            <assign title = "${tr.transferCreate}">
+        </if>
+        <div id="createContainer" class="dialogWindow" title="${title}"></div>
+        <script language="JavaScript" type="text/javascript">
+        <if ( Etat=="10" &&
+                ((arch_obj=="VERSEMENT" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESVALID.VERSEMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes") ||
+                (arch_obj=="BOITE" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESVALID.BOITE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes") ||
+                (arch_obj=="DOSSIER" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESVALID.DOSSIER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes") ||
+                (arch_obj=="DOCUMENT" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESVALID.DOCUMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes")) ) ||
+            ( Etat=="5" &&
+            ((arch_obj=="VERSEMENT" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESPREVALID.VERSEMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes") ||
+            (arch_obj=="BOITE" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESPREVALID.BOITE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes") ||
+            (arch_obj=="DOSSIER" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESPREVALID.DOSSIER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes") ||
+            (arch_obj=="DOCUMENT" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESPREVALID.DOCUMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes")) )>
+                function hideModif() {
+                    var bt = document.getElementById("btnUpdate");
+                    if (bt) {
+                        bt.style.display = "none";
+                    }
+                }
+                hideModif();
+        </if>
+            function hideDelete() {
+                var bt = document.getElementById("btnDelete");
+                if (bt) {
+                    bt.style.display = "none";
+                }
+            }
+            hideDelete();
+        </script>
+    </if>
+
+
+<form id="effaceLoc" method="post" action="Archives" target="hframe">
+    <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+    <if arch_obj=="BOITE_ELIM">
+        <input type="hidden" id="Action" name="Action" value="DescElimBoitesUpdate" />
+        <input type="hidden" id="TableName" name="TableName" value="BOITE_ELIM" />
+        <input type="hidden" id="Champs" name="Champs" value="BT_LOCAT:<NULL>" />
+        <input type="hidden" id="BoitesCles" name="BoitesCles" value="" /> 
+    </if>
+    <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=frmIdents_container;UseFM=yes" />
+</form>
+
+<form id="detruireElim" method="post" action="Archives" target="hframe">
+    <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+    <if arch_obj=="BOITE_ELIM">
+        <input type="hidden" id="Action" name="Action" value="DescElimBoitesDelete" />
+        <input type="hidden" id="TableName" name="TableName" value="BOITE_ELIM" />
+        <input type="hidden" id="BoitesCles" name="BoitesCles" value="" />
+    </if>
+    <if arch_obj=="DOSSIER_ELIM">
+        <input type="hidden" id="Action" name="Action" value="DescElimDocsDelete" />
+        <input type="hidden" id="TableName" name="TableName" value="DOSSIER_ELIM" />
+        <input type="hidden" id="DocsCles" name="DocsCles" value="" />
+    </if>
+    <if arch_obj=="DOCUMENT_ELIM">
+        <input type="hidden" id="Action" name="Action" value="DescElimDocsDelete" />
+        <input type="hidden" id="TableName" name="TableName" value="DOCUMENT_ELIM" />
+        <input type="hidden" id="DocsCles" name="DocsCles" value="" />
+    </if>
+    <input type="hidden" id="DetruireSousDocs" name="DetruireSousDocs" value="yes" />
+    <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=frmIdents_container;UseFM=yes" />
+</form>
+
+    </ul>
+</li>
+</if>
+
+

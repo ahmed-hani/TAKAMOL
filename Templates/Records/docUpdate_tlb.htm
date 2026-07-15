@@ -1,0 +1,123 @@
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.12 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+
+<title>${tr.EverSuite} - ${tr.ToolBar}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script type="text/javascript" src="scripts/Search/utils.js"></script>
+</head>
+<script>
+function displayUpdate() {
+    document.getElementById('tab_update').className = "tabs_active";
+    document.getElementById('tab_conversion').className = "tabs_center";
+    document.getElementById('tab_history').className = "tabs_center";
+    document.getElementById('tab_signers').className = "tabs_center";
+
+    document.forms.send.Action.value = "GetDoc";
+    document.forms.send.IncAllTags.value="true";
+    document.forms.send.Template.value="Records/docUpdate.htm";
+    document.forms.send.submit();   
+}
+
+function displayConversion() {
+    document.getElementById('tab_update').className = "tabs_center";
+    document.getElementById('tab_conversion').className = "tabs_active";
+    document.getElementById('tab_history').className = "tabs_center";
+    document.getElementById('tab_signers').className = "tabs_center";
+
+    document.forms.send.Action.value = "GetDoc";
+    document.forms.send.IncAllTags.value="false";
+    document.forms.send.Template.value="Records/docConversion.htm";
+    document.forms.send.submit();
+}
+
+function displayHistory() {
+    document.getElementById('tab_update').className = "tabs_center";
+    document.getElementById('tab_conversion').className = "tabs_center";
+    document.getElementById('tab_history').className = "tabs_active";
+    document.getElementById('tab_signers').className = "tabs_center";
+
+    document.forms.send.Template.value="Records/docHistory.htm";
+    document.forms.send.Action.value = "GetDocHistory";
+    document.forms.send.IncAllTags.value="false";
+    document.forms.send.submit();
+}
+
+function displaySigners() {
+    document.getElementById('tab_update').className = "tabs_center";
+    document.getElementById('tab_conversion').className = "tabs_center";
+    document.getElementById('tab_history').className = "tabs_center";
+    document.getElementById('tab_signers').className = "tabs_active";
+
+    document.forms.pki.submit();
+}
+</script>
+<style>
+div.tabs_center, div.tabs_active{
+    padding-left:10px;
+    padding-right:10px;
+    margin-left:5px;
+}
+</style>
+<body onload="displayUpdate()">
+    <assign doc = Documents.Document.Revisions.Revision[0]>
+    <form id="work">
+        <div class="tabs_container doc_tlb_tabdisplay" id="tabs_container">
+            <div class="tabs_active" id="tab_update" align="center" onclick="displayUpdate()">
+                <a href="#" class="tab_link_active">${tr.Update}</a>
+            </div>
+            <assign ConversionStyleDisplay="display:none">
+            <if "${hasRight(GLOBALRIGHT.CONVERT,dcs,user,${se.usercode})}" == "yes" >   
+                <assign ConversionStyleDisplay="">
+            </if>
+            <div class="tabs_center" id="tab_conversion" align="center" onclick="displayConversion()" style="${ConversionStyleDisplay}">
+                <a href="#" class="tab_link_inactive">${tr.Conversion}</a>
+            </div>
+            <assign HistoryStyleDisplay="display:none">
+            <if doc.@isFirst._text == "false">
+                <assign HistoryStyleDisplay="">
+            </if>
+            <div class="tabs_center" id="tab_history" align="center" onclick="displayHistory()" style="${HistoryStyleDisplay}">
+                <a href="#" class="tab_link_inactive">${tr.History}</a>
+            </div>
+            <div class="tabs_center" id="tab_signers" align="center" onclick="displaySigners()">
+                <a href="#" class="tab_link_inactive">${tr.Signers}</a>
+            </div>
+        </div>
+        
+        <div id="doc_tlb_select_container" class="tabs_container doc_tlb_selectdisplay">
+            <select onchange="eval(this.value);" style="padding:2px;">
+                <option value="displayUpdate()">${tr.Update}</option>
+                <if "${hasRight(GLOBALRIGHT.CONVERT,dcs,user,${se.usercode})}" == "yes" >   
+                    <option value="displayConversion()">${tr.Conversion}</option>
+                </if>
+                <if doc.@isFirst._text == "false">
+                    <option value="displayHistory()">${tr.History}</option>
+                </if>
+                <option value="displaySigners()">${tr.Signers}</option>
+            </select>
+        </div>
+
+    </form>
+
+    <form id="send" name="send" action="Doc" target="frmcontainer" method="POST">
+        <input name="Action"        type="hidden" value="GetDoc" />
+        <input name="DocURI"        type="hidden" value="${DocURI}" />
+        <input name="ShuntGroup"    type="hidden" value="${decode(ContextParams, R.UPLOAD.ShuntGroup, ShuntGroup)}"/>
+        <input name="ShuntURI"      type="hidden" value="${decode(ContextParams, R.UPLOAD.ShuntURI, ShuntURI)}"/>
+        <input name="ContextParams" type="hidden" value="${ContextParams}"/>
+        <input name="IncAllTags"    type="hidden" value="" />
+        <input name="Template"      type="hidden" value="" />
+    </form>
+  
+    <form id="pki" name="pki" action="PKI" target="frmcontainer" method="POST">
+        <input name="Cmd"          type="hidden" value="GetSigners" />
+        <input name="URI"          type="hidden" value="${DocURI}" />
+        <input name="ValidateCert" type="hidden" value="true" />
+        <input name="Template"     type="hidden" value="Records/DocSigners.htm" />
+    </form>
+
+</body>
+</html>

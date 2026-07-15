@@ -1,0 +1,137 @@
+	 <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></script>
+	 <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+   <SCRIPT language=JavaScript src="scripts/xmlextras.js"></SCRIPT>
+   <if sd><if sd.AppScript><script type="text/javascript" language="JavaScript" SRC="${sd.AppScript}"></script></if></if>
+   <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+   <SCRIPT language=JavaScript>
+
+ <assign TableName = TBName>
+
+var strCle = "<noparse>${Code}</noparse>";
+
+var Etat = "${Etat}";
+
+
+function API_trimResult( strRes) {
+  return strRes.replace( '\r', '').replace( '\n', '').replace( ' ', '');
+}
+
+
+function XmlHttpReq(p_sUrl, p_sCmd, p_sRet) {
+  var xmlHttp = XmlHttp.create();
+  xmlHttp.open('POST', p_sUrl, false);
+  xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+  xmlHttp.setRequestHeader('charset', 'UTF-8');
+  xmlHttp.send(p_sCmd);
+  if(p_sRet == 'text')
+    return xmlHttp.responseText;
+  else if(p_sRet == 'xml')
+    return xmlHttp.responseXML;
+  else
+    return null;
+}
+
+
+function integrate( ObjDocument, strDBName, strTableName) {
+    var strCmd = "Action=" ;
+    if (strCle && strCle != ""){
+            strCmd = "Action=BridgeDocIntegrate";
+            strCmd += "&Cles=" + strCle;
+
+        if (strDBName && strDBName != ""){
+          strCmd += "&DBName=" + strDBName ;
+        }
+        if (strTableName && strTableName != ""){
+          strCmd += "&TableName=" + strTableName ;
+        }
+        strCmd += "&Support=E";
+
+  		var stt = API_trimResult(XmlHttpReq("Archives", strCmd, "text"));
+
+   		if (stt) {
+     	  	if (stt != "") {
+               findFrame('frmIdents_container').refresh();
+               document.location = document.location;
+               //showRecord( "VIEW", strDBName, strTableName, strTableName, strCle);
+      		}
+   		}
+    }
+    return
+}
+
+function extract( ObjDocument, strDBName, strTableName) {
+    var strCmd = "Action=" ;
+    if (strCle && strCle != ""){
+            strCmd = "Action=BridgeDocExtract";
+            strCmd += "&Cles=" + strCle;
+
+        if (strDBName && strDBName != ""){
+          strCmd += "&DBName=" + strDBName ;
+        }
+        if (strTableName && strTableName != ""){
+          strCmd += "&TableName=" + strTableName ;
+        }
+
+  		var stt = API_trimResult(XmlHttpReq("Archives", strCmd, "text"));
+
+   		if (stt) {
+     	  	if (stt != "") {
+               findFrame('frmIdents_container').refresh();
+               document.location = document.location;
+               //showRecord( "VIEW", strDBName, strTableName, strTableName, strCle);
+      		}
+   		}
+    }
+    return
+}
+
+
+function specificOnLoad() {
+	   var strCmd = "Action=" ;
+	    if (strCle && strCle != ""){
+            strCmd = "Action=BridgeDocGetDocumentsInfos";
+            strCmd += "&DBName=${DBName}&TableName=${TableName}";
+            strCmd += "&Cles=" + strCle;
+	    }
+	   var ddm = XmlHttpReq("Archives", strCmd, 'text');
+	   if (ddm) {
+		   if (ddm.indexOf('noneAreIntegrated') < 0) {
+			   document.getElementById('btnArchiveOut').style.display = "inline";
+		   }
+		   if (ddm.indexOf('allAreIntegrated') < 0) {
+			   document.getElementById('btnArchiveIn').style.display = "inline";
+		   }
+	   }
+}
+
+
+ </SCRIPT>
+
+
+
+<div class="toolbar_container" id="Record.<noparse>${RecordId}</noparse>.TB_ARCHIVES">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+
+
+
+        <if "${hasModuleRight(PASSERELLE.DOCUMENT.INTEGRER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" >
+        		<img src="icons/icon16/icon_import.png"
+        		    onclick="integrate(getRecordDocument(), '${DBName}', '${TableName}')"
+        		        class="out" onmouseover="this.className='over';" onmouseout="this.className='out';"
+        				title="${tr.IntegrateInArchive}"
+        				style="cursor:pointer;"/>
+        </if>
+        <if "${hasModuleRight(PASSERELLE.DOCUMENT.EXTRAIRE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" >
+        		<img src="icons/icon16/icon_export.png"
+        		    onclick="extract(getRecordDocument(), '${DBName}', '${TableName}')"
+        		        class="out" onmouseover="this.className='over';" onmouseout="this.className='out';"
+        				title="${tr.ExtractFromArchive}"
+        				style="cursor:pointer;"/>
+        </if>
+
+      </div>
+      <div class="toolbar_right"></div>
+    </div>
+
+

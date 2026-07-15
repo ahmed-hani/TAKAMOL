@@ -1,0 +1,168 @@
+  <!-- Template : ${Template} -->
+  <!-- Version : $Revision: 1.100.2.7 $ -->
+<style>
+    #annotCount_rtl {
+        z-index: 5000;
+        cursor: pointer;
+        position: absolute;
+        top: 14px !important;
+        top: 14px;
+        right: 55px;
+        font-family: Segoe UI, Arial, Sans-Serif;
+        font-weight: bold;
+        font-size: 11px;
+        color: #4E4530;
+        margin-right: 16px;
+    }
+    
+    #linksCount_rtl {
+        z-index: 5000;
+        cursor: pointer;
+        position: absolute;
+        top: 14px !important;
+        top: 14px;
+        right: 65px;
+        font-family: Segoe UI, Arial, Sans-Serif;
+        font-weight: bold;
+        font-size: 11px;
+        color: #4E4530;
+        margin-right: 35px;
+    }
+</style>
+<if !RecordId><assign RecordId = "R1"></if>
+
+<div id='cssmenu'>
+    <ul>
+        <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" ||
+            "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" ||
+            "${hasRight(RECORD.VIEW.ANNOT,ihm,user,${se.usercode})}" == "yes" ||
+            "${hasRight(RECORD.VIEW.LINK,ihm,user,${se.usercode})}" == "yes" >
+            <li id="btnGroupEdition" class='active has-sub' name="Record.${RecordId}.TB1" ><a href='#'><span>${tr.Edition}</span></a>
+                <ul>
+                    <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" >
+                        <li class='last' id='btnAdd'><a href="javascript:addRecord();"><span><img src="icons/icon16/icon_plus.png">&nbsp;${tr.Add}</span></a></li>
+                    </if>
+                    <if "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" >
+                        <li class='last' id='btnUpdate'><a href="javascript:setModeUpdate();"><span><img src="icons/icon16/icon_pencil.png">&nbsp;${tr.Update}</span></a></li>
+                    </if>
+                    <if "${hasRight(RECORD.VIEW.ANNOT,ihm,user,${se.usercode})}" == "yes" >
+                        <li class='last' id='tdAnnot'><a href="javascript:annot();" style="white-space: normal;">
+                            <span>
+                                <img src="icons/icon16/icon_postit.png" style="float:left;margin-right:3px;">&nbsp;
+                                <div style="float:left;">${tr.Annotate} &nbsp;</div>
+                                <div style="float:left;" id="annotCount"></div>
+                            </span>
+                        </a></li>
+                    </if>
+                    <if "${hasRight(RECORD.VIEW.LINK,ihm,user,${se.usercode})}" == "yes" >
+                        
+                        <li class='last' id='btnListURI'><a href="javascript:listURILinks();"><span><img src="icons/icon16/icon_earth.png">&nbsp;${tr.ListLinkedURI}&nbsp;</span><span id="listURICount"></span></a></li>
+                    </if>
+                </ul>
+            </li>
+        </if>
+        <if "${hasRight(RECORD.VIEW.PRINT_PDF_READONLY,ihm,user,${se.usercode})}" == "yes"  || 
+            "${hasRight(RECORD.VIEW.PRINT_PDF,ihm,user,${se.usercode})}" == "yes" ||
+            "${hasRight(RECORD.VIEW.PRINT,ihm,user,${se.usercode})}" == "yes" >
+            <li class='active has-sub'><a href='#'><span>${tr.Printing}</span></a>
+                <ul>
+                    <if "${hasRight(RECORD.VIEW.PRINT_PDF_READONLY,ihm,user,${se.usercode})}" == "yes"  || "${hasRight(RECORD.VIEW.PRINT_PDF,ihm,user,${se.usercode})}" == "yes" >
+                        <li class='last' id='btnPrintPDF'><a href="javascript:printPDF( '${hasRight(RECORD.VIEW.PRINT_PDF,ihm,user,${se.usercode})}', '${hasRight(RECORD.VIEW.PRINT_PDF_ANNOT,ihm,user,${se.usercode})}');"><span><img src="icons/icon16/icon_printer.png">&nbsp;${tr.PrintPDF}</span></a></li>
+                    </if>
+                    <if "${hasRight(RECORD.VIEW.PRINT,ihm,user,${se.usercode})}" == "yes" >
+                        <li class='last' id='btnDocReport'><a href="javascript:docReport();"><span><img src="icons/icon16/icon_printer.png">&nbsp;${tr.BatchPrintRecordsAndDocuments}</span></a></li>
+                    </if>
+                </ul>
+            </li>
+        </if>
+        <if "${hasRight(RECORD.VIEW.PUBLISH,ihm,user,${se.usercode})}" == "yes" ||
+            "${hasRight(RECORD.VIEW.MAIL,ihm,user,${se.usercode})}" == "yes" ||
+            "${hasRight(RECORD.VIEW.VERSION,ihm,user,${se.usercode})}" == "yes" >
+            <li class='active has-sub' id='Record.${RecordId}.TB4'><a href='#'><span>${tr.Production}</span></a>
+                <ul>
+                    <if "${hasRight(RECORD.VIEW.PUBLISH,ihm,user,${se.usercode})}" == "yes" >
+                        <li class='last' id='btnPublish'><a href="javascript:publish();"><span><img src="icons/icon16/icon_publish.png">&nbsp;${tr.Publication}</span></a></li>
+                    </if>
+                    <if "${hasRight(RECORD.VIEW.MAIL,ihm,user,${se.usercode})}" == "yes" >
+                        <li class='last' id='btnMail'><a href="javascript:sendMail();"><span><img src="icons/icon16/icon_mail.png">&nbsp;${tr.SendByMail}</span></a></li>
+                    </if>
+                    <if "${hasRight(RECORD.VIEW.VERSION,ihm,user,${se.usercode})}" == "yes" >
+                        <li class='last' id='tdVersion'><a href="javascript:showVersion();"><span><img src="icons/icon16/icon_version.png">&nbsp;${tr.CompareVersions}</span></a></li>
+                    </if>
+                </ul>
+            </li>
+        </if>
+        <if "${decode(ContextParams, R.VIEW_TLB.ADDON)}" != "">
+            ${inc#test=${decode(ContextParams, R.VIEW_TLB.ADDON)}#${decode(ContextParams, R.VIEW_TLB.ADDON)};DBName=${DBName};TBName=${TableName};#}
+        </if>
+        <li id="back_button" style="display:none;" class="active has-sub" title="${tr.BackToList}"><a href="javascript:;" onclick="manageView(VM.VIEW_NOPREVIEW);"><span><img style="border:0;" src="icons/icon16/icon_exit.png">&nbsp;<span style="position:relative;top:-3px;">${tr.BackToList}</span></span></a></li>
+        <li id="browserecord" style="display:none">
+            <a style="white-space:nowrap;">
+                <img src="icons/icon16/icon_browsePrevious.png" onclick="browseRecord('prev');" csActon="browseRecord('prev');" title="${tr.Previous}" id="browserecord_previous"/>
+                <span>${tr.Browse}</span>
+                <img src="icons/icon16/icon_browseNext.png"  onclick="browseRecord('next');" csActon="browseRecord('next');" title="${tr.Next}" id="browserecord_next"/>
+            </a>
+        </li>
+        ${addon(VIEW,${decode(ContextParams, R.ServicesList)})}
+        <if "${hasRight(RECORD.LIST.BASKET,ihm,user,${se.usercode})}" == "yes" >
+            <li class="li_select" id='selectBasket'>
+                ${inc#BSKUtilities?BSKService=MngBasket&Command=GetTrsfToBskList&BskTypesCodes=STATICOBJLSTTYPE&Template=${sd.bskPath}/templates/view/incBskUserStaticList.htm&DbgTemplateName=no#}
+            </li>
+        </if>
+        <if "${hasRight(RECORD.VIEW.WORKFLOW,ihm,user,${se.usercode})}" == "yes" >
+            <li class="li_select" id='Record.${RecordId}.TB6'>
+                ${inc#testTrue=${hasRight(RECORD.VIEW.WORKFLOW,ihm,user,${se.usercode})}#ESAUtilities?Template=Records/include/workflow.htm;ESAService=InfoSystem;Command=getRecServices;DBName=${DBName};TableName=${TableName};ProfileURI=${ProfileURI};RecordKey=${URLEncode(${Code})};FormType=VIEW#ShowPage?Template=blank.htm#}
+            </li>
+        </if>
+        <if "${hasRight(RECORD.VIEW.USERFORMS,ihm,user,${se.usercode})}" == "yes" >
+            <li class="li_select" id="Record.${RecordId}.TB8">
+                ${inc#GetRecords?Template=Records/include/userForms.htm;DBName=${DBName};TBName=${TableName};StdTemplate=Records/gRecord.htm;FormType=VIEW#}
+            </li>
+        </if>
+        <if "${hasRight(RECORD.VIEW.ALLVIEWS,ihm,user,${se.usercode})}" == "yes" >
+            <li class="li_select">
+                ${inc#ESAUtilities?Template=Records/include/allViews.htm;ESAService=Views;Command=ESViews;ServiceName=ihm;DBName=${DBName};StdTemplate=Records/gRecord.htm;TBName=${TableName};FormType=VIEW#}
+            </li>
+        </if>
+        
+        <if "${hasRight(RECORD.VIEW.ARCHIVELOG,ihm,user,${se.usercode})}" == "yes">
+        <if "${sd.NFZ42013}" == "true">
+            <li class='active has-sub' id='Record.${RecordId}.TB10'><a href='#'><span>${tr.NFZ42013}</span></a>
+                <ul>
+                    <li class='last'><a href="javascript:compareSignatureNF461FromRecord(getRecord());"><span><img src="icons/icon16/icon_version.png">&nbsp;${tr.CompareSignatureNF461}</span></a></li>
+                    <li class='last'><a href="javascript:showrelatedLogsNF461FromRecord(getRecord());"><span><img src="icons/icon16/icon_menu.png">&nbsp;${tr.showrelatedLogsNF461}</span></a></li>
+                </ul>
+            </li>
+        </if>
+        </if>
+    </ul>
+    <img src="icons/icon16/icon_faq.png" class="help_icon" onClick="showHelp('${RecordId}');" >
+</div>
+
+
+${inc#test=${decode(ContextParams, R.HIDE_TLB.ADDON)}#${decode(ContextParams, R.HIDE_TLB.ADDON)};DBName=${DBName};TBName=${TableName};#}
+
+    <if TableName == "CSWEBCRAWL">
+    <div class="${class}" id="Record.${RecordId}.TB9">
+        <div class="toolbar_center">
+            <!-- infos sur le webcrawler-->
+            <img class="out" style="cursor:pointer;margin-top:10px"  src="icons/icon22/system.gif" title="${tr.CrawlerInfos}" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+            onclick="crawlerInfo();"/>
+            <script>
+                function crawlerInfo() {
+                    window.open( "GetRecords?Template=apps/esci/templates/webcrawl/crawlerInfos&DBName=${DBName}&TableName=${TableName}&Code=${URLEncode(${Code})}", "_self");
+                }
+            </script>
+        </div>
+    </div>
+    </if>
+
+    <div id="div_verif" class="${class}" style="display:none">
+        <div id="verifiedRec" csTitle="" class="toolbar_center" onMouseOver="tooltipShow(this);" onMouseOut="tooltipHide();" width="10"></div>
+        <div class="toolbar_right"></div>
+        <div id="curseur" class="infobulle" style="${float}:730px;top:30px;width:100px;z-index:1001;"></div>
+    </div>
+
+</div>
+
+

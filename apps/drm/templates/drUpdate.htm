@@ -1,0 +1,241 @@
+<html>
+<head>
+<!-- version : $Revision: 1.5.2.2 $  -->
+<!-- Template : ${Template} -->
+<META http-equiv="PRAGMA" content="NO-CACHE" />
+<link rel="stylesheet" id="csslink" type="text/css" href="css/${se.stylesheet}" />
+<script type="text/javascript" src="scripts/jquery/jquery-1.9.0.js"></script>
+<script>
+    var hasUpdateRight = parent.frames['drToolbar'].dr["RIGHTS.UPDATE"];
+    <assign hasRightUpdate = "no">
+    if (hasUpdateRight) {
+        <assign hasRightUpdate = "yes">
+    }
+    function addPeopleFromValues(peoples, divId, addDel) {
+        var vPeoples = peoples.split(",");
+        for (var i = 0; i < vPeoples.length; i++) {
+            if (vPeoples[i] != "") {
+                var d = document.getElementById(divId);
+                var s = document.createElement("span");
+                s.setAttribute("class", "PeopleSpan"); //For Most Browsers
+                s.setAttribute("className", "PeopleSpan");
+                s.innerHTML = "   " + vPeoples[i];
+                if (addDel) {
+                    s.innerHTML += " <img style='cursor:pointer' title='${tr.Remove}' onclick='removeUserDiv(this," + divId + ")' src='icons/icon16/icon_bin.png'/>";
+                } else {
+                    if (i !== vPeoples.length - 1) {
+                        s.innerHTML += ",   ";
+                    }
+                }
+                d.insertBefore(s, null);
+            }
+        }
+    }
+
+    function setDefaultDRValues() {
+        var parentToolbar = parent.frames['drToolbar'];
+        addPeopleFromValues(parentToolbar.dr["ADMINISTRATORS"], "div_admin", false);
+        addPeopleFromValues(parentToolbar.dr["CONTRIBUTORS"], "div_cont", true);
+
+        document.getElementById('txtCre').innerHTML = parentToolbar.dr["CREATION_DATE"];
+        document.getElementById('txtIndex').value = parentToolbar.dr["INDEX_PAGE"];
+
+        var status = parentToolbar.dr["STATUS"];
+        if (status != "") {
+            var selectobject = document.getElementById("sStatus");
+            for (var i = 0; i < selectobject.length; i++) {
+                if (selectobject.options[i].value == status) {
+                    selectobject.options[i].setAttribute("selected", true);
+                }
+            }
+        }
+    }
+
+    function addPeople(selectID, divId) {
+        var selectO = document.getElementById(selectID);
+        if (selectO && selectO.value != "") {
+            var d = document.getElementById(divId);
+            var s = document.createElement("span");
+            s.setAttribute("class", "PepoleSpan"); //For Most Browsers
+            s.setAttribute("className", "PepoleSpan");
+            s.innerHTML = "  "
+                    + selectO.value
+                    + "  <img style='cursor:pointer' title='${tr.Remove}' onclick='removeUserDiv(this,"
+                    + divId + ")' src='icons/icon16/icon_bin.png'/>    ";
+            d.insertBefore(s, null);
+        }
+    }
+
+    function removeUserDiv(img, divO) {
+        if (img.parentNode) {
+            divO.removeChild(img.parentNode);
+        } else {
+            alert("{tr.CouldNotProcessYourRequest}")
+        }
+    }
+
+    function setMenu(menuTitle) {
+        if (menuTitle.indexOf("url:") != -1) {
+            menuTitle = menuTitle.substring(4);
+        }
+        document.getElementById('txtIndex').value = menuTitle;
+        if (_WIN) {
+            _WIN.close();
+        }
+    }
+
+    function addMenu() {
+        var left = (screen.width / 2) - (510 / 2);
+        var top = (screen.height / 2) - (450 / 2);
+        _WIN = window.open("ShowPage?UseFM=yes&Template=apps/drm/templates/search/frmLink.htm&DBName=dPortal&TableName=CSMENU","${tr.Menus}","toolbar=no, location=no,width=510,height=450,scrollbars=yes,top=" + top + ",left=" + left);
+    }
+
+    function updateDR() {
+        var formSend = document.forms.send;
+        formSend.DRKey.value = parent.frames['drToolbar'].dr["DKEY"];
+        formSend.Status.value = document.getElementById("sStatus").value;
+        formSend.DRAdministrators.value = getAddedUsers("div_admin");
+        formSend.DRContributors.value = getAddedUsers("div_cont");
+        formSend.DRIndex.value = document.getElementById("txtIndex").value;
+        $.ajax({
+            type : 'POST',
+            url : $('#send').attr('Action'),
+            data : $('#send').serialize(),
+            success : function(result) {
+                window.open("ShowPage?UseFM=yes&Template=apps/drm/templates/done.htm","_self");
+            },
+            dataType : "html"
+        });
+    }
+
+    function getAddedUsers(divID) {
+        var allUsers = "";
+        var usersSpan = document.getElementById(divID).getElementsByTagName('span');
+        for (var i = 0; i < usersSpan.length; i++) {
+            var usercode = usersSpan[i].childNodes[0].nodeValue.replace(/^\s+|\s+$/g, '').replace(/,+$/g, '');
+            if (allUsers.indexOf(usercode) == -1) {
+                if (allUsers.length == 0) {
+                    allUsers += usercode;
+                } else {
+                    allUsers += "," + usercode;
+                }
+            }
+        }
+        return allUsers;
+    }
+</script>
+<style>
+.alternation {
+    background: #E6E6E6;
+}
+
+.PeopleSpan {
+    font-style: bold;
+    background-color: #E5E5E5;
+    margin: 1 1 1 1;
+    font-family: sans-serif;
+}
+
+.PeopleDiv {
+    font-size: 12px;
+    font-family: sans-serif;
+    width: 100%;
+}
+
+.PeopleTxt {
+    font-family: sans-serif;
+    height: 20px;
+    width: 100%;
+    border: 0;
+}
+</style>
+</head>
+<!--
+  <params>   
+    <param>
+      <DBName>dPortal</DBName>
+      <TableName>CSUSER</TableName>     
+      <rs>records</rs>     
+    </param>
+  </params>
+-->
+<body onLoad="setDefaultDRValues()">
+    <H6>
+        <div align="left">${tr.DataRoomAdministration}</div>
+    </H6>
+    <br />
+    <table border="0" width="100%" style="margin-top: 50px; border-collapse: collapse; border-color: white;">
+        <tr>
+            <td class="alternation" style="height: 20px">${tr.Administrators}</td>
+            <td class="alternation" style="height: 20px"><div id="div_admin" class="PeopleDiv"></div></td>
+        </tr>
+        <tr>
+            <td align="center"></td>
+            <td style="height: 50px;">
+                ${tr.AddAnAdministrator} 
+                <select id="sAdmin">
+                    <list records as record>
+                    <if record.USERCODE !="${se.usercode}">
+                    <option value="${record.USERCODE}">${record.USERCODE}</option>
+                    </if>
+                    </list>
+                </select>
+                <img src="icons/icon16/icon_valid.png" onClick="addPeople('sAdmin', 'div_admin')" id="imgCheckedAdmin" title="${tr.Add}" style='cursor: pointer' />
+            </td>
+        </tr>
+        <tr>
+            <td width="10%">${tr.DataRoomStatus}</td>
+            <td>
+                <select id="sStatus">
+                    <option value="OPEN">${tr.Opened}</option>
+                    <option value="CLOSE">${tr.Closed}</option>
+                    <option value="TOBEDELETED">${tr.ToBeDeleted}</option>
+                </select>
+            </td>
+        </tr>
+        <tr>
+            <td class="alternation">${tr.Contributors}</td>
+            <td class="alternation"><div id="div_cont" class="PeopleDiv"></div></td>
+        </tr>
+        <tr>
+            <td align="center"></td>
+            <td style="height: 50px;">
+                ${tr.AddAContributor}
+                <select id="sCont">
+                    <list records as record>
+                    <if record.USERCODE !="${se.usercode}">
+                    <option value="${record.USERCODE}">${record.USERCODE}</option>
+                    </if>
+                    </list>
+                </select>
+                <img src="icons/icon16/icon_valid.png" onClick="addPeople('sCont', 'div_cont')" id="imgCheckedCont" title="${tr.Add}" style='cursor: pointer' />
+            </td>
+        </tr>
+        <tr>
+            <td width="10%">${tr.CreationDate_}</td>
+            <td id="txtCre"></td>
+        </tr>
+        <tr>
+            <td class="alternation">${tr.IndexPageURL}</td>
+            <td class="alternation">
+                <input type="text" id="txtIndex" size="50" />
+                <img src="icons/icon16/icon_folder.png" onClick="addMenu()" id="imgMenu" title="${tr.AddMenu}" style='cursor: pointer;' />
+            </td>
+        </tr>
+        <tr>
+            <if "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${sd.drmDBName},CSDATAROOM)}" == "yes" && hasRightUpdate=="yes">
+            <td align="center" colspan="3"><input type="button" onClick="updateDR();" value="${tr.Save}" /></td>
+            </if>
+        </tr>
+    </table>
+    <form name="send" id="send" method="POST" action="DRMUtilities">
+        <input type="hidden" name="srvAction" value="updateDataRoom" />
+        <input type="hidden" name="DRKey" value="" />
+        <input type="hidden" name="Status" value="" />
+        <input type="hidden" name="DRAdministrators" value="" />
+        <input type="hidden" name="DRContributors" value="" />
+        <input type="hidden" name="DRIndex" value="" />
+        <input type="hidden" name="UseFM" value="yes" />
+    </form>
+</body>
+</html>

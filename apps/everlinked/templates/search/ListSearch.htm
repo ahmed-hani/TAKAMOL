@@ -1,0 +1,264 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/tools.js"></script>
+<script type="text/javascript" src="apps/everlinked/scripts/encoding.js"></script>
+<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/search/search.js"></script> 
+
+
+${inc#ShowPage?Template=apps/everlinked/css/icons.htm#}
+<style>
+.searchtxt{ border:1px solid #d3d3d3; height:16px; width:130px;  padding-top:2px; padding-left:2px; valign:center}
+.searchcmb{ width:130px; valign:center}
+</style>
+<script>
+var keys="${fmroot.el.SearchResult.@keys._text}";
+
+function init(){
+ Ext.QuickTips.init();
+var tb = new Ext.Toolbar("toolbar");
+	tb.addButton({text: "${tr.Reset}", iconCls :'icon_refresh',handler:function(){document.location.reload()}});
+	tb.addSeparator();
+    tb.addSpacer();
+    tb.addButton({text: "${tr.CollapseAll}", iconCls :'icon_expand',handler:function(){tree.collapseAll(); }});
+    tb.addButton({text: "${tr.ExpandAll}", iconCls :'icon_collapse',handler:function(){tree.expandAll() }});
+    tb.addSeparator();
+    tb.addSpacer();
+     span = document.createElement("span");
+    span.innerHTML='<b>${tr.SearchResultsFor}:</b> "'+keys+'"';
+     tb.addElement(span);
+     tb.addSpacer();
+     tb.addSeparator();
+    span = document.createElement("span");
+    span.innerHTML='&nbsp;&nbsp;&nbsp;<b>${tr.NewSearch}:</b>&nbsp;<input type="text" name="query" onkeypress="return search(event)" size="25" id="q" class="searchtxt" value=" ${tr.Search}..." onfocus="clearSearchText(this)" onblur="resetSearchText(this)"/>';
+    tb.addElement(span);
+    span = document.createElement("span");
+    span.innerHTML='<select class="searchcmb" id="t">'+
+					'<option value="All">${tr.All}</option>'+
+					'<option value="Blog">${tr.Blog}</option>'+
+					'<option value="Chat">${tr.Chat}</option>'+
+					'<option value="Database">${tr.Database}</option>'+
+					'<option value="Documents">${tr.Documents}</option>'+
+					'<option value="Events">${tr.Events}</option>'+
+					'<option value="Tasks">${tr.Tasks}</option>'+
+					'<option value="Wiki">${tr.Wiki}</option>'+				
+				'</select>';
+   tb.addElement(span);
+   tb.addButton({text: "${tr.Search}", iconCls :'icon_search',handler:function(){doSearch()}});
+ 
+    var Tree = Ext.tree;
+  
+      var tree = new Tree.TreePanel({el:'tree',animate:true, autoScroll:true,enableDD:false,containerScroll: true});
+    var root = new Tree.TreeNode({  text: '${tr.SearchResults}', id: 'root_node' });
+    tree.setRootNode(root); 
+     var spaceNode,eventnode,tasknode,node,roomnode,sessionnode,documentnode
+    <list fmroot.el.SearchResult.SpaceImpl as space>
+    	 spaceNode = new Tree.TreeNode({  text: ESdecode('${tr.Space}[${space.SpaceName.@jsValue._text}]'),iconCls:'icon_space',qtip:ESdecode('${space.description.@jsvalue._text}') });
+    	 root.appendChild(spaceNode);
+    	 <if space.Events>
+    	  	eventnode = new Tree.TreeNode({  text: '${tr.Events}[<b>${space.Events.@count._text}</b>]',iconCls:'icon_events',qtip:'${tr.Event}' });
+	    	spaceNode.appendChild(eventnode);
+	    	 <list space.Events.EventsImpl as event>
+		    	 node = new Tree.TreeNode({  text: ESdecode('${event.eventName.@jsValue._text}'),qtip:ESdecode('${event.description.@jsValue_text}'),id:'${space.id._text}_event_${event.id._text}' });
+		    	 eventnode.appendChild(node);
+		    	 node.on("click",nodeClick)
+	    	 </list>
+    	 </if>
+    	 <if space.Tasks>
+    	  	tasknode = new Tree.TreeNode({  text: '${tr.Tasks}[<b>${space.Tasks.@count._text}</b>]',iconCls:'icon_task',qtip:'${tr.Tasks}' });
+	    	spaceNode.appendChild(tasknode);
+	    	 <list space.Tasks.TasksImpl as task>
+		    	  node = new Tree.TreeNode({  text: ESdecode('${task.taskName.@jsValue._text}'),qtip:ESdecode('${task.taskDesc.@jsValue._text}'),id:'${space.id._text}_task_${task.id._text}' });
+		    	  node.on("click",nodeClick)
+		    	 tasknode.appendChild(node);
+	    	 </list>
+    	 </if>
+		 <if space.DataStructure>
+    	  	DataStructurenode = new Tree.TreeNode({  text: '${tr.DataStructure}[<b>${space.DataStructure.@count._text}</b>]',iconCls:'icon_database',qtip:'${tr.DataStructure}' });
+	    	spaceNode.appendChild(DataStructurenode);
+	    	 <list space.DataStructure.record as record>
+			 <assign userDisplay = "">
+				<list record.FIELD as field>
+					<if field.@name._text != "DSDKEY">
+						<assign userDisplay = userDisplay  + field.@name._text + " : " + field._text+" | ">
+					</if>
+				</list>
+		    	  node = new Tree.TreeNode({  text: ESdecode('<if userDisplay?length &gt; 50>${userDisplay[0..50]}~<else>${userDisplay}</if>').replace(/;esquot;/g,"\'"),qtip:decodeURI('${userDisplay}').replace(/;esquot;/g,"\'"),id:'${space.id._text}_DataStructure_${record.@dkey._text}' });
+		    	  node.on("click",nodeClick)
+		    	 
+				 DataStructurenode.appendChild(node);
+	    	 </list>
+    	 </if>
+    	 
+		  <if space.Rooms>
+    	  	roomnode = new Tree.TreeNode({  text: '${tr.Rooms}[<b>${space.Rooms.@count._text}</b>]',iconCls:'icon_task',qtip:'${tr.Rooms}' });
+	    	spaceNode.appendChild(roomnode);
+	    	 <list space.Rooms.RoomImpl as room>
+		    	 node = new Tree.TreeNode({  text: ESdecode('${room.title.@jsValue._text}'),qtip:ESdecode('${room.title.@jsValue._text}'),id:'${space.id._text}_room_${room.id._text}',
+		    	 SpaceId:'${space.id._text}',RoomId:'${room.id._text}',chatType:'room' });
+		    
+				  <list room.Sessions.ChatSessionImpl as session>
+					sessionnode=new Tree.TreeNode({  text: ESdecode('${session.name.@jsValue._text}'),iconCls:'icon_chat',qtip:ESdecode('${session.name.@jsValue._text}'),id:'${space.id._text}_session_${session.id._text}',
+					 SessionId:'${session.id._text}',chatType:'session',SessionName:'${session.name.@jsValue._text}'});
+				  <if session.@canParticipate._text=="true">
+				  sessionnode.on("click",nodeChatClick)
+				  </if>
+				  node.on("click",nodeChatClick)
+				  node.appendChild(sessionnode);
+				  </list>
+		    	 roomnode.appendChild(node);
+	    	 </list>
+    	 </if>
+		 
+		<if space.Documents>
+    	  	documentnode = new Tree.TreeNode({  text: '${tr.Documents}[<b>${space.Documents.@count._text}</b>]',iconCls:'icon_docs',qtip:'${tr.Documents}' });
+	    	spaceNode.appendChild(documentnode);
+	    	 <list space.Documents.DocumentImpl as doc>
+		    	 node = new Tree.TreeNode({  text: ESdecode('${doc.name.@jsValue._text}'),iconCls:'icon_docs',qtip:ESdecode('${doc.description.@jsValue._text}'),id:'${space.id._text}_doc_${doc.id._text}'
+		    	 ,docEXT:'${doc.Document.Revisions.Revision.File.Extension._text}',docURL:'${doc.Document.Revisions.Revision.URI._text}',docID:'${doc.Document.Revisions.Revision.ID._text}' });
+		    	 node.on("click",nodeDocClick)
+		    	 documentnode.appendChild(node);
+	    	 </list>
+    	 </if> 
+		 
+		 <if space.WikiPagesImpls>
+    	  	wikipagenode = new Tree.TreeNode({  text: '${tr.Wikis}[<b>${space.WikiPagesImpls.@count._text}</b>]',iconCls:'icon_wiki',qtip:'${tr.Wikis}' });
+	    	spaceNode.appendChild(wikipagenode);
+	    	 <list space.WikiPagesImpls.WikiPagesImpl as wiki>
+		    	 node = new Tree.TreeNode({  text: ESdecode('${wiki.title.@jsValue._text}'),qtip:ESdecode('${wiki.title.@jsValue._text}'),iconCls:'icon_wiki',id:'${space.id._text}_wiki_${wiki.id._text}' });
+		    	
+		    	 <if wiki.PagesContents.PagesContentImpl>
+					latestVersion = '${wiki.PagesContents.PagesContentImpl[0].id._text}';
+					 <list wiki.PagesContents.PagesContentImpl as pageContent>
+						contentnode = new Tree.TreeNode({  text: '${tr.Version} ${pageContent.versionNo._text}',qtip:'${pageContent.versionNo._text}',id:'${space.id._text}_wiki_${wiki.id._text}_${pageContent.id._text}_'+latestVersion });
+						contentnode.on("click",nodeClick)
+						node.appendChild(contentnode);
+						//contentnode.on("click",nodeClick)
+					 </list>
+				 <else>
+					 node.on("click",nodeClick)
+				 </if>
+				 wikipagenode.appendChild(node);
+	    	 </list>
+    	 </if>
+		 
+		 <if space.BlogPostImpls>
+    	  	blogpostnode = new Tree.TreeNode({  text: '${tr.Blogs}[<b>${space.BlogPostImpls.@count._text}</b>]',iconCls:'icon_blog',qtip:'${tr.Blogs}' });
+	    	spaceNode.appendChild(blogpostnode);
+	    	 <list space.BlogPostImpls.BlogPostImpl as blog>
+				var blogTitle = ESdecode('${blog.title.@jsValue._text}');
+				blogTitle = ESformat(blogTitle);
+		    	 node = new Tree.TreeNode({  text: blogTitle,qtip:'${blog.creDate._text}',iconCls:'icon_blog',id:'${space.id._text}_blog_${blog.id._text}_${blog.category._text}' });
+		    	
+		    	 <if blog.PostComments.PostCommentImpl>
+					 <list blog.PostComments.PostCommentImpl as comment>
+						contentnode = new Tree.TreeNode({  text: '${comment.creDate._text}',qtip:'${comment.userCode._text}',id:'${space.id._text}_blog_${blog.id._text}_${blog.category._text}' });
+						contentnode.on("click",nodeClick)
+						node.appendChild(contentnode);
+						
+					 </list>
+				 <else>
+					 node.on("click",nodeClick)
+				 </if>
+				 blogpostnode.appendChild(node);
+	    	 </list>
+    	 </if>
+		 
+    </list>
+    
+    tree.render();
+    root.expand(false, false);
+}
+
+function nodeChatClick(node,event){
+
+	var type=node.attributes.chatType;
+	if(type){
+		switch(type){
+			case 'room': openNewWindow('${tr.SessionsList}',"ELUtilities?Service=Chat&action=getRoomSessions&RoomId="+node.attributes.RoomId+"&Template=apps/everlinked/templates/chat/listSessions.htm");break;
+			case 'session': ViewSessiondetail(node.attributes.SessionId,node.attributes.SessionName);break;
+		}
+	}
+}
+
+
+function ViewSessiondetail(id,name){
+var newName=ESdecode(name);
+parent.parent.openChatSession(id,newName);
+}
+
+function nodeDocClick(node,event){
+if(node.attributes.docEXT && node.attributes.docURL && node.attributes.docID){
+	getUrlViewDoc(node.attributes.docEXT, node.attributes.docURL , node.attributes.docID);
+}
+	
+}
+
+function nodeClick(node,event){
+
+var subObjectId;
+arr=node.id.split("_");
+spaceId=arr[0];
+objectType=arr[1];
+objectId=arr[2];
+if(arr[3]){
+	subObjectId=arr[3];
+	if(arr[4]){
+		latestVersionId=arr[4];
+	}
+	
+}
+
+switch(objectType){
+	case "event": openNewWindow('${tr.UpdateEvent}',"ELUtilities?Service=Events&action=update&EventId="+objectId+"&Template=apps/everlinked/templates/events/add.htm");break;
+	case "task": openNewWindow('${tr.ModifyTask}',"ShowPage?id="+objectId+"&object=TasksImpl&Service=Tasks&Template=apps/everlinked/templates/frm_update.htm",false,'icon_users');break;
+	case "session": alert('${tr.addChatWindow}');break;
+	case "wiki":
+				if(subObjectId) {
+					if(subObjectId == latestVersionId) {
+						openNewWindow('${tr.ViewWiki}',"ShowPage?SpaceId="+spaceId+"&WikiId="+objectId+"&ContentId="+subObjectId+"&edit=true&viewLatest=true&Service=Wiki&Template=apps/everlinked/templates/wiki/viewWiki.htm",false,'icon_users','800');
+					} else {
+						openNewWindow('${tr.ViewWiki}',"ShowPage?SpaceId="+spaceId+"&WikiId="+objectId+"&ContentId="+subObjectId+"&edit=false&viewLatest=false&Service=Wiki&Template=apps/everlinked/templates/wiki/viewVersion.htm",false,'icon_users','800');
+					}
+				} else {
+					openNewWindow('${tr.ViewWiki}',"ShowPage?SpaceId="+spaceId+"&WikiId="+objectId+"&edit=true&viewLatest=true&Service=Wiki&Template=apps/everlinked/templates/wiki/viewWiki.htm",false,'icon_users','800');
+				}
+				break;
+	case "blog": openNewWindow('${tr.ViewBlog}',"ShowPage?SpaceId="+spaceId+"&BlogId="+objectId+"&CategoryId="+subObjectId+"&Service=Blog&Template=apps/everlinked/templates/blog/viewBlog.htm&fromSearch=true",false,'icon_users');break;
+	case "DataStructure": openNewWindow('${tr.DataStructure}',"ELUtilities?Service=DataStructure&action=search&SpaceId="+spaceId+"&recId="+objectId+"&Template=apps/everlinked/templates/datastructure/search/DataUpdateForm.htm",false,'icon_users');;break;
+	
+}
+}
+</script>
+<style>
+   #tree {
+    	float:left;
+    	margin:20px;
+    	border:1px solid #c3daf9;
+    	width:95%;
+    	height:400px;
+    }
+</style>
+</head>
+<body onload="init();">
+
+<div><div id="toolbar"></div></div>
+
+<div id="tree"></div>
+<form name="work" action="ShowPage" method="post">
+	<input type="hidden" name="type" value=""/>
+	<input type="hidden" name="keys" value="">
+	<input type="hidden" name="Template" value="apps/everlinked/templates/search/searching.htm">
+	
+</form>
+</body>
+</html>

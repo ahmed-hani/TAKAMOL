@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<Jobs override="true">
+   <Job>
+      <Properties>
+         <Name>ParseMailConfig</Name>
+         <Description>used to capture mails in EverSuite</Description>
+         <StartPriority>0</StartPriority>
+         <ThreadPriority>5</ThreadPriority>
+      </Properties>
+      <Steps>
+         <Step>
+            <Index>0</Index>
+            <Properties>
+               <Name>readmail</Name>
+               <StopOnError>true</StopOnError>
+               <DeleteInputOnSuccess>false</DeleteInputOnSuccess>
+               <DeleteOutputOnError>false</DeleteOutputOnError>
+            </Properties>
+            <Input>
+               <Dataset>
+                  <Name>E-mail</Name>
+                  <ClassName>es.cls.dts.dataset.impl.DSMAIL</ClassName>
+                  <Properties>
+                     <MMSConfig>MailConfig</MMSConfig>
+                     <POST_OPERATION>MARK_AS_READ</POST_OPERATION>
+                     <MaxStep>20</MaxStep>
+                     <URI />
+                     <LockedRead>false</LockedRead>
+                     <URISuffix />
+                  </Properties>
+               </Dataset>
+            </Input>
+            <DTU>
+               <Name>ReadMail</Name>
+               <ClassName>es.cls.dts.dtu.impl.DTUReadMail</ClassName>
+               <Properties>
+                  <Explode>true</Explode>
+                  <DeleteInvalidItems>false</DeleteInvalidItems>
+                  <RecycleBin>Deleted Items</RecycleBin>
+               </Properties>
+            </DTU>
+            <Output>
+               <Dataset>
+                  <Name>MMSBatch</Name>
+                  <ClassName>es.cls.dts.dataset.impl.DSMMSBatch</ClassName>
+                  <Properties>
+                     <URI>/tmp/mms/job1/${JobID}/emails</URI>
+                     <LockedWrite>false</LockedWrite>
+                  </Properties>
+               </Dataset>
+            </Output>
+         </Step>
+         <Step>
+            <Index>1</Index>
+            <Properties>
+               <Name>MailToView</Name>
+               <StopOnError>true</StopOnError>
+               <DeleteInputOnSuccess>true</DeleteInputOnSuccess>
+               <DeleteOutputOnError>true</DeleteOutputOnError>
+            </Properties>
+            <Input />
+            <DTU>
+               <Name>MailToView</Name>
+               <ClassName>es.cls.dts.dtu.impl.DTUMailToView</ClassName>
+               <Properties>
+                  <MMSTarget>MAIL</MMSTarget>
+                  <DefDBName />
+                  <DefTableName />
+                  <DefProfileName />
+               </Properties>
+            </DTU>
+            <Output>
+               <Dataset>
+                  <Name>Pivot</Name>
+                  <ClassName>es.cls.dts.dataset.impl.DSPivot</ClassName>
+                  <Properties>
+                     <URI>/tmp/mms/job1/${JobID}/pivot</URI>
+                     <LockedWrite>false</LockedWrite>
+                     <MandatoryFreeSpace>0</MandatoryFreeSpace>
+                     <PivotIntoSubDir>false</PivotIntoSubDir>
+                  </Properties>
+               </Dataset>
+            </Output>
+         </Step>
+         <Step>
+            <Index>2</Index>
+            <Properties>
+               <Name>copy to ES</Name>
+               <StopOnError>true</StopOnError>
+               <DeleteInputOnSuccess>true</DeleteInputOnSuccess>
+               <DeleteOutputOnError>true</DeleteOutputOnError>
+            </Properties>
+            <Input />
+            <DTU>
+               <Name>Copy</Name>
+               <ClassName>es.cls.dts.dtu.impl.DTUCopy</ClassName>
+               <Properties>
+                  <UseODS>false</UseODS>
+                  <DefDBName />
+                  <DefTableName />
+                  <DefProfileName />
+                  <UseProcessingMark>false</UseProcessingMark>
+               </Properties>
+            </DTU>
+            <Output>
+               <Dataset>
+                  <Name>EverSuite</Name>
+                  <ClassName>es.cls.dts.dataset.impl.DSEverSuite</ClassName>
+                  <Properties>
+                     <URI />
+                     <LockedWrite>true</LockedWrite>
+                     <MandatoryFreeSpace>0</MandatoryFreeSpace>
+                     <PivotIntoSubDir>false</PivotIntoSubDir>
+                  </Properties>
+               </Dataset>
+            </Output>
+         </Step>
+      </Steps>
+   </Job>
+   <Job>
+      <Properties>
+         <Name>ParseMailTable</Name>
+         <Description>Get emails from table</Description>
+         <StartPriority>0</StartPriority>
+         <ThreadPriority>5</ThreadPriority>
+      </Properties>
+      <Steps>
+         <Step>
+            <Index>0</Index>
+            <Properties>
+               <Name>Read mail in MAILTABLE</Name>
+               <StopOnError>true</StopOnError>
+               <DeleteInputOnSuccess>true</DeleteInputOnSuccess>
+               <DeleteOutputOnError>true</DeleteOutputOnError>
+            </Properties>
+            <Input>
+               <Dataset>
+                  <Name>ES-mail</Name>
+                  <ClassName>es.cls.dts.dataset.impl.DSESMAIL</ClassName>
+                  <Properties>
+                     <InputTable>dPortal.MAILTABLE</InputTable>
+                     <MaxStep>20</MaxStep>
+                     <URI />
+                     <LockedRead>true</LockedRead>
+                     <URISuffix />
+                  </Properties>
+               </Dataset>
+            </Input>
+            <DTU>
+               <Name>ReadMail</Name>
+               <ClassName>es.cls.dts.dtu.impl.DTUReadMail</ClassName>
+               <Properties>
+                  <Explode>true</Explode>
+                  <DeleteInvalidItems>false</DeleteInvalidItems>
+                  <RecycleBin>Deleted Items</RecycleBin>
+               </Properties>
+            </DTU>
+            <Output>
+               <Dataset>
+                  <Name>MMSBatch</Name>
+                  <ClassName>es.cls.dts.dataset.impl.DSMMSBatch</ClassName>
+                  <Properties>
+                      <URI>/tmp/mms/job2/${JobID}/emails</URI>
+                      <LockedWrite>false</LockedWrite>
+                  </Properties>
+               </Dataset>
+            </Output>
+         </Step>
+         <Step>
+            <Index>1</Index>
+            <Properties>
+               <Name>Explode mail</Name>
+               <StopOnError>true</StopOnError>
+               <DeleteInputOnSuccess>true</DeleteInputOnSuccess>
+               <DeleteOutputOnError>true</DeleteOutputOnError>
+            </Properties>
+            <Input />
+            <DTU>
+               <Name>ExplodedMailToView</Name>
+               <ClassName>es.cls.dts.dtu.impl.DTUExplodedMailToViewAttachments</ClassName>
+               <Properties>
+                  <MMSTarget>EXPLMAIL</MMSTarget>
+                  <DefDBName />
+                  <DefTableName />
+                  <DefProfileName />
+               </Properties>
+            </DTU>
+            <Output>
+               <Dataset>
+                  <Name>Pivot</Name>
+                  <ClassName>es.cls.dts.dataset.impl.DSPivot</ClassName>
+                  <Properties>
+                      <URI>/tmp/mms/job2/${JobID}/pivot</URI>
+                      <LockedWrite>false</LockedWrite>
+                     <MandatoryFreeSpace>0</MandatoryFreeSpace>
+                     <PivotIntoSubDir>false</PivotIntoSubDir>
+                  </Properties>
+               </Dataset>
+            </Output>
+         </Step>
+         <Step>
+            <Index>2</Index>
+            <Properties>
+               <Name>Record creation</Name>
+               <StopOnError>true</StopOnError>
+               <DeleteInputOnSuccess>true</DeleteInputOnSuccess>
+               <DeleteOutputOnError>true</DeleteOutputOnError>
+            </Properties>
+            <Input />
+            <DTU>
+               <Name>Copy</Name>
+               <ClassName>es.cls.dts.dtu.impl.DTUCopy</ClassName>
+               <Properties>
+                  <UseODS>false</UseODS>
+                  <DefDBName />
+                  <DefTableName />
+                  <DefProfileName />
+                  <UseProcessingMark>false</UseProcessingMark>
+               </Properties>
+            </DTU>
+            <Output>
+               <Dataset>
+                  <Name>EverSuite</Name>
+                  <ClassName>es.cls.dts.dataset.impl.DSEverSuite</ClassName>
+                  <Properties>
+                     <URI />
+                     <LockedWrite>true</LockedWrite>
+                     <MandatoryFreeSpace>0</MandatoryFreeSpace>
+                     <PivotIntoSubDir>false</PivotIntoSubDir>
+                  </Properties>
+               </Dataset>
+            </Output>
+         </Step>
+      </Steps>
+   </Job>
+</Jobs>
+

@@ -1,0 +1,183 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+  <head>
+    <!-- Version  : $Revision: 1.10 $ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite}</title>
+    
+    <meta http-equiv="pragma" content="no-cache">
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+    </if>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}">
+    <script>
+
+      function selectAllServices(obj) {
+        var check = obj.checked;
+        var elements = document.forms.send;
+        for (var i=0; i<elements.length; i++) {
+          if (elements[i].name == "service") {
+            elements[i].checked = check;
+          }
+        }
+      }
+      
+      function getServiceList() {
+        var serviceList=new Array();
+        
+        var formSend = document.forms.send;
+        var elements = formSend.elements;
+        for (var i=0; i<elements.length; i++) {
+          if (elements[i].name ==  "service" && elements[i].checked) {
+             serviceList.push(elements[i].value);
+          }
+        }
+        var servList = serviceList.join(";");
+        return servList;
+      }
+      
+      function getServiceListOptions() {
+        var serviceListOpt=new Array();
+        
+        var formSend = document.forms.send;
+        var elements = formSend.elements;
+        for (var i=0; i<elements.length; i++) {
+          if (elements[i].name ==  "service" && elements[i].checked) {
+	          var service = elements[i].value;
+	          var op = document.getElementById("option_"+service).value;
+              serviceListOpt.push(op);
+          }
+        }
+        var srvListOpt = serviceListOpt.join(";");
+        return srvListOpt;
+      }
+      
+      function getServiceListRules() {
+        var serviceListRules=new Array();
+        
+        var formSend = document.forms.send;
+        var elements = formSend.elements;
+        for (var i=0; i<elements.length; i++) {
+          if (elements[i].name ==  "service" && elements[i].checked) {
+	          var service = elements[i].value;
+	          var op = document.getElementById("rule_"+service).value;
+              serviceListRules.push(op);
+          }
+        }
+        var srvListRules = serviceListRules.join(";");
+        return srvListRules;
+      }      
+     
+      function openExportOptions(serviceName){
+      	var frm=document.forms.showOptions;
+      	frm.srcDetails.value = "GetRecords?Template=apps/core/templates/deploy/services/"+serviceName+".htm&service="+serviceName; 
+      	frm.srcButtons.value = "ShowPage?Template=apps/core/templates/deploy/optionsButtons.htm&service="+serviceName;   
+     	frm.submit();     
+      }
+      
+      function openExportRules(serviceName){
+      	 var frm=document.forms.showOptions;
+      	 frm.srcDetails.value = "GetRecords?Template=apps/core/templates/deploy/exportServiceRules.htm&service="+serviceName; 
+      	 frm.srcButtons.value = "ShowPage?Template=apps/core/templates/deploy/optionsButtons.htm&service="+serviceName;   
+     	 frm.submit();
+      }
+      
+      function setExportOptions(serviceName,config){
+      	document.getElementById("option_"+serviceName).value=config;  
+      }
+      
+      function setExportRules(serviceName,config){
+      	document.getElementById("rule_"+serviceName).value=config;  
+      }
+      
+      function setExportGenericRules(config,enable){
+      
+      	var elements = document.forms.send;
+        for (var i=0; i<elements.length; i++) {
+          if (elements[i].name == "rule") {
+          	var rule = config.replace("Generic",elements[i].id.substring(5));
+          	elements[i].value = rule;
+          	//var hrefEl = elements[i].parentNode.getElementsByTagName("a")[0];
+          	//disableAnchor(hrefEl, enable);
+          }
+        }      
+      }
+      
+      function disableAnchor(obj, disable){
+		  if(disable){
+		    var href = obj.getAttribute("href");
+		    if(href && href != "" && href != null){
+		       obj.setAttribute('href_bak', href);
+		    }
+		    obj.removeAttribute('href');
+		    obj.style.color="gray";
+		  }
+		  else{
+		    obj.setAttribute('href', obj.attributes['href_bak'].nodeValue);
+		    obj.style.color="#0C81ED";
+		  }
+		}
+
+    </script>
+    <style>
+      #servicelist{
+        background-color:#FAFAFA;
+        border: 1px solid #1E71BE;
+      }
+      A:link{color:#0C81ED}
+    </style>
+  </head>
+
+
+
+  <body >
+    <form name="send">
+      <if ExportType="DATAS">
+        <assign serviceState = "disabled">
+      <else>
+        <assign serviceState = "checked">
+      </if>      
+
+ 			<table id="servicelist" cellpadding="4" width="100%" >        
+	        <tr>
+	          <th colspan="2" align="left" >
+	            <input type="checkbox" ${serviceState}  value="" onclick="selectAllServices(this)">
+	            ${tr.AllServices}
+	          </th>
+	          <th align="left" >
+	          	<a href="javascript:openExportRules('${tr.Generic}')" style="color:white">${tr.GenericRules}</a>
+	          </th>
+	           <th></th>
+	        </tr>
+	        <foreach service in EXPORT.services.service>
+	          <if service.Status.Code._plaintext == "SStatusActStarted">
+	            <if service.@name._text != "core">
+	              <tr style="display:${display}">
+	            	  <td width="40px"><input type="checkbox" ${serviceState} name="service"  value="${service.@name._text}"></td>
+	            	  <td ><b> ${service.@name._text}</b></td>
+	            	  <td id="td_rule_${service.@name._text}">
+            	  		<a href="javascript:openExportRules('${service.@name._text}')" href_bak="">${tr.Rules}</a>
+            	  		<input type="hidden" name="rule" id="rule_${service.@name._text}" style="display:none"/>
+	            	  </td>
+	            	  <td id="td_op_${service.@name._text}">
+	            	  	<if service.@hasExportOptions._text=="true" && serviceState !="disabled">
+	            	  		<a href="javascript:openExportOptions('${service.@name._text}')">${tr.Options}</a> 
+	            	  	</if>
+	            	  	<input type="hidden" name="option" id="option_${service.@name._text}" style="display:none"/>
+	            	  </td>
+	            	</tr>
+	            </if>
+	          </if>
+	        </foreach>
+      </table>
+ 		
+    </form>
+    
+    <form name="showOptions" action="ShowPage" method="post" target="serviceOptions">
+    	<input type="hidden" name="srcButtons" value=""/>
+    	<input type="hidden" name="srcDetails" value=""/>
+    	<input type="hidden" name="Template" value="apps/core/templates/deploy/frmOptions.htm"/> 
+    </form> 
+  <body>
+</html>

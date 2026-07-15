@@ -1,0 +1,345 @@
+    <style>
+        #header_outercontainer {
+            display:block;
+            width:100%;
+            margin-top:4px;
+            text-align:center;
+            white-space:nowrap;
+        }
+        .image-grid-outercontainer {
+            position:absolute;
+            top:70px;
+            left:0px;
+            bottom:0px;
+            right:0px;
+            overflow-y:auto;
+        }
+        .image-grid-container { 
+             display:inline-block;
+             width:18%;
+             margin:2px;
+             width:256px;
+             height:256px;
+             position:relative;
+             overflow:hidden;
+             background-repeat:no-repeat;
+             background-size:cover;
+             background-position:50%;
+             cursor:pointer;
+            -webkit-transition: all 0.4s ease;
+            -moz-transition: all 0.4s ease;
+            transition: all 0.4s ease;
+        }
+        
+        .select-container { 
+             display:inline-block;
+             width:18%;
+             margin:2px;
+             width:24px;
+             height:24px;
+             position:absolute;
+             right:0px;
+             opacity:0.6;
+             z-index:50;
+             overflow:hidden;
+             background-repeat:no-repeat;
+             background-position:50%;
+             cursor:pointer;
+            -webkit-transition: all 0.4s ease;
+            -moz-transition: all 0.4s ease;
+            transition: all 0.4s ease;
+            background-image:url('icons/icon24/slideshow_select_off.png');
+        }
+        .checked{
+            background-image:url('icons/icon24/slideshow_select_on.png');
+            opacity:1;
+        }        
+        
+        .image-grid-desc {
+            position:absolute;
+            top:8px;
+            left:8px;
+            bottom:8px;
+            right:8px;
+            opacity:0.7;
+            background:#ffffff;
+            text-align:center;
+        }
+        h3 {
+            font-weight:bold;
+            font-size:15px;
+            letter-spacing:1;
+            text-transform: uppercase;
+            color:#000000;
+            margin:30% auto;
+            max-width:220px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            overflow: hidden;
+            padding: 10px;
+            display:block;
+            text-align:center;
+        }
+        h3 font {
+            font-size:0.9em;
+            text-transform: none;
+            letter-spacing:0;
+            font-weight: 300;
+        }
+        @media all and (max-width: 990px) {
+            .image-grid-container {
+                 width:128px;
+                 height:128px;
+            }
+        }
+    </style>
+    <script>
+    
+      function selectAllRecords() {
+        RS.selectAllRecords(true);
+        $(".selectAll").hide();
+        $(".unselectAll").show();
+      }
+      
+      
+      function unSelectAllRecords() {
+          RS.selectAllRecords(false);
+          $(".unselectAll").hide();
+          $(".selectAll").show();
+        }
+      
+    
+      
+    
+      function selectOneRecord(e, index) {
+          if ( e.stopPropagation ? e.stopPropagation() : e.cancelBubble = true );
+          var record = RS.getRecord(index);
+          RS.selectOneRecord(index, !record.isSelected());
+        }
+
+      function record_doAfterSelectOneRecord(record, selected, isSelection) {
+          var objRecord = $(record.getObj());
+          if(selected) {
+              objRecord.find(".select-container").addClass("checked");
+          }else{
+              objRecord.find(".select-container").removeClass("checked");
+          }
+          updateSelectedCount();
+      }
+
+    $( ".image-grid-container" ).mouseenter(function(e) {
+      $( this ).find( ".image-grid-desc" ).stop().fadeIn();
+    });
+    $( ".image-grid-container" ).mouseleave(function(e) {
+      $( this ).find( ".image-grid-desc" ).stop().fadeOut();
+    });
+    </script>
+
+
+  </head>
+
+  <!--
+  <params>
+    <assign L_OrderBy="${decode(ContextParams, R.LIST.OrderBy, OrderBy)}">
+    <assign L_SortType="${decode(ContextParams, R.LIST.SortType, SortType)}">
+    <assign L_Keys="${decode(ContextParams, R.LIST.Keys, Keys)}">
+    <assign L_MaxRows="${decode(ContextParams, R.LIST.MaxRows, MaxRows)}">
+    <assign L_Where="${decode(ContextParams, R.LIST.Where, Where)}">
+    <param>
+      <DBName>${DBName}</DBName>
+      <TableName>${TableName}</TableName>
+      <ProfileURI>${decode(ContextParams, R.ProfileURI)}</ProfileURI>
+      <ProfileContext>${decode(ContextParams, R.ProfileContext)}</ProfileContext>
+      <Mode>query</Mode>
+      <Where>${L_Where}</Where>
+      <OrderBy>${L_OrderBy}</OrderBy>
+      <SortType>${L_SortType}</SortType>
+      <FieldList>min</FieldList>
+      <generic>yes</generic>
+      <Keys>${L_Keys}</Keys>
+      <rs>records</rs>
+      <Count>yes</Count>
+      <MaxRows>${L_MaxRows}</MaxRows>
+      <FieldDescType>FieldDesc2</FieldDescType>
+      <LinkType>both</LinkType>
+      <DocCount>${sd.DocCount}</DocCount>
+      <FirstDocUri>yes</FirstDocUri>
+    </param>
+  </params>
+  -->
+
+<#assign recordsPaging>${hasBasicPaging(${DBName},${TableName})}</#assign>
+<!--Div Error message -->
+<if "${se.language}"=="AR">
+ <assign class="toolbar_container_right" >
+ <assign styleTextAlign="text-align: right">
+ <assign float = "right">
+<else>
+ <assign class="toolbar_container">
+ <assign styleTextAlign="">
+ <assign float = "left">
+</if>
+<div id="MsgDiv"  onclick="this.style.display='none'" style="display: none"></div>
+
+<assign DBTable=records_DBTable>
+
+    <div class="toolbar_main ${class}" style="height:40px;width:100%;">
+    
+    
+    <input type="button" class="selectAll" value="${tr.SelectAll}" style="font-size:0.9em;position:absolute;left:0px;top: 47px;border:0px;background-color:#00ae8d;margin:0px;padding:2px;" onclick="selectAllRecords();" >
+    <input type="button" class="unselectAll" value="${tr.DeselectAll}" style="font-size:0.9em;display:none;position:absolute;left:0px;top: 47px;border:0px;background-color:#00ae8d;margin:0px;padding:2px;" onclick="unSelectAllRecords();" >
+    
+    
+    <div class="toolbar_center" style = "${styleTextAlign};width:100%;" id="paginationToolbarMain">
+      <table width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td width="50%" style="white-space: nowrap;overflow: hidden;text-overflow: ellipsis;" align="left">
+              <h1 style="font-size:1.8em;text-align:left;">${records_TableDesc} :
+              <span style="font-size:.9em;color:#99999a">
+            <if records_RecordCount && records_RecordCount &gt; 1>
+              <else>${tr.NbrRep}</else>
+            </if>
+              </b>${records_RecordCount} ${tr.Results} &nbsp;<span id="selectedCountGlobal">(<span id="selectedCountInfo"></span> ${tr.SelectedElements})</span>
+              </span>
+            </h1>
+              
+          </td>
+
+          <if records_Documents == "yes" && "${sd.DocCount}" == "yes">
+          <td style="white-space:nowrap;">
+            
+            <img src="icons/icon16/icon_mozaic.png"    style="position:relative;top:3px;padding-right:5px;opacity:0.6;"><span style="opacity:0.5;cursor:default;font-size:13px;">${tr.Thumbnails}</span></a>&nbsp;&nbsp;&nbsp;&nbsp;
+            <a href="javascript:identModeVisualization('${DBName}','${TableName}','list');">
+            <img src="icons/icon16/icon_hamburger.png" style="position:relative;top:3px;padding-right:5px;"><span style="font-size:13px;">${tr.List}</span></span>
+          </td>
+          </if>
+
+          <td align="right">
+            
+            <div style="display:table;white-space: nowrap;font-size:1em;">
+                <font style="text-align:right;width:200px;">${tr.LinesPerPage_}</font>
+                <input type="text" name="input_MaxRows" id="input_MaxRows" style="width:40px;padding:3px;margin:5px;"
+                value="<if L_MaxRows !=  "" >${L_MaxRows}<else>${records_MaxRows}</if>"  onkeypress="return verifyNumeric(event)" />
+                <input type="button" value="${tr.OK}" style="border:0px;background-color:#00ae8d;margin:0px;padding:5px;" onclick="refresh();" >
+                
+                <!-- disable pagination if not actived -->
+                
+                <if "${recordsPaging}"=="no" >
+                <assign prev_next_style="padding: 3px;">
+                <div style="display: inline-block; margin-left: 30px; margin-right: 30px;">
+                
+                <if (records_CurrentPage) &gt; 1>
+                <a style="${prev_next_style}" href="#" onclick="displayPage(${records_CurrentPage},'previous', ${records_NumberOfRecords});" > ${tr.Previous} </a>
+                </if>
+                <input type="button" style="margin:1px;border:0px;opacity:0.6;background-color:#FFAB4C;cursor:auto;padding:3px;" value="${records_CurrentPage}">
+                
+                <if (records_NumberOfRecords) &gt; 0>
+                <a style="${prev_next_style}" href="#" onclick="displayPage(${records_CurrentPage},'next', ${records_NumberOfRecords});">${tr.Next}</a>
+                </if>
+                </div>
+ 
+                <else>
+                
+                <if records_Pages>
+                
+                <font>${tr.Pages}&nbsp;</font>
+                <if (records_CurrentPage?number) &gt; 3>
+                    <input type="button" style="margin:1px;border:0px;background-color:#00ae8d;padding:3px;" value="1" onclick="showPage(1,1);">
+                    <if (records_CurrentPage?number) != 4>
+                        ...&nbsp;
+                    </if>
+                </if>
+                <foreach page in records_Pages>
+                <assign pagecount = page.PageNbr>
+                <if records_CurrentPage == page.PageNbr>
+                    <assign style="opacity:0.6;background-color:#FFAB4C;cursor:auto;padding:4px;">
+                <else>
+                    <assign style="background-color:#00ae8d;padding:4px;">
+                </if>
+                <if (records_CurrentPage?number)-3 &lt; (page.PageNbr?number) && (records_CurrentPage?number)+3 &gt; (page.PageNbr?number)> 
+                  <input type="button" style="margin:1px;border:0px;${style}" value="${page.PageNbr}" onclick="showPage(${page.LastRecNbr},${page.PageNbr});">
+                </if>
+                <assign lastaction = page.LastRecNbr>
+                </foreach>
+                <if (records_CurrentPage?number) &lt; (pagecount?number)-2>
+                    <if (records_CurrentPage?number) != (pagecount?number)-3>
+                        ...&nbsp;
+                    </if>
+                    <input type="button" style="margin:1px;border:0px;background-color:#00ae8d;padding:4px;" value="${pagecount}" onclick="showPage(${lastaction},${pagecount});">
+                </if>
+                
+                </if>
+                </if>
+                
+              </div>
+            </td>
+        </tr>
+      </table>
+    </div>
+    
+    
+    
+
+  </div>
+
+
+
+
+<div class="image-grid-outercontainer"  id="RecordSet.RS1"  csDBName="${DBName}" csDBTable="${records_DBTable}"
+        csTableName="${TableName}" csMode="${RSMode}" csCount="<if records_RecordCount>${records_RecordCount?c}</if>"
+        csPageCount="${records_NumberOfRecords}" csUniqueKeyField="${records_UKField}"
+        csKeys="<if Keys>${Keys}<else>${se.keys}</if>"
+        csWhere="${L_Where}"
+        csProfileURI="${decode(ContextParams, R.ProfileURI)}"
+        csProfileContext="${decode(ContextParams, R.ProfileContext)}"
+        csMemorySelectedKeys="${MemorySelectedKeys}"
+        csOrderBy="${decode(ContextParams, R.LIST.OrderBy, OrderBy)}"
+        csATTRIBUTE_UpdatedRecordCode="${UpdatedRecordCode}"
+        csATTRIBUTE_SelectionRecordCode="${SelectionRecordCode}"
+        csATTRIBUTE_SelectionRecordIndex="${SelectionRecordIndex}"
+        csATTRIBUTE_KeepKeys="${KeepKeys}"
+        csATTRIBUTE_BasketType="${BasketType}"
+        csParams = "${ContextParams}"
+        border="0" style="border-color:white;"
+        cellspacing="1" cellpadding="0" width="100%">
+    <list records as record>
+       
+            <assign DocumentLabel = record.fields[2].value>
+            <assign field_desc = record.fields[1].desc>
+            <assign field_value = record.fields[1].value>
+            <if record.FirstDocUri>
+                <assign lastestRevision = record.FirstDoc.Document.Revisions.Revision[0]>
+                <assign DocumentLabel = record.FirstDoc.Document.Revisions.Revision[0].File.Description._text>
+                <if DocumentLabel == "">
+                    <assign DocumentLabel = record.FirstDoc.Document.Revisions.Revision[0].File.Name._text>
+                </if>
+                ${inc#ShowPage?Template=Records/SlideShow/incThumbnails.htm#}
+                <assign field = record.fields[1]>
+                <assign field_desc = field.desc>
+                <assign field_value = field.value>
+                <div  id="RecordSet.RS1.R${record_index+1}" class="image-grid-container" style="background-image:url('${ImgSrc}');background-color:#F9F9F9;" title="${DocumentLabel}" 
+                     onclick="loadRecordFullPage( '${record_index+1}' );" id="RecordSet.RS1.R${record_index+1}" csCode="${record.UniqueKeyValue}" csIndex="${record.csRow}" csDocCount="${record.DocCount}" csATTRIBUTE_ViewThumbnails="${sd.ViewThumbnails}" >
+                    <div class="image-grid-desc" style="display:none;">
+                        <h3>${DocumentLabel}<br/><font>${field_desc} : ${field_value}</font></h3>
+                    </div>
+                    <div class="select-container" onclick="selectOneRecord(event, ${record_index+1})"></div>
+                </div>
+                
+            <else>
+                <div id="RecordSet.RS1.R${record_index+1}" class="image-grid-container" style="background-image:url(images/nodocument.png);background-repeat:no-repeat;background-color:#f9f9f9;background-size:50%;background-position:50%;" title="${tr.NoDocument}" 
+                     onclick="loadRecordFullPage( '${record_index+1}' );" id="RecordSet.RS1.R${record_index+1}" csCode="${record.UniqueKeyValue}" csIndex="${record.csRow}" csDocCount="${record.DocCount}" csATTRIBUTE_ViewThumbnails="${sd.ViewThumbnails}" >
+                    <div class="image-grid-desc" style="display:none;">
+                        <h3>${DocumentLabel}<br/>
+                        <if field_value != "">
+                            <font>${field_desc} : ${field_value}</font>
+                        </if>
+                        </h3>
+                    </div>
+                    <div class="select-container" onclick="selectOneRecord(event, ${record_index+1})"></div>
+                </div>
+            </if>
+            
+            
+    </list>
+</div>
+

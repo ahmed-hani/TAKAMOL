@@ -1,0 +1,174 @@
+<!DOCTYPE HTML PUBLIC "-//w3c//dtd html 4.0 transitional//en">
+<html>
+<head>
+<!-- Version  : $Revision: 1.16 $ -->
+<!-- Template : ${Template} -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.SystemObjects} & ${tr.ObjType}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<style>
+input, select {font: menu; }
+.FctButton, .tlb { cursor: pointer; border: 1px solid #F0F0F0}
+
+tr			{background: window;}
+
+.hover {
+	background:	rgb(234,242,255);/*#ffeedd;*/
+	/* border:			1px solid rgb(120,172,255); */ /*#ff8800;*/
+}
+
+
+td {color: windowtext; font: menu; padding: 1px; padding-left: 5px; padding-right: 5px;}
+span {
+  color: windowtext;
+  font: menu;
+  border: 1px solid window;
+  padding: 1px;
+  padding-left: 5px;
+  padding-right: 5px;
+  height: 16;
+  }
+
+.sel {
+	background:	rgb(234,242,255);/*#ffeedd;*/
+	border:			1px solid rgb(120,172,255);/*#ff8800;*/
+}
+
+.thumb {
+  width: 100;
+  height: 100;
+  border: 1px solid silver;
+  background-position: center center;
+  background-repeat: no-repeat;
+}
+
+
+thead td	{background: buttonface; font: menu; border: 1px outset white;
+			 cursor: default; padding-top: 0; padding: bottom: 0;
+			 border-top: 1px solid buttonhighlight;
+			 border-left: 1px solid buttonhighlight;
+			 border-right: 1px solid buttonshadow;
+			 border-bottom: 1px solid buttonshadow;
+			 height: 18px;
+			 }
+thead .arrow		{font-family: webdings; color: black; padding: 1; font-size: 10px;
+			height: 11px; width: 10px; overflow: hidden; border-width: 0;
+			margin-bottom: 2; margin-top: -3; padding: 0; padding-top: 0; padding-bottom: 2;}
+			/*nice vertical positioning :-) */
+</style>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/tablesort.js"></SCRIPT>
+
+<script>
+
+function fAction(vAct, obj) {
+  var vUrl = '';
+  if (vAct == 'show') {
+    vUrl = 'Exec?DataFlow=sysobj/Select.dfl&Template=Admin/show&ObjType=${ObjType}&rs=${ObjType}&Code=' + obj.getAttribute('csCode');
+  } else if (vAct == 'update') {
+    vUrl = 'GetRecords?Template=Admin/so-update&DBName=${sd.dPortalDBName}&TableName=${${rs}.${rs}.@TableName._text}&ObjType=${ObjType}&Prefix=${Prefix}&Code='
+         + obj.getAttribute('csKey') + '&ObjCode=' + obj.getAttribute('csCode');
+  } else if (vAct == 'delete') {
+    var vQuery = confirm ("${tr.ConfirmDelete}\n \${tr.ConfirmCancel}");
+    if (vQuery == true ) {
+      vUrl = 'Exec?DataFlow=sysobj/Delete.dfl&Template=Admin/so-list&ObjType=${ObjType}&rs=${ObjType}&Prefix=${Prefix}&Code=' + obj.getAttribute('csCode');
+    }
+  } else if (vAct == 'secur') {
+    vUrl = 'Exec?Template=AccessRights&DataFlow=security/ObjAccess.dfl&Service=core-menu&URI=esmenu://' + obj.getAttribute('csCode');
+    window.open(vUrl, '_blank', 'resizable scrollbars width=800, height=500, left=' + (screen.width - 800)/2 + ', top=' + (screen.height - 600)/2);
+    return;
+  }
+  window.open(vUrl, '_self');
+}
+
+function setPrefix(vPrefix) {
+  var vUrl = 'Exec?DataFlow=sysobj/List.dfl&Template=Admin/so-list&ObjType=${ObjType}&rs=${rs}&Prefix=' + vPrefix;
+  window.open(vUrl, '_self');
+}
+
+function doAdd() {
+  var vUrl = 'GetForm?Template=Admin/so-insert&DBName=${sd.dPortalDBName}&TableName=${${rs}.${rs}.@TableName._text}&ObjType=${ObjType}&Prefix=${Prefix}';
+  window.open(vUrl, '_self');
+}
+
+</script>
+</head>
+
+<body>
+<form id="work" method="POST" action="">
+
+<!-- toolbar -->
+<div id="header" style="background-color: #F0F0F0; margin-top:0; cursor: pointer;" onmouseover="tlbMouseOver();"
+     onmouseout="tlbMouseOut()" onmousedown="tlbMouseDown()" onmouseup="tlbMouseUp()" >
+  <img src="icons/icon22/plus.gif" class="tlb" unselectable="on" align="absmiddle" onclick="doAdd();" />
+  <img src="images/xmledit/Vbreak.gif" class="tlb" unselectable="on" align="absmiddle" />
+  <if "${ObjType}" != "Dico">
+    <input type="button" value="*" onclick="setPrefix('');"/>
+  </if>
+  <assign cars = "0 1 2 3 4 5 6 7 8 9 A B C D E F G H I J K L M N O P Q R S T U V W X Y Z">
+  <foreach car in cars?word_list>
+    <input type="button" value="${car}" style="cursor: pointer; width: 12" onclick="setPrefix('${car}');"/>
+  </foreach>
+</div>
+<!-- toolbar end -->
+
+<!-- record list -->
+<div id="RecList" style="height: 450; border: 1px solid buttonshadow; width: 100%; overflow: auto; margin-top: 4">
+<table border="0" width="98%" onclick="sortColumn(event)">
+  <thead>
+    <tr>
+      <td width="20" type="Number">${tr.Nbr}</td>
+      <td width="20">${tr.View}</td>
+      <td width="20">${tr.Modification_Abbr}</td>
+      <td width="20">${tr.Delete_Abbr}</td>
+      <td width="20">${tr.Security_Abbr}</td>
+      <if ${rs}.${rs}.record>
+        <assign record = ${rs}.${rs}.record?first>
+        <assign cnt = 0>
+        <foreach field in record._descendant>
+          <td align="center">${field.@label._text}</td>
+        </foreach>
+      </if>
+    </tr>
+  </thead>
+  <tbody>
+	<foreach record in ${rs}.${rs}.record>
+	  <tr onmouseover="this.className='hover';" onmouseout="this.className='';">
+      <assign cnt = cnt + 1>
+      <td width="20">${cnt}</td>
+      <td width="20" style="cursor: pointer" csCode="${record.@code._text}" onclick="fAction('show', this);"><img class="dim" border=0 src="icons/icon22/docLeft.gif"></td>
+      <if record.@key._text != "0">
+        <td width="20" style="cursor: pointer" csKey="${record.@key._text}" csCode="${record.@code._text}" onclick="fAction('update', this);"><img class="dim" border=0 src="icons/icon22/edit.gif"></td>
+        <td width="20" style="cursor: pointer" csKey="${record.@key._text}" csCode="${record.@code._text}" onclick="fAction('delete', this);"><img class="dim" border=0 src="icons/icon22/docDelete.gif"></td>
+      <else>
+        <td></td>
+        <td></td>
+      </if>
+      <if "${ObjType}" == "Menu">
+        <td width="20" style="cursor: pointer" csKey="${record.@key._text}" csCode="${record.@code._text}" onclick="fAction('secur', this);"><img class="dim" border=0 src="icons/icon22/lock.gif"></td>
+      <else>
+        <td></td>
+      </if>
+      <foreach field in record._descendant>
+        <td>${field._text}</td>
+      </foreach>
+		</tr>
+	</foreach>
+  </tbody>
+</table>
+</div>
+<!-- record list end -->
+
+<input id="OpenerFields" type="hidden" value="${OpenerFields}">
+<input id="OpenerIndex" type="hidden" value="${OpenerIndex}">
+</form>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+</body>
+</html>

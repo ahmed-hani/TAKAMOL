@@ -1,0 +1,315 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+<html>
+  <head>
+    <!-- Version  : $Revision: 1.7.2.2 $ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.TableViewEditor_Tools}</title>
+    
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <script type="text/javascript" language="JavaScript" src="scripts/dynamic.js"></script>
+    <script language=JavaScript src="scripts/xmlextras.js"></script>
+    <script>
+      function hideIt(row){
+        if (document.getElementById(row)){
+          document.getElementById(row).style.display = "none";
+          if("${ViewMode}" == "show"){
+            document.getElementById(row).setAttribute("csShowPerm","false");
+          }
+          if("${ViewMode}" == "search"){
+            document.getElementById(row).setAttribute("csSearchPerm","false");
+          }
+          if("${ViewMode}" == "insert"){
+            document.getElementById(row).setAttribute("csInsertPerm","false");
+          }
+          if("${ViewMode}" == "update"){
+            document.getElementById(row).setAttribute("csUpdatePerm","false");
+          }
+        }else{
+         // Ici, on veut supprimer un groupe
+            var headerRow = row.parentNode.parentNode.parentNode;
+            headerRow.style.display = "none";
+        }
+      }
+
+      function moveRow(objCurrentRow,zOrder) {
+        var table = document.getElementById("RecordSet.RS1");
+        if(objCurrentRow.parentNode.parentNode.parentNode.id) {
+            //Trying to move a standard row
+            var objRow = objCurrentRow.parentNode.parentNode.parentNode;
+            var objRowIndex = objCurrentRow.parentNode.parentNode.parentNode.rowIndex;
+        } else {
+            //Trying to move a group header
+            var objRow = objCurrentRow.parentNode.parentNode.parentNode.parentNode.parentNode.parentNode;
+            var objRowIndex = objCurrentRow.parentNode.parentNode.parentNode.parentNode.parentNode.parentNode.rowIndex;
+        }
+        var prevRowIndex = objRowIndex-1;
+
+
+        if(zOrder=="up"){
+          for (var i = prevRowIndex ; i >= 0 ; i--){
+            if(table.rows[i].style.display == "block"){
+              var objRow2 = objRow.cloneNode(true);
+              objRow.parentNode.insertBefore(objRow2,table.rows[i]);
+              objRow.parentNode.removeChild(objRow);
+              break;
+            }
+          }
+        }else{
+          for (var i = objRowIndex+1 ; i < table.rows.length ; i++){
+            if(table.rows[i].style.display == "block"){
+              var objRow2 = objRow.cloneNode(true);
+              objRow.parentNode.insertBefore(objRow2,table.rows[i+1]);
+              objRow.parentNode.removeChild(objRow);
+              break;
+            }
+          }       
+        }
+      }
+ 
+      function showLabelOrPrint(mode){
+        if(mode == "print"){
+          document.getElementById('group_label').style.display = "none";
+          document.getElementById('group_input').style.display = "block";
+        }else{
+          document.getElementById('group_label').style.display = "block";
+          document.getElementById('group_input').style.display = "none";        
+        }
+      } 
+      
+      function editGroupTitle(zObj,zState){
+        if(zState == "open"){
+          var labelSpanID = zObj.id;
+          var inputSpanID = zObj.parentNode.childNodes[3].id;        
+          var rowID = zObj.parentNode.parentNode.parentNode.id;        
+          var groupValue = document.getElementById(rowID).getAttribute('csGroupValue');
+          if(groupValue != ""){
+            document.getElementById(labelSpanID).innerHTML = groupValue;
+          }
+          document.getElementById(labelSpanID).style.display = "none";
+          document.getElementById(inputSpanID).style.display = "block";
+        }else{
+          var labelSpanID = zObj.parentNode.parentNode.childNodes[1].id;
+          var inputSpanID = zObj.parentNode.id;
+          var rowID = zObj.parentNode.parentNode.parentNode.parentNode.id;
+          var inputValue = zObj.parentNode.childNodes[1].value;
+          document.getElementById(rowID).setAttribute('csGroupValue',inputValue);
+          var groupValue = document.getElementById(rowID).getAttribute('csGroupValue');
+          if(groupValue != ""){
+            document.getElementById(labelSpanID).innerHTML = "<h2>&nbsp;"+groupValue+"</h2>";
+          }
+          document.getElementById(labelSpanID).style.display = "block";
+          document.getElementById(inputSpanID).style.display = "none";          
+        }
+      }
+            
+    </script>
+    <style>
+    h2 {
+        text-align:inherit;
+    }
+    </style>
+</head>
+<body>
+<table width="100%" border="0" cellpadding="7" cellspacing="0" id="RecordSet.RS1" class="controlpanel_maintable">
+  <tbody>
+      <tr id="header" style="display:none;" csGroupValue="">
+        <th colspan="3">&nbsp;
+          <div style="cursor:pointer;display:block;float:left;">
+                <span id="labelGroupName" style="display: block;" onClick="editGroupTitle(this, 'open');"><h2>&nbsp;${tr.GroupName}</h2></span>
+                <span id="inputGroupName" style="display: none;">&nbsp;
+                    <input type="text" width="15" value="" style="padding:0;margin:1;">&nbsp;
+                    <input type="button" value="${tr.OK}" onClick="editGroupTitle(this, 'close');" style="padding:0;margin:1;">
+                </span>
+          </div>
+          <div style="cursor:pointer;display:block;float:right;padding:10px;position:relative;top:-10px;">
+            <img src="icons/icon16/icon_arrowTop.png" style="cursor:pointer;float:left;margin-left:20px;" onClick="moveRow(this,'up')">
+            <img src="icons/icon16/icon_arrowBottom.png" style="cursor:pointer;float:left;margin-left:20px;" onClick="moveRow(this,'down')">
+            <img src="icons/icon16/icon_bin.png" style="cursor:pointer;float:left;margin-left:20px;" onClick="hideIt(this)">
+          </div>
+        </th>
+      </tr>
+    <list ESADOM.root.tabledesc.fields.field as field>
+      <if field.group._text == "">
+      <assign display = "none">
+      <if ViewMode == "show">
+        <if field.show._text == "true">
+          <assign display = "block">
+        </if>
+      </if>
+      <if ViewMode == "search">
+        <if field.search._text == "true">
+          <assign display = "block">
+        </if>
+      </if>
+      <if ViewMode == "update">
+        <if field.update._text == "true">
+          <assign display = "block">
+        </if>
+      </if>
+      <if ViewMode == "insert">
+        <if field.insert._text == "true">
+          <assign display = "block">
+        </if>
+      </if>
+      <tr style="display:${display};" id="row_${TableName}_${field.name._text}" 
+          csField="${field.name._text}" 
+          csDesc="${field.label._text}" 
+          csSqlSize="${field.sqlSize._text}" 
+          csSqlType="${field.sqlType._text}" 
+          csESType="${field.estype._text}"
+          csFTType="${field.fttype._text}" 
+          csSqlPK ="${field.sqlpk._text}"
+          csSqlNul="${field.sqlnullable._text}"
+          csSqlAttr="${field.sqlattributes._text}"
+          csShowPerm="${field.show._text}"
+          csSearchPerm="${field.search._text}"
+          csInsertPerm="${field.insert._text}"
+          csUpdatePerm="${field.update._text}"
+          onmouseover="this.className='overLine';" onmouseout="this.className='outLine';"
+      >
+        <td>
+          <table width="150px" cellpadding="0" cellspacing="0">
+            <tr>
+              <td><img src="icons/icon16/icon_pencil.png" title="${tr.Edit}" style="cursor:pointer;position:relative;top:6px;" onClick="window.parent.getFieldInfo('${field.name._text}');">&nbsp;${field.name._text}</td>
+            </tr>
+          </table>
+        </td>
+        <td width="100%" class="label">${field.htmlelement._plaintext}</td>
+        <td>
+          <table width="100px" cellpadding="0" cellspacing="0">
+            <tr>
+              <td><img src="icons/icon16/icon_arrowTop.png" style="cursor:pointer;" onClick="moveRow(this,'up')"></td>
+              <td><img src="icons/icon16/icon_arrowBottom.png" style="cursor:pointer;" onClick="moveRow(this,'down')"></td>
+              <td><img src="icons/icon16/icon_bin.png" style="cursor:pointer;" onClick="hideIt('row_${TableName}_${field.name._text}')"></td>
+            </tr>
+          </table>      
+        </td>
+      </tr>
+      </if>
+  </list>
+
+    <assign currGroup = "">
+    <assign currRow = 0>
+    <list ESADOM.root.tabledesc.fields.field as field>
+      <if field.group._text != currGroup && field.group._text != "">
+      
+      <tr id="header_${currRow}" csGroupValue="${field.group._text}" style="background-color:#f9f9f9;">
+        <th colspan="3">&nbsp;
+          <div style="cursor:pointer;display:block;float:left;padding:10px">
+            <span id="labelGroupName_${currRow}" style="display:block;position:relative;top:-10px;" onClick="editGroupTitle(this, 'open');"><h2>${field.group._text}</h2></span>
+            <span id="inputGroupName_${currRow}" style="display:none;position:relative;top:-10px;">&nbsp;<input type="text" width="15" value="">&nbsp;<input type="button" value=" ok " onClick="editGroupTitle(this, 'close');"></span>
+          </div>
+          <div style="cursor:pointer;display:block;float:right;padding:15px;">
+            <img src="icons/icon16/icon_arrowTop.png" style="cursor:pointer;float:left;margin-left:20px;" onClick="moveRow(this,'up')">
+            <img src="icons/icon16/icon_arrowBottom.png" style="cursor:pointer;float:left;margin-left:20px;" onClick="moveRow(this,'down')">
+            <img src="icons/icon16/icon_bin.png" style="cursor:pointer;float:left;margin-left:20px;" onClick="hideIt(this)">
+          </div>
+        </th>
+      </tr>
+      <if field.group._text != "">
+        <assign currGroup = field.group._text>
+      </if>
+      <assign currRow = currRow+1>
+      
+      </if>
+      <assign display = "none">
+      <if ViewMode == "show">
+        <if field.show._text == "true">
+          <assign display = "block">
+        </if>
+      </if>
+      <if ViewMode == "search">
+        <if field.search._text == "true">
+          <assign display = "block">
+        </if>
+      </if>
+      <if ViewMode == "update">
+        <if field.update._text == "true">
+          <assign display = "block">
+        </if>
+      </if>
+      <if ViewMode == "insert">
+        <if field.insert._text == "true">
+          <assign display = "block">
+        </if>
+      </if>
+      
+      <if field.group._text != "">
+      <tr style="display:${display};" id="row_${TableName}_${field.name._text}" 
+          csField="${field.name._text}" 
+          csDesc="${field.label._text}" 
+          csSqlSize="${field.sqlSize._text}" 
+          csSqlType="${field.sqlType._text}" 
+          csESType="${field.estype._text}"
+          csFTType="${field.fttype._text}" 
+          csSqlPK ="${field.sqlpk._text}"
+          csSqlNul="${field.sqlnullable._text}"
+          csSqlAttr="${field.sqlattributes._text}"
+          csShowPerm="${field.show._text}"
+          csSearchPerm="${field.search._text}"
+          csInsertPerm="${field.insert._text}"
+          csUpdatePerm="${field.update._text}"
+          onmouseover="this.className='overLine';" onmouseout="this.className='outLine';"
+      >
+        <td>
+          <table width="150px" cellpadding="0" cellspacing="0">
+            <tr>
+              <td class="label"><img src="icons/icon16/icon_pencil.png" style="cursor:pointer;position:relative;top:6px;" onClick="window.parent.getFieldInfo('${field.name._text}');">&nbsp;${field.name._text}</td>
+            </tr>
+          </table>
+        </td>
+        <td width="100%" class="label">${field.htmlelement._plaintext}</td>
+        <td>
+          <table width="100px" cellpadding="0" cellspacing="0">
+            <tr>
+              <td><img src="icons/icon16/icon_arrowTop.png" style="cursor:pointer;" onClick="moveRow(this,'up')"></td>
+              <td><img src="icons/icon16/icon_arrowBottom.png" style="cursor:pointer;" onClick="moveRow(this,'down')"></td>
+              <td><img src="icons/icon16/icon_bin.png" style="cursor:pointer;" onClick="hideIt('row_${TableName}_${field.name._text}')"></td>
+            </tr>
+          </table>      
+        </td>
+      </tr>
+      </if>
+  </list>
+  </tbody>
+</table>
+<center>
+   <br /><br />
+     <a class="button" border="0" href="javascript:window.parent.saveConf();"><span><img src="icons/icon16/floppy.gif" border="0" class="icon">${tr.Save}</span></a>
+   <p style="font-style:italic;font-size:10px">${tr.PleaseSaveBeforeEditingAnotherForm}</p>
+</center>
+<form name="work">
+  <list ESADOM.root.tabledesc as table>
+    <input type="hidden" name="DocsDBName" value="${table.docsdbname._text}"> 
+    <input type="hidden" name="DescToSynchronize" value="${table.@desctosynchronize._text}">
+    <input type="hidden" name="TableExists" value="${table.@tableexists._text}">
+    <input type="hidden" name="AccessDatasource" value="${table.@accessdatasource._text}">
+  </list>
+</form>
+<form id="updateTableFields" method="post" action="UpdateTableDesc" target="editor">
+<list ESADOM.root.tabledesc as table>
+  <input type="hidden" id="DataBase" name="DataBase" value="${table.dbname._text}" />
+  <input type="hidden" id="DBTable" name="DBTable" value="${table.dbtable._text}" />
+  <input type="hidden" id="TableName" name="TableName" value="${table.tbname._text}" />
+  <input type="hidden" id="Content" name="Content" value="" />
+  <input type="hidden" id="Description" name="Description" value="${table.description._text}" />
+  <input type="hidden" id="UniqueKeyField" name="UniqueKeyField" value="${table.ukfield._text}" />
+  <input type="hidden" id="UseCounter" name="UseCounter" value="${table.usecounter._text}" />
+  <input type="hidden" id="QueryMaxRows" name="QueryMaxRows" value="${table.querymaxrows._text}" />
+  <input type="hidden" id="VersionCtrl" name="VersionCtrl" value="${table.versionctrl._text}" />
+  <input type="hidden" id="FullTextIndex" name="FullTextIndex" value="${table.fulltextindex._text}" />
+  <input type="hidden" id="InternalInc" name="InternalInc" value="${table.internalinc._text}" />
+  <input type="hidden" id="Prefix" name="Prefix" value="${table.prefix._text}" />
+  <input type="hidden" id="MasterTable" name="MasterTable" value="${table.mastertable._text}" />
+  <input type="hidden" id="RelatedKey" name="RelatedKey" value="${table.relatedkey._text}" />
+  <input type="hidden" id="Documents" name="Documents" value="${table.documents._text}" />
+  <input type="hidden" id="CompView" name="CompView" value="${table.compview._text}" />
+  <input type="hidden" id="SupInfo" name="SupInfo" value="" />
+  <input type="hidden" id="Redirect" name="Redirect" value="" />
+</list>
+</form>
+</body>
+</html>

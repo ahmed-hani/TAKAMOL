@@ -1,0 +1,211 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">	
+    <title>${tr.ProfileIdents}</title>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+    <script>
+      function getTemplateProfileService(bService,sServiceName) {
+        var sTemplate = "${sd.prfPath}/templates/viewModifServiceProfile.htm";
+        if (bService) {
+          if (sServiceName == "HDS") {
+            sTemplate = "${sd.prfPath}/templates/viewModif"+sServiceName+"Profile.htm";
+          } else if (sServiceName == "MMS") {
+            sTemplate = "${sd.prfPath}/templates/viewModif"+sServiceName+"Profile.htm";
+          }
+        }
+        return sTemplate;
+      }
+      function addProfileService(bService,sPRFDBName,sServiceName) {
+        var sURL = "PRFMngProfiles?PRFService=MngProfilesService"
+                 + "&PRFDBName="+sPRFDBName
+                 + "&ServiceName="+sServiceName
+                 + "&ModeTpl=Create"
+                 + "&TBs=yes"
+                 + "&Command=getProfileService"
+                 + "&Template="+getTemplateProfileService(bService,sServiceName)
+                 + "&PrfServiceId=-9"
+                 + "&FromFrame=PRFServiceProfilesLst";
+        window.open(sURL,'PRFServiceProfileMng');
+      }
+      function viewProfileService(bService,sProfileCode,sPRFDBName,sServiceName) {
+        <if "${hasRight(PROFILES.MANAGE,prf,user,${se.usercode})}" == "yes">
+        var sModeTpl = "Modify";
+        <else>
+        var sModeTpl = "Show";
+        </if>
+        var sURL = "PRFMngProfiles?PRFService=MngProfilesService"
+                 + "&PRFDBName="+sPRFDBName
+                 + "&ServiceName="+sServiceName
+                 + "&ModeTpl="+sModeTpl
+                 + "&TBs=yes"
+                 + "&Command=getProfileService"
+                 + "&Template="+getTemplateProfileService(bService,sServiceName)
+                 + "&ProfileCode="+sProfileCode;
+        window.open(sURL,'PRFServiceProfileMng');
+      }
+   function getTodayDate(){
+     var today = new Date();
+     var day = today.getDate();
+     if(day < 10){
+       day = "0"+day;
+     }
+     var month = today.getMonth()+1;
+     if(month < 10){
+       month = "0"+month;
+     }
+     var year = ""+today.getFullYear();
+
+     return year+month+day
+   } 
+      function checkPurge(sProfileCode,sPRFDBName,sServiceName) {
+       // var sURL = "PRFMngProfiles?PRFService=Purge"
+        var sURL = "ShowPage?"
+                 + "&PRFDBName="+sPRFDBName
+                 + "&NowDate="+getTodayDate()
+                 + "&Template=${sd.prfPath}/templates/frmAdvancedPurge.htm"
+                 + "&ServicesNames="+sServiceName
+                 + "&OnlyServices=true"
+                 + "&ProfilesCodes="+sProfileCode
+                 + "&ByService=true";
+        window.open(sURL,'PRFServiceProfileMng');
+      }
+
+      function deleteProfileService(sProfileCode,sPRFDBName,sServiceName) {
+        var sURL = "PRFMngProfiles?PRFService=MngProfilesService"
+                 + "&PRFDBName="+sPRFDBName
+                 + "&ServiceName="+sServiceName
+                 + "&Command=deleteProfileService"
+                 + "&Template=${sd.prfPath}/templates/showRes.htm"
+                 + "&ProfileCode="+sProfileCode
+                 + "&RefreshFrame=PRFServiceProfilesLst";
+        window.open(sURL,'PRFServiceProfileMng');
+      }
+      function refreshLocal() {
+        window.location.href=window.location;
+      }
+    </script>
+  </head>
+<!--
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<MngProfilesService>
+  <ProfilesServiceList>
+    <ProfileService PRFService="OK">
+      <PrfServiceId><![CDATA[...]]></PrfServiceId>
+      <PrfServProfileCode><![CDATA[...]]></PrfServProfileCode>
+      <PrfServTableName><![CDATA[...]]></PrfServTableName>
+      <PrfServType><![CDATA[...]]></PrfServType>
+    </ProfileService>
+    ...
+  </ProfilesServiceList>
+  <Info>
+    <Command><![CDATA[getProfilesServiceList]]></Command>
+    <Return><![CDATA[true]]></Return>
+  </Info>
+</MngProfilesService>
+-->
+
+  <body>
+    <if PRFDOM.MngProfilesService.Info.Return._text == "true">
+      <table border="0" cellpadding="0" cellspacing="0" width="100%">
+        <tr>
+          <td align="left">
+            <table cellspacing="20">
+              <tr>
+                <td align="center">
+            <table border="0" cellpadding="0" cellspacing="20">
+              <tr>
+                <td align="center">
+  								<a class="button" border="0" href="javascript:refreshLocal()"><span><img src="icons/icon16/icon_refresh.png" border="0" class="icon">${tr.Refresh}</span></a>
+              </td>
+              <if "${hasRight(PROFILES.MANAGE,prf,user,${se.usercode})}" == "yes">
+              <td align="center">
+							    <a class="button" border="0" href="javascript:addProfileService(true,'${PRFDBName}','${ServiceName}')"><span><img src="icons/icon16/icon_plus.png" border="0" class="icon">${tr.AddProfile}</span></a>
+                </td>
+                </if>
+              </tr>
+            </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+        </tr>
+        <tr>
+          <td align="center" colspan="2">
+            <br/>
+            <table border="0" cellpadding="0" cellspacing="1" width="90%">
+              <tr>
+                <th colspan="4">${tr.ServiceProfiles}</th>
+              </tr>
+              <tr>
+                <th>${tr.Actions}</th>
+                <th>${tr.InternalName}</th>
+                <th>${tr.Label}</th>
+                <th>${tr.Type}</th>
+              </tr>
+
+              <assign cpt = 0>
+              <list PRFDOM.MngProfilesService.ProfilesServiceList.ProfileService as objProfileService>
+                <assign cpt = cpt+1>
+                <tr <if cpt%2==0> class="alternation" </if>>
+                  <td align="center">
+                    <if "${hasRight(PROFILES.MANAGE,prf,user,${se.usercode})}" == "yes">
+                      <img src     = "./icons/icon16/icon_pencil.png"
+                    <else>
+                      <img src     = "./icons/icon16/icon_document.png"
+                    </if>
+                         style   = "cursor:pointer;"
+                         border  = "0"
+                         title   = "${tr.ViewModifyProfile}"
+                         onclick = "javascript:viewProfileService(true,'${objProfileService.PrfServProfileCode._text}','${PRFDBName}','${ServiceName}');" />
+                    <if "${hasRight(PROFILES.DELETE,prf,user,${se.usercode})}" == "yes">
+                    &nbsp;&nbsp;
+                    <img src     = "icons/icon16/icon_bin.png"
+                         style   = "cursor:pointer;"
+                         border  = "0"
+                         title   = "${tr.DeleteProfile}"
+                         onclick = "javascript:deleteProfileService('${objProfileService.PrfServProfileCode._text}','${PRFDBName}','${ServiceName}');"/>
+                    </if>
+                    &nbsp;&nbsp;
+                    <img src     = "icons/icon16/icon_param.png"
+                         style   = "cursor:pointer;"
+                         border  = "0"
+                         title   = "${tr.CheckPurge}"
+                         onclick = "javascript:checkPurge('${objProfileService.PrfServProfileCode._text}','${PRFDBName}','${ServiceName}');"/>
+                  </td>
+                  <td>${objProfileService.PrfServProfileCode._text}</td>
+                  <td>${objProfileService.Profile.ProfileLabel._text}</td>
+                  <td>
+                    <if objProfileService.PrfServType._text == "">
+                      ${tr.UnUsed}
+                    </if>
+                    <if objProfileService.PrfServType._text == "HDSGRP">
+                      ${tr.Group}
+                    </if>
+                    <if objProfileService.PrfServType._text == "HDSDATA">
+                      ${tr.Object}
+                    </if>
+                    <if objProfileService.PrfServType._text == "HDSNODE">
+                      ${tr.Folder}
+                    </if>
+                  </td>
+                </tr>
+              </list>
+            </table>
+          </td>
+        </tr>
+      </table>
+    <else>
+      <table width="100%" height="100%">
+        <tr valign="middle">
+          <td align="center">
+            <h3>${PRFDOM.MngProfilesService.ERROR._text}</h3>
+          </td>
+        </tr>
+      </table>
+    </if>
+  </body>
+</html>
+

@@ -1,0 +1,1 @@
+This directory may contain standard ES global HTML WebComps in one or many XML files

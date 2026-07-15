@@ -1,0 +1,368 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+	
+    <title>${tr.editXmlWkfPs}</title>
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <script>
+        var _XMLDocWkfPs;
+        var _iCptArgs;
+        function doOnLoad() {
+          _iCptArgs = 0;
+          try {
+            _XMLDocWkfPs = XmlDocument.create();
+            _XMLDocWkfPs.async=false;
+            var sXml = window.opener.getXmlWkfPsArgs('${XmlWkfPsId}');
+            if (trimStr(sXml) == "") {
+              sXml = "<ROOTPROCESS>\n"
+                   + "  <SELECT_PROC>\n"
+                   + "    <FILTERS>\n"
+                   + "      <FILTER>\n"
+                   + "        <FIELD_NAME>NAME</FIELD_NAME>\n"
+                   + "        <OPERATOR>EQ</OPERATOR>\n"
+                   + "        <VALUE></VALUE>\n"
+                   + "      </FILTER>\n"
+                   + "    </FILTERS>\n"
+                   + "    <SORTS>\n"
+                   + "      <SORT>\n"
+                   + "        <FIELD_NAME>VERSION</FIELD_NAME>\n"
+                   + "        <IS_ASCENDING>false</IS_ASCENDING>\n"
+                   + "      </SORT>\n"
+                   + "    </SORTS>\n"
+                   + "  </SELECT_PROC>\n"
+                   + "  <ARGUMENTS>\n"
+                   + "  </ARGUMENTS>\n"
+                   + "</ROOTPROCESS>";
+            }
+            _XMLDocWkfPs.loadXML(sXml);
+            if (_XMLDocWkfPs.documentElement != null) {
+              initPsParams(_XMLDocWkfPs.documentElement);
+            }
+          } catch (e) {
+            alert(e);
+          }
+        }
+        function initPsParams(objRootElt) {
+          //var objEls = objRootElt.getElementsByTagName("ARGUMENT");
+
+          // Children of ROOTPROCESS
+          for(var i=0; i < objRootElt.childNodes.length; i++) {
+            if (objRootElt.childNodes[i].nodeName == "SELECT_PROC") {
+              var eltSelectProc = objRootElt.childNodes[i];
+              // Children of SELECT_PROC
+              for(var iSelectProc=0; iSelectProc < eltSelectProc.childNodes.length; iSelectProc++) {
+                if (eltSelectProc.childNodes[iSelectProc].nodeName == "FILTERS") {
+                  var eltFilters = eltSelectProc.childNodes[iSelectProc];
+                  // Children of FILTERS
+                  for(var iFilters=0; iFilters < eltFilters.childNodes.length; iFilters++) {
+                    if (eltFilters.childNodes[iFilters].nodeName == "FILTER") {
+                      var eltFilter = eltFilters.childNodes[iFilters];
+                      var bIsPsName = false;
+                      var sValue = "";
+                      // Children of FILTER
+                      for(var iFilter=0; iFilter < eltFilter.childNodes.length; iFilter++) {
+                        // test if FIELD_NAME == NAME => name of processus
+                        if (eltFilter.childNodes[iFilter].nodeName == "FIELD_NAME") {
+                          if (eltFilter.childNodes[iFilter].firstChild.nodeValue == "NAME") {
+                            bIsPsName = true;
+                          }
+                        }
+                        // Get value
+                        if (eltFilter.childNodes[iFilter].nodeName == "VALUE") {
+                          if (eltFilter.childNodes[iFilter].firstChild) {
+                            sValue = eltFilter.childNodes[iFilter].firstChild.nodeValue;
+                          }
+                        }
+                      }
+                      // if FIELD_NAME == NAME => value is Processus name
+                      if (bIsPsName) {
+                        document.forms.formXmlWkfPs.PsName.value = sValue;
+                      }
+                    }
+                  }
+                } else if (eltSelectProc.childNodes[iSelectProc].nodeName == "SORTS") {
+                  // NOTHING TO DO
+                }
+              }
+            } else if (objRootElt.childNodes[i].nodeName == "ARGUMENTS") {
+              var eltArgs = objRootElt.childNodes[i];
+              // Children of ARGUMENTS
+              for(var iArgs=0; iArgs < eltArgs.childNodes.length; iArgs++) {
+                if (eltArgs.childNodes[iArgs].nodeName == "ARGUMENT") {
+                  var eltArg = eltArgs.childNodes[iArgs];
+                  var sArgName,sArgValue;
+                  sArgName = "";
+                  sArgValue = "";
+                  for(var iArg=0; iArg < eltArg.childNodes.length; iArg++) {
+                    if (eltArg.childNodes[iArg].nodeName == "NAME") {
+                      sArgName = eltArg.childNodes[iArg].firstChild.nodeValue;
+                    } else if (eltArg.childNodes[iArg].nodeName == "VALUE") {
+                      sArgValue = eltArg.childNodes[iArg].firstChild.nodeValue;
+                    }
+                  }
+                  addArg(sArgName,sArgValue)
+                }
+              }
+            }
+          }
+        }
+        function addArg(sArgName,sArgValue) {
+          _iCptArgs++;
+          var vTableBody = document.getElementById('tblXmlWkfPsArgs');
+
+          var objRow = vTableBody.insertRow(vTableBody.rows.length);
+          objRow.setAttribute("id","TrArg_"+_iCptArgs);
+
+          var objTrToAdd = document.getElementById('TrToAdd');
+          for (var i = 0; i < objTrToAdd.cells.length; i++) {
+            var objCell = objRow.insertCell(objRow.cells.length);
+            objCell.innerHTML = objTrToAdd.cells[i].innerHTML;
+            //objCell.align = objTrToAdd.cells[i].align;
+            if(i==1){
+              var objInputArgName = objCell.getElementsByTagName('INPUT')[0];
+              if(objInputArgName) {
+                objInputArgName.setAttribute('name','TdArgName_'+_iCptArgs);
+                objInputArgName.setAttribute('id','TdArgName_'+_iCptArgs);
+                objInputArgName.setAttribute('value',sArgName);
+              }
+            }
+            if(i==2){
+              var objInputArgValue = objCell.getElementsByTagName('INPUT')[0];
+              if(objInputArgValue) {
+                objInputArgValue.setAttribute('name','TdArgValue_'+_iCptArgs);
+                objInputArgValue.setAttribute('id','TdArgValue_'+_iCptArgs);
+                objInputArgValue.setAttribute('value',sArgValue);
+              }
+            }
+          }
+        }
+
+        function addArg_OLD(sArgName,sArgValue) {
+          _iCptArgs++;
+          var vTableBody = document.getElementById('tblXmlWkfPsArgs');
+
+          var objRow = document.createElement("tr");
+          objRow.setAttribute("id","TrArg_"+_iCptArgs);
+
+          var objCellImgDel = document.createElement("td");
+
+          var objImgDelRow = document.createElement("img");
+          objImgDelRow.setAttribute("src","icons/icon16/delete.gif");
+          objImgDelRow.setAttribute("class","ImgButton");
+          objImgDelRow.setAttribute("style","cursor:pointer;");
+          objImgDelRow.setAttribute("alt","${tr.Delete}");
+          objImgDelRow.setAttribute("name","submit");
+          objImgDelRow.setAttribute("onclick","javascript:doDelete(this);");
+          objCellImgDel.appendChild(objImgDelRow);
+
+
+          var objCellArgName = document.createElement("td");
+          objCellArgName.setAttribute("id","TdArgName_"+_iCptArgs);
+
+          var objInputArgName = document.createElement("input");
+          objInputArgName.setAttribute("id","ArgName_"+_iCptArgs);
+          objInputArgName.setAttribute("value",sArgName);
+          objCellArgName.appendChild(objInputArgName);
+
+          var objCellArgValue = document.createElement("td");
+          objCellArgValue.setAttribute("id","TdArgValue_"+_iCptArgs);
+
+          var objInputArgValue = document.createElement("input");
+          objInputArgValue.setAttribute("id","ArgValue_"+_iCptArgs);
+          objInputArgValue.setAttribute("value",sArgValue);
+          objCellArgValue.appendChild(objInputArgValue);
+
+          objRow.appendChild(objCellImgDel);
+          objRow.appendChild(objCellArgName);
+          objRow.appendChild(objCellArgValue);
+
+          vTableBody.appendChild(objRow);
+        }
+        function newArg() {
+          addArg("","");
+        }
+        function trimStr(str){
+           var sReturn;
+           sReturn = str;
+           sReturn = sReturn.replace(/^\s*|\s*$/g,"");
+           sReturn = sReturn.replace(/\r*|\n*$/g,"");
+           return sReturn;
+        }
+        function doDelete(objImgDel) {
+          var objRow = objImgDel.parentNode.parentNode;
+          fRemoveNode(objRow, true);
+        }
+      function fRemoveNode(oObj, bChildren) {
+        var oParent = oObj.parentNode;
+        var lChildren = oObj.childNodes;
+        for(var i=lChildren.length-1; i>=0 ; i--) {
+          if (bChildren) {
+            fRemoveNode(lChildren[i],true);
+          } else {
+            var oTmp = oObj.removeChild(lChildren[i]);
+            oParent.appendChild(oTmp);
+          }
+        }
+        oParent.removeChild(oObj);
+      }
+
+        function reload() {
+          clear();
+          doOnLoad();
+        }
+        function clear() {
+          _iCptArgs = 0;
+          var vTableBody = document.getElementById('tblXmlWkfPsArgs');
+          for (var i = vTableBody.rows.length - 1; i > 0; i--) {
+            vTableBody.deleteRow(i);
+          }
+        }
+        function validXmlParameters() {
+          var sPsName = document.getElementById('PsName').value
+          var sXml = "<ROOTPROCESS>\n"
+                   + "  <SELECT_PROC>\n"
+                   + "    <FILTERS>\n"
+                   + "      <FILTER>\n"
+                   + "        <FIELD_NAME>NAME</FIELD_NAME>\n"
+                   + "        <OPERATOR>EQ</OPERATOR>\n"
+                   + "        <VALUE>"+sPsName+"</VALUE>\n"
+                   + "      </FILTER>\n"
+                   + "    </FILTERS>\n"
+                   + "    <SORTS>\n"
+                   + "      <SORT>\n"
+                   + "        <FIELD_NAME>VERSION</FIELD_NAME>\n"
+                   + "        <IS_ASCENDING>false</IS_ASCENDING>\n"
+                   + "      </SORT>\n"
+                   + "    </SORTS>\n"
+                   + "  </SELECT_PROC>\n"
+                   + "  <ARGUMENTS>\n"
+          for (var i = 1; i <= _iCptArgs; i++) {
+            var objImputArgName = document.getElementById('TdArgName_'+i);
+            var objImputArgValue = document.getElementById('TdArgValue_'+i);
+            if (objImputArgName && objImputArgValue) {
+              var sArgName  = objImputArgName.value;
+              var sArgValue = objImputArgValue.value;
+              if (sArgName != "") {
+                sXml += "    <ARGUMENT>\n";
+                sXml += "      <NAME>"+sArgName+"</NAME>\n";
+                sXml += "      <VALUE>"+sArgValue+"</VALUE>\n";
+                sXml += "    </ARGUMENT>\n";
+              }
+            }
+          }
+          sXml += "  </ARGUMENTS>\n";
+          sXml += "</ROOTPROCESS>";
+
+          window.opener.setXmlWkfPsArgs('${XmlWkfPsId}',sPsName,sXml);
+          window.close();
+        }
+    </script>
+  </head>
+<!--
+Processus WorkFlow :
+<ROOTPROCESS>
+    <SELECT_PROC>
+        <FILTERS>
+            <FILTER>
+                <FIELD_NAME>NAME</FIELD_NAME>
+                <OPERATOR>EQ</OPERATOR>
+                <VALUE>Processus1</VALUE>
+            </FILTER>
+        </FILTERS>
+        <SORTS>
+            <SORT>
+                <FIELD_NAME>VERSION</FIELD_NAME>
+                <IS_ASCENDING>false</IS_ASCENDING>
+            </SORT>
+        </SORTS>
+    </SELECT_PROC>
+    <ARGUMENTS>
+        <ARGUMENT>
+            <NAME>Args.Arg1</NAME>
+            <VALUE>OBJECTURI</VALUE>
+        </ARGUMENT>
+        <ARGUMENT>
+            <NAME>Args.Arg2</NAME>
+            <VALUE>OBJECTNAME</VALUE>
+        </ARGUMENT>
+        <ARGUMENT>
+            <NAME>Args.Arg3</NAME>
+            <VALUE>DATABASE</VALUE>
+        </ARGUMENT>
+    </ARGUMENTS>
+</ROOTPROCESS>
+-->
+  <body onload="javascript:doOnLoad();">
+    <form id="formXmlWkfPs">
+      <table width="80%" align="center" border="0">
+        <tbody id="tblXmlWkfPs">
+          <tr>
+            <td align="center">
+              <input id    = "PsName"
+                     name  = "PsName"
+                     type  = "text"
+                     size  = "32"
+                     value = ""/>
+            </td>
+          </tr>
+          <tr>
+            <td align="center">
+              <table>
+                <tbody id="tblXmlWkfPsArgs">
+                  <tr>
+                    <td>
+                      <img src     = "icons/icon16/add.gif"
+                           class   = "ImgButton"
+                           alt     = "${tr.Add}"
+                           name    = "submit"
+                           onclick = "javascript:newArg();">
+                    </td>
+                    <th>${tr.WkfPsArgName}</th>
+                    <th>${tr.WkfPsArgValue}</th>
+                  </tr>
+                </tbody>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td align = "center">
+              <br/><br/>
+              <img src="icons/icon16/valid.gif"  class="ImgButton" title="${tr.SubmitAdd}" onclick="validXmlParameters();" />&nbsp;&nbsp;
+              <img src="icons/icon16/undo.gif" class="ImgButton" title="${tr.Reset}"     onclick="reload();" />
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+
+      <div id="DivToAdd" style="display:none;">
+        <table>
+          <tr id="TrToAdd">
+            <td>
+              <img src     = "icons/icon16/delete.gif"
+                   class   = "ImgButton"
+                   alt     = "${tr.Delete}"
+                   name    = "submit"
+                   onclick = "javascript:doDelete(this);"/>
+            </td>
+            <td>
+              <input id    = ""
+                     type  = "text"
+                     value = ""/>
+            </td>
+            <td>
+              <input id    = ""
+                     type  = "text"
+                     value = ""/>
+            </td>
+          </tr>
+        </table>
+      </div>
+    </form>
+  </body>
+</html>
+

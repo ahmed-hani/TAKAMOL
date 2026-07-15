@@ -1,0 +1,564 @@
+<html <if "${se.language}"=="AR">  dir="rtl" <else> dir="ltr" </if>>
+  <head>
+     <!-- Version  : $Revision: 1.39.2.4 $ -->
+     <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></SCRIPT>
+    <style>
+        img {
+            position:relative;
+            top:1px;
+            margin-left:10px;
+        }
+        a {
+            font-size:.8em;
+        }
+    </style>
+    <script type="text/javascript" LANGUAGE="JavaScript" >
+
+/*
+< if !MaxRows>
+< assign MaxRows = "20">
+</ if>
+<assign curCycle = PretCycle>
+
+<assign curEtape = PretEtape>
+
+<assign curSite = 0>
+<if PretSite != "0">
+  <assign curSite = PretSite>
+</if>
+
+<assign curUser = 0>
+<if PretUser != "0">
+  <assign curUser = PretUser>
+</if>
+*/
+
+var curSite = "${curSite}";
+var curCycle = "${curCycle}";
+var curEtape = "${curEtape}";
+var curUser = "${curUser}";
+
+var defaultEtape = '';
+
+function selectCycle() {
+ var elt = document.getElementById('cycle');
+ curCycle = elt.value;
+ curEtape = "";
+ curUser = "";
+ curSite = "";
+ rechargeEtape("");
+
+}
+
+
+function selectSite() {
+ var elt = document.getElementById('site');
+ curSite = elt.value;
+ rechargeEtape(curEtape);
+
+}
+
+
+
+function selectUser() {
+ var elt = document.getElementById('user');
+ curUser = elt.value;
+ rechargeEtape("");
+
+}
+
+
+
+function rechargeEtape(  etape ) {
+    var vUrl = "GetRecords?Template=${Template}";
+    vUrl += "&PretCycle="+curCycle;
+    if ( curSite != "0") {
+        vUrl += "&PretSite="+curSite;
+    }
+    vUrl += "&PretUser="+curUser;
+    
+    if ( etape != "") {
+        vUrl += "&PretEtape="+etape;
+    }
+    else {
+        vUrl += "&PretEtape="+curEtape;
+    }
+    
+    vUrl += "&TableName=PRET_ELEM&DBName=${sd.ArchiveDatabase}&UseFM=yes&barcode=${barcode}";
+    
+    checkAddSecurityToken();
+    document.location.href =  window.__ESSecurity.addSecurityToken(vUrl);
+}
+
+
+function rechargeListe() {
+ if ( curEtape == "") {
+	 rechargeEtape(defaultEtape);
+ }
+ if ( curEtape != "") {
+    var vUrlCycleEtape = "&PretCycle="+curCycle;
+    if ( curSite != "0") {
+    	       vUrlCycleEtape += "&PretSite="+curSite;
+    }
+    vUrlCycleEtape += "&PretUser="+curUser;
+    vUrlCycleEtape += "&PretEtape="+curEtape;
+    /*
+    <criteria oper="AND" >
+      <criterion field="CE_KEY" oper="&gt; ">0</criterion>
+      <criterion field=" DC_ELIM_ETAT " oper="=">5</criterion>
+      <criteria oper="OR" >
+        <criterion field ="DC_CREUSER" oper="LIKE">'${se.usercode}'</criterion>
+        <criterion field ="DC_MODUSER" oper="LIKE">'${se.usercode}'</criterion>
+      </criteria>
+    </criteria>
+*/
+     var wrd = '<criteria oper="AND" ><criterion field="PTA_CODE" oper="EQ" >'+curEtape+'</criterion>';
+     //var wrd = "PTA_CODE = '" + curEtape + "' and "
+    if ( (curSite != "") && (curSite != "0")) {
+        //wrd += "PEL_SITE = '" + curSite + "' and "
+        wrd += '<criterion field="PEL_SITE" oper="EQ" >'+curSite+'</criterion>';
+    }
+    if ( (curCycle != "") && (curCycle != "0")) {
+        //wrd += "PCY_CODE = '" + curCycle + "' and "
+        wrd += '<criterion field="PCY_CODE" oper="EQ" >'+curCycle+'</criterion>';
+    }
+    if ( curUser != "") {
+        //wrd += "PEL_USERCODE = '" + curUser + "' and "
+        wrd += '<criterion field="PEL_USERCODE" oper="EQ" >'+curUser+'</criterion>';
+    }
+     //wrd += "PEL_ETAT > 0";
+     wrd += '<criterion field="PEL_ETAT" oper="GT" >0</criterion></criteria>';
+     if ("${barcode}" != "") {
+		 vUrl = "GetRecords?DBName=${sd.ArchiveDatabase}" + vUrlCycleEtape;
+		 vUrl += "&TableName=PRET_ELEM&DBName=${sd.ArchiveDatabase}&UseFM=yes&barcode="+"${barcode}";
+ 	     vUrl += "&Template=apps/ARCHIVES/Templates/core_ui/barcode/pretsElemTransBarcode";
+     }
+     else {
+         vUrl = "GetRecords?DBName=${sd.ArchiveDatabase}&TableName=PRET_ELEM";
+	     vUrl += "&Where="+wrd+"&ContextParams=R.LIST.OrderBy=PEL_USERLABEL, PEL_VALDATE desc;R.LIST.MaxRows=15;R.ONCLICK_TARGET=padmheader;R.ONCLICK_SRC=pret_elems_suivi;";
+
+	     <foreach rec in etapes>
+    	   <if  rec.PTA_CODE == "${PretEtape}">
+        	   <if  rec.PTA_PREST_CMD != "">
+        	      vUrl += "R.SPECIALCOL=PEL_PREST_CMD;R.SPECIALCOLSCRIPT=apps/ARCHIVES/Templates/core_ui/comm/btn_pretElemTrans.js";
+        	   </if>
+         </if>
+      </foreach>
+
+	     vUrl += "&Template=apps/ARCHIVES/Templates/core_ui/Records/gIdents.htm";
+     }
+
+     window.open( vUrl, 'pret_elems_suivi');
+ }
+ else {
+   alert('${tr.PleaseSelectCycleAndAStep}');
+ }
+}
+
+function fKeyPress(vRow) {
+  if (!vIE) return;
+  if (event.srcElement.contentEditable) {
+    event.srcElement.csChanged = 'true';
+  }
+}
+
+
+function fLoader()
+{
+    rechargeListe();
+}
+
+
+ function showBoite( cle) {
+    fViewRecord( cle, '${DBName}','BOITE','BOITE','','all');
+ }
+
+ function showDoc( cle) {
+     fViewRecord( cle, '${DBName}','DOSSIER','DOCUMENT','','all');
+}
+
+function changeEtat( val) {
+  var frmp = findFrame("pret_elems_suivi");
+  var docp = frmp.document;
+  var tt =  getSelectedKeys(docp);
+
+	if (tt.length > 0) {
+  	var fdm = document.forms;
+  	var frdm = fdm.pretchangeetat;
+	  frdm.Etat.value = val;
+	  frdm.ElemsCles.value = tt;
+	  frdm.submit();
+	}
+}
+
+
+function imprimeSpec(  templateModele) {
+	if (templateModele.indexOf(';') > 0) {
+		templateModele = templateModele.substring( templateModele.indexOf(';')+1);
+	}
+
+	  var frmp = findFrame("pret_elems_suivi");
+	  var docp = frmp.document;
+	  var tt =  getSelectedKeys(docp);
+
+		if (tt.length > 0) {
+		  var strUrl = "GetRecords?DBName=${DBName}&TableName=PRET_ELEM&Template=" + templateModele;
+			strUrl += "&pelemKey="+tt;
+
+	    var wnd = window.open(strUrl, "_ViewImp", "toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=500, height=450, left=250, top=100");
+		}
+	  else {
+	     alert("${tr.EmptySelection}");
+	  }
+}
+
+
+function envoieMail(  templateModele) {
+	var action = "";
+	if (templateModele.indexOf(';') > 0) {
+		action = templateModele.substring(0, templateModele.indexOf(';'));
+		templateModele = templateModele.substring( templateModele.indexOf(';')+1);
+
+		  var frmp = findFrame("pret_elems_suivi");
+		  var docp = frmp.document;
+		  var tt =  getSelectedKeys(docp);
+
+			if (tt.length > 0) {
+			  var strUrl = "Archives?Action="+action+"&DBName="+"${DBName}"+"&TableName=PRET_ELEM&Template=apps/ARCHIVES/Templates/core_ui/comm/externe/externeResult.htm";
+			    var strUrlPDF = "&pdfUrl=GetRecords?DBName="+"${DBName}"+";TableName=PRET_ELEM;Template=" + templateModele;
+				strUrl += strUrlPDF;
+				strUrl += "&pelemKey="+tt;
+
+		    var wnd = window.open(strUrl, "_ViewImp", "toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=500, height=450, left=250, top=100");
+			}
+		    else {
+		        alert("${tr.EmptySelection}");
+		    }
+
+	}
+
+
+}
+
+
+function imprime() {
+  var frmp = findFrame("pret_elems_suivi");
+  var docp = frmp.document;
+  var tt =  getSelectedKeys(docp);
+
+	if (tt.length > 0) {
+	  var strUrl = "GetRecords?DBName="+"${DBName}"+"&TableName=PRET_ELEM&Template=apps/ARCHIVES/Templates/core_ui/impression/FantomeOldForm.xsl";
+		strUrl += "&pelemKey="+tt;
+
+    var wnd = window.open(strUrl, "_ViewImp", "toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=500, height=450, left=250, top=100");
+	}
+  else {
+     alert("${tr.EmptySelection}");
+  }
+}
+
+function imprimeFantome() {
+  if ("${sd.archivesOmsFantome}" !=  "") {
+      var frmp = findFrame("pret_elems_suivi");
+      var docp = frmp.document;
+      var tt =  getSelectedKeys(docp);
+      if (tt.length > 0) {
+    	  var strUrl = "omsManager?Action=CreateJob&DBName=${DBName}&OmsStorageDataBase=${sd.ArchiveDatabase}&Template=apps/ARCHIVES/Templates/core_ui/print/frmPrintResult&MappingID=${sd.archivesOmsFantome}&Cles="+tt;
+
+          openPopup( strUrl, "_ViewImp",   "500", "450", "250", "100");
+      }
+      else {
+         alert("${tr.EmptySelection}");
+      }
+
+  } else {
+  imprime();
+  }
+}
+
+function sendToPrest( code) {
+    var frmp = findFrame("pret_elems_suivi");
+    var docp = frmp.document;
+    var tt =  getSelectedKeys(docp);
+    if (tt.length > 0) {
+      	var frdm = document.forms.frmDemandeTiers;
+        frdm.redirect.value = document.location.href.substr(document.location.href.indexOf('GetRecords'));
+   	    frdm.PelemsCles.value = tt;
+    	  if (code == "PRET") {
+       		frdm.Action.value = "ExternaliseTiersDemandeEmprunt"
+          	frdm.submit();
+       	  }
+    	  else if (code == "RETOUR") {
+       		frdm.Action.value = "ExternaliseTiersDemandeRetour"
+           	frdm.submit();
+       	  }
+
+    }
+}
+
+    </script>
+  </head>
+<!--
+<params>
+<if PretCycle != "">
+<if PretEtape != "">
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>PRT_ETAPE_TRANS</TableName>
+    <Mode>query</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <rs>trans</rs>
+    <Count>yes</Count>
+    <FieldDescType>FieldDesc2</FieldDescType>
+    <command>select * from PRT_ETAPE_TRANS where PTA_CODE = '${PretEtape}'</command>
+    <LinkType>both</LinkType>
+  </param>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>PRET_ELEM</TableName>
+    <Mode>query</Mode>
+    <Where></Where>
+    <OrderBy>${OrderBy}</OrderBy>
+    <FieldList></FieldList>
+    <generic>yes</generic>
+    <rs>puser</rs>
+    <Count>yes</Count>
+    <Distinct>yes</Distinct>
+    <MaxRows>999</MaxRows>
+    <FieldDescType>FieldDesc2</FieldDescType>
+    <command>select PEL_USERCODE, PEL_USERLABEL from PRET_ELEM where PTA_CODE = '${PretEtape}' and PEL_ETAT > 0 <if PretSite && PretSite != ""  && PretSite != "0" >and PEL_SITE = ${PretSite}</if> group by PEL_USERCODE, PEL_USERLABEL</command>
+    <LinkType>both</LinkType>
+  </param>
+</if>
+</if>
+<if PretCycle != "">
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>PRET_ETAPE</TableName>
+    <MaxRows>999</MaxRows>
+    <Mode>query</Mode>
+    <FieldList>min</FieldList>
+    <OrderBy></OrderBy>
+    <generic>yes</generic>
+    <rs>etapes</rs>
+    <command>select * from PRET_ETAPE where PCY_CODE = '${PretCycle}' order by PTA_CODE </command>
+    <TransFields>PTA_LIBELLE,PTA_MDL_LABEL</TransFields>
+  </param>
+</if>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>PRET_CYCLE</TableName>
+    <MaxRows>999</MaxRows>
+    <Mode>query</Mode>
+    <FieldList>min</FieldList>
+    <OrderBy></OrderBy>
+    <generic>yes</generic>
+    <rs>cycles</rs>
+    <command>select * from PRET_CYCLE</command>
+    <TransFields>PCY_LIBELLE</TransFields>
+  </param>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>SITE</TableName>
+    <MaxRows>999</MaxRows>
+    <Mode>query</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <rs>sites</rs>
+    <command>select LOC_KEY, LOC_CODE from STLOCATION</command>
+    <Count>no</Count>
+  </param>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>EXTERNE</TableName>
+    <MaxRows>999</MaxRows>
+    <Mode>query</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <rs>externes</rs>
+    <command>select XT_KEY, XT_CODE from EXTERNE</command>
+    <Count>no</Count>
+  </param>
+</params>
+-->
+
+<!--
+
+<function formatCode( val, key)>
+<if key &gt; 999999999 >${val + key?string}<else>
+<if key &gt; 99999999 >${val + "0" + key?string}<else>
+<if key &gt; 9999999 >${val + "00" + key?string}<else>
+<if key &gt; 999999 >${val + "000" + key?string}<else>
+<if key &gt; 99999 >${val + "0000" + key?string}<else>
+<if key &gt; 9999 >${val + "00000" + key?string}<else>
+<if key &gt; 999 >${val + "000000" + key?string}<else>
+<if key &gt; 99 >${val + "0000000" + key?string}<else>
+<if key &gt; 9 >${val + "00000000" + key?string}<else>${val + "000000000" + key?string}</if>
+</if>
+</if>
+</if>
+</if>
+</if>
+</if>
+</if>
+</if>
+</function>
+
+-->
+
+  <body csTableName="${TableName}" csDBName="${DBName}" csDBTable="${DBTable}" csUKType="${records_UKType}"
+        csTemplate="${Template}" csFirstRec="${records_FirstRecNbr}"
+        csLastRec="${records_LastRecNbr}" onLoad="fLoader();"
+        style="width:100%">
+
+     <foreach record in etapes>
+     <if record.PTA_CODE[0..4] == "EN_MA">
+                <script>
+                ///pas d'étape specifie : on prend la premiere...
+                defaultEtape = '${record.PTA_CODE}';
+                <if PretEtape == "">
+                rechargeEtape(defaultEtape);
+                </if>
+                </script>
+     </if>
+     </foreach>
+
+
+    <div>
+            <table width="100%" border="0">
+                <tr>
+                    <td align="left">
+                        <foreach rec in etapes>
+                            <if rec.PTA_CODE=="${PretEtape}">
+                            <if rec.PTA_MODELE_IMP !="">
+                                <a href="#" onclick="imprimeSpec('${rec.PTA_MODELE_IMP}')" title="${tr.Print} : '${rec.PTA_MDL_LABEL}'"><span><img src="icons/icon16/icon_printer.png"/>&nbsp;</span></a>
+                            <if rec.PTA_MODELE_IMP?length &gt; 15>
+                            <if rec.PTA_MODELE_IMP[0..14] =="CommPretExterne">
+                                <a href="#" onclick="envoieMail('${rec.PTA_MODELE_IMP}')" title="${tr.email} : '${rec.PTA_MDL_LABEL}'"><span><img src="icons/icon16/icon_mail.png"/>&nbsp;</span></a>
+                            </if>
+                            </if>
+                            </if>
+                            <if rec.PTA_PREST_CMD !="">
+                                <a href="#" onClick="sendToPrest('${rec.PTA_PREST_CMD}');" title="${tr.SendQueryToThirdPart}"><span><img src="icons/icon16/icon_map.png"/>&nbsp;</span></a>
+                            </if>
+                            </if>
+                        </foreach>
+                        <foreach record in trans>
+                            <a href="#" onClick="changeEtat('${record.PRE_PTA_CODE}');">
+                                <span>
+                                    <img src="icons/icon16/icon_check.png" 
+                                    <foreach rec in etapes>
+                                    <if rec.PTA_CODE== record.PRE_PTA_CODE>title="${tr.ChangeStateTo} '${rec.PTA_LIBELLE}'" </if> </foreach> /> 
+                                </span>
+                            </a>
+                        </foreach>
+                        <a href="#" onClick="imprimeFantome();" title="${tr.Print}"><span><img src="icons/icon16/icon_printer.png"/>&nbsp;</span></a>
+                    </td>
+                    <td align="right">${tr.DemandType}</td>
+                    <td>
+                        <select id="cycle" name="cycle" onchange="selectCycle();">
+                            <foreach record in cycles>
+                            <option value="${record.PCY_CODE}"<if
+                                    curCycle== record.PCY_CODE>selected="selected"</if>>${record.PCY_LIBELLE}
+                            </option>
+                            </foreach>
+                        </select>
+                    </td>
+                    <td align="right">${tr.PlaceRestriction}</td>
+                    <td>
+                        <select id="site" name="site" onchange="selectSite();">
+                            <option value="0">&lt;${tr.NoRestriction}&gt;</option>
+                            <foreach record in sites>
+                            <option value="${record.LOC_KEY}"<if
+                                    PretSite== record.LOC_KEY>selected="selected"</if>>${record.LOC_CODE}
+                            </option>
+                            </foreach>
+                            <foreach record in externes>
+                            <option value="-${record.XT_KEY}"<if
+                                    PretSite== "-"+record.XT_KEY>selected="selected"</if>>${record.XT_CODE}
+                                (${tr.Externe})
+                            </option>
+                            </foreach>
+                        </select>
+                    </td>
+                    <if puser>
+                    <td align="right">${tr.user} :</td>
+                    <td>
+                        <select id="user" name="cycle" onchange="selectUser();">
+                            <option value=""></option>
+                            <foreach record in puser>
+                            <option value="${record.PEL_USERCODE}"<if
+                                    curUser== record.PEL_USERCODE>selected="selected"</if>>${record.PEL_USERLABEL}
+                            </option>
+                            </foreach>
+                        </select>
+                    </td>
+                    <else>
+                        <input type="hidden" id="user" name="user" value="" />
+                    </if>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+    <if etapes>
+
+    <div class="tabs_container" style="display: block;" id="divTabs">
+        <foreach record in etapes> <if
+            record.PTA_CODE[0..4] =="EN_MA">
+        <div align="center"
+            <if PretEtape !=record.PTA_CODE>class="tabOff" <else>
+            class="tabOn"</if>
+            onclick="rechargeEtape('${record.PTA_CODE}')" >
+            ${record.PTA_LIBELLE}
+        </div>
+        </if> </foreach>
+        <foreach record in etapes> <if
+            record.PTA_CODE[0..4] !="EN_MA"
+            && record.PTA_CODE[0..4] !="RETOU">
+        <div valign="middle" align="center"
+            <if PretEtape !=record.PTA_CODE>class="tabOff" <else>
+            class="tabOn"</if>
+            onclick="rechargeEtape('${record.PTA_CODE}')" >
+            ${record.PTA_LIBELLE}
+        </div>
+        </if> </foreach>
+        <foreach record in etapes> <if
+            record.PTA_CODE[0..4] =="RETOU" >
+        <div valign="middle" align="center"
+            <if PretEtape !=record.PTA_CODE>class="tabOff" <else>
+            class="tabOn"</if>
+            onclick="rechargeEtape('${record.PTA_CODE}')">
+            ${record.PTA_LIBELLE}
+        </div>
+        </if> </foreach>
+    </div>
+    </if>
+
+    <form id="pretchangeetat" method="POST" action="Archives" target="hframe">
+    <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+    <input type="hidden" id="Action" name="Action" value="CommPretElemsChangeEtat" />
+    <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=pret_elems_suivi;UseFM=yes" />
+    <input type="hidden" id="PretsCles" name="ElemsCles" value="" />
+    <input type="hidden" id="Etat" name="Etat" value="" />
+  </form>
+
+
+<form id="frmDemandeTiers"  method="post" name="frmDemandeTiers" action="Archives"  >
+    <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+    <input id="Action"  name="Action" type="hidden" value="ExternaliseTiersDemandeEmprunt" />
+    <input id="PelemsCles"  name="PelemsCles" type="hidden" size="20"  value="" />
+    <input id="redirect"  name="redirect" type="hidden" size="20"  value="" />
+</form>
+
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+
+  </body>
+</html>

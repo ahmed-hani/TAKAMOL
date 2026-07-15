@@ -1,0 +1,53 @@
+<script>
+var vSel;
+var cellActive;
+var path = "${se.stylesheet}";
+path = path.substring(0,path.lastIndexOf('.')); 
+
+function doWorkspaceMenuClick(vElt) {
+      if (vElt.getAttribute('csAction') != undefined) {
+        var vAct = vElt.getAttribute('csAction');
+        if (vAct != undefined && vAct != null && vAct != '') doAction(vElt);
+        vSel = vElt;
+        vSel.className = "menuActive";     
+        cellActive = vSel.getAttribute("id");
+      }
+}
+
+function doAction(vObj)
+{
+    var vURL = '';
+    var vAction = vObj.getAttribute('csAction');
+    var sJSFunc = '';
+    if(vAction.substr(0,3) == 'js:')
+      sJSFunc = vAction.substr(3);
+    else if(vAction.substr(0,11) == 'javascript:')
+      sJSFunc = vAction.substr(11);
+    if (vAction.substr(0,4) == 'url:') {
+      vURL = vAction.substr(4);
+      window.open(vURL, vObj.getAttribute('csTarget'));
+    } else if (sJSFunc != '') {
+      // ici d&eacute;bute la modification
+      if (vIE) {
+       window.execScript(sJSFunc);
+      } else {
+       window.eval(sJSFunc);
+      }
+      // ici se termine la modification
+    } else if (vAction == '') {
+      window.open('UserMenus?Template=UserMenus&ParentMenu=' + vObj.name, 'sub');
+    } else {
+      window.open(vAction, vObj.getAttribute('csTarget'));
+    }
+}
+</script>
+
+<foreach record in allmenus>
+<if record.NAME != "BookMark">
+    <if record.PARENTMENU == "General" && record.NAME != "Home">
+      <div id="div_${record.DKEY}" style="cursor:pointer;padding:6px" csTarget="_self" csAction="${record.ACTION}" onclick="doWorkspaceMenuClick(this);" >
+        <img src="apps/core/images/pages/default_menuArrow.gif" style="position:relative;top:0px">&nbsp;&nbsp;${record.TITLE}
+      </div>
+    </if>
+</if>
+</foreach>  

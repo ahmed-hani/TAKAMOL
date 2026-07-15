@@ -1,0 +1,127 @@
+ <WebPartPages:AllowFraming ID="AllowFraming1"  />
+ <html>
+<head >
+    <title>Actions Log</title> 
+    <link href="apps/viewerc/css/jquery.dataTables.min.css" rel="stylesheet" />
+    <link rel="stylesheet" type="text/css" href="apps/viewerc/css/Viewer.css" />
+    <script type="text/javascript" src="apps/viewerc/scripts/Resources/EverSuiteViewerResources.en-US.js"></script>  
+    <if "${se.language}" == "AR">
+		<link href="apps/viewerc/css/everteam.viewer.ar-SA.css" rel="stylesheet" />    
+	    <script type="text/javascript" src="apps/viewerc/scripts/Resources/EverSuiteViewerResources.ar-SA.js"></script>  
+    <else "${se.language}"== "FR">
+     	<script type="text/javascript" src="apps/viewerc/scripts/Resources/EverSuiteViewerResources.fr-FR.js"></script>
+    </if>
+</head>
+<body>
+    <form  class="FullArea">
+        <div class="ActionsLogTableContainer FullArea">
+            <table id="ActionsLogTable" class="display" cellspacing="0" width="100%">
+            </table>
+        </div>
+    </form>
+
+   <!--  <script type="text/javascript" src="apps/viewerc/scripts/MicrosoftAjax.js"></script> -->
+    <script type="text/javascript" src="apps/viewerc/scripts/jquery-1.12.2.min.js"></script>
+    <script type="text/javascript" src="apps/viewerc/scripts/jquery.dataTables.min.js"></script>
+    <script type="text/javascript" src="apps/viewerc/scripts/Core.js"></script>
+    <script type="text/javascript">
+    	var actionLog = new Array();
+    	actionLog.push({"ActionDescription": "Delete", "Created": "20161203", "UserName": "Admin"});
+        $(document).ready(function () {
+        	var data = {
+        		DocUri: window.parent.docId
+        	};
+        	CallWebMethod("ViewerConnector?C=getactionlog",data,onSuccessLog,onError,false);
+            BuildActionsGrid();
+        });
+
+        function BuildActionsGrid() {
+            $("#ActionsLogTable").DataTable({
+                data: actionLog,
+                columns: GetColumns(),
+                paging: true,
+                scrollX: true,
+                scrollCollapse: false,
+                bAutoWidth: false,
+                deferRender: true,
+                bLengthChange: false,
+                pageLength: 20,
+                responsive: true,
+                order: [1, 'desc'],
+                columnDefs: [{
+                    'className': 'fixingWidth',
+                    "autoWidth": false,
+                    "bAutoWidth": false,
+                    targets: 1,
+                    render: function (data, type, row, meta) {
+                        return dateRenderer(data);
+                    }
+                }]
+            });
+        }
+
+        function GetColumns() {
+            var columns = new Array();
+
+            columns.push({
+                "title": resources_ActionName,
+                "data": "ActionDescription"
+            });
+
+            columns.push({
+                "title": resources_Created,
+                "data": "Created"
+            });
+
+            columns.push({
+                "title": resources_Username,
+                "data": "UserName"
+            });
+            return columns;
+        }
+        
+        
+
+        function dateRenderer(value) {
+            var retVal = "";
+            
+            if (value != null && value != "") {
+                var dateTime = value.split(" ");
+                var date = dateTime[0];
+                var time = dateTime[1];
+      			var year = "";
+      			var day = "";
+      			var month = "";
+                for(var i=0 ; i < date.length ; i++){
+          
+            		if(i < 4){
+            			year += date.charAt(i);
+            		}else if(i < 6){
+            			month += date.charAt(i);
+            		}else{
+            			day += date.charAt(i);
+            		}
+            		
+                }
+                var adjustDate = day + "/" + month + "/" + year;
+                retVal = adjustDate + " " + time;
+            }
+            
+            return retVal;
+        }
+        
+        function onSuccessLog(msg){
+        	if(msg.status == "ok"){
+        		actionLog = msg.Actions;
+        		console.log(actionLog);
+        	}else{
+        		
+        	}
+        }
+        
+        function onError(){
+        	
+        }
+    </script>
+</body>
+</html>

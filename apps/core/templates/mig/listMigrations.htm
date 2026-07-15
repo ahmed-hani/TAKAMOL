@@ -1,0 +1,173 @@
+<html>
+<HEAD>
+<!-- Version : $Revision: 1.4 $ -->
+<!-- Template : ${Template} -->
+<META HTTP-EQUIV="PRAGMA" CONTENT="NO-CACHE" />
+<TITLE>${tr.EverSuite} - ${tr.ListMigrations}</TITLE>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+<link rel="stylesheet" type="text/css" href="apps/core/css/mig/mig.css" />
+<script language="JavaScript" src="apps/core/scripts/mig/mig.js"></script>
+<script type="text/javascript" language="JavaScript">
+    function passToMigration(serviceName, currentVersion) {
+        document.frm.check.checked = true;
+        startMigration(serviceName, currentVersion);
+    }
+
+    function startMigration(serviceName, currentVersion) {
+        var updateVersion = "";
+        var mult = (document.frm.check.length != null) ? true : false;
+        if (mult) {
+            var ch = document.frm.check;
+            for (i = 0; i < ch.length; i++) {
+                if (ch[i].checked) {
+                    updateVersion = ch[i].value;
+                }
+            }
+        } else {
+            if (document.frm.check.checked == true) {
+                updateVersion = document.frm.check.value;
+            }
+        }
+        if (updateVersion != "") {
+            if (confirm("${tr.DontForgetToTakeABackupForTheDatabaseBeforeMigrationPressCancelToStopMigrationOrOkToProcceed.}")) {
+                document.forms.send.serviceName.value = serviceName;
+                document.forms.send.currentVersion.value = currentVersion;
+                document.forms.send.updateVersion.value = updateVersion;
+                document.forms.send.Template.value = "apps/core/templates/mig/frmMigration.htm";
+                document.forms.send.submit();
+            }
+        } else {
+            alert("${tr.PleaseCheckAmigration}");
+        }
+    }
+</script>
+</HEAD>
+<body>
+    <form name="frm">
+        <br /><br />
+        <table width="50%" style="margin-left: 30px; border: 1px solid #4378C4; background-color: #FFFFFF;">
+            <tr align="center">
+                <td>
+                    <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                        <tr>
+                            <td class="admin_bg">
+                                <div class="admin_label">${tr.ListOfMigrationsForService}
+                                    ${root.Migrations.@serviceName._text}</div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td colspan="4" class="admin_base">&nbsp;</td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <table border="0" cellpadding="5">
+                        <tr>
+                            <td class="title_spot">&nbsp;</td>
+                            <td class="title_label">${tr.CheckMigrations}</td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+            <tr align="center">
+                <td>
+                    <table width="80%">
+                        <tr>
+                            <td>
+                                <table width="100%" cellpadding="0" cellspacing="0">
+                                    <tr>
+                                        <td width="20px" class="underTH">
+                                            <input type="checkbox" name="chkAll" id="checkAll" onclick="checkUncheck()">
+                                        </td>
+                                        <td width="130px;" class="underTH">
+                                            &nbsp;&nbsp;&nbsp;&nbsp;<b>${tr.CurrentVersion}</b>
+                                        </td>
+                                        <td align="left" class="underTH">${root.Migrations.@currentVersion._text}</td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                        <assign count=0>
+                        <assign prevVersion="">
+                        <list root.Migrations.Migration as migration>
+                        <tr style="cursor: pointer;">
+                            <td align="center">
+                                <table width="100%" cellpadding="0" cellspacing="0">
+                                    <tr class="alternation">
+                                        <td>
+                                            <input type="checkbox" name="check" id="check_${count}" onclick="changeDisable('${count}')"
+                                            <if count !=0>disabled</if>
+                                            value="${migration._text}">
+                                        </td>
+                                        <if count !=0>
+                                        <td>
+                                            <a href="javascript:check('${count}')">
+                                                ${count + 1})
+                                                ${tr.MigrationFrom}
+                                                ${prevVersion} ${tr.to}
+                                                ${migration._text}
+                                            </a>
+                                        </td>
+                                        <assign prevVersion=migration._text>
+                                        <else>
+                                        <td>
+                                            <a href="javascript:check('${count}')">
+                                                ${count + 1})
+                                                ${tr.MigrationFrom}
+                                                ${root.Migrations.@currentVersion._text}
+                                                ${tr.to}
+                                                ${migration._text}
+                                            </a>
+                                        </td>
+                                        <assign prevVersion=migration._text>
+                                        </if>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                        <assign count=count+ 1>
+                        </list>
+                        <tr>
+                            <td align="center">
+                                <table width="100%" cellpadding="0" cellspacing="0">
+                                    <tr>
+                                        <td width="20px" class="underTH">&nbsp;</td>
+                                        <td width="150px;" class="underTH">&nbsp;&nbsp;&nbsp;&nbsp;<b>${tr.DestinationVersion}</b></td>
+                                        <td align="left" class="underTH">${root.Migrations.@destinationVersion._text}</td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                        <tr align="center">
+                            <td>
+                                <input type="button" id="divBtn_next" onclick="startMigration('${root.Migrations.@serviceName._text}','${root.Migrations.@currentVersion._text}')" value="${tr.Next}" />
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </form>
+    <form name="mig" id="mig" method="POST" action="ESMigUtilities">
+        <input type="hidden" name="srvAction" value="" />
+        <input type="hidden" name="serviceName" value="" />
+        <input type="hidden" name="currentVersion" value="" />
+        <input type="hidden" name="updateVersion" value="" />
+        <input type="hidden" name="Template" value="" />
+    </form>
+    <form name="send" id="send" method="POST" action="ShowPage">
+        <input type="hidden" name="serviceName" value="" />
+        <input type="hidden" name="currentVersion" value="" />
+        <input type="hidden" name="updateVersion" value="" />
+        <input type="hidden" name="Template" value="" />
+        <input type="hidden" name="UseFM" value="yes" />
+    </form>
+    <if count==1>
+        <script>
+            passToMigration('${root.Migrations.@serviceName._text}','${root.Migrations.@currentVersion._text}');
+        </script>
+    </if>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<html>
+  <!-- template InputAssistantFT.htm -->
+  <head>
+<!-- Version : $Revision: 1.17 $ -->
+    <title>${tr.EverSuite} - ${tr.FTInputAssistant}</title>
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+	<if "${sd.AppCSS}" != "">
+	  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+	</if>
+    <script>
+var s_sPrevTerm = "${PrevTerm}";
+function fMoveInputAssistant(p_sDir) {
+  var sCom="", sIxFrom="${IxFrom}", sIxTo="${IxTo}", sTermCount="${TermCount}";
+  sCom+="GetIndexContent?x=y";
+  sCom+="&Template=${Template}";
+  sCom+="&DBName=${DBName}";
+  sCom+="&TableName=${TableName}";
+  sCom+="&FieldName=${FieldName}";
+  sCom+="&Fields=${Fields}";
+  sCom+="&Term=${Term}";
+  sCom+="&TermCount=${TermCount}";
+  sCom+="&Target=${Target}";
+  sCom+="&Uid=${Uid}";
+  if(p_sDir=="next") {
+    if(sIxFrom=="")
+      sIxFrom="0";
+    else
+      sIxFrom=sIxTo;
+    if(sIxTo=="")
+      sIxTo=sTermCount;
+    else
+      sIxTo=parseInt(sIxTo)+parseInt(sTermCount);
+  } else {
+    sIxTo=sIxFrom;
+    if((sIxFrom=parseInt(sIxFrom)-parseInt(sTermCount))<0)
+      sIxFrom=0;
+  }
+  sCom+="&IxFrom="+sIxFrom;
+  sCom+="&IxTo="+sIxTo;
+  sCom+="&GICMode=${GICMode}";
+  sCom+="&ClientNumber=${ClientNumber}"
+  sCom+="&Sep=${Sep}";
+  sCom+="&Multi=${Multi}";
+  sCom+="&Interval=${Interval}";
+  sCom+="&PrevTerm="+s_sPrevTerm;
+  //if(confirm(sCom))
+  window.location = sCom;
+}
+function fSearch() {
+  var sTerm = document.forms.work.word.value;
+  var sCom = "";
+  sCom+="GetIndexContent?Template=InputAssistantFT";
+  sCom+="&DBName=${DBName}";
+  sCom+="&TableName=${TableName}";
+  sCom+="&FieldName=${FieldName}";
+  sCom+="&Fields=${Fields}";
+  sCom+="&WhereClause=${WhereClause}";
+  sCom+="&Term="+sTerm;
+  sCom+="&Uid=${Uid}";
+  sCom+="&Target=${Target}";
+  sCom+="&TermCount=${TermCount}";
+  sCom+="&IxFrom=0";
+  sCom+="&IxTo=${TermCount}";
+  sCom+="&GICMode=new";
+  sCom+="&Sep=${Sep}";
+  sCom+="&Multi=${Multi}";
+  sCom+="&Interval=${Interval}";
+  sCom+="&PrevTerm="+s_sPrevTerm;
+  window.open(sCom, "_self");
+}
+function fInputAssistantFTRenvoyer(p_sId) {
+  var vElt, vEl, vWin, vForm;
+  var sTarget, sForm, ssVal, sForm, sUidVal;
+  var ix, iDoIt = 0;
+  var bInc = ("${Interval}" == "[]");
+  var bExc = ("${Interval}" == "{}");
+  var c1 = (bInc ? '[' : bExc ? '{' : '');
+  var c2 = (bInc ? ']' : bExc ? '}' : '');
+  vEl=document.getElementById(p_sId);
+  if(bInc || bExc) {
+    if(s_sPrevTerm == "") {
+      s_sPrevTerm = vEl.getAttribute('value2');
+      var ele = document.getElementById("PrevTerm");
+      if(ele) ele.value = s_sPrevTerm;
+    } else {
+      vEl.setAttribute('value2', c1 + s_sPrevTerm + " TO " + vEl.getAttribute('value2') + c2);
+      iDoIt = 1;
+    }
+  } else {
+    iDoIt = 1;
+  }
+  if(iDoIt == 1) {
+    sTarget="${Target}";
+    ssVal=sTarget.split('.');
+    sForm=ssVal[0];
+    sUidVal=ssVal[1];
+    vForm=window.opener.document.forms[sForm];
+    for(ix=0; ix<vForm.elements.length; ix++) {
+      vElt=vForm.elements[ix];
+      if(vElt.getAttribute('${Uid}')==sUidVal)
+        //vElt.value=vEl.value2;
+        vElt.value = fAddOrReplace(vElt.value, vEl.getAttribute('value2'), '${Multi}', '${Sep}');
+    }
+    window.close();
+  }
+}
+function fDeletePrevTerm() {
+  var ele = document.getElementById("PrevTerm");
+  if(ele) ele.value = "";
+  s_sPrevTerm = "";
+}
+    </script>
+  </head>
+  <body >
+  <form id="work" name="work" action="javascript:fSearch();" >
+    <p align="center">
+      <input type="text" id="word" name="word" value=""/>
+      <input type="button" class="CommandButton" value="${tr.Search}" onclick="javascript: fSearch();">
+    </p>
+    <if Interval == "[]" || Interval == "{}">
+      <p align="center">
+        ${tr.FirstTermSelected}
+        <input type="text" value="${PrevTerm}" id="PrevTerm" disabled  />
+        <img border=0 src="icons/icon16/delete.gif" title="${tr.ClearFirstTerm}" onclick="javascript: fDeletePrevTerm();" />
+      </p>
+    </if>
+    <table class="TableDefault" border="0" style="border-collapse:collapse;width:100%" >
+      <caption>
+        ${tr.IndexTerms} (${TableName} ${FieldName} ${Fields} ${Interval})
+      </caption>
+      <thead>
+        <tr>
+          <th style="width:10%"> ${tr.NumberOfOccurrences} </th>
+          <th style="width:90%"> ${tr.Term} </th>
+        </tr>
+      </thead>
+      <tbody>
+        <assign cnt=0>
+        <foreach t in TERMS>
+          <assign cnt=cnt+1>
+          <tr>
+            <td style="width:10%">${t.FREQ}</td>
+            <td style="width:90%"><a id="id_${cnt}" value2="${t.TEXT}" href="javascript: fInputAssistantFTRenvoyer('id_${cnt}');">${t.TEXT}</a></td>
+          </tr>
+        </foreach>
+      </tbody>
+    </table>
+  </form>
+  <p align="center">
+    <table>
+      <thead></thead>
+      <tbody>
+        <tr>
+          <td>
+            <if "0" != IxFrom>
+              <input type='button' value='&lt;' onclick="javascript:fMoveInputAssistant('prev');" class='CommandButton'></input>
+            </if>
+          </td>
+          <td>
+            <if "true"==CANGOFORTH>
+              <input type='button' value='&gt;' onclick="javascript:fMoveInputAssistant('next');" class='CommandButton'></input>
+            </if>
+          </td>
+        </tr>
+        <tr colspan="2">
+          <td>
+            <input type="button" value="${tr.Close}" class="CommandButton" onclick="javascript: window.close();" />
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </p>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"       ></SCRIPT></if>
+  </body>
+</html>
+

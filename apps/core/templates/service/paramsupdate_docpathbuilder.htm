@@ -1,0 +1,207 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+
+<head>
+<!-- Version  : $Revision: 1.1 $  -->
+<!-- Template : ${Template} -->
+<meta http-equiv=Content-Language content=fr>
+<meta http-equiv="pragma" content="no-cache">
+<link id=csslink href="css/default.css" type=text/css rel=stylesheet>
+<link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}">
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+</head>
+
+<!--
+    Param name : DocRootPathBuilder
+
+     <SubPathBuilder>
+        <DirName1>${DBName}</DirName1>
+        <DirName2>${TableName}</DirName2>
+        <DateFormat></DateFormat>
+        <TotalEntries>1000000000</TotalEntries>
+        <DirEntries>1000</DirEntries>
+    </SubPathBuilder>
+
+ -->
+
+<script>
+function fUpdateParams() {
+	var frm = document.forms.UpdateParam;
+	var i;
+	var ctrl_content, content;
+	var ctrl_param, param;
+
+    for (i=0; ; i++) {
+	
+		//--- Param content
+		ctrl_content = document.getElementById("content"+i);
+       if (ctrl_content == undefined)
+           break;
+       content = ctrl_content.value;
+	   
+		ctrl_param = document.getElementById("paramcontent"+i);
+		param = ctrl_param.getAttribute("csObjectId") + "=" + content;
+		ctrl_param.value = param;
+		
+		//--- Param attr
+		ctrl_content = document.getElementById("attr"+i);
+       if (ctrl_content != undefined) {
+			content = ctrl_content.value;
+	   
+			ctrl_param = document.getElementById("paramattr"+i);
+			param = ctrl_param.getAttribute("csObjectId") + "=" + content;
+			ctrl_param.value = param;
+		}
+    }
+
+	frm.submit();
+}
+
+function fCopyXmlParamToDB( paramname ) {
+	var xmlhttp = XmlHttp.create();
+	var frm = document.forms.CopyXmlParamToDB;
+	var url = "ServiceManager?action=copyxmlparamtodb&servicename=${fmroot.service.@name._text}&paramname=" + paramname;
+
+	try {
+		xmlhttp.open( "POST", url, true );
+		xmlhttp.onreadystatechange = function() {
+		
+				if (xmlhttp.readyState == 4) {
+					fUpdateParams();
+				}
+			}
+			
+		xmlhttp.send( null );
+	}
+	catch (e) {
+		alert( "Cannot connect to server" );
+		fUpdateParams();
+	}
+}
+</script>
+
+<function DisplayParam( childparam, childparam_name, childparam_index, attr_name, attr )>
+		<tr <if childparam_index % 2 == 0> class="alternation" <else> bgcolor="#FFFFFF" </if> >
+			<td width=20 class="GridContentCenter" align="center">
+				${childparam_index+1}
+			</td>
+			<td>
+	
+				<table>
+				<tbody>
+					<tr>
+						<td>
+							${childparam_name}
+						</td>
+						<if attr_name != "">
+						<td>
+							${attr_name}
+						</td>
+						</if>
+					</tr>
+					<tr>
+						<td>
+						<input id="content${childparam_index}" size="100" class="tbmunchecked" name="content" value='${childparam._text}' />
+						<input id="paramcontent${childparam_index}" name="paramcontent" type="hidden" csObjectId="${childparam_name}" />
+						</td>
+						<if attr_name != "">
+						<td>
+							<input id="attr${childparam_index}" size="10" class="tbmunchecked" name="attr" value='<if attr>${attr._text}</if>' />
+							<input id="paramattr${childparam_index}" name="paramattr" type="hidden" csObjectId="${childparam_name}=${attr_name}" />
+						</td>
+						</if>
+					</tr>
+					<list childparam.errormsg as errormsg>
+					<tr>
+						<td style="color:#FF0000">
+							${errormsg._text}
+						</td>
+					</tr>
+					</list>
+				</tbody>
+				</table>
+	
+			</td>
+		</tr>
+</function>
+
+<body>
+    <h1>${tr.ParamDocRootPathBuilder}</h1>
+    
+<if fmroot.message>
+  <list fmroot.message._children as value>
+		==&gt; ${value._name} : <if value._name == "error">${value.@text._text}<else>${value._text}</if><br/>
+  </list>
+		<br/>
+		<p>
+		 ${tr.ReturnToList}&nbsp;:&nbsp;
+		  <img src="icons/icon16/undo.gif" class="ImgButton" title="${tr.Return}" onclick="javascript:document.forms.GetParam.submit();" />&nbsp;&nbsp;
+		</p>
+<else>
+<assign object = fmroot.service.objects.object>
+    <form id="UpdateParam" name="UpdateParam" method="POST" action="ServiceManager" target="_self">
+
+	    <table width="100%">
+			<thead>
+			  <tr>
+				<th>
+					${object.id._text}
+					<if object.referer._text == "0"><img border=0 src="icons/icon16/dbase_go.gif" class="ImgButton" title="${tr.CopyXmlParamToDB}" onclick="javascript:fCopyXmlParamToDB('${object.id._text}');" /></if>
+				</th>
+			  </tr>
+			</thead>
+			
+			<tbody>
+				<tr>
+				    <td>
+    				    <table width="100%" id="worktable" border="1" style="border-collapse: collapse">
+    				        <tbody>
+	<if fmroot.service.objects.errormsg>
+            					<tr>
+            						<td></td>
+            						<td style="color:#FF0000">
+            							<br>
+            							${fmroot.service.objects.errormsg._text}<br>
+            							<br>
+            						</td>
+            					</tr>
+	</if>
+
+	<if object.values.subxml>
+		<assign subxml = object.values.subxml>
+		<call DisplayParam( subxml.DirName1, "DirName1", 0, "", subxml )>
+		<call DisplayParam( subxml.DirName2, "DirName2", 1, "", subxml )>
+		<call DisplayParam( subxml.DateFormat, "DateFormat", 2, "", subxml )>
+		<call DisplayParam( subxml.TotalEntries, "TotalEntries", 3, "", subxml )>
+		<call DisplayParam( subxml.DirEntries, "DirEntries", 4, "", subxml )>
+	</if>
+            				</tbody>
+        				</table>
+    				</td>
+				</tr>
+				<tr>
+    				<td align="center">
+    					<p>
+    					 ${tr.Validation}&nbsp;
+    					  <img src="icons/icon16/valid.gif" class="ImgButton" title="${tr.Validate}" onclick="javascript:fUpdateParams();" />&nbsp;&nbsp;
+    					</p>
+    				</td>
+				</tr>
+
+			</tbody>
+		</table>
+
+	    <input id="action" name="action" type="hidden" value="setserviceparam_docsubpath" />
+	    <input id="servicename" name="servicename" type="hidden" value="${fmroot.service.@name._text}" />
+	    <input id="Template" name="Template" type="hidden" value="apps/core/templates/service/paramsupdate_docpathbuilder" />
+	</form>
+</if>
+
+	<form id="GetParam" name="GetParam" method="POST" action="ServiceManager" target="_self">
+	    <input id="action" name="action"  type="hidden" value="getserviceparam_docsubpath" />
+	    <input id="servicename" name="servicename" type="hidden" value="${fmroot.service.@name._text}" />
+	    <input id="Template" name="Template" type="hidden" value="apps/core/templates/service/paramsupdate_docpathbuilder" />
+	</form>
+
+</body>
+</html>

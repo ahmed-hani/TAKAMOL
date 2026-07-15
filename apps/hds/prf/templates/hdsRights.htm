@@ -1,0 +1,662 @@
+<html>
+  <head>
+    <!-- Version : $Revision$ -->
+    <title>${tr.hdsRight}</title>
+    
+    <meta http-equiv="pragma" content="no-cache" />
+    <link rel="stylesheet"  id="csslink" type="text/css" href="apps/hds/css/eshds.css" />
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+    <style>
+    thead td  {
+        cursor: default; 
+        padding:2;
+        height: 18px;
+     }
+    thead .arrow {
+        font-family: webdings; 
+        color: black; 
+        padding: 1; 
+        font-size: 10px;
+        height: 11px; 
+        width: 10px; 
+        overflow: hidden; 
+        border-width: 0;
+        margin-bottom: 2; 
+        margin-top: -3; 
+        padding: 0; 
+        padding-top: 0; 
+        padding-bottom: 2;
+    }
+    .FctButton, .tlb { 
+        cursor: pointer; 
+        border: 1px solid #F0F0F0
+    }
+    span{
+        color:#333333;
+    }
+    </style>
+    <SCRIPT LANGUAGE="JavaScript" SRC="scripts/tablesort.js"></SCRIPT>
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/mngUri.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/HdsTpl.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="scripts/jquery/jquery.js"></SCRIPT>
+    <SCRIPT LANGUAGE="JavaScript">
+      var firstColRight = 5;
+      var vRemovedRows;
+
+      function blankFunction() {
+      }
+
+      function doCheck(vLine, vAction, vValue) {
+        var vHead = document.getElementById('trhead');
+        var vCells = vHead.cells;
+        var vRow =  document.getElementById('row' + vLine);
+        for (var i = firstColRight-1; i < vCells.length; i++) {
+          if (vAction == vCells[i].getAttribute('name') && vValue == 'yes') {
+            vRow.cells[i].getElementsByTagName('INPUT')[0].checked = true;
+            break;
+          }
+        }
+      }
+
+      function doRefresh() {
+        window.location.reload();
+      }
+
+      function doAdd() {
+        var vTable = document.getElementById('tblwork');
+        var vNbr = document.getElementById('trhead').cells.length;
+        var vNumRow = vTable.rows.length;
+        var vRow = vTable.insertRow(vNumRow);
+        vRow.setAttribute("id","row"+vNumRow);
+
+        var vAdd = document.getElementById('toadd');
+        for (var i = 0; i < vAdd.cells.length; i++) {
+          var vCell = vRow.insertCell(vRow.cells.length);
+          vCell.innerHTML = vAdd.cells[i].innerHTML;
+          vCell.align = vAdd.cells[i].align;
+
+          // cdi mettre un identifiant pour l'input de l'acteur
+          if(i==2){
+            vCell.getElementsByTagName('INPUT')[0].setAttribute('name','act'+vNumRow);
+            vCell.getElementsByTagName('INPUT')[0].setAttribute('id','act'+vNumRow);
+          }
+          // end cdi
+
+          if (i >= firstColRight-1) {
+            vCell.getElementsByTagName('INPUT')[0].setAttribute('csRow',vNumRow);
+          }
+          
+          if(i==9 ){
+            vCell.getElementsByTagName('INPUT')[0].setAttribute("id","linkFolder_"+vNumRow);
+          }
+          if(i==12 ){
+            vCell.getElementsByTagName('INPUT')[0].setAttribute("id","manageAccessRights_"+vNumRow);
+          }
+        }
+        
+        // desable all checkboxes start with linkFolder_ and  manageAccessRights_  when the current node is root
+        var isRootNode = "${isRootNode}";
+        if(isRootNode != null){
+            if(isRootNode == "true"){
+                initRootNodeInputs();
+            }
+        }
+      }
+
+      function doClear() {
+        if (confirm('${tr.ConfirmClearPerms}')) {
+          var vTable = document.getElementById('tblwork');
+          for (var i = vTable.rows.length - 1; i > 0; i--) {
+            addDeletedRow(vTable.rows[i]);
+            vTable.deleteRow(i);
+          }
+        }
+      }
+      function addDeletedRow(vRow) {
+        var vRemoved = '<ActorRight>\n';
+        vRemoved += '<ActorType>' + vRow.cells[1].getElementsByTagName('SELECT')[0].value + '</ActorType>\n';
+        vRemoved += '<ActorName>' + vRow.cells[2].getElementsByTagName('INPUT')[0].value + '</ActorName>\n';
+        vRemoved += '<Removed>yes</Removed>\n';
+        vRemoved += '</ActorRight>\n';
+        vRemovedRows += vRemoved;
+      }
+
+      function doDelete(vObj) {
+        var vTable = document.getElementById('tblwork');
+        var vRow = vObj.parentNode.parentNode;
+        addDeletedRow(vRow);
+        fRemoveNode(vRow, true);
+      }
+
+      function fRemoveNode(oObj, bChildren) {
+        var oParent = oObj.parentNode;
+        var lChildren = oObj.childNodes;
+        for(var i=lChildren.length-1; i>=0 ; i--) {
+          if (bChildren) {
+            fRemoveNode(lChildren[i],true);
+          } else {
+            var oTmp = oObj.removeChild(lChildren[i]);
+            oParent.appendChild(oTmp);
+          }
+        }
+        oParent.removeChild(oObj);
+      }
+
+
+// XmlRights
+//   ActorRight
+//     ActorType
+//     ActorName
+//     ActorId
+//     [Removed]
+//     Rights
+//       R_READ
+//       R_WRITE
+//       R_MOVE
+//       R_COPY
+//       R_DEL
+//       R_LINK
+//       R_LINKOBJ
+//       R_RIGHTS
+      function prepXML() {
+        var vHead = document.getElementById('trhead');
+        var vStr = "";
+        vStr += '<XmlRights>\n';
+        vStr += vRemovedRows;
+        var vTable = document.getElementById('tblwork');
+        for (var i = 1; i < vTable.rows.length; i++) {
+          var vRow = vTable.rows[i];
+          // Ne pas enregistrer les droits sur les structures d'elements
+          if (vRow.getAttribute("csIsProfile") != "true") {
+            var vOne = '<ActorRight>\n';
+            vOne += '<ActorType>' + vRow.cells[1].getElementsByTagName('SELECT')[0].value + '</ActorType>\n';
+            vOne += '<ActorName>' + vRow.cells[2].getElementsByTagName('INPUT')[0].value + '</ActorName>\n';
+            var vAcc = false;
+            vOne += '<Rights>\n';
+            for (var j = firstColRight-1; j < vRow.cells.length; j++) {
+              var vCB = vRow.cells[j].getElementsByTagName('INPUT')[0];
+              if (vCB != null && vCB.type == 'checkbox') {
+                var vAct = vHead.cells[j].getAttribute('name');
+                if (vCB.checked) {
+                  vOne += '<' + vAct + '>yes</' + vAct + '>\n';
+                }
+                else {
+                  vOne += '<' + vAct + '>no</' + vAct + '>\n';
+                }
+              }
+            }
+            vOne += '</Rights>\n';
+            vOne += '</ActorRight>\n';
+            vStr += vOne;
+          }
+        }
+        vStr += '</XmlRights>';
+        document.forms.send.XmlRights.value = vStr;
+      }
+
+      function doSubmitAndClose() {
+        document.forms.send.Close.value = "True";
+        document.forms.send.NewWnd.value = "${NewWnd}";
+        document.forms.send.Refresh.value = "yes";
+        document.forms.send.submit();
+      }
+
+      function doSubmitAndShow() {
+        document.forms.send.Close.value = "False";
+        document.forms.send.NewWnd.value = "${NewWnd}";
+        document.forms.send.Refresh.value = "yes";
+        document.forms.send.submit();
+      }
+
+      function doOnLoad() {
+        document.onmousedown = blankFunction;
+        document.onmouseup = blankFunction;
+        document.onmouseover = blankFunction;
+        document.onmousemove = blankFunction;
+        document.onmouseout = blankFunction;
+
+
+        vRemovedRows = "";
+        <if Refresh && Type == "Node">
+          var treeFrame = null;
+          if (window.opener != null) {
+            if (window.opener.refreshRights) {
+              window.opener.refreshRights();
+            }
+            if (window.opener.parent.parent != null) {
+              if (window.opener.parent.parent.frames != null) {
+                if (window.opener.parent.parent.parent.frames.FolderTree != null) {
+                  treeFrame = window.opener.parent.parent.parent.frames.FolderTree;
+                } else if (window.opener.parent.parent.frames.FolderTree != null) {
+                  treeFrame = window.opener.parent.parent.frames.FolderTree;
+                }
+              }
+            }
+          } else if (treeFrame == null && parent.frames.FolderTree) {
+              treeFrame = parent.frames.FolderTree;
+          }
+          if (treeFrame && treeFrame.rightNodeCallBack) {
+            treeFrame.rightNodeCallBack(${RecordDkey});
+          }
+        </if>
+        <if Refresh && Type == "Object" && RecordDkey!="-1">
+          var treeFrame = null;
+          if (window.opener != null) {
+            if (window.opener.refreshRights) {
+              window.opener.refreshRights();
+            }
+            if (window.opener.parent.parent != null) {
+              if (window.opener.parent.parent.frames != null) {
+                if (window.opener.parent.parent.parent.frames.FolderTree != null) {
+                  treeFrame = window.opener.parent.parent.parent.frames.FolderTree;
+                } else if (window.opener.parent.parent.frames.FolderTree != null) {
+                  treeFrame = window.opener.parent.parent.frames.FolderTree;
+                }
+              }
+            }
+          } else if (treeFrame == null && parent.frames.FolderTree) {
+              treeFrame = parent.frames.FolderTree;
+          }
+          if (treeFrame && treeFrame.rightObjectCallBack) {
+            var sObjectURI = getObjectURI('${RecordDBName}', '${RecordTableName}', '${RecordDkey}');
+            treeFrame.rightObjectCallBack(sObjectURI,'${ObjectPrfURI}');
+          }
+        </if>
+        <if Close == "True">
+          window.close();
+        </if>
+        // desable all checkboxes that start  with linkFolder_ and  manageAccessRights_  when the current node is root
+        var isRootNode = "${isRootNode}";
+        if(isRootNode != null){
+            if(isRootNode == "true"){
+                initRootNodeInputs();
+            }
+        }
+      }
+      
+      function initRootNodeInputs(){
+        $('[id^="linkFolder_"]').attr("disabled", true);
+        $('[id^="manageAccessRights_"]').attr("disabled", true);
+      }
+
+      // Appliquer les droits valides sur les dossiers fils
+      function applyRightOnChild() {
+        <if Type == "Node">
+          var vUrl = 'HDSTreeView?DefaultDBName='+incDBName
+                   + '&Command=EraseRights'
+                   + '&NodeID=${RecordDkey}'
+                   + '&NodeIDModel=${RecordDkey}';
+          var tmpXMLDoc = OpenXmlHttpSync2(vUrl);
+          if (tmpXMLDoc != null) {
+            alertES("TerminatedOperation");
+          }
+        </if>
+      }
+      function completeRightOnChild() {
+        <if Type == "Node">
+          var vUrl = 'HDSTreeView?DefaultDBName='+incDBName
+                   + '&Command=ApplyRightsOnChild'
+                   + '&NodeID=${RecordDkey}'
+                   + '&NodeIDModel=${RecordDkey}'
+                   + '&Force=True';
+          var tmpXMLDoc = OpenXmlHttpSync2(vUrl);
+          if (tmpXMLDoc != null) {
+            alertES("TerminatedOperation");
+          }
+        </if>
+      }
+
+      // sur un double clique cocher ou decocher tous les droits
+      function onDblClick(row,col) {
+        if (row != -1) {
+          var vHead = document.getElementById('trhead');
+          var vCells = vHead.cells;
+          var vRow =  document.getElementById('row' + row);
+          if(vRow.cells[firstColRight+col-1].getElementsByTagName('INPUT')[0].checked == false || col != 0){
+            var isChecked = true; //vRow.cells[firstColRight+col-1].getElementsByTagName('INPUT')[0].checked;
+            for (var i = firstColRight; i < vCells.length; i++) {
+                vRow.cells[i].getElementsByTagName('INPUT')[0].checked = isChecked;
+            }
+          } 
+        }
+      }
+      // Verifier la coherence des droits (si non READ alors non WRITE)
+      function onChk(row,col) {
+        if (row != -1) {
+          var vHead = document.getElementById('trhead');
+          var vCells = vHead.cells;
+          var vRow =  document.getElementById('row' + row);
+
+          if (col == 1 && vRow.cells[firstColRight].getElementsByTagName('INPUT')[0].checked == false) {
+            for (var i = firstColRight; i < vCells.length; i++) {
+              vRow.cells[i].getElementsByTagName('INPUT')[0].checked = false;
+            }
+          }
+          if (col == 0 && vRow.cells[firstColRight].getElementsByTagName('INPUT')[0].checked == true) {
+            for (var i = firstColRight; i < vCells.length; i++) {
+              vRow.cells[i].getElementsByTagName('INPUT')[0].checked = false;
+            }
+          }
+          if (col != 0) {
+            vRow.cells[firstColRight-1].getElementsByTagName('INPUT')[0].checked = false;
+          }
+          if (col != 0 && col != 1 && vRow.cells[firstColRight+col-1].getElementsByTagName('INPUT')[0].checked == true) {
+            vRow.cells[firstColRight].getElementsByTagName('INPUT')[0].checked = true;
+          }
+        }
+      }
+
+      function showActorsList(vObj){
+        var vTable = document.getElementById('tblwork');
+        var actorType=vObj.parentNode.parentNode.cells[1].getElementsByTagName('SELECT')[0].value;
+        var inputID=vObj.parentNode.parentNode.cells[2].getElementsByTagName('INPUT')[0].name;
+
+var sUserQuery = "";
+var sRoleQuery = "";
+<assign inlimit = 99>
+<assign iCptUser = 0>
+<assign iCptRole = 0>
+
+
+<assign userquery="<criteria>">;
+<assign rolequery="<criteria>">;
+<assign actorRight=HDSDOM.XmlRights.ActorRight[0]>;
+<if actorRight>
+<if actorRight.ActorType._text=="0">
+<assign userquery=userquery+"<criteria oper=\"AND\">">
+</if>
+<if actorRight.ActorType._text=="1">
+<assign rolequery=rolequery+"<criteria oper=\"AND\">">
+</if>
+</if>
+<foreach ar in HDSDOM.XmlRights.ActorRight>
+ <if ar.ActorType._text == "0">
+	 <if iCptUser != inlimit>
+		  <assign userquery =userquery + "<criterion field=\"USERCODE\" oper=\"NEQ\">"+ar.ActorName._text+"</criterion>">;
+		  <assign iCptUser = iCptUser + 1>
+	  </if>
+ 
+ </if>
+ <if ar.ActorType._text == "1">
+	 <if iCptUser != inlimit>
+		  <assign rolequery =rolequery + "<criterion field=\"NAME\" oper=\"NEQ\">"+ar.ActorName._text+"</criterion>">;
+		  <assign iCptRole = iCptRole + 1>
+	  </if>
+
+ </if>
+</foreach>
+<if userquery?starts_with("<criteria><criteria")>
+<assign userquery = userquery+"</criteria>">  
+</if>
+<if rolequery?starts_with("<criteria><criteria")>
+<assign rolequery = rolequery+"</criteria>">  
+</if>
+<if iCptUser &lt; inlimit && iCptUser &gt; 0>
+<assign iCptUser = 0>
+</if>
+<if iCptRole &lt; inlimit && iCptRole &gt; 0>
+<assign iCptRole = 0>
+</if>
+<assign userquery = userquery+"</criteria>">;
+<assign rolequery = rolequery+"</criteria>">;
+sUserQuery='${userquery}'
+sRoleQuery='${rolequery}'
+        var command;
+        // OpenerField
+        if(actorType=='0'){
+          document.forms.ShowActorsListForm.Template.value = "simpleLink";
+          document.forms.ShowActorsListForm.DBName.value = "${sd.dPortalDBName}";
+          document.forms.ShowActorsListForm.TableName.value = "CSUSER";
+          document.forms.ShowActorsListForm.ReturnField.value = "USERCODE";
+          document.forms.ShowActorsListForm.sql_where.value = sUserQuery;
+          document.forms.ShowActorsListForm.OpenerField.value = inputID;
+        }
+        else{
+          document.forms.ShowActorsListForm.Template.value = "simpleLink";
+          document.forms.ShowActorsListForm.DBName.value = "${sd.dPortalDBName}";
+          document.forms.ShowActorsListForm.TableName.value = "CSROLE";
+          document.forms.ShowActorsListForm.ReturnField.value = "NAME";
+          document.forms.ShowActorsListForm.sql_where.value = sRoleQuery;
+          document.forms.ShowActorsListForm.OpenerField.value = inputID;
+        }
+        window.open("", //ShowPage?Template=blank.htm
+                    "ShowActorsList",
+                    "resizable=yes, toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=500, height=400, left=200, top= 200");
+        document.forms.ShowActorsListForm.submit();
+      }
+    </SCRIPT>
+  </head>
+
+  <body onload="javascript:doOnLoad();">
+<!--
+<Type = "NODE">
+  <action name="READ"></action>
+  <action name="WRITE"></action>
+  <action name="LINK"></action>
+  <action name="LINKOBJ"></action>
+  <action name="MOVE"></action>
+  <action name="COPY"></action>
+  <action name="DELETE"></action>
+  <action name="RIGHTS"></action>
+</service>
+<Type ="Object">
+  <action name="READ"></action>
+  <action name="WRITE"></action>
+  <action name="MOVE"></action>
+  <action name="COPY"></action>
+  <action name="DELETE"></action>
+  <action name="RIGHTS"></action>
+</service>
+   -->
+<table width="100%" border="0" cellpadding="0" cellspacing="0">
+    <tr>
+      <td  class="TreeRootHeader">
+        <table width="100%" border="0">
+          <tr>
+            <td>
+              <font color="#333333" font-size="13px;">&nbsp;&nbsp;&nbsp;<b>${tr.ManageAccessRights}</b>
+            </td>
+          </tr>
+        </table>
+    </tr>
+    <tr>
+      <td>
+    <table width="100%" cellspacing="1" cellpadding="0">
+      <tr>
+        <td>
+<if !Close || Close!="True">
+    <form id="work" method="POST" action="">
+      <input type="hidden" value="" name="reponse">
+      <!-- toolbar -->
+      <div id="header" style="background-color: #F0F0F0; margin-top:0; cursor: pointer;" onmouseover="tlbMouseOver();"
+           onmouseout="tlbMouseOut()" onmousedown="tlbMouseDown()" onmouseup="tlbMouseUp()" >
+        <img src="icons/icon16/icon_plus.png" class="tlb" title="${tr.Add}" unselectable="on" align="absmiddle" onclick="doAdd();" />
+        <img src="icons/icon16/icon_refresh.png" class="tlb" title="${tr.Refresh}" unselectable="on" align="absmiddle" onclick="doRefresh()" />
+        <img src="icons/icon16/icon_bin.png" class="tlb" title="${tr.Clear}" unselectable="on" align="absmiddle" onclick="doClear();" />
+        <img src="images/xmledit/Vbreak.gif" class="tlb" unselectable="on" align="absmiddle" />
+        <if Type == "Node">
+          <span>${tr.Folder_} <h id="infotitle">"${InfoTitle}"</h></span>
+        </if>
+        <if Type == "Object">
+          <if RecordDkey == "-1">
+            <span>${tr.ObjectProfile_} <h id="infotitle">"${InfoTitle}"</h></span>
+          <else>
+            <span >${tr.Object_} <h id="infotitle">"${InfoTitle}"</h></span>
+          </if>
+        </if>
+      </div>
+      <br/>
+      <table id="tblwork" border="0" width="98%" >
+        <thead>
+          <tr id="trhead">
+            <th align="center" width="30">${tr.Delete}</th>
+            <th align="center">${tr.Type}</th>
+            <th align="center">${tr.Actor}</th>
+            <th align="center">&nbsp;</th>
+            <th align="center" name="none">${tr.No_Category}</th>
+            <th align="center" name="R_READ">${tr.Read}</th>
+            <th align="center" name="R_WRITE">${tr.Write}</th>
+            <th align="center" name="R_MOVE">${tr.TreeMove}</th>
+            <th align="center" name="R_COPY">${tr.Copy}</th>
+            <if Type == "Node">
+              <th align="center" name="R_LINK">${tr.LkFolder}</th>
+              <th align="center" name="R_LINKOBJ">${tr.LkObj}</th>
+            </if>
+            <th align="center" name="R_DEL">${tr.Delete}</th>
+            <th align="center" name="R_RIGHTS">${tr.ManageAccessRights}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <assign cnt = 0>
+          <assign IsProfile = 0>
+          <foreach ar in HDSDOM.XmlRights.ActorRight>
+            <assign cnt = cnt + 1>
+
+            <if ar.@Profile._text == "true">
+              <assign IsProfile = 1>
+            <else>
+              <assign IsProfile = 0>
+            </if>
+            <tr id="row${cnt}" <if IsProfile == 1>csIsProfile="true"</if>>
+              <td align="center" width="30"><if IsProfile != 1><img border="0" src="icons/icon16/delete.gif" style="cursor: pointer" onclick="doDelete(this)"></if></td>
+              <td>
+                <select value="${ar.ActorType._text}" <if IsProfile == 1>disabled readonly</if>>
+                  <option value="1" <if ar.ActorType._text == "1">selected</if>>${tr.Role}</option>
+                  <option value="0" <if ar.ActorType._text == "0">selected</if>>${tr.User}</option>
+                </select>
+
+              </td>
+              <td><input type="text" <if IsProfile == 1>disabled readonly</if> size="30" value="${ar.ActorName._text}" id="act${cnt}" name="act${cnt}"/></td>
+              <td><if IsProfile != 1><img src="icons/icon16/application_list.gif" title="${tr.List}" onclick="showActorsList(this);"></if></td>
+              <td align="center"><input type="checkbox" <if IsProfile == 1>disabled readonly</if> csRow=${cnt} onclick="javascript:onChk(${cnt},0);" ondblclick="javascript:onDblClick(${cnt},0);"/></td>
+              <td align="center"><input type="checkbox" <if IsProfile == 1>disabled readonly</if> csRow=${cnt} onclick="javascript:onChk(${cnt},1);" ondblclick="javascript:onDblClick(${cnt},1);"/></td>
+              <td align="center"><input type="checkbox" <if IsProfile == 1>disabled readonly</if> csRow=${cnt} onclick="javascript:onChk(${cnt},2);" ondblclick="javascript:onDblClick(${cnt},2);"/></td>
+              <td align="center"><input type="checkbox" <if IsProfile == 1>disabled readonly</if> csRow=${cnt} onclick="javascript:onChk(${cnt},3);" ondblclick="javascript:onDblClick(${cnt},3);"/></td>
+              <td align="center"><input type="checkbox" <if IsProfile == 1>disabled readonly</if> csRow=${cnt} onclick="javascript:onChk(${cnt},4);" ondblclick="javascript:onDblClick(${cnt},4);"/></td>
+              <if Type == "Node">
+                <td align="center"><input type="checkbox" id="linkFolder_${cnt}" <if IsProfile == 1>disabled readonly</if> csRow=${cnt} onclick="javascript:onChk(${cnt},5);" ondblclick="javascript:onDblClick(${cnt},5);"/></td>
+                <td align="center"><input type="checkbox" <if IsProfile == 1>disabled readonly</if> csRow=${cnt} onclick="javascript:onChk(${cnt},6);" ondblclick="javascript:onDblClick(${cnt},6);"/></td>
+                <td align="center"><input type="checkbox" <if IsProfile == 1>disabled readonly</if> csRow=${cnt} onclick="javascript:onChk(${cnt},7);" ondblclick="javascript:onDblClick(${cnt},7);"/></td>
+                <td align="center"><input type="checkbox" id="manageAccessRights_${cnt}" <if IsProfile == 1>disabled readonly</if> csRow=${cnt} onclick="javascript:onChk(${cnt},8);" ondblclick="javascript:onDblClick(${cnt},8);"/></td>
+              </if>
+              <if Type == "Object">
+                <td align="center"><input type="checkbox" <if IsProfile == 1>disabled readonly</if> csRow=${cnt} onclick="javascript:onChk(${cnt},5);" ondblclick="javascript:onDblClick(${cnt},5);"/></td>
+                <td align="center"><input type="checkbox" <if IsProfile == 1>disabled readonly</if> csRow=${cnt} onclick="javascript:onChk(${cnt},6);" ondblclick="javascript:onDblClick(${cnt},6);"/></td>
+              </if>
+            </tr>
+            <script>
+              //doCheck(${cnt}, 'none', '');
+              doCheck(${cnt}, 'R_READ', '${ar.Rights.R_READ._text}');
+              doCheck(${cnt}, 'R_WRITE', '${ar.Rights.R_WRITE._text}');
+              doCheck(${cnt}, 'R_MOVE', '${ar.Rights.R_MOVE._text}');
+              doCheck(${cnt}, 'R_COPY', '${ar.Rights.R_COPY._text}');
+              <if Type == "Node">
+                doCheck(${cnt}, 'R_LINK', '${ar.Rights.R_LINK._text}');
+                doCheck(${cnt}, 'R_LINKOBJ', '${ar.Rights.R_LINKOBJ._text}');
+              </if>
+              doCheck(${cnt}, 'R_DEL', '${ar.Rights.R_DEL._text}');
+              doCheck(${cnt}, 'R_RIGHTS', '${ar.Rights.R_RIGHTS._text}');
+            </script>
+          </foreach>
+        </tbody>
+      </table>
+
+      <div style="display: none">
+        <table>
+          <tr id="toadd">
+            <td align="center" width="30"><img border="0" src="icons/icon16/delete.gif"  style="cursor: pointer" onclick="doDelete(this)"></td>
+            <td>
+              <select>
+                <option value="0">${tr.User}</option>
+                <option value="1">${tr.Role}</option>
+              </select>
+
+            </td>
+            <td><input type="text" size="30" /></td>
+            <td><img src="icons/icon16/application_list.gif" title="${tr.List}" onclick="showActorsList(this);"></td>
+            <td align="center"><input type="checkbox" csRow="-1" onclick="javascript:onChk(this.getAttribute('csRow'),0);" ondblclick="javascript:onDblClick(this.getAttribute('csRow'),0);"/></td>
+            <td align="center"><input type="checkbox" csRow="-1" onclick="javascript:onChk(this.getAttribute('csRow'),1);" ondblclick="javascript:onDblClick(this.getAttribute('csRow'),1);"/></td>
+            <td align="center"><input type="checkbox" csRow="-1" onclick="javascript:onChk(this.getAttribute('csRow'),2);" ondblclick="javascript:onDblClick(this.getAttribute('csRow'),2);"/></td>
+            <td align="center"><input type="checkbox" csRow="-1" onclick="javascript:onChk(this.getAttribute('csRow'),3);" ondblclick="javascript:onDblClick(this.getAttribute('csRow'),3);"/></td>
+            <td align="center"><input type="checkbox" csRow="-1" onclick="javascript:onChk(this.getAttribute('csRow'),4);" ondblclick="javascript:onDblClick(this.getAttribute('csRow'),4);"/></td>
+            <if Type = "Node">
+              <td align="center"><input type="checkbox" csRow="-1" onclick="javascript:onChk(this.getAttribute('csRow'),5);" ondblclick="javascript:onDblClick(this.getAttribute('csRow'),5);"/></td>
+              <td align="center"><input type="checkbox" csRow="-1" onclick="javascript:onChk(this.getAttribute('csRow'),6);" ondblclick="javascript:onDblClick(this.getAttribute('csRow'),6);"/></td>
+              <td align="center"><input type="checkbox" csRow="-1" onclick="javascript:onChk(this.getAttribute('csRow'),7);" ondblclick="javascript:onDblClick(this.getAttribute('csRow'),7);"/></td>
+              <td align="center"><input type="checkbox" csRow="-1" onclick="javascript:onChk(this.getAttribute('csRow'),8);" ondblclick="javascript:onDblClick(this.getAttribute('csRow'),8);"/></td>
+            </if>
+            <if Type == "Object">
+              <td align="center"><input type="checkbox" csRow="-1" onclick="javascript:onChk(this.getAttribute('csRow'),5);" ondblclick="javascript:onDblClick(this.getAttribute('csRow'),5);"/></td>
+              <td align="center"><input type="checkbox" csRow="-1" onclick="javascript:onChk(this.getAttribute('csRow'),6);" ondblclick="javascript:onDblClick(this.getAttribute('csRow'),6);"/></td>
+            </if>
+          </tr>
+        </table>
+      </div>
+
+      <p align="center" >
+        <table>
+          <tr>
+            <td>
+              <if NewWnd == "True">
+                <input type="button" onclick="prepXML();" value="${tr.Submit}" />
+              </if>
+              <input type="button" onclick="prepXML();doSubmitAndShow();" value="${tr.SubmitMod}" />
+              <input type="button" onclick="document.forms.work.reset();" value="${tr.Reset}" style="background-color:#99999a;"/>
+            </td>
+          </tr>
+        </table>
+      </p>
+      <if Type = "Node">
+        <if cnt != 0 >
+          <p align="left" >
+            <img src="icons/icon16/treeview.gif" class="ImgButton" title="${tr.CompleteRightsToChildFolders}" name="submit" onclick="completeRightOnChild();">${tr.CompleteRightsToChildFolders}<br/>
+            <img src="icons/icon16/folder_secu.gif" class="ImgButton" title="${tr.ApplyRightsToChildFolders}" name="submit" onclick="applyRightOnChild();">${tr.ApplyRightsToChildFolders}
+          </p>
+        </if>
+      </if>
+    </form>
+</if>
+    </td>
+  </tr>
+</table>
+    <form id="send" method="POST" action="HDSUtilities">
+<!--       <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=AutoClose" /> -->
+      <input type="hidden" id="Close"           name="Close"           value="" />
+      <input type="hidden" id="NewWnd"          name="NewWnd"          value="" />
+      <input type="hidden" id="Refresh"         name="Refresh"         value="" />
+      <input type="hidden" id="Template"        name="Template"        value="${Template}" />
+      <input type="hidden" id="ProfilesRights"  name="ProfilesRights"  value="${ProfilesRights}" />
+      <input type="hidden" id="InfoTitle"       name="InfoTitle"       value="${InfoTitle}" />
+      <input type="hidden" id="HDSService"      name="HDSService"      value="HDSRights" />
+      <input type="hidden" id="HDSDBName"       name="HDSDBName"       value="${inc#GetRecords?Template=${sd.hdsPrfPath}/templates/incDBName.htm&DbgTemplateName=no#}" />
+      <input type="hidden" id="Command"         name="Command"         value="SetRights" />
+      <input type="hidden" id="Type"            name="Type"            value="${Type}" />
+      <input type="hidden" id="RecordDBName"    name="RecordDBName"    value="${RecordDBName}" />
+      <input type="hidden" id="RecordTableName" name="RecordTableName" value="${RecordTableName}" />
+      <input type="hidden" id="ObjectPrfURI"    name="ObjectPrfURI"    value="${ObjectPrfURI}" />
+      <input type="hidden" id="RecordDkey"      name="RecordDkey"      value="${RecordDkey}" />
+      <input type="hidden" id="XmlRights"       name="XmlRights"       value="" />
+    </form>
+    <form id="ShowActorsListForm" method="POST" action="GetDMSRecords" target="ShowActorsList">
+      <input type="hidden" id="Template"     name="Template"     value="simpleLink" />
+      <input type="hidden" id="DBName"       name="DBName"       value="" />
+      <input type="hidden" id="TableName"    name="TableName"    value="" />
+      <input type="hidden" id="ReturnField"  name="ReturnField"  value="" />
+      <input type="hidden" id="sql_where"    name="sql_where"    value="" />
+      <input type="hidden" id="OpenerField"  name="OpenerField"  value="" />
+    </form>
+    
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language="JavaScript" src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != "">
+    <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+    </if>
+  </body>
+  <script type="text/javascript">
+  	if(document.getElementById("infotitle") != null){
+  		document.getElementById("infotitle").innerHTML = unescape("${InfoTitle}");
+  	}
+  </script>
+</html>

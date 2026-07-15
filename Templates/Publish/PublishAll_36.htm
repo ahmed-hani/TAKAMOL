@@ -1,0 +1,351 @@
+<html>
+<!-- template PublishAll.htm -->
+<head>
+<!-- Version : $Revision: 1.3 $ -->
+
+<title>PUBLICATION</title>
+
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+
+<SCRIPT language=JavaScript src="scripts/xmlextras.js"></SCRIPT>
+<script language="JavaScript">
+
+function  fxml(vUrl) {
+   var doc;
+   var async;
+
+   doc       = XmlDocument.create();
+   async     = false;  
+   doc.async = false
+   doc.load(vUrl);
+
+   return doc;
+}
+
+function fSendResult()
+{
+  var vForm = document.forms.work;
+  var vParams = "";
+  for (i=0; i < vForm.elements.length; i++) {
+    
+    var obj = vForm.elements[i];
+
+    if ((obj.tagName == 'SELECT' ||  obj.tagName == 'INPUT')
+          &&  (obj.type != 'button'  && obj.type != 'reset'))
+    {
+      var vValue = "";
+      if (obj.type == 'checkbox') {
+        if (obj.checked)
+          vValue = "yes";
+        else
+          vValue = "no";
+      }
+			else if (obj.type == 'radio') {
+        if (obj.checked)
+					 vValue = obj.value;
+			}
+			else
+        vValue = escape(obj.value);
+
+    if (vValue != "")
+      if (vParams =="")
+        vParams = obj.name + "=" + vValue;
+      else
+        vParams += "&" + obj.name + "=" + vValue;  
+    }
+  } 
+//	alert(vParams);
+  var vCmd = "Publish?" + vParams;
+  window.open (vCmd, null);
+}
+
+
+function fReset () {
+	var vForm = document.forms.work;
+  for (i=1; i < vForm.elements.length; i++) {
+    var obj = vForm.elements[i];
+		if (obj.name == 'FileExtension')
+			 obj.checked = false;	
+	}
+}	
+
+function fChangeBase() {
+   var objDBName;
+   var vUrl;
+   var xml_doc;  
+   var i;
+   var n_elems;
+   var elems;
+  
+   objDBName = document.forms.work.elements.DBName;
+   vUrl      = "GetRecords?Where=DBName like '"+ objDBName.value + "'&TableName=CSTABLES&OrderBy=TableName";  
+   xml_doc   = fxml(vUrl);
+   elems     = xml_doc.getElementsByTagName('TABLENAME');  
+   n_elems   = elems.length; 
+    
+   objSelect = document.getElementById("TableName");
+  
+   fDeleteOptions(objSelect);
+   fAddOption(objSelect, "${tr.No_Database}","", false);
+   for (i = 0; i < n_elems; i++) {
+     var tableName;
+
+     tableName = elems[i].firstChild.nodeValue; 
+     fAddOption(objSelect, tableName, tableName, false)
+   }
+  
+   objDBName.setAttribute ('csFieldName', 'DBNAME');
+   objDBName.setAttribute ('csChanged', 'true');
+}
+
+</script>
+
+<!--
+<params>
+  <param>
+    <if !DBName> <assign DBName="dPortal"> </if>
+    <command>Select DBName From CSDATABASES order by DBName</command>
+    <TableName>CSDATABASES</TableName>
+    <rs>DATABASES</rs>
+  </param>
+  <param>
+    <command>
+      Select TableName From CSTABLES Where DBName='${DBName}' order by TableName</command>
+    <TableName>CSTABLES</TableName>
+    <rs>Tables</rs>
+  </param>
+  <param>
+    <command>Select ${db.FIELDS} From CSTABLES Where TableName='${SrcTableName}' And DBName='${DBName}' </command>
+    <TableName>CSTABLES</TableName>
+    <rs>csTables</rs>
+    <xml>yes</xml>
+  </param>
+</params>
+-->
+
+<body onload="fInitFields()">
+<center>
+<form id="work" method="POST" action="">
+  <p style="font-size: 120%; align: center word-spacing: 1; margin-top: 2; margin-bottom: 1" ><br /><b>${tr.Publication}</b>
+  <br /><br /></p>
+	
+  <table border=2 bordercolor="teal"   width=650 height=100> 
+    <tr bordercolor="#FFFFFF">
+      <td colspan="3"  height="25"><font size="2"  style="color: #008080;"><i>${tr.SelectDatabaseAndTable}</i></font></td>
+    </tr>
+		<tr>
+      <td><b>${tr.DataBase}</b></td>
+      <td bordercolor="#FFFFFF" width="3cm">
+        <select id="DBName" size="1" name="DBName" csValue="${DBName}" csMulti="unchecked" csSep="" onChange="javascript:fChangeBase(this);"  > 
+					<!--          onchange="javascript:fSendCtrlSelection(this);" >-->
+        <foreach DataBase in DATABASES>
+	        <option value="${DataBase.DBNAME}">${DataBase.DBNAME}</option>
+        </foreach>
+      </td bordercolor="#FFFFFF">
+      <td  bordercolor="#FFFFFF">&nbsp;</td>
+		</tr>
+    <tr border=3   bordercolor="teal">
+      <td><b>${tr.Table}</b></td>
+      <td bordercolor="#FFFFFF">
+        <select id="TableName" size="1" name="TableName"
+          csValue="${SrcTableName}" csMulti="unchecked" csSep=""
+          onchange="javascript:fSendCtrlSelection(this);"  >
+        <if !SrcTableName>
+          <option value="">${tr.No_Table_}</option>
+        </if>
+        <foreach Table in Tables>
+	        <option value="${Table.TABLENAME}">${Table.TABLENAME}</option>
+        </foreach>
+      </td>
+      <td bordercolor="#FFFFFF">&nbsp;</td>
+    </tr>
+    <tr bordercolor="#FFFFFF">
+      <td colspan="3" height="25"><font  size="2"  style="color: #008080;"><br /><i>${tr.SearchConditions}</i></font></td>
+    </tr>
+
+	  <tr>
+      <td><b>${tr.Filter}</b></td>
+      <td bordercolor="#FFFFFF"> <input id="Where" name="Where" value ="" size="35"> </td>
+      <td bordercolor="#FFFFFF"><i>Condition SQL<br />${tr.ForExample_Abbr} [CTYPE like 'page']</i></td>
+		</tr>
+
+
+    <tr bordercolor="#FFFFFF" >
+      <td colspan="3"  height="25"><font  size="2"  style="color: #008080;"><br /><i>${tr.OutputFilesAndformats}</i></font></td>
+    </tr>
+    
+    <tr>
+      <td><b>${tr.TemplateOut}</b></td>
+      <td bordercolor="#FFFFFF"  > 
+			   <select id="TemplateOut" size="1" name="TemplateOut"
+            csValue="" csMulti="unchecked" csSep="" csParse="no">
+         <option value="">${tr.XMLFormatNoForm}</option>
+				 <option value="gRecord">${tr.HTMLListCSS} - gRecord</option>
+				 <option value="Publish/Vertical.xsl">${tr.HTMLListXSL} - Vertical.xsl</option>
+				 <option value="Publish/VerticalFO.xsl">${tr.PDFList}- VerticalFO.xsl</option>
+				 <option value="Publish/VertcalDocsFO.xsl">${tr.PDFListDocs} - VerticalDocsFO.xsl</option>	
+				 <option value="Publish/Extract_DocWord.htm">${tr.WordDocs} - Extract_DocWord.htm</option>	
+				 <option value="Publish/HorizontalFO.xsl">${tr.PDFTable} - HorizontalFO.xsl</option>
+				 <option value="Publish/Csdocum_36.xsl">${tr.HTMLDocumentation} - Csdocum_36.xsl</option>
+				 <option value="Publish/CsdocumFO_36.xsl">${tr.PDFDocumentation} - CsdocumFO_36.xsl</option>
+				 <option value="Publish/CsdocumFOSystem_36.xsl">${tr.SystemDocumentationPDF} - CsdocumFOSystem_36.xsl</option>
+				 </select> 
+				
+      <td bordercolor="#FFFFFF"><i>${tr.ChooseTemplateForTable}</i></td>
+		</tr>
+		
+		<tr>
+      <td><b>${tr.FileExtension}</b></td>
+			<td bordercolor="#FFFFFF"  >
+						<input  type="radio" name="FileExtension" id="FileExtension"   value ="htm" >&nbsp;htm&nbsp;&nbsp;
+						<input  type="radio" name="FileExtension" value ="pdf">&nbsp;pdf&nbsp;&nbsp;
+						<input  type="button" name="resetCmd" id="Reset" value="${tr.Cancel}" onclick="fReset()" class="CommandButton">
+			</td>
+      <td bordercolor="#FFFFFF"><i>${tr.SpecifyExtensionDifferentFromTemplate}</i></td>
+		</tr>
+
+
+    <tr>
+        <td><b>${tr.FileLabelField}</b></td>
+				<td bordercolor="#FFFFFF">
+          <select id="FieldLabel" size="1" name="FieldLabel"
+            csValue=""
+            csMulti="unchecked" csSep="">
+          <if SrcTableName>
+          <option value="">${tr.No_Field}</option>
+          <foreach field in csTables.csTables.record.FIELDS.table.field >
+								<script>
+									var vText = '${field.name._text}';
+									document.write('<option value="'+vText.toUpperCase()+'">${field.desc._text}</option>');
+//				  			<option value="${field.name._text}">${field.desc._text}</option>
+//					  		alert('${field.name._text} -> ${field.name._text?upper_case} ['+vText.toUpperCase()+']');
+								</script>
+          </foreach>
+          <else>
+            <option value="">${tr.SelectATable}</option>
+          </if>
+        </td>
+       <td bordercolor="#FFFFFF">&nbsp;</td>
+  	</tr>    
+    <tr>
+      <td><b>${tr.SortField}</b></td>
+      <td bordercolor="#FFFFFF">
+           <select id="OrderBy" size="1" name="OrderBy"
+            csValue=""
+            csMulti="unchecked" csSep="">
+          <if SrcTableName>
+          		<option value="">${tr.No_Field}</option>
+						  <foreach field in csTables.csTables.record.FIELDS.table.field >
+								<script>
+									var vText = '${field.name._text}';
+									document.write('<option value="'+vText.toUpperCase()+'">${field.desc._text}</option>');
+//	 		  				<option value="${field.name._text}">${field.desc._text}</option>
+//		  					alert('${field.name._text} -> ${field.name._text?upper_case} ['+vText.toUpperCase()+']');
+								</script>
+						 </foreach>
+          <else>
+              <option value="">${tr.SelectATable}</option>
+          </if>
+      </td>
+		</tr>  
+		
+		
+    <tr>
+      <td><b>${tr.GroupByFields}</b></td>
+			<td colspan="2" bordercolor="#FFFFFF"  class="block">
+            <input type="button" value="${tr.Add}" onclick="cloneRow(getBlockCell(this))" class="CommandButton">
+            <input type="button" value="${tr.Delete}" onclick="removeRow(getBlockCell(this))" class="CommandButton"> 
+			</td>	
+      <td bordercolor="#FFFFFF">&nbsp;</td>
+  	</tr>
+		<tr>
+      <td bordercolor="#FFFFFF">&nbsp;</td>
+			<td bordercolor="#FFFFFF" colspan="2" > 
+			    <table border="1"  cellpadding="2" cellspacing="0" id="FIELDS">
+		        <tbody >
+ 							<tr>
+  					     <td>
+                   <select id="ClassField" size="1" name="ClassField"
+                   csValue=""
+                   csMulti="unchecked" csSep="">
+                   <if SrcTableName>
+                    <option value="">${tr.No_Field}</option>
+                      <foreach field in csTables.csTables.record.FIELDS.table.field >
+													<script>
+													var vText = '${field.name._text}';
+													document.write('<option value="'+vText.toUpperCase()+'">${field.desc._text}</option>');
+//													<option value="${field.name._text}">${field.desc._text}</option>
+//													alert('${field.name._text} -> ${field.name._text?upper_case} ['+vText.toUpperCase()+']');
+													</script>
+                     </foreach>
+                   <else>
+                    <option value="">${tr.SelectATable}</option>
+                  </if>
+                 </td>
+               </tr>
+						 </tbody >
+			   </table>
+    </tr>
+    <tr>
+      <td><b>${tr.ConsolidateFiles}</b></td>
+      <td bordercolor="#FFFFFF"> <input  type="checkbox" id="Group" name="Group" value =""> </td>
+      <td bordercolor="#FFFFFF">&nbsp;</td>
+	  </tr>
+		<tr>
+      <td><b>${tr.ZipFile}</b></td>
+      <td bordercolor="#FFFFFF"> <input  type="checkbox" id="ZipFile" name="ZipFile" value =""> </td>
+      <td bordercolor="#FFFFFF"><i>${tr.OnServerOrLocally}</i></td>
+		</tr>
+  </table>
+  <br /><br />
+	<table border=2 bordercolor="silver"   width=650 height=100> 
+    <tr bordercolor="#FFFFFF">
+      <td colspan="3"  height="25"><font size="2"  style="color: #008080;"><i>${tr.ExpertSetupConsultAdministrator}</i></font></td>
+    </tr>
+    <tr>
+      <td><b>${tr.Template}</b></td>
+      <td bordercolor="#FFFFFF"> <input   id="Template" name="Template" value ="Publish"> </td>
+      <td bordercolor="#FFFFFF">&nbsp;</td>
+    </tr>
+
+    <tr>
+      <td><b>${tr.TemplateProgress}</b></td>
+      <td bordercolor="#FFFFFF"> <input   id="TemplateProgress" name="TemplateProgress" value ="PublishProgress.htm"> </td>
+      <td bordercolor="#FFFFFF">&nbsp;</td>
+    </tr>
+
+		<tr>
+      <td><b>${tr.PathRootPub}</b></td>
+      <td bordercolor="#FFFFFF"> <input id="PathRoot" name="PathRoot" value =""> </td>
+      <td bordercolor="#FFFFFF"  align="left"><i>${tr.DefaultDirPublish}</i></td>
+    </tr>
+    	  <tr>
+      <td><b>${tr.OutputFile}</b></td>
+      <td bordercolor="#FFFFFF"> <input id="FileResult" name="FileResult" value =""> </td>
+      <td bordercolor="#FFFFFF" align="left"><i>${tr.DefaultDirIndex} </i></td>
+    </tr>      
+ </table>
+
+
+   <p align="center">
+    <input type="button" value="${tr.Submit}"id="submit" name="submit" class="button" onclick="fSendResult();">&nbsp;&nbsp;
+    <input type="reset" value="${tr.Reset}" id="resetCmd" name="reset" class="button">
+  </p>
+</form>
+
+
+<form id="send" method="post" action="GetRecords">
+    <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+    <input id="SrcTableName" name="SrcTableName" type="hidden" value="" />
+    <input id="Template" name="Template" type="hidden" value="${Template}" />
+</form>
+
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/ecsform.js"></SCRIPT>
+</center>
+</body>
+</html>
+
+

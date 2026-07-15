@@ -1,0 +1,155 @@
+<html>
+<head>
+   <!-- Version  : $Revision$ -->
+   <!-- Template : ${Template}           -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.LinkToApplication}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="scripts/TTFunctions.js"></SCRIPT>
+<script>
+
+function SubmitApplications(){
+        var  WZDxml = '<?xml version="1.0"?>\n<WZD>\n';
+		WZDxml += '<Unlink>\n';
+		if(document.getElementById('t1') != null ){
+			var Inputs = document.getElementById('t1').getElementsByTagName('INPUT');
+			var InputsCount = Inputs.length;
+
+			for(var i = 1 ; i < InputsCount ; i++){
+				if(Inputs[i].checked == false){
+					WZDxml+= '<DKEY>'+Inputs[i].getAttribute('csappKey')+'</DKEY>\n';
+				}
+			}
+		}
+		WZDxml += '</Unlink>\n';
+		WZDxml += '<Link>\n';
+		if(document.getElementById('t2') != null ){
+			Inputs = document.getElementById('t2').getElementsByTagName('INPUT');
+			var InputsCount = Inputs.length;
+			for(var i = 1 ; i < InputsCount ; i++){
+				if(Inputs[i].checked == true){
+					WZDxml+= '<DKEY>'+Inputs[i].getAttribute('csappKey')+'</DKEY>\n';
+				}
+			}
+		}
+		WZDxml += '</Link>\n</WZD>';
+		document.forms.send.WZDApplications.value = WZDxml;
+		document.forms.send.submit();
+
+
+	}
+
+function changeStyle(vStyle,vLabel){
+		var leftId = "leftCorner_"+vLabel;
+		var rightId = "rightCorner_"+vLabel;
+		var centerId = "centerBg_"+vLabel;
+
+		var leftButton = document.getElementById(leftId);
+		var rightButton = document.getElementById(rightId);
+		var centerButton = document.getElementById(centerId);
+
+	  if(vStyle == 'over'){
+		 leftButton.setAttribute("src","images/search/bt_left2_ON.gif");
+		 rightButton.setAttribute("src","images/search/bt_right2_ON.gif");
+		 centerButton.style.backgroundImage = "url('images/search/bt_center2_ON.gif')";
+	  } else if (vStyle == 'out'){
+		 leftButton.setAttribute("src","images/search/bt_left2.gif");
+		 rightButton.setAttribute("src","images/search/bt_right2.gif");
+		 centerButton.style.backgroundImage = "url('images/search/bt_center2.gif')";
+	  }
+	}
+
+</script>
+</head>
+<body >
+<form id="work" method="POST" action="ModifyPerms">
+
+<if WZD.apps.LinkedApps.app>
+  <br/>
+	<table id="t1" width="100%" border="1" style="border-collapse: collapse">
+		<caption><b>${tr.CurrentApplicationForTheView}</b></caption>
+    <thead>
+	  <tr>
+			<th class="thstl"><input type="checkbox" title="${tr.CheckUncheckAllLines}" onclick="checkAll(this);" /></th>
+			<th class="thstl">${tr.Name}</th>
+			<th class="thstl">${tr.Description}</th>
+	</tr>
+  </thead>
+  <tbody>
+   <assign InputCount = 1>
+	<list WZD.apps.LinkedApps.app as lapps>
+	  <tr >
+		  <td width="10%" class="GridContentCenter">
+			<input id="Perm1_${InputCount}" name="Perm1_${InputCount}" type="checkbox" csappKey="${lapps.dkey._text}"  csAction="select" value="yes" checked />
+		  </td>
+		  <td width="30%" valign="top">${lapps.appname._text}</td>
+		  <td width="60%" valign="top">${lapps.appdesc._text}</td>
+	 </tr>
+		<assign InputCount = InputCount + 1>
+	</list>
+  </tbody>
+</table>
+<else>
+<center>
+  <table border="0" >
+    <tr>
+      <td><img src="icons/iconSpec/icon_info.gif">&nbsp;&nbsp;</td>
+      <td><h1><br>${tr.NoApplicationForView} ${TableName}</h1></td>
+    </tr>
+  </table>
+</center>
+</if>
+
+<if WZD.apps.UnLinkedApps.app>
+	<table id="t2" width="100%" border="1" style="border-collapse: collapse">
+    <caption ><b>${tr.OtherApplicationsAvailableForView}</b></caption>
+    <thead>
+	  <tr>
+			<th class="thstl"><input type="checkbox" title="${tr.CheckUncheckAllLines}" onclick="checkAll(this);" /></th>
+			<th class="thstl">${tr.Name}</th>
+			<th class="thstl">${tr.Description}</th>
+	</tr>
+  </thead>
+  <tbody>
+  <assign InputCount = 1>
+	<list WZD.apps.UnLinkedApps.app as ulapps>
+	  <tr >
+		  <td width="10%" class="GridContentCenter">
+				<input id="Perm2_${InputCount}" name="Perm2_${InputCount}" type="checkbox" csAction="select" csappKey="${ulapps.dkey._text}"  value="yes"   />
+		  </td>
+		  <td width="30%" valign="top">${ulapps.appname._text}</td>
+		  <td width="60%" valign="top">${ulapps.appdesc._text}</td>
+	  </tr>
+	  <assign InputCount = InputCount + 1>
+	</list>
+  </tbody>
+</table>
+<else>
+<center>
+  <table border="0" >
+    <tr>
+      <td><img src="icons/iconSpec/icon_info.gif">&nbsp;&nbsp;</td>
+      <td><h1><br>${tr.NoOtherApplicationsForThisView}</h1></td>
+    </tr>
+  </table>
+</center>
+</if>
+<if "${hasRight(CORE_WZD.MANAGEWZD,core,user,${se.usercode})}" == "yes">
+  <center>
+    <a class="button" border="0" style="margin-left:45%;" href="javascript:SubmitApplications();"><span><img src="icons/icon16/icn_accept.png" border="0" class="icon">${tr.Submit}</span></a>
+  </center>
+</if>
+</form>
+
+<form name="send" method="POST" action="WZDUtilities" target="applink" >
+		<input type="hidden" name="doAction"        value="LinkApplications" />
+		<input type="hidden" name="DBName"          value="${DBName}" />
+		<input type="hidden" name="Template"        value="apps/core/templates/wzd/application/done.htm" />
+		<input type="hidden" name="DBTable"         value="${DBTable}" />
+		<input type="hidden" name="TableName"       value="${TableName}" />
+		<input type="hidden" name="TableDKEY"       value="${WZD.apps.@TableDKEY._text}" />
+		<input type="hidden" name="WZDApplications" value="" />
+</form>
+
+</body>
+</html>

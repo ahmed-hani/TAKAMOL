@@ -1,0 +1,215 @@
+<html lang="mul" dir="ltr">
+<head>
+<!-- version : $Revision: 1.8 $  -->
+<!-- Template : ${Template} -->
+<base href="${fmroot.el.@baseURL._text}" />
+<META http-equiv="PRAGMA" content="NO-CACHE" />
+<link id="page-skin-1" rel="stylesheet" type="text/css" href="apps/everlinked/css/space_modules_css/default/wiki.css" />
+<title>${tr.Eversuite} - ${tr.Wiki}</title>
+<style>
+.service-errors {
+	margin:10px 22px 10px 10px;
+	padding:2px 2px;
+	border:1px dotted #2956CB;
+	border-width:1px ;
+	background-color:rgb(247,255,117);
+}
+</style>
+<script>
+	function $(a){return document.getElementById(a)};
+	function getBaseHref(){
+	 	var base="${sd.core-contexturl}"
+	 	var thebase = document.getElementsByTagName("base"); 
+		if(thebase.length>0){
+			base=thebase[0].href ;
+		}
+		return  base;
+	}
+	function goToSpace(spaceID){
+		document.location.href=getBaseHref()+"cws/wiki/"+spaceID	
+	}
+	
+	function searchWikis(){
+		document.forms.frmSearch.search.value = $('txt_search').value;
+		document.forms.frmSearch.submit();
+		showLoading('container-top-10-wiki');
+	}
+	
+	function showLoading(divid){
+		$(divid).innerHTML="<table width='100%' height='100%' style='background-color:transparent'><tr><td align='center'><img src='images/loadingbar.gif'></td></tr></table>";
+	}
+	
+	function search(event) {
+		var ret = true;
+		if (event == undefined) {
+			event = window.event;
+		}
+		if (event.keyCode == 13) {
+			searchWikis()
+			ret=false;
+		}
+		return ret;
+	}
+	
+	function fillSpaceId(){
+		document.forms.frmSearch.SpaceId.value=$('spaces').value;	
+	}
+	
+	function hideErrorDiv(){
+		document.getElementById('service_errors').style.display='none';
+	}
+</script>
+
+</head>
+<body <if fmroot.el.Spaces.Space>onload="fillSpaceId()"</if> class="first-page-body" >
+
+	<div id="globalWrapper" >
+	<if fmroot.el.@error._text>
+		<div class="error-div"><img src='apps/everlinked/images/wiki/i_warn.gif'/>
+			${tr.YouMustMigrateDataBaseFirst}
+			<if "${hasRight(GLOBALRIGHT.CONFIG,everlinked,user,${se.usercode})}" == "yes">
+				<br/><br/>
+				<a 	href="#" class="wikiTitle" onclick="window.open('ShowPage?Template=apps/everlinked/templates/administration/frm_init.htm&EverLinkedDBName=${sd.EverLinked_DBNAME}','_top');">
+				<font color="#091CA2"><b>${tr.PressHereToMigrate}</b></font>		
+				</a>
+			<else>
+				<br/><br/>
+				${tr.PleaseContactAdministrator}
+			</if>
+			<br/><br/>
+			<img style="cursor:pointer" src="apps/everlinked/images/wiki/home.gif" alt="${tr.Eversuite}" title="${tr.Eversuite}" onclick="window.open('start','_top')"/>
+		</div>
+	<else>
+		<div id="bodyContent">
+
+		<!-- image of text at the top -->
+		<div id="top-text" onclick="window.open('start','_top')" style="display:none">
+		${tr.ES-WIKI}
+		</div>
+
+		<div id="container-top-10-wiki" >
+		<assign ctr=1>
+		<list fmroot.el.Spaces.Space as spaces>
+		<if ctr&lt;11>
+		<div class="divTop10item${ctr}"  onclick="goToSpace('${spaces.@id._text}')">
+			<div  title="${spaces.Name._text}|${spaces.Description._text}" 
+				  class="wikiTitle">
+				<strong>
+					<assign spaceName = spaces.Name._text + " ">
+					<if spaceName?length &gt; 20 >${spaceName[0..20]}...<else>${spaceName}</if>	
+				</strong><br />
+			</div>
+			<!--div title="${spaces.Description._text}" style="font-size:16px">
+			<assign spaceDesc = spaces.Description._text + " ">
+			<if spaceDesc?length &gt; 30 >${spaceDesc[0..30]}...<else>${spaceDesc}</if>	
+			</div-->
+			<assign pgnbr=spaces.@wikisNumber._text>
+			<small><i>${pgnbr} <if pgnbr=="0" || pgnbr=="1">${tr.Article}<else>${tr.Articles}</if></i></small>
+		</div>
+		</if>
+		<assign ctr= ctr+1>
+		
+		</list>
+		</div>
+
+		</div>
+			<!-- others -->
+	<if ctr&gt;10>
+		<div id="w-others">	
+		${tr.MoreWikis :}		
+		<assign ctr=1>
+		<list fmroot.el.Spaces.Space as spaces>
+			<if  ctr &gt;10>
+			<if ctr &gt; 11>, </if>
+				<a 	href="#" class="wikiTitle"
+					onclick="goToSpace('${spaces.@id._text}' )" 
+					title="${spaces.Name._text}|${spaces.Description._text}">
+				<assign spaceName = spaces.Name._text + " ">
+				<font color="#091CA2"><b><if spaceName?length &gt; 20 >${spaceName[0..20]}...<else>${spaceName}</if>	</b></font>		
+				</a>	
+			</if>
+			<assign ctr= ctr+1>		
+		</list>		
+		</div>
+	</if>		
+	
+		<!-- Search form -->
+		<if fmroot.el.Spaces.Space>
+			<div id="p-search" >
+				<fieldset id="search-fieldset">
+					${tr.Search}:&nbsp;
+					<input type="text" onkeypress="return search(event)" id="txt_search" size="20"/>
+						<select id="spaces" name="spaces" onchange="fillSpaceId()">
+							<list fmroot.el.Spaces.Space as spaces>
+								<option value="${spaces.@id._text}">
+									<assign spaceName = spaces.Name._text + " ">
+									<if spaceName?length &gt; 15 >${spaceName[0..15]}...<else>${spaceName}</if>	
+								</option>
+							</list>
+						</select>
+					<input class="searchButton" type="button" value="${tr.Search}" name="go" onclick="searchWikis()" />
+					<img style="cursor:pointer;position:relative;left:15px;top:4px;" src="apps/everlinked/images/wiki/home.gif" alt="${tr.Eversuite}" title="${tr.Eversuite}" onclick="window.open('/es','_top')"/>
+				</fieldset>
+			</div>
+		<else>
+			<div class="service-errors"><!-- if this div is not opened here it will opened below -->
+				<table style="font-size:12px;font-family: sans-serif;" width="97%" >
+					<tr>
+						<td style="font-weight:bold;font-size:13px">
+							${tr.ServiceStatus} : ${tr.Errors}!  &nbsp;&nbsp;
+						</td>				
+					</tr>
+				
+					<tr>
+						<td style="font-size:13px">
+							${tr.ServiceStatus} ${tr.cws}&nbsp;: <b>${fmroot.el.Spaces.@error._text}  </b>
+							<a class="more-link" href="javascript:history.go(-1)">${tr.GoBack}</a>
+						</td>				
+					</tr>
+		</if>
+		<if fmroot.el.Messages.Message>
+			<if fmroot.el.Spaces.Space><!-- check if the title of the errors already exsists, if not write it again-->
+				<div id="service_errors" class="service-errors">
+					<table style="font-size:12px;font-family: sans-serif;" width="97%">
+						<tr>
+							<td style="font-weight:bold;font-size:13px">
+								${tr.ServiceStatus} : ${tr.Errors}!
+							</td>				
+						</tr>
+			</if>
+			<list fmroot.el.Messages.Message as msg>
+				<if msg.Service._text == "core" || msg.Service._text == "everlinked">
+					<tr>	
+						<td>
+							${tr.ServiceStatus} ${msg.Service._text}&nbsp;: <b>${msg.Text._text}</b>.
+						</td>
+					</tr>
+				</if>
+			</list>
+				</table>
+			
+			</div>
+		</if>
+		</if>
+	
+
+	<form name="frmSearch" action="ELUtilities" method="post">
+		<input type="hidden" name="Service" value="Wiki"/>
+		<input type="hidden" name="action" value="listWikis"/>
+		<input type="hidden" name="firstPage" value="${firstPage}"/>
+		<input type="hidden" name="SpaceId" value=""/>
+		<input type="hidden" name="search" value=""/>
+		<input type="hidden" name="searchBy" value="chbxTitle;chbxContent;"/>
+		<input type="hidden" name="author" value=""/>
+		<input type="hidden" name="category" value=""/>
+		<input type="hidden" name="archiveDate" value=""/>
+		<input type="hidden" name="selected" value="-1"/>
+		<input type="hidden" name="recordInPage" value=""/>
+		<input type="hidden" name="CurrentPage" value="1"/>
+		<input type="hidden" name="Template" value="apps/everlinked/templates/wiki/viewEdition/listWikis.htm"/>
+		<input type="hidden" name="UseFM" value="yes"/>
+	</form>	
+	
+</body>
+
+</html>

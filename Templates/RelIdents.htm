@@ -1,0 +1,151 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.14 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.IdentifierDisplay}</title>
+
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script>
+function fAction(vTmpl, vKey)
+{
+  document.forms.send.Template.value = vTmpl;
+    document.forms.send.Code.value = vKey;
+    document.forms.send.submit();
+}
+
+function fLoader()
+{
+	if ((parent != undefined) && (parent.header != undefined)
+		  && (parent.header.document.forms.work != undefined))
+		parent.header.document.forms.work.uploadform.style.display='none';
+}
+
+function deleteRows()
+{
+  var strKeys = getSelectedKeys(document);
+  if (strKeys != '') {
+    window.open('Delete?DBName=${DBName}&TableName=${TableName}&Code=' + strKeys
+    + '&redirect=GetRecords?Template=RelIdents;DBName=${DBName};TableName=${TableName};ReturnField=${ReturnField};OpenerField=${OpenerField};SrcFields=${SrcFields};DestFields=${DestFields};RelField=${RelField}', '_self');
+  }
+}
+
+function fPrepReturn()
+{
+  var strKeys = ''; 
+  var strVals = '';
+  doc = document;
+  for (var j = 0; j < doc.forms.length; j++) {
+    var vForm = doc.forms[j];
+    for (var i = 0; i < vForm.elements.length; i++) {
+      var elt = vForm.elements[i];
+      if (elt.tagName == 'INPUT' && elt.type == 'checkbox' && elt.getAttribute('csAction') == 'select') {
+        if (strKeys != '') { strKeys += '/'; }
+        if (strVals != '') { strVals += '/'; }
+        strKeys += elt.value;
+        strVals += elt.getAttribute('csLabel');
+      } 
+    }
+  }
+  
+  var vRetVal = document.forms.work.ReturnField.value;    
+  var vOpnKey = document.forms.work.OpenerField.value;
+  var vOpnVal = document.forms.work.DestFields.value;
+	var vOpnDoc = window.opener.document;
+	var vOpnFld = vOpnDoc.getElementById(vOpnKey);
+	vOpnFld.value = strKeys;
+	vOpnFld.csChanged = 'true';
+  vOpnDoc.getElementById(vOpnVal).value = strVals;
+  window.close();
+}
+
+
+</script>
+</head>
+<!--
+<params>
+  <param>
+      <DBName>${DBName}</DBName>
+      <TableName>${TableName}</TableName>
+      <Mode>query</Mode>
+      <FieldList>min</FieldList>
+      <command>Select <noparse>${FieldList}</noparse> From ${TableName} Where ${RelField} = ${se.RecKey}</command>
+      <generic>yes</generic>
+      <rs>records</rs>
+      <Count>yes</Count>
+  </param>
+</params>
+-->
+
+<body csTableName="${TableName}" csDBName="${DBName}" csTemplate="${Template}"
+csFirstRec="${records_FirstRecNbr}" csLastRec="${records_LastRecNbr}" onLoad="fLoader();">
+<form id="work" method="POST" action="">
+
+<table>
+  <tr>
+    <td width="30"><img src="icons/icon16/icon_plus.png" title="${tr.Add}" onclick="window.open('GetForm?Template=RelInsert&DBName=${DBName}&TableName=${TableName}&Mode=insert&ReturnField=${ReturnField}&OpenerField=${OpenerField}&SrcFields=${SrcFields}&DestFields=${DestFields}&RelField=${RelField}', '_self');"/></td>
+    <td width="30"><img src="icons/icon16/icon_cancel.png" title="${tr.Delete}" onclick="deleteRows();"/></td>
+    <td width="10"></td>
+    <td width="30"><img src="icons/icon16/icon_check.png" title="${tr.Submit}" onclick="fPrepReturn();"/></td>
+  </tr>
+</table>
+
+  <br/>
+    <table border="1" style="border-collapse: collapse">
+    <caption style="font-size: 120%"><b>${TableDesc}</b></caption>
+    <thead>
+      <tr>
+      <th width=20>${tr.Nbr}</th>
+      <th width=20>${tr.Show_Abbr}</th>
+      <th width=20>${tr.Modification_Abbr}</th>
+      <th width=20><input type="checkbox" title="${tr.CheckUncheckAllLines}" onclick="checkAll(this);" /></th>
+      <foreach item in FieldDesc>
+              <th>${item}</th>
+      </foreach>
+    </tr>
+  </thead>
+  <tbody>
+    <foreach record in records>
+      <tr>
+      <td width=20 class="GridContentCenter">${record.csRow}</td>
+          <td width=20 class="GridContentCenter"><a href="javascript: fAction('gRecord', ${record.UniqueKeyValue});" target="_self"><img border=0 src="icons/icon16/doc_view.gif"></a></td>
+          <td width=20 class="GridContentCenter"><a href="javascript: fAction('RelUpdate', ${record.UniqueKeyValue});" target="_self"><img border=0 src="icons/icon16/pencil.gif"></a></td>
+            <td width=20 class="GridContentCenter"><input type="checkbox" value="${record.UniqueKeyValue}" csLabel="${record.${SrcFields}}" csAction="select" /></td>
+      <foreach field in record.fields>
+        <td>${field.value}</td>
+      </foreach>
+        </tr>
+    </foreach>
+  </tbody>
+</table>
+
+
+<p align="center">
+    <foreach page in records_Pages>
+        <if records_CurrentPage == page.PageNbr >
+          <strong>${page.PageNbr}&nbsp;</strong>
+        <else> </else>
+          <a href="GetRecords?Template=RelIdents&DBName=${DBName}&TableName=${TableName}&Action=next&LastRec=${page.LastRecNbr}&Page=${page.PageNbr}">${page.PageNbr}</a>&nbsp;
+        </if>
+    </foreach>
+</p>
+
+<input id="ReturnField" type="hidden" value="${ReturnField}">
+<input id="OpenerField" type="hidden" value="${OpenerField}">
+<input id="SrcFields"   type="hidden" value="${SrcFields}">
+<input id="DestFields"  type="hidden" value="${DestFields}">
+
+</form>
+
+<form id="send" method="POST" action="GetRecords">
+  <input type="hidden" name="redirect" value="GetRecords?Template=${Template}&DBName=${DBName}&TableName=${TableName}&ReturnField=${ReturnField}&OpenerField=${OpenerField}&SrcFields=${SrcFields}&DestFields=${DestFields}&RelField=${RelField}" />
+  <input type="hidden" id="Template" name="Template" value="" />
+  <input type="hidden" id="DBName" name="DBName" value="${DBName}" />
+  <input type="hidden" id="TableName" name="TableName" value="${TableName}" />
+  <input type="hidden" id="Code" name="Code" value="" />
+</form>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+</body>
+</html>
+

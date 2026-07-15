@@ -1,0 +1,600 @@
+<HTML>
+<HEAD>
+<!-- Version : $Revision: 1.18.2.3 $ -->
+<!-- Template : ${Template} -->
+    <META HTTP-EQUIV="PRAGMA" CONTENT="NO-CACHE"/>
+
+    <TITLE>${tr.OMS-Fusion}</TITLE>
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <SCRIPT type="text/javascript" language="JavaScript" src="scripts/xmlextras.js"></SCRIPT>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/sae/scripts/sae.js"></script>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/sae/scripts/HashTable.js"></script>
+
+    <script type="text/javascript" src="scripts/Records/DocSet.js"></script>
+    <script type="text/javascript" src="ShowPage?Template=scripts/Records/docUpdate.js&UseFM=yes"></script>
+
+    <assign MODEUPL_Upload  = "Upload">
+    <assign MODEUPL_Applet  = "Applet">
+    <assign MODEUPL_JApplet = "JApplet">
+
+    <script type="text/javascript" language="JavaScript" >
+
+/*****************************************************************************/
+/* partie récupérée de hdsUpload pour fonctionnement avec un DocSet standard */
+/*****************************************************************************/
+    <if !ModeUpdFile || ModeUpdFile == "">
+       <assign ModeUpdFile = MODEUPL_JApplet >
+    </if>
+
+      var _sModeUpdFile = "${ModeUpdFile}";
+
+      function setCursor( ddd ) {
+      }
+
+
+      function setCurDoc(doc) {
+        D1 = doc;
+      }
+      /**
+       * Obtenir le tableau des documents (DocSet)
+       * @return DS
+       * @see DocSet.js
+       */
+      function getDocSet() {
+        return DS;
+      }
+      /**
+       * Initialiser le tableau des Documents (DocSet
+       * @see DocSet.js
+       */
+      function createDocSet(docSetId) {
+        DS = new DocSet(docSetId);
+        DS.RIGHT_DELETE  = "DELETE";
+        DS.RIGHT_UPDATE  = "UPDATE";
+        DS.RIGHT_MANAGER = "GLOBALRIGHT.RIGHT";
+        DS.RIGHT_MERGE   = "GLOBALRIGHT.MERGE";
+      }
+
+      function getFilePath(doc) {
+        var sFilePath = "";
+        if (doc != null) {
+          sFilePath = doc.getAttribute('FilePath');
+        }
+        return sFilePath;
+      }
+      function setCurrentDocFilePath(filePath) {
+        var doc = getCurrentDoc();
+        setFilePath(doc,filePath);
+      }
+      function setDocFromIndexFilePath(idxDoc, filePath) {
+        if (idxDoc) {
+          var currentDoc = hdsupl_getDocFromIndex(idxDoc);
+          setFilePath(doc,filePath);
+        }
+      }
+      function setFilePath(doc,filePath) {
+        if (doc) {
+          doc.setAttribute('FilePath',filePath);
+          var sIndice = doc.getAttribute('Indice');
+          window.parent._tabDocpath[Number(sIndice)] = filePath;
+        }
+      }
+
+      function doOnLoad() {
+        setCursor('');
+        if (!window.parent._tabDocpath) {
+          window.parent._tabDocpath = new Array();
+        }
+      }
+
+
+      /**
+       * Obtenir le document en fonction de son indice
+       * @param idxDoc indice du document dans le DocSet
+       * @return Document
+       * @see DocSet.js
+       */
+      function hdsupl_getDocFromIndex(idxDoc) {
+        return getDocSet().getDoc(idxDoc);
+
+      }
+      /**
+       * Surcharger la fonction de docUpdate.js
+       * @return Url de retour
+       */
+      function getUpdateURL(doc) {
+       var vUrl = document.location.href;
+       vUrl = vUrl.replace("&", ";");
+       <if selectKey>
+       vUrl = vUrl.replace("&selectKey=${selectKey}", "");
+       </if>
+       vUrl = vUrl + ";selectKey=" + key;
+
+       return vUrl;
+      }
+
+
+
+      /**
+       * Extraire le document (ouvrir et locker)
+       * @param idxDoc indice du document dans le DocSet
+       */
+      function CheckOutFile(idxDoc) {
+        var currentDoc = hdsupl_getDocFromIndex(idxDoc);
+        setCurDoc(currentDoc);
+        if (_sModeUpdFile == MODEUPL_Applet || _sModeUpdFile == MODEUPL_JApplet) {
+          checkOutApplet(currentDoc,idxDoc);
+        } else {
+          lock();
+        }
+      }
+
+      function checkOutApplet(currentDoc,idxDoc) {
+        setFilePath("");
+          if (_sModeUpdFile == MODEUPL_JApplet) {
+              var vURL = "ShowPage?Template=applets/downloadURI.htm"
+                       + "&URI="+currentDoc.getAttribute("getdocsuri") //currentDoc.getURI()
+                       + "&DKeyDoc=" + idxDoc // Donner l'index du document pour pouvoir faire le lock au retour (voir callback_setFilePath)
+                       + "&FileName="+currentDoc.getKey()+"_"+currentDoc.getFileName();
+              window.open(vURL,"DownLoad","resizable=no,fullscreen=no,toolbar=no,location=no,directories=no,status=no,menubar=no,scrollbars=no,width=420px,height=20px,left=200,top=200");
+            } else {
+              var vURL = "ShowPage?Template=_downloadURI.htm"
+                       + "&URI="+currentDoc.getAttribute("getdocsuri") //currentDoc.getURI()
+                       + "&DKeyDoc=" + idxDoc // Donner l'index du document pour pouvoir faire le lock au retour (voir callback_setFilePath)
+                       + "&FileName="+currentDoc.getFileName();
+              window.open(vURL,"DownLoad","resizable=no,fullscreen=no,toolbar=no,location=no,directories=no,status=no,menubar=no,scrollbars=no,width=120px,height=200px,left=200,top=200");
+            }
+      }
+
+      /**
+       * Delocker ou  changer la version du document
+       * en fonction de la selection dans la liste deroulante
+       * @param idxDoc indice du document dans le DocSet
+       * @param sModeUpdFile Mode DLL, Upload ou Applet
+       */
+      function CheckInFile(idxDoc, selValue) {
+        var currentDoc = hdsupl_getDocFromIndex(idxDoc);
+        setCurDoc(currentDoc);
+
+
+        if (selValue == "unlock") {
+          setCurrentDocFilePath("");
+          unlock();
+        } else if (selValue == "maj") {
+          fUpdateCheckIn(currentDoc,'increment','maj',_sModeUpdFile);
+        } else if (selValue == "min") {
+          fUpdateCheckIn(currentDoc,'increment','min',_sModeUpdFile);
+        } else if (selValue == "mdf") {
+          fUpdateCheckIn(currentDoc,'increment','mdf',_sModeUpdFile);
+        } else if (selValue == "replace") {
+          fUpdateCheckIn(currentDoc,'replace','',_sModeUpdFile);
+        }
+      }
+
+
+      /**
+       * Archiver le document
+       * @param currentDoc Document courant
+       * @param sVersion increment ou replace
+       * @param sChange maj / min/ mdf
+       * @param sModeUpdFile Mode DLL, Upload ou Applet
+       */
+        function fUpdateCheckIn(currentDoc,sVersion,sChange,sModeUpdFile) {
+              updateCheckInApplet(currentDoc,sVersion,sChange,"");
+        }
+      function updateCheckInApplet(doc, sVersion, sChange, sService) {
+        var sRevision = "MIN";
+        if (sVersion == 'replace') {
+          sRevision = "REPLACE";
+        } else {
+          if (sChange == "min") {
+            sRevision = "MIN";
+          } else if (sChange == "maj") {
+            sRevision = "MAJ";
+          } else if (sChange == "mdf") {
+            sRevision = "MDF";
+          }
+        }
+        if (_sModeUpdFile == MODEUPL_JApplet) {
+          var vURL = "ShowPage?Template=applets/uploadFile.htm"
+                   + "&Files="+getFilePath(doc)
+                   + "&DocURI="+doc.getAttribute("getdocsuri") //doc.getURI()
+                   + "&Description="
+                   + "&RevisionType="+sRevision
+                   + "&ConversionType="
+                   + "&Signature="
+                   + "&CertChain="
+                   + "&SignAction="
+                   + "&ProfileURI="
+                   + "&ServiceName="+ sService
+                   + "&ShuntGroup="+ sService
+                   + "&ShuntURI=esdb:///"+doc.getDBName()+"/"+doc.getTableName()
+                   + "&UseFM=yes";
+          window.open(vURL,"UpLoad","resizable=no,fullscreen=no,toolbar=no,location=no,directories=no,status=no,menubar=no,scrollbars=no,width=420px,height=20px,left=200,top=200");
+        } else {
+          var vURL = "ShowPage?Template=_uploadFiles.htm"
+                   + "&Files="+getFilePath(doc)
+                   + "&DocURI="+doc.getAttribute("getdocsuri") //doc.getURI()
+                   + "&Description="
+                   + "&RevisionType="+sRevision
+                   + "&ConversionType="
+                   + "&Signature="
+                   + "&CertChain="
+                   + "&SignAction="
+                   + "&ProfileURI="
+                   + "&ServiceName="+ sService
+                   + "&ShuntGroup="+ sService
+                   + "&ShuntURI=esdb:///"+doc.getDBName()+"/"+doc.getTableName()
+                   + "&UseFM=yes";
+          window.open(vURL,"UpLoad","resizable=no,fullscreen=no,toolbar=no,location=no,directories=no,status=no,menubar=no,scrollbars=no,width=120px,height=200px,left=200,top=200");
+        }
+      }
+
+
+/*********************************************/
+/*********************************************/
+
+
+
+
+
+
+
+
+// select key of CSOMS_TEMPLATE
+  var currentKey = undefined;
+  var frameset = window.parent.frames['srPath'];
+
+// UI : show selected row
+  function selected(key) {
+      if (currentKey != undefined) {
+//          var row = document.getElementById("TR"+currentKey);
+          var rad = document.getElementById("SR"+currentKey);
+          rad.checked = false;
+          var row = rad.parentNode.parentNode;
+          row.className = row.getAttribute("origClass");
+      }
+      currentKey = key;
+      rad = document.getElementById("SR"+currentKey);
+      rad.checked = true;
+      row = rad.parentNode.parentNode;
+      row.className = "gIdent_selected";
+
+  }
+
+
+//UI : start edit description CSOMS_TEMPLATE
+   function startNameEdit( key) {
+       selected(key);
+       var texte = document.getElementById("name"+key);
+       var edit = document.getElementById("nameedit"+key);
+
+       if (key != -1) {
+         edit.value = texte.innerHTML;
+       }
+       texte.style.display = "none";
+       edit.style.display = "block";
+
+       edit.focus();
+   }
+
+//UI : end edit description CSOMS_TEMPLATE
+   function endNameEdit( key) {
+       var texte = document.getElementById("name"+key);
+       var edit = document.getElementById("nameedit"+key);
+       var texteorig = document.getElementById("nameorig"+key);
+
+       texte.innerHTML = edit.value;
+
+       edit.style.display = "none";
+       texte.style.display = "block";
+
+       if ( (key != -1) && ( texteorig.value != texte.innerHTML)) {
+          updateTemplate( key);
+       }
+
+
+   }
+
+
+  //callback from AppletFile when download for serveur is done
+  function callback_setFilePath(_sFilePath, KeyDoc, FileName) {
+    var bt_edit = document.getElementById("EF"+currentKey);
+    var bt_valid = document.getElementById("VF"+currentKey);
+    var bt_cancel = document.getElementById("CF"+currentKey);
+
+
+    var currentDoc = hdsupl_getDocFromIndex(KeyDoc);
+    setCurDoc(currentDoc);
+    setFilePath(currentDoc, _sFilePath);
+    lock();
+
+    bt_edit.style.display = "none";
+    bt_valid.style.display = "block";
+    bt_valid.filename = _sFilePath;
+    bt_cancel.style.display = "block";
+
+
+  }
+
+  //callback from AppletFile when upload to server is done
+  function callback_redirect() {
+     callback_close();
+  }
+
+  //callback from AppletFile
+  function callback_close() {
+       var vUrl = document.location.href;
+       <if selectKey>
+       vUrl = vUrl.replace("&selectKey=${selectKey}", "");
+       </if>
+       vUrl = vUrl + "&selectKey=" + currentKey;
+       //document.location.href = vUrl;
+       var sUrl = "omsManager?Action=FusionHelperGetInfos&Template=apps/oms/templates/fusion/listTemplates.htm&selectKey=" + currentKey;
+       window.open(sUrl,'_self');
+
+  }
+
+// UI : start  of template FILE edition
+  function StartEditFile( key, idxDoc) {
+      currentKey = key;
+
+      CheckOutFile(idxDoc,_sModeUpdFile);
+
+      currentKey = key;
+  }
+
+// UI : template File modification validated
+  function ValidateEditFile( mode, idxDoc) {
+    CheckInFile(idxDoc, mode, _sModeUpdFile);
+
+  }
+
+
+// UI : template File modification cancelled
+  function CancelEditFile( idxDoc) {
+    var bt_edit = document.getElementById("EF"+currentKey);
+    var bt_valid = document.getElementById("VF"+currentKey);
+    var bt_cancel = document.getElementById("CF"+currentKey);
+
+    bt_edit.style.display = "block";
+    bt_valid.style.display = "none";
+    bt_cancel.style.display = "none";
+
+    CheckInFile(idxDoc, "unlock", _sModeUpdFile);
+
+  }
+
+
+  function getName( key) {
+      var elem = document.getElementById("nameedit"+key);
+
+      return elem.value;
+  }
+
+
+  function insertTemplate( ) {
+
+
+
+       var frm = document.forms.insertT;
+
+    if (frm.file1.value!="") {
+       var vUrl = "omsManager?Action=FusionHelperGetInfos;Template=apps/oms/templates/fusion/listTemplates";
+       frm.redirect.value = vUrl;
+
+    	 frm.submit();
+    }
+    else {
+		    alert("${tr.YouMustSelectAFile}");
+    }
+  }
+
+
+  function updateTemplate( key) {
+
+
+
+       var frm = document.forms.addT;
+       frm.Key.value         = key;
+       frm.Description.value = getName( key);
+
+       var vUrl = document.location.href;
+       vUrl = vUrl.replace("&", ";");
+       <if selectKey>
+       vUrl = vUrl.replace("&selectKey=${selectKey}", "");
+       </if>
+       vUrl = vUrl + ";selectKey=" + key;
+
+
+       frm.redirect.value = vUrl;
+
+
+       frm.submit();
+  }
+
+  function deleteTemplate( key) {
+       var frm = document.forms.deleteT;
+       frm.Keys.value        = key;
+
+       var vUrl = "omsManager?Action=FusionHelperGetInfos;Template=apps/oms/templates/fusion/listTemplates";
+       frm.redirect.value = vUrl;
+
+       frm.submit();
+  }
+
+var frame = window.parent.frames['srPath'];
+
+
+  function init() {
+
+    <if selectKey>
+       selected("${selectKey}");
+    </if>
+  }
+
+	</script>
+</HEAD>
+<BODY onLoad="init();doOnLoad()">
+    <if root>
+<assign cnt = 0>
+    <center>
+				<table  id="DocSet.DS1" csDBName="" csTableName="CSOMS_TEMPLATE" csCode="${Code}"
+
+        width="100%" border="0">
+            <tr height="100px" class="texturebg" style="vertical-align:bottom">
+              <td colspan="4">
+                <h1>${tr.ExistingTemplates}</h1>
+              </td>
+            </tr>
+            <tr>
+              <th>&nbsp;</th>
+              <th>${tr.Description}</th>
+              <th>${tr.Model}</th>
+              <th>&nbsp;</th>
+            </tr>
+                  <assign alternation = 0>
+             			<list root.FusionHelper.Templates.Template as tp>
+<if tp.Document.Revisions.Revision>
+
+        <assign lastestRevision = tp.Document.Revisions.Revision[0]>
+
+<assign ITEM_KEY       = tp.@Key._text >
+<assign ITEM_URL       = tp.@Url._text >
+<assign ITEM_DOC_URI   = lastestRevision.URI._text >
+<assign ITEM_FILENAME  = lastestRevision.File.Name._text >
+<assign ITEM_DESCR     = tp.Name._text >
+
+
+                  <assign cnt = cnt + 1 >
+
+                  <assign alternation = 1 - alternation >
+            <tr
+            id                      = "DocSet.DS1.D${cnt}"
+            csDocsDBname            = "${DocsDBName}"
+            csURI                   = "${lastestRevision.URI._text}"
+            csKey                   = "${lastestRevision.ID._text}"
+            csRecordDBName          = "${lastestRevision.Record.DBName._text}"
+            csRecordTableName       = "${lastestRevision.Record.TableName._text}"
+            csRecordCode            = "${lastestRevision.Record.Code._text}"
+            csFileName              = "${lastestRevision.File.Name._text}"
+            csATTRIBUTE_FilePath    = ""
+            csATTRIBUTE_ModeUpdFile = "${ModeUpdFile}"
+            csATTRIBUTE_getdocsuri  = "getdocs:///${lastestRevision.DocMap._text}/${lastestRevision.ID._text}"
+            csRight_DELETE          = "${lastestRevision.Rights.Delete._text}"
+            csRight_UPDATE          = "${lastestRevision.Rights.Update._text}"
+            csATTRIBUTE_Indice      = "${Document_index}"
+
+            class="<if alternation = 1>alternation</if>" origClass="<if alternation = 1>alternation</if>" >
+            <!-- KEY -->
+                <td width="30px" onclick="selected('-1')">
+                    <input type="radio" name="router" id="SR${ITEM_KEY}" routerKey="${ITEM_KEY}" onclick="selected('${ITEM_KEY}')">
+                </td>
+
+            <!-- DESCRIPTION -->
+                <td width="150px" onclick="startNameEdit('${ITEM_KEY}');" >
+                <div id="name${ITEM_KEY}" onclick="startNameEdit('${ITEM_KEY}');" style="display:block;cursor:pointer;">${ITEM_DESCR}</div>
+                <input id="nameorig${ITEM_KEY}" style="display:none"  value="${ITEM_DESCR}" />
+                <input id="nameedit${ITEM_KEY}" style="display:none;" onblur="endNameEdit('${ITEM_KEY}')"  value="${ITEM_DESCR}" />
+                </td>
+            <!-- MODIFIER -->
+                <td width="150px" align="center"  onclick="selected('${ITEM_KEY}')">
+                <if ITEM_DOC_URI != "">
+                  <img id="EF${ITEM_KEY}" src="icons/icon16/pencil.gif" onClick="StartEditFile('${ITEM_KEY}', '${cnt}')" style="cursor:pointer">
+                   <div id="VF${ITEM_KEY}" style="display:none;" >
+                   <table width="100%" border="0" cellpadding="0" cellspacing="0">
+                     <tr>
+                       <td colspan="3" align="center">
+                          <b>${tr.UpdateTemplateModifications}</b><br/>
+                       </td>
+                     </tr>
+                     <tr>
+                       <td align="center">
+                           <table id="VF${ITEM_KEY}-maj"><tr><td><a class="button" border="0" href="#" onclick="ValidateEditFile('maj', '${cnt}' )"><span><img src="icons/icon16/icn_accept.png" border="0" class="icon">${tr.MAJ}</span></a></td></tr></table>
+                       </td>
+                       <td align="center">
+                           <table id="VF${ITEM_KEY}-min"><tr><td><a class="button" border="0" href="#" onclick="ValidateEditFile('min', '${cnt}' )"><span><img src="icons/icon16/icn_accept_blue.png" border="0" class="icon">${tr.MIN}</span></a></td></tr></table>
+                       </td>
+                       <td align="center">
+                           <table id="VF${ITEM_KEY}-mdf"><tr><td><a class="button" border="0" href="#" onclick="ValidateEditFile('mdf', '${cnt}' )"><span><img src="icons/icon16/icn_edit.png" border="0" class="icon">${tr.mdf}</span></a></td></tr></table>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td colspan="3" align="center">
+                           <table id="CF${ITEM_KEY}" style="display:none;"><tr><td><a class="button" border="0" href="#" onclick="CancelEditFile('${cnt}')"><span><img src="icons/icon16/undo.gif" border="0" class="icon">${tr.CancelTemplateModifications}</span></a></td></tr></table>
+                       </td>
+                     </tr>
+                   </table>
+                   </div>
+                </if>
+    						</td>
+
+
+            <!-- SUPPRIMER -->
+
+    						<td width="150px" align="center"  onclick="selected('${ITEM_KEY}')">
+                  <img id="EF${ITEM_KEY}" src="icons/icon16/delete1.gif" onClick="deleteTemplate('${ITEM_KEY}')" style="cursor:pointer">
+    						</td>
+            </tr>
+</if>
+            			</list>
+
+            <tr><td colspan="4">&nbsp;<br/><br/></tr></td>
+
+<!--
+            <tr height="100px" class="texturebg" style="vertical-align:bottom">
+              <td colspan="4">
+                <h1>${tr.CreateANewTemplate}</h1>
+              </td>
+            </tr>
+            <tr>
+              <td colspan="4" align="center">
+        			 <form id="insertT" name="insertT" ENCTYPE="multipart/form-data" action="omsManager" method="POST">
+                  <input style="display:none" id="Action"      name="Action" value="FusionHelperAddOrUpdateTemplate" >
+                  <input style="display:none" id="Key"         name="Key" value="-1">
+
+                  <input style="display:none" id="redirect"    name="redirect" value="" >
+
+    						<table width="50%" cellpadding="5" cellspacing="10">
+                  <tr>
+                    <td>
+                       ${tr.Description} : <input id="Description" name="Description" value="" />
+                     </td>
+                   </tr>
+                   <tr>
+                     <td>
+                        ${tr.Template} : <INPUT TYPE="FILE" NAME="file1" size="70" value="">
+                     </td>
+                   </tr>
+                   <tr>
+                     <td align="center">
+                                <input class="commandButton" type="button" value="${tr.Insert}" onClick="insertTemplate()" ><br/>
+                       </form>
+                     </td>
+                   </tr>
+                 </table>
+               </td>
+             </tr>
+-->
+
+        </table>
+    </center>
+
+</if>
+
+			 <form id="deleteT" name="deleteT" action="omsManager" method="POST">
+          <input type="hidden" id="Action" name="Action" value="FusionHelperDeleteTemplate" >
+          <input type="hidden" id="Keys" name="Keys" value="">
+          <input type="hidden" id="redirect" name="redirect" value="" >
+       </form>
+
+			 <form id="addT" name="addT" action="omsManager" method="POST">
+          <input type="hidden" id="Action"      name="Action" value="FusionHelperAddOrUpdateTemplate" >
+          <input type="hidden" id="Key"         name="Key" value="">
+          <input type="hidden" id="Description" name="Description" value="">
+          <input type="hidden" id="redirect"    name="redirect" value="" >
+       </form>
+
+</BODY>
+  <script>createDocSet("DS1");</script>
+</HTML>

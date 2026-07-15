@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=ISO-8859-1" />
+<title>NF461</title>
+<link rel="stylesheet" href="../../../../apps/box/ui/css/es-style.css">
+<link rel="stylesheet" href="../../../../apps/box/ui/css/esci-gen.css">
+<script type="text/javascript" src="../../../../scripts/jquery-ui/js/jquery-1.6.2.min.js"></script>
+<script type="text/javascript" src="../../../../apps/box/ui/js/jquery-ui-1.9.1.js" type="text/javascript"></script>
+<script type="text/javascript" src="../../../../ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+<script type="text/javascript" src="../../../../scripts/xmlextras.js"></script>
+<script>
+    var ReqURL = "../../../../GetRecords?xml=yes&Template=apps/box/ui/htm/inc_elim_list.html&DBName=dPortal&TableName=EVERELIMLIST";
+    $.ajax( {
+        type : 'POST',
+        url : ReqURL,
+        success : function(result) {
+            $("#elim-list-container").html(result);
+            $("#elim-list-container").fadeIn();
+        },
+        dataType : "html"
+    });
+    function deleteObj(key){
+        var xml = getDeleteXmlRpcHeader();
+        var HTMLResponse;
+        xml += getDeleteXmlRpcKeys(key);
+        xml += getElimNF42013Value();
+        xml += getDeleteXmlRpcFooter();
+        var responseText = SendXmlHttp('../../../../Delete',xml);
+        if(responseText.indexOf("error")!=-1){
+            $("#elim-confirm-label").html("Erreur durant la suppression");
+            $("#elim-confirm").fadeIn();
+        }else{
+            $("#elim-confirm-label").html("Suppression réussie");
+            $("#elim-redirect").attr("onclick","menuGoTo('../../../../ShowPage?Template=apps/box/ui/htm/elim_list.html&UseFM=yes','main-elim')");
+            $("#elim-confirm").fadeIn();
+        }
+
+    }
+    function getDeleteXmlRpcHeader(){
+        var vXml = "";
+        vXml = '<?xml version="1.0"?>\n';
+        vXml += '<methodCall>\n';
+        vXml += '   <methodName>DeleteRecords</methodName>\n';
+        vXml += '   \<params\>\n';
+        vXml += '      \<param\>\n';
+        vXml += '         <value>\n';
+        vXml += '           <struct>\n';
+        return vXml;
+    }
+    function getDeleteXmlRpcKeys(keys){
+        var vXml = '';
+        vXml += '           <member>\n';
+        vXml += '           <name>Data</name>\n';
+        vXml += '           <value><string><![CDATA[';
+        vXml += keys ;
+        vXml += ']]></string></value>\n';
+        vXml += '           </member>\n';
+        return vXml;
+    }
+    function getElimNF42013Value() {
+        var vXml = '';
+        vXml += '           <member>\n';
+        vXml += '           <name>ElimNF42013</name>\n';
+        vXml += '           <value><string><![CDATA[true]]></string></value>\n';
+        vXml += '           </member>\n';
+        return vXml;
+    }
+    function getDeleteXmlRpcFooter(){
+        var vXml = '';
+        vXml += '      <member>\n';
+        vXml += '        <name>DBName</name>\n';
+        vXml += '        <value><string>dPortal</string></value>\n';
+        vXml += '      </member>\n';
+
+        vXml += '        <member>\n';
+        vXml += '          <name>TableName</name>\n';
+        vXml += '          <value><string>EVERELIMLIST</string></value>\n';
+        vXml += '        </member>\n';
+
+        vXml += '        <member>\n';
+        vXml += '          <name>ProfileURI</name>\n';
+        vXml += '          <value><string></string></value>\n';
+        vXml += '        </member>\n';
+
+        vXml += '        <member>\n';
+        vXml += '          <name>ProfileContext</name>\n';
+        vXml += '          <value><string></string></value>\n';
+        vXml += '        </member>\n';
+
+        vXml += '           </struct>\n';
+        vXml += '         </value>\n';
+        vXml += '      \</param\>\n';
+        vXml += '   \</params\>\n';
+        vXml += '</methodCall>';
+        return vXml;
+    }
+    function elimAll(){
+        var alist = document.getElementById("elim-list-container").getElementsByTagName("a");
+        for ( var i=0 ; i<alist.length ; i++){
+            var keyList = alist[i].getAttribute("dKey");
+            deleteObj(keyList);
+        }
+    }
+
+
+</script>
+</head>
+
+<body>
+<div id="elim-list-container">
+
+</div>
+<div id="elim-list-menu">
+    <ul>
+        <li>
+            <a href='javascript:elimAll()'>
+                <img src='../images/icons/elim_valid.png'>Valider toutes les éliminations
+            </a>
+        </li>
+    </ul>
+</div>
+<div id="elim-confirm">
+    <p id="elim-confirm-label"></p>
+    <p id="elim-confirm-action">
+        <center>
+            <input type="button" value="Fermer" onclick="$('#elim-confirm').fadeOut()" id="elim-redirect"/>
+        </center>
+    </p>
+</div>
+</body>
+
+</html>

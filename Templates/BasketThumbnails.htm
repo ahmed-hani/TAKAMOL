@@ -1,0 +1,120 @@
+<html>
+  <head>
+    <!-- Version : $Revision: 1.10 $ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Baskets}</title>
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+	<if "${sd.AppCSS}" != "">
+	  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+	</if>
+    <script language=JavaScript   src="scripts/xmlextras.js"></script>
+    <script language='JavaScript'>
+      function addToBasket(DBName, TableName, strKeys) {
+         var vBasket = document.getElementById('UserBaskets').value;
+         var url = "BSKUtilities?BSKService=MngObj"
+             + "&Command=putKeys"
+             + "&XML=false"
+             + "&DBName=" + DBName
+             + "&TBName=" + TableName
+             + "&BskCode="+ vBasket
+             + "&Keys="+ strKeys
+             + "&redirect="   + document.location;
+         window.open (url, '_blank', 
+                 'width=600, height=300, left=' + (screen.width - 600)/2 + ', top=' + (screen.height - 300)/2);
+      }
+
+      function transferToBasket(SourceBasket, DBName, TableName, strKeys) {
+         var vBasket = document.getElementById('UserBaskets').value;
+
+         var strURL = "BSKUtilities?BSKService=MngObj"
+             + "&Command=putKeys"
+             + "&XML=false"
+             + "&DBName=" + DBName
+             + "&TBName=" + TableName
+             + "&BskCode="+ vBasket
+             + "&Keys="+ strKeys;
+
+         var xmlHttp = XmlHttp.create();
+         xmlHttp.open("GET", strURL, false);
+         xmlHttp.send(null);
+
+         var strURL=
+            'RemoveFromBasket'
+            + '?DBName='     + DBName
+            + '&TableName='  + TableName
+            + '&BasketKey=' + SourceBasket
+            + '&Data='       + strKeys;
+
+         xmlHttp.open("GET", strURL, false);
+         xmlHttp.send(null);
+
+         location.reload(true);
+      }
+    </script>
+
+  </head>
+
+  <body csTableName="CSBASKET" csDBName="dPortal">
+    <form id="work" method="POST" action="">
+      ${tr.TransferBasket}
+      ${se.userbasketshtml}
+      <foreach basket in baskets>
+        <p align="center" style="font-size: 130%; "><u>${tr.Basket_} ${basket.BasketName}</u></p>
+
+        <foreach tbl in basket.tables>
+        	<assign go = "false">
+
+        	<if "${se.usercode}" == "admin">
+        		<assign go = "true">
+        	<else>
+        		<if "${se.usercode}" == "${basket.BasketUsercode}">
+        			<assign go = "true">
+        		</if>
+        	</if>
+        		<div style="color: blue"><b>${tbl.TableDesc}</b></div>
+
+<!-- Include the diaporama page, as basket contains pictures to be displayed -->
+        		<script language='JavaScript'>
+        			var keys = '';
+        			var first = true;
+        			<foreach record in tbl.records>
+        				if (first) {
+        					first = false;
+        				}
+        				else {
+        					keys = keys + ',';
+        				}
+        				keys = keys + '${record.UniqueKeyValue}';
+        			</foreach>
+
+        			document.write('<iframe width="100%" height="40%"');
+					document.write('src="GetRecords?Template=gThumbnailsIdents&DBName=${tbl.DataBase}&');
+					document.write('TableName=${tbl.TableName}&DBTable=${DBTable}&Page=1&');
+					document.write('MaxCols=4&basketKey=${tbl.BasketKey}&');
+					document.write('vKeysCsdocs=' + keys + '&');
+					document.write('FieldList=min&IxFrom=&IxTo=&Target=&TermCount=&CanGoForth=false">');
+					document.write('</iframe>');
+				</script>
+
+<!-- End of diaporama page -->
+
+          <br/>
+          ${inc#ShowPage?Template=basket/validation;basketKey=${tbl.BasketKey};DBName=${tbl.DataBase};TableName=${tbl.TableName};DBTable=${DBTable}#}
+        </foreach>
+      </foreach>
+    </form>
+
+
+    ${inc#ShowPage?Template=basket/validationFcts#}
+
+    <form id="send" method="post" action="ModifyData">
+      <input id="redirect" name ="redirect" type="hidden" value="GetRecords?Template=Records/frmIdents&DBName=${DataBase}&TableName=${TableName}" />
+      <input id="xmldata" name="xmlrpc" type="hidden" value="">
+    </form>
+
+    <SCRIPT LANGUAGE="JavaScript" SRC="scripts/TTFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+  </body>
+</html>

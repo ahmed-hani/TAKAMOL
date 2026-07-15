@@ -1,0 +1,36 @@
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <Mode>query</Mode>
+    <Where>${Where}</Where>
+    <Keys>${Keys}</Keys>
+    <OrderBy>${OrderBy}</OrderBy>
+<if FieldList && FieldList != "">
+    <FieldList>${FieldList}</FieldList>
+    <Indicator>FieldList</Indicator>
+<else>
+    <FieldList>min</FieldList>
+</if>
+    <generic>yes</generic>
+    <FieldDescType>FieldDesc2</FieldDescType>
+    <LinkType>both</LinkType>
+    <ContentType>text/csv; charset=${se.dcharset}</ContentType>
+<if FileName && FileName != "">
+    <ContentDisposition>attachment; fileName=${FileName}.csv</ContentDisposition>
+<else>
+    <ContentDisposition>attachment; fileName=${DBName}_${TableName}.csv</ContentDisposition>
+</if>
+    <rs>records</rs>
+    <MaxRows>10000000</MaxRows>
+  </param>
+</params>
+-->
+<!-- this functtion return modified string, witch is RFC 4180 compliant
+      see especially RFC 4180 §2.7 -->
+</comment>
+<function details(field)><foreach detail in field.Details><if detail.@count._plaintext?number &gt;0><list detail.Links.Link as link><assign linkfield  = link.Fields.Field[0]><if link_index &gt;0>/</if>${linkfield.VisibleValue._text}</list></if></foreach></function>
+<function toVisible(sLabel)><assign iLength = sLabel?length><if iLength &gt; 6><assign Cur = 0><list 0..iLength-6 as Num><if Cur == Num><assign sWord = sLabel[Num..Num+5]><if sWord == "&quot;">""<assign Cur = Num +6><else>${sWord[0..0]}<assign Cur = Num +1></if></if></list>${sLabel[Cur..iLength-1]}<else>${sLabel}</if></function>
+</compress><foreach fides in FieldDesc2>${fides.Description},</foreach>
+<foreach record in records><foreach field in record.fields><if field.links>"<foreach lnk in field.links><if lnk_index &gt;0> </if><call toVisible( lnk.VisibleValue)></foreach>"<else>"<call toVisible( field.value)>"</if><call details(field)>,</foreach>
+</foreach>

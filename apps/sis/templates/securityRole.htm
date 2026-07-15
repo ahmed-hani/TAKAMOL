@@ -1,0 +1,308 @@
+<html>
+  <head>
+    <!-- version  : $Revision: 1.37 $  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+		<if "${se.stylesheet}" == "blue.css">
+		  <assign CSS = "default.css">
+		<else>
+		  <assign CSS = "${se.stylesheet}">
+		</if>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${CSS}" />
+  	<if "${sd.AppCSS}" != "">
+  	  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}" />
+  	</if>
+    <SCRIPT LANGUAGE="JavaScript" SRC="apps/sis/script/HashTable.js"></SCRIPT>
+  	<if "${sd.AppScript}" != "">
+      <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+    </if>
+    <SCRIPT type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=apps/sis/script/manageMain.js"></SCRIPT>		
+    <link rel="stylesheet" type="text/css" href="apps/core/css/frameset/toolbar_${CSS}" />
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=apps/core/scripts/frameset/toolbar.js&CSS=${CSS}"></script>
+
+
+<style>
+<!--
+input{border-width:0px;}
+input.text{border-width:1px;}
+body{
+    margin:0px;
+    padding:0px;
+    overflow:hidden;
+}
+-->
+</style>
+<script>
+<!--
+var roleID="";
+var indexID="";
+var ruleType;
+var RSTable = null;
+
+/* On recupere les variables actives */
+
+function getIndex(curIndex){
+  indexID = curIndex;
+  if(indexID!="" && roleID!=""){
+    vUrl = "SisManager?Action=GetSecurityRole&Template=apps/sis/templates/securityRole.htm&UseFM=yes&curIndex=" + curIndex + "&currRole=" + roleID;
+    window.open(vUrl,'mainSis');
+  }
+}
+
+function getRoles(currRole){
+  roleID = currRole;
+  if(indexID!="" && roleID!=""){
+    vUrl = "SisManager?Action=GetSecurityRole&Template=apps/sis/templates/securityRole.htm&UseFM=yes&curIndex=" + indexID + "&currRole=" + roleID;
+    window.open(vUrl,'mainSis');
+  }
+}
+
+/* On affiche les droits du role et de l'index actif */
+
+function hideAllDiv(){
+  <list fmroot.SECURITYROLE.ROLES.ROLE as ROLE>
+    <list fmroot.SECURITYROLE.INDEXES.INDEX as INDEX>
+      document.getElementById('div${ROLE._text}${INDEX[0].DKEY._text}').style.display = "none";
+    </list>
+  </list>
+}
+
+function showRightDiv(activeIndex,activeRole){
+  hideAllDiv();
+  var theRightDiv = 'div'+activeRole+activeIndex;
+  document.getElementById(theRightDiv).style.display = "block";
+}
+
+/* Fonction d'envoi au serveur */
+
+function setRights() {
+  var vPrefixUrl;
+  var vUrl;
+  var xmlHttp;
+  var right =
+  vPrefixUrl = "Right"
+              + "?ActorType=role"
+              + "&DBName=${sd.dPortalDBName}"
+              + "&StorageDB=${sd.SisSecurityDataBase}"
+              + "&TableName=CSFTPAR"
+              + "&Service=sis"
+              + "&SuppId="
+              + "&RecordKey=" + indexID;
+  var obj = document.getElementById('div'+ roleID + indexID);
+  var vTabs = obj.getElementsByTagName('INPUT');
+  for (var i = 0; i < vTabs.length; i++) {
+    var elt = vTabs[i];
+    if( elt.getAttribute('csRight') == 'INITALL' || elt.getAttribute('csRight') == 'BUILDALL' || elt.getAttribute('csRight') == 'INCINDEX' || elt.getAttribute('csRight') == 'CREATE') {
+        vPrefixUrl = "Right"
+              + "?ActorType=role"
+              + "&DBName="
+              + "&StorageDB=${sd.SisSecurityDataBase}"
+              + "&TableName="
+              + "&Service=sis"
+              + "&SuppId="
+              + "&RecordKey=";
+    }
+    var vUrl   = vPrefixUrl + "&ActorName=" + roleID
+               + "&RightName=" + elt.getAttribute('csRight');
+    if (elt.type == 'checkbox' && elt.checked) {
+      var vUrl = vUrl + "&Command=set";
+    }
+    else {
+      var vUrl = vUrl + "&Command=unset";
+    }
+    xmlHttp = XmlHttp.create();
+    xmlHttp.open("POST", vUrl, false);
+    xmlHttp.send(null);
+  }
+  vFramePhantom.initSis();
+  vUrl = "SisManager?Action=GetSecurityRole&Template=apps/sis/templates/securityRole.htm&UseFM=yes&curIndex=" + indexID + "&currRole=" + roleID;
+  window.open(vUrl,'mainSis');
+}
+
+  function initRights(curIndex, currRole) {
+     if (curIndex != "") {
+        roleID = currRole;
+        indexID = curIndex;
+        showRightDiv(indexID,roleID);
+        if (currRole != "") {
+          var xmlHttp;
+          var vUrl = "SisManager"
+                + "?Action=GetActorRights"
+                + "&RoleName=" + currRole
+                + "&IndexdKey=" + indexID;
+          xmlHttp = XmlHttp.create();
+          xmlHttp.open("POST", vUrl, false);
+          xmlHttp.send(null);
+          getRights(xmlHttp.responseText, curIndex, currRole);
+        }
+     } else {
+         showMenuIndexation();
+         showMenuEditer();
+     }
+  }
+
+  function getRights(xmlRights, curIndex, currRole) {
+    xmlDoc = XmlDocument.create();
+    xmlDoc.loadXML(xmlRights);
+    for(var i=0; i < xmlDoc.documentElement.childNodes.length; i++) {
+      var rec = xmlDoc.documentElement.childNodes[i];
+      if (rec.nodeName != "#text") {
+        value = rec.firstChild.nodeValue;
+        var obj = document.getElementById(rec.nodeName + currRole + curIndex);
+        if (obj != null) {
+          if (value == "true") {
+            obj.setAttribute('checked', true);
+          }
+          else {
+             obj.removeAttribute('checked');
+             //obj.checked = false;
+          }
+        }
+      }
+    }
+  }
+-->
+</script>
+</head>
+<body onload="initRights('${curIndex}','${currRole}'); initRedirectTemplate('securityRole.htm'); showIndex('RIGHTS');">
+
+    <div id="cssmenu">
+        <ul>
+            <li class="active has-sub"><a href="#"><span>${tr.OverallActions}</span></a>
+                <ul>
+    <if "${sd.SisSecurity}" != "true" || ("${hasRight(CREATE,sis,user,${se.usercode})}" == "yes")>
+                    <li class="last"><a href="javascript:window.open('SisManager?Action=GetIndexCreationInfo&Template=../apps/sis/templates/index_create.htm&IndexName=','_self');"><span><img src="icons/icon16/icon_plus.png">&nbsp;${tr.CreateNewIndex}</span></a></li>
+    </if>
+    <if "${sd.SisSecurity}" != "true" || ("${hasRight(INITALL,sis,user,${se.usercode})}" == "yes")>
+                    <li class="last"><a href="javascript:cmdIndexAll('InitAllIndex');"><span><img src="icons/icon16/icon_open.png">&nbsp;${tr.Init_All}</span></a></li>
+    </if>
+    <if "${sd.SisSecurity}" != "true" || ("${hasRight(BUILDALL,sis,user,${se.usercode})}" == "yes")>
+                    <li class="last"><a href="javascript:cmdIndexAll('IndexAll');"><span><img src="icons/icon16/icon_plus.png">&nbsp;${tr.Indexation_All}</span></a></li>
+                    <li class="last"><a href="javascript:cmdIndexAll('UnindexAllTables');"><span><img src="icons/icon16/icon_dbase.png">&nbsp;${tr.UnIndex_All_Tables}</span></a></li>
+    </if>
+                    <li class="last"><a href="javascript:window.open('SisManager?Action=GetIndexList&Template=apps/sis/templates/manage_main.htm&indexName=undefined','_self');"><span><img src="icons/icon16/icon_synchro.png">&nbsp;${tr.TablesAssociations}</span></a></li>
+                </ul>
+            </li>
+            
+            <li class="active has-sub"><a href="#"><span>${tr.Navigate}</span></a>
+                <ul>
+                    <li class="last"><a href="javascript:window.open('SisManager?Action=GetIndexList&Template=../apps/sis/templates/index_list.htm','_self');"><span><img src="icons/icon16/icon_home.png">&nbsp;${tr.MainPage}</span></a></li>
+    <if "${sd.SisSecurity}" != "true" || ("${hasRight(RIGHT,sis,user,${se.usercode},${sd.dPortalDBName},CSFTPAR,'')}" == "yes")>
+                    <li class="last"><a href="javascript:window.open('SisManager?Action=GetSecurityRole&Template=apps/sis/templates/securityAut.htm&indexName=undefined','_self');"><span><img src="icons/icon16/icon_secu.png">&nbsp;${tr.SecurityByAuth}</span></a></li>
+    </if>
+    <if "${sd.SisSecurity}" != "true" || ("${hasRight(INCINDEX,sis,user,${se.usercode})}" == "yes")>
+        <if "${sys.sis-gwt}" =="true">
+                    <li class="last">
+                        <a  <if "${se.CSRFId}" != "">
+                               href="javascript:window.open('ShowPage?Template=apps/sis/templates/gwt/index.html&CSRFId=${se.CSRFId}','IncIndexMgr');"
+                            <else>
+                               href="javascript:window.open('apps/sis/templates/gwt/index.html','IncIndexMgr');"
+                            </if>
+                        ><span><img src="icons/icon16/icon_plus.png">&nbsp;${tr.Mnu_IncrementalIndexing_Caption}</span></a>
+                    </li>
+        <else>
+                    <li class="last"><a href="javascript:window.open('SisManager?Action=GetIncIndexTasks&Template=apps/sis/templates/IncIndexTasks.htm','_self');"><span><img src="icons/icon16/icon_cogs.png">&nbsp;${tr.Mnu_IncrementalIndexing_Caption}</span></a></li>
+        </if>
+    </if>
+                </ul>
+            </li>
+        </ul>
+    </div>
+
+	<div style="position:absolute;top:50px;left:0px;bottom:0px;right:0px;">
+    <!-- Liste des Index -->
+    <div style="position:absolute;top:0px;left:0px;height:50%;width:50%;overflow-y:auto;">
+      <table style="border-color:#C7C7C7;border-width:1px;border-style:solid" border="0" id="IndexTab" width="100%">
+          <tr>
+            <th>&nbsp;&nbsp;${tr.IndexList}</th> 
+          </tr>
+          <tr>
+            <td align="left">
+              <form id="work">
+              <list fmroot.SECURITYROLE.INDEXES.INDEX as INDEX>
+                <div id="divIndexSet.RS1.R${INDEX[0].DKEY._text}" style="display:none;" align="left">
+                  <input name="radio"  type="radio" id="${INDEX[0].DKEY._text}" onClick="getIndex('${INDEX[0].DKEY._text}')" <if curIndex = INDEX[0].DKEY._text> checked </if> />${INDEX[0].NAME._text}<br/>
+                </div>
+              </list>
+              </form>
+            </td>
+          </tr>
+        </table>
+    </div>
+  
+    <!-- Liste des Roles -->
+    <div style="position:absolute;top:50%;left:0px;height:50%;width:50%;overflow-y:auto;">
+      <table style="border-color:#C7C7C7;border-width:1px;border-style:solid;height:100%;" border="0" id="IndexTabRoles" width="100%">
+    	  <tr>
+    		  <th>&nbsp;&nbsp;${tr.RoleList}</th>
+    	  </tr>
+        <tr>
+          <td align="left">
+            <list fmroot.SECURITYROLE.ROLES.ROLE as ROLE>
+              <input type="radio" name="radioRoles" id="${ROLE._text}" onClick="getRoles('${ROLE._text}');" <if currRole = ROLE._text> checked </if> />${ROLE._text}<br/>
+            </list>
+          </td>
+        </tr>
+      </table>
+    </div>
+		
+	</div>
+		
+</div>
+
+<div style="position:absolute;top:50px;right:0px;height:100%;left:50%;overflow-y:auto;">
+       <list fmroot.SECURITYROLE.ROLES.ROLE as ROLE>
+           <list fmroot.SECURITYROLE.INDEXES.INDEX as INDEX>
+             <div id="div${ROLE._text}${INDEX[0].DKEY._text}" style="display:none;" align="center">
+                       <table style="border-color:#C7C7C7;border-width:1px;border-style:solid" border="0" id="IndexTabRights" width="100%">
+                         <tr>
+                             <th>&nbsp;&nbsp;${tr.AuthorizationList} ${tr.For} ${ROLE._text} ${tr.On} ${INDEX[0].NAME._text}</th>
+                         </tr>
+                         <tr>
+                           <td align="left">
+                             &nbsp;&nbsp;<input type="checkbox" id="SEARCH${ROLE._text}${INDEX[0].DKEY._text}"  csRight="SEARCH"  onClick="setAttribCheck(this);"/>${tr.Search}<br/>
+                             &nbsp;&nbsp;<input type="checkbox" id="INIT${ROLE._text}${INDEX[0].DKEY._text}" csRight="INIT" onClick="setAttribCheck(this);"/>${tr.Init}<br/>
+                             &nbsp;&nbsp;<input type="checkbox" id="BUILD${ROLE._text}${INDEX[0].DKEY._text}" csRight="BUILD" onClick="setAttribCheck(this);"/>${tr.Build}<br/>
+                             &nbsp;&nbsp;<input type="checkbox" id="DELETE${ROLE._text}${INDEX[0].DKEY._text}" csRight="DELETE" onClick="setAttribCheck(this);"/>${tr.Delete}<br/>
+                             &nbsp;&nbsp;<input type="checkbox" id="RIGHT${ROLE._text}${INDEX[0].DKEY._text}" csRight="RIGHT" onClick="setAttribCheck(this);"/>${tr.Right}<br/>
+                             &nbsp;&nbsp;<input type="checkbox" id="MODIFY${ROLE._text}${INDEX[0].DKEY._text}" csRight="MODIFY" onClick="setAttribCheck(this);"/>${tr.Modify}<br/>
+                             <br/><br/>
+                             <if "${sd.SisSecurity}" != "true" || "${hasRight(CREATE,sis,user,${se.usercode})}" == "yes">
+                               &nbsp;&nbsp;<input type="checkbox" id="CREATE${ROLE._text}${INDEX[0].DKEY._text}" csRight="CREATE" onClick="setAttribCheck(this);"/>${tr.Create}<br/>
+                             </if>
+                             <if "${sd.SisSecurity}" != "true" || "${hasRight(INCINDEX,sis,user,${se.usercode})}" == "yes">
+                               &nbsp;&nbsp;<input type="checkbox" id="INCINDEX${ROLE._text}${INDEX[0].DKEY._text}" csRight="INCINDEX" onClick="setAttribCheck(this);"/>${tr.IncrementalIndex}<br/>
+                             </if>
+                             <if "${sd.SisSecurity}" != "true" || "${hasRight(INITALL,sis,user,${se.usercode})}" == "yes">
+                               &nbsp;&nbsp;<input type="checkbox" id="INITALL${ROLE._text}${INDEX[0].DKEY._text}" csRight="INITALL" onClick="setAttribCheck(this);"/>${tr.InitAll}<br/>
+                             </if>
+                             <if "${sd.SisSecurity}" != "true" || "${hasRight(BUILDALL,sis,user,${se.usercode})}" == "yes">
+                               &nbsp;&nbsp;<input type="checkbox" id="BUILDALL${ROLE._text}${INDEX[0].DKEY._text}" csRight="BUILDALL" onClick="setAttribCheck(this);"/>${tr.BuildAll}<br/>
+                             </if>
+ 														 <a class="button" border="0" href="#" onclick="setRights();" style="margin-left:45%"><span><img src="icons/icon16/floppy.gif" border="0" class="icon">${tr.Save}</span></a>
+                           </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+              </div>
+           </list>
+         </list>
+      <form name="updateRight" action="Right">
+         <input type="hidden" name="ActorType" />
+         <input type="hidden" name="ActorName" />
+         <input type="hidden" name="Service" />
+         <input type="hidden" name="DBName"/>
+         <input type="hidden" name="TableName"/>
+         <input type="hidden" name="RecordKey"/>
+         <input type="hidden" name="SuppId"/>
+         <input type="hidden" name="RightName"/>
+         <input type="hidden" name="Command" />
+      </form>
+    <SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+</div>
+<div id="curseur" class="infobulle"><i></i></div>
+</body>
+</html>

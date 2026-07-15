@@ -1,0 +1,273 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+  <head>
+    <!-- Version  : $Revision: 1.4 $ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite}</title>
+    
+    <meta http-equiv="pragma" content="no-cache">
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+    </if>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}">
+    <SCRIPT LANGUAGE="JavaScript" SRC="scripts/ecsform.js"></SCRIPT>
+    <script>
+    var countUKFields = 1;
+    var countDocUKFields = 1;
+    function checkAllRules(cmb){
+	 	var idx=cmb.parentNode.cellIndex;
+	 	var tab=cmb.parentNode.parentNode.parentNode;
+	 
+	 	for(i=1;i<tab.rows.length;i++){
+	 		var chk=tab.rows[i].cells[idx].getElementsByTagName("input")[0]
+	 		if(!chk.disabled){
+	 			chk.checked=cmb.checked;
+	 		}
+	 	}
+	}
+	
+	function getDataRules(){
+		var TableName="${TableName}";
+		var DBName = "${DBName}";
+		var prfCode = "${ProfileCode}";
+		if(TableName == ""){
+			TableName = "Generic";
+			DBName = "DBGen";
+			prfCode = "PrfGen";
+		}
+		
+		var rName = DBName + "_" + TableName;
+		if(prfCode !=""){
+			rName+="_" + prfCode;
+		}
+		var ret="<TableName name='"+rName+"'><rules>";
+		var action = "",rulename = "", ukfield = "", dble = "false";
+		
+		var selDoublon = document.frmRadio.DOUBLON;
+		for (i=0; i<selDoublon.length; i++){
+			if (selDoublon[i].checked == true){
+				rulename = selDoublon[i].getAttribute("name")+ "_"  + DBName + "_" + TableName;
+				if(prfCode !=""){
+					rulename+="_" + prfCode;
+				}
+				action = selDoublon[i].value;
+				if(action == "DUPLICATE"){
+					dble = "true";
+				}
+				
+				var UKRecOptions = document.frmRadio.UNICITYFIELDCHECK;
+				if(countUKFields == 1){
+					if(UKRecOptions.selectedIndex!=-1){
+						ukfield = UKRecOptions.options[UKRecOptions.selectedIndex].value;
+					}
+				}else{
+					for(j=0; j< UKRecOptions.length; j++){
+						var e = UKRecOptions[j];
+						if(e.selectedIndex!=-1){
+							if(ukfield!=""){
+								ukfield = ukfield + "," + e.options[e.selectedIndex].value;
+							}else{
+								ukfield = e.options[e.selectedIndex].value;
+							}						
+						}
+					}
+				}
+				ret +='<rule>\n';
+				ret +='	<rulename>'+rulename+'</rulename>\n';
+				ret +='	<classname>es.cls.core.pivot.PivotImportRuleImpl</classname>\n';
+				ret +='	<classparams>\n';
+				ret +='		<rulename>'+rulename+'</rulename>\n';
+				ret +='		<dbname>'+DBName+'</dbname>\n';
+				ret +='		<tablename>'+TableName+'</tablename>\n';
+				ret +='		<profile>'+prfCode+'</profile>\n';
+				ret +='		<double>'+dble+'</double>\n';
+				ret +='		<unicityfieldcheck>'+ukfield+'</unicityfieldcheck>\n';
+				ret +='		<actionondouble>'+action+'</actionondouble>\n';
+				ret +='	</classparams>\n';
+				ret +='</rule>\n';				
+			}
+		}
+		dble = "false";
+		var selDocRev = document.frmRadio.DOCREVISION;
+		for (i=0; i<selDocRev.length; i++){
+			if (selDocRev[i].checked == true){
+				rulename = selDocRev[i].getAttribute("name")+ "_"  + DBName + "_" + TableName;
+				if("${ProfileCode}" !=""){
+					rulename+="_${ProfileCode}";
+				}
+				ukfield = "";
+				action = selDocRev[i].value;
+				if(action == "NEWDOC"){
+					dble = "true";
+				}
+
+				var UKOptions = document.frmRadio.UNICITYDOCFIELDCHECK;
+				if(countDocUKFields == 1){
+					ukfield = UKOptions.options[UKOptions.selectedIndex].value;
+				}else{
+					for(k=0; k< UKOptions.length; k++){
+						var e = UKOptions[k];
+						if(e.selectedIndex!=-1){
+							if(ukfield!=""){
+								ukfield = ukfield + "," + e.options[e.selectedIndex].value;
+							}else{
+								ukfield = e.options[e.selectedIndex].value;
+							}						
+						}
+					}
+				}				
+
+				ret +='<rule>\n';
+				ret +='	<rulename>'+rulename+'</rulename>\n';
+				ret +='	<classname>es.cls.core.pivot.PivotImportDocRuleImpl</classname>\n';
+				ret +='	<classparams>\n';
+				ret +='		<rulename>'+rulename+'</rulename>\n';
+				ret +='		<dbname>'+DBName+'</dbname>\n';
+				ret +='		<tablename>'+TableName+'</tablename>\n';
+				ret +='		<double>'+dble+'</double>\n';
+				ret +='		<unicityfieldcheck>'+ukfield+'</unicityfieldcheck>\n';
+				ret +='		<actionondouble>'+action+'</actionondouble>\n';
+				ret +='	</classparams>\n';
+				ret +='</rule>\n';	
+			}
+		}
+		ret+= "</rules></TableName>";
+		return ret; 
+	}
+	
+	function decCount(type){
+		if(type == "rec"){
+			countUKFields = countUKFields - 1;
+		}else if (type == "doc"){
+			countDocUKFields = countDocUKFields - 1;
+		}
+	}
+	
+	function incCount(type){
+		if(type == "rec"){
+			countUKFields = countUKFields + 1;
+		}else if (type == "doc"){
+			countDocUKFields = countDocUKFields + 1;
+		}
+	}
+      
+    </script>
+     <!--
+        <params>
+          <param>
+        	<command>Select ${db.FIELDS} From CSTABLES Where TableName='${TableName}' And DBName='${DBName}'</command>
+            <DBName>${DBName}</DBName>
+            <TableName>${TableName}</TableName>
+            <rs>CSTABLES</rs>
+            <xml>yes</xml>
+          </param>          
+        </params>
+        -->
+  </head>
+  <body>   
+  		<center>
+  			
+  			<strong><if ProfileCode>
+  						${ProfileCode} 
+  					<else>
+  						<if TableName=="">${tr.Generic}<else>${TableName}</if>
+  					</if>
+  					 ${tr.DataRules}
+  			</strong>
+  			<hr width="90%">
+  		</center>
+		
+		<form name="frmRadio">
+
+		<div id="divRule"> 
+		<center><table  id="rule_table" width="90%" cellpadding="0" cellspacing="0" border="0" >
+	 		<tr>
+	 			<th colspan="9">${tr.OnDoubleRecordsDo}</th>
+	 		</tr>
+	 		<tr height="50" type="RECORD">
+	 			<td>
+	 				<input id="ACT_DOUBLON" name="DOUBLON" type="radio" value="DUPLICATE"/>${tr.DoNothing} 
+                </td>
+                <td>
+	 				<input id="ACT_DOUBLON" name="DOUBLON" type="radio" value="UPDATE" checked />${tr.UpdateExist} 
+                </td>
+                 <td colspan="4">
+	 				<input id="ACT_DOUBLON" name="DOUBLON" type="radio" value="IGNORE" />${tr.IgnoreNew} 
+                </td>
+                <td >${tr.CheckUnicityOnField} ${tr.IfEmptyUKField}</td>
+                <td >
+	  	    		<a border="0" href="#" title="${tr.Delete}" onclick="removeRow(getBlockCell(this));decCount('rec');"><img src="icons/icon16/delete.gif" border="0" class="icon"></a>
+	  	    		<a border="0" href="#" title="${tr.Add}" onclick="cloneRow(getBlockCell(this));incCount('rec');"><img src="icons/icon16/add1.gif" border="0" class="icon"></span></a>
+    			</td>
+	 		</tr>
+	 		<tr>
+	 			<td align="right" colspan="9">
+	 				<table border="0"  cellpadding="2" cellspacing="0" id="RECFIELDS">
+    		        	<tbody >
+     					<tr><td>
+			 				<select id="UNICITYFIELDCHECK" size="1" name="UNICITYFIELDCHECK">                
+			 				  <if CSTABLES && CSTABLES.CSTABLES && CSTABLES.CSTABLES.record.FIELDS.table.field>   
+			                  	<foreach field in CSTABLES.CSTABLES.record.FIELDS.table.field>		                  
+			                      	<option value="${field.name._text}">${field.desc}</option>
+			                  	</foreach>
+			                  </if>
+		              		</select>
+			            </td></tr>
+			            </tbody>
+			       </table>
+	 			</td>
+	 		</tr>
+	 		<tr>
+	 			<th colspan="9">${tr.DocumentsVersioning}</th>
+	 		</tr>
+	 		<tr height="50"  type="FILE">
+	 			<td>
+	 				<input id="VersionType" name="DOCREVISION" type="radio" value="NEWDOC" />${tr.NewDocument} 
+                </td>
+                <td>
+	 				<input id="VersionType" name="DOCREVISION" type="radio" value="OVERRIDE" checked/>${tr.Overwrite}
+                </td>
+                <td>
+	 				<input id="VersionType" name="DOCREVISION" type="radio" value="IGNORE"/>${tr.IgnoreNew} 
+                </td>
+	 			<td>
+	 				<input id="VersionType" name="DOCREVISION" type="radio" value="MAJVERSION"/>${tr.NewVersion} 
+                </td>
+                <td>
+	 				<input id="VersionType" name="DOCREVISION" type="radio" value="MINVERSION"/>${tr.NewRelease} 
+                </td>
+                <td>
+	 				<input id="VersionType" name="DOCREVISION" type="radio" value="MDFVERSION"/>${tr.NewModif} 
+                </td>
+                <td>${tr.CheckUnicityOnField}</td>
+                <td>
+	  	    		<a border="0" href="#" title="${tr.Delete}" onclick="removeRow(getBlockCell(this));decCount('doc');"><img src="icons/icon16/delete.gif" border="0" class="icon"></a>
+	  	    		<a border="0" href="#" title="${tr.Add}" onclick="cloneRow(getBlockCell(this));incCount('doc');"><img src="icons/icon16/add1.gif" border="0" class="icon"></span></a>
+    			</td>           
+	 		</tr>
+	 		<tr>
+	 			<td align="right" colspan="9">
+	 				<table border="0"  cellpadding="2" cellspacing="0" id="FIELDS">
+    		        	<tbody >
+     					<tr><td>
+			 				<select id="UNICITYDOCFIELDCHECK" size="1" name="UNICITYDOCFIELDCHECK">                
+			                    <option value="DOCNAME" selected><desc>DocName</desc></option>
+	                      		<option value="DESCRIPTION" ><desc>Description</desc></option>
+	                      		<option value="RECORDKEY" ><desc>RecordKey</desc></option>
+	                      		<option value="DBNAME" ><desc>DBName</desc></option>
+	                      		<option value="TABLENAME" ><desc>TableName</desc></option>	                      					                      		
+	                      		<!-- <option value="VERSION" ><desc>MajorVersion + MinorVersion</desc></option> -->
+	                      		<option value="CATEGORY" ><desc>Category</desc></option>
+			               </select>
+			            </td></tr>
+			            </tbody>
+			       </table>
+	 			</td>
+	 		</tr>
+ 		</table>
+ 		</center>
+	   </div>
+	   </form>
+  <body>
+</html>

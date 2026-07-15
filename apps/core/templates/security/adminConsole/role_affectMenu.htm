@@ -1,0 +1,136 @@
+<html>
+  <!-- template ${Template} -->
+  <head>
+  <!-- Version : $Revision: 1.19 $ -->
+  <title>${tr.EverSuite} - ${tr.ChooseStorageServer}</title>
+  
+  <meta http-equiv="pragma" content="no-cache"/>
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/>
+  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+  <script language=JavaScript src="apps/core/scripts/frameset/adminconsole.js"></script>
+   <script>
+    var xmlHttpTmp = XmlHttp.create();
+    function sendURL(sURL,data) {
+      xmlHttpTmp.open('POST', sURL , false);
+      xmlHttpTmp.setRequestHeader('charset', 'UTF-8');
+      xmlHttpTmp.setRequestHeader('RequestType', 'XmlHttpStream');
+      if (data) {
+        xmlHttpTmp.send(data);
+      } else {
+        xmlHttpTmp.send('');
+      }
+      var responseText = xmlHttpTmp.responseText;
+      if(responseText.indexOf('yes') == -1 ){
+        alert(responseText);
+      }
+      return responseText;
+    }
+
+     function removeMenu(){
+       var ifrRoleMenu = window.frames['ifr_rolemenus'];
+       var ifrRoleMenuList = ifrRoleMenu.document.getElementsByTagName('input');
+       var zUrl = "CoreMng?Category=Role&Action=RemoveMenu&RoleName=${RoleName}&RoleKey=${RoleKey}";
+       for( var i = 0 ; i < ifrRoleMenuList.length ; i++ ) {
+         if(ifrRoleMenuList[i].checked == true){
+           var zVal = ifrRoleMenuList[i].getAttribute('csValue');
+           if(zVal){
+             var xmlURL = zUrl+"&MenuName="+zVal;
+             sendURL(xmlURL, '');
+           }
+         }
+       }    
+       document.location = document.location.href;
+     }
+     
+     function addMenu(){
+       var ifrAllMenu = window.frames['ifr_allmenus'];     
+       var ifrAllMenuList = ifrAllMenu.document.getElementsByTagName('input');
+       var zUrl = "CoreMng?Category=Role&Action=AffectMenu&RoleName=${RoleName}&RoleKey=${RoleKey}";
+       for( var i = 0 ; i < ifrAllMenuList.length ; i++ ) {
+         if(ifrAllMenuList[i].checked == true){
+           var zVal = ifrAllMenuList[i].getAttribute('csValue');
+           if(zVal){
+             var xmlURL = zUrl+"&MenuName="+zVal;
+             sendURL(xmlURL, '');
+           }
+         }
+       }  
+       document.location = document.location.href;
+     }  
+     
+     function hideAffectedMenus(){
+      var roleMenuList = window.frames['ifr_rolemenus'].document.getElementsByTagName('input');
+      var allMenuList = window.frames['ifr_allmenus'].document.getElementsByTagName('input');   
+
+        for(var i = 0 ; i < roleMenuList.length ; i++){
+           var zValue = roleMenuList[i].getAttribute('csValue');
+           if(zValue){
+            for(var j = 0 ; j < allMenuList.length ; j++){
+              if(zValue && allMenuList[j].getAttribute('csValue') == zValue){ 
+                window.frames['ifr_allmenus'].document.getElementById("div_"+zValue).style.display = "none";
+              }   
+            }
+           }
+        }
+      }      
+   </script>
+   <style>
+     iframe{
+       border:1px solid #C4C4C4;
+     }
+   </style>
+</head>
+
+<body onLoad="hideAffectedMenus();resizeIframe('ifr_rolemenus','185',true);resizeIframe('ifr_allmenus','185',true);loaderManage()" onResize="resizeIframe('ifr_rolemenus','185',true);resizeIframe('ifr_allmenus','185',true);">
+<center>
+
+<div id="container_loading" style="display:block;">
+  <img src="images/loadingbar.gif" style="margin-top:15%">
+</div>
+
+<div id="container_loaded" style="display:none;">
+  <table width="95%" height="98%" border="0" cellpadding="0" cellspacing="0" style="margin-top:1%;border:1px solid #C4C4C4;"> 
+    <tr>
+      <th>
+        <img src="icons/icon32/menu_tree.png" style="float:left"><div class="frametitle">${RoleName}&nbsp;:&nbsp;${tr.adminConsole_EditMenu}</div>
+      </th>
+    </tr>
+    <tr>
+      <td>
+        <table width="100%" height="100%" border="0" cellpadding="0" cellspacing="0"> 
+          <tr style="vertical-align:top;">
+            <td>
+              <h3>${tr.RoleMenu}</h3>
+              <iframe src="CoreMng?Template=apps/core/templates/security/adminConsole/role_ifr_rolemenus.htm&Category=Role&Action=GetMenus&UseFM=yes&RoleName=${RoleName}&RoleKey=${RoleKey}&FieldName=NAME" target="_self" style="margin-left:3%;" width="94%" frameborder="0" id="ifr_rolemenus" name="ifr_rolemenus"></iframe>         
+            </td>
+            <td>
+              <div style="position:relative;top:1px;" id="iconPos">
+                <img src="icons/icon16/vector_arrowRight.png" onClick="removeMenu();" style="cursor:pointer" title="${tr.RemoveMenus}"><br /><br /><br />
+                <img src="icons/icon16/vector_arrowLeft.png" onClick="addMenu();" style="cursor:pointer" title="${tr.AddMenus}">
+              </div>
+            </td>
+            <td>
+              <h3>${tr.OtherMenu} *</h3>
+              <iframe src="CoreMng?Template=apps/core/templates/security/adminConsole/role_ifr_allmenus.htm&Category=Role&Action=GetAppsMenus&UseFM=yes&RoleName=${RoleName}&RoleKey=${RoleKey}&FieldName=NAME" target="_self" style="margin-right:3%;" width="94%" frameborder="0" id="ifr_allmenus" name="ifr_allmenus"></iframe>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <div align="center" style="width:100%;text-align:center;font-size:10px;">
+          <i>
+            * ${tr.OnlyMenuOfApplicationShown}&nbsp;${RoleName}. <br />${tr.IfMenuMissPleaseCheckApp}<br />
+            ${tr.CautionFiltersAreCaseSensitive}          
+          </i>          
+        </div> 
+		<a class="button" border="0" href="#" onclick="window.open('ShowPage?Template=apps/core/templates/security/adminConsole/adminConsole.htm&UseFM=yes&AppName='+'${AppName}'+'&AppKey='+'${AppKey}'+'&RoleName='+'${RoleName}'+'&RoleKey='+'${RoleKey}'+'&UserCode='+'${UserCode}'+'&MaxSize='+'${MaxSize}','_self');" csTarget="_self"><span><img src="icons/icon16/arrow_left.gif" border="0" class="icon">${tr.Back}</span></a>
+      </td>
+    </tr>
+  </table>
+  </div>
+</center>
+</body>
+
+</html>

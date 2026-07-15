@@ -1,0 +1,139 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html>
+<head>
+<title>${tr.Item Search}</title>
+<link rel="stylesheet" type="text/css" href="apps/feeds/css/default.css" />
+<if "${sd.feeds-app-css}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.feeds-app-css}">
+</if>
+
+<style>
+  .label { width: 150px; float: left; }
+  .value { width: 300px;  }
+  .term  { width: 250px; float: left; }
+  .count { width: 50px;  }
+  .selected { background-color: #ccc; }
+  div {margin-top: 2px}
+  .ucinfo { border: 1px dotted silver; }
+</style>
+
+  <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+  <script>
+    var curDCharset = '${se.dcharset}';
+    if (curDCharset == '') {
+      curDCharset = 'UTF-8';
+    }
+    var xmlHttpHdsTpl = XmlHttp.create();
+    var asyncHdsTpl = false;
+    var xmlResponseText;
+    var fctXMLDoc = XmlDocument.create();
+    fctXMLDoc.async=false;
+    // EXECUTE URL IN THE SAME FRAME (RETURN A XMLDocument) //
+    function OpenXmlHttpSync(urlToOpen) {
+      xmlHttpHdsTpl.open("POST", urlToOpen, asyncHdsTpl);
+      xmlHttpHdsTpl.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+      xmlHttpHdsTpl.setRequestHeader('charset', curDCharset);
+      xmlHttpHdsTpl.setRequestHeader('RequestType', 'XmlHttpStream');
+      xmlHttpHdsTpl.send(null);
+      fctXMLDoc.loadXML(xmlHttpHdsTpl.responseText);
+      xmlResponseText = xmlHttpHdsTpl.responseText;
+
+      // Tester le retour
+      var resReturn = null;
+      if (fctXMLDoc.documentElement != null) {
+          resReturn = fctXMLDoc.documentElement;
+      }
+      return resReturn;
+    }
+    function search() {
+      document.getElementById("results").innerHTML = "wait...";
+      var sURL = "FTSearch?Template=apps/feeds/templates/itemList.htm"
+               + "&IndexName=FeedServerItems"
+               + "&Query=" + document.getElementById("query").value;
+      OpenXmlHttpSync(sURL);
+      document.getElementById("results").innerHTML = xmlResponseText;
+    }
+
+  function showUserChannelInfo(channelId, hitnbr) {
+      var elt = document.getElementById("userChannelInfo");
+      if (elt != null) {
+        elt.parentNode.innerHTML = "";
+      }
+      var objSubMode = document.getElementById("submode-" + hitnbr);
+      objSubMode.style.display = "";
+      objSubMode.innerHTML = "Loading...";
+      var sURL = "Feeds?FeedsService=ServiceChannels"
+               + "&action=currentUserChannel"
+               + "&Template=/apps/feeds/templates/userChannelInfo.htm"
+               + "&ChannelId="+channelId;
+      OpenXmlHttpSync(sURL);
+      objSubMode.innerHTML = xmlResponseText;
+      prepAutoComp();
+  }
+
+  function prepAutoComp() {
+  }
+
+  var curElt;
+  function subscribe(channelId) {
+      curElt = document.getElementById('closeMsg');
+      curElt.innerHTML = "${tr.Writing...}";
+      var sByMail = "0";
+      if (document.getElementById("byMail").checked) {
+        sByMail = "1";
+      }
+      var sURL = "Feeds?FeedsService=ServiceChannels"
+               + "&action=updateUserChannel"
+               + "&ChannelId="+channelId
+               + "&Tags="+document.getElementById("ucTags").value
+               + "&ByMail="+sByMail
+               + "&DigestMode="+document.getElementById("digestMode").value
+               + "&DigestRate="+document.getElementById("digestRate").value;
+      OpenXmlHttpSync(sURL);
+      //curElt.innerHTML = xmlResponseText;
+      hideUserChannelInfo();
+  }
+
+  function hideUserChannelInfo() {
+    curElt.parentNode.parentNode.parentNode.parentNode.innerHTML = '';
+  }
+    function previous() {
+      window.open("Feeds?FeedsService=ServiceChannels&action=getMyHome&Template=/apps/feeds/templates/home.htm&MaxChannels=10&MaxItems=15&MaxItemsChannels=10","_self");
+      //window.opener.refresh();
+    }
+function showHideDigestDiv() {
+  var elt = document.getElementById("byMail");
+  var div = document.getElementById("digest");
+  if (elt.checked) {
+    div.style.display = "block";
+  } else {
+    div.style.display = "none";
+  }
+}
+
+</script>
+</head>
+<body>
+  <img src     = "./icons/icon24/previous1.gif"
+       style   = "cursor:pointer;"
+       border  = "0"
+       title   = "${tr.Previous}"
+       onclick = "javascript:previous();"/><br />
+  ${tr.Previous}
+
+  <h1>${tr.Item Search}</h1>
+
+  <p>&nbsp;</p>
+  <form onsubmit="search(); return false;">
+  <div>
+    <span class="label">${tr.feeds-Query}</span>
+    <input id="query" name="query" type="text" size="40" />
+    <input type="button" value="${tr.Search}" onclick="search();" />
+  </div>
+  </form>
+
+  <p/>
+  <div id="results"></div>
+
+</body>
+</html>

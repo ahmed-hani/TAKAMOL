@@ -1,0 +1,176 @@
+<html <if "${se.language}"=="AR">  dir="rtl" <else> dir="ltr" </if>>
+<HEAD>
+<!-- Version : $Revision$ -->
+<!-- Template : ${Template} -->
+<META HTTP-EQUIV="PRAGMA" CONTENT="NO-CACHE" />
+<TITLE>${tr.EverSuite} - ${tr.ES-Archive}</TITLE>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+<script type="text/javascript" src="scripts/jquery-ui/js/jquery-1.6.2.min.js"></script>
+<script type="text/javascript" language="JavaScript" src="apps/ihm/scripts/uiManager.js"></script>
+<script type="text/javascript" language="JavaScript">
+	function setService(cleServ) {
+		try {
+			var strRet = "";
+			var strCmd = "Archives?Action=";
+
+			if (cleServ == "${se.ARCH_ENV_USER_SERVICE}") {
+				strCmd += "UserEndAlternateIdentity";
+			} else {
+				strCmd += "UserStartAlternateIdentity";
+				strCmd += "&Service=" + cleServ;
+			}
+
+			$.ajax({
+				type : 'POST',
+				url : strCmd,
+				async : false,
+				dataType : "text",
+				success : function(text) {
+					if (text == '1') {
+						$.ajax({
+							type : 'POST',
+							url : 'Archives?Action=UserGetSessionVariable',
+							async : false,
+							dataType : "text",
+							success : changeIndentity.refreshValues
+						});
+					}
+				}
+			});
+		} catch (e) {
+			alert(e);
+			alert("${tr.SelectDepartment}");
+		}
+	}
+	var changeIndentity = {};
+	changeIndentity.refreshValues = function(data) {
+		var infosArchives = $("div#archEnvUserInfos");
+		var separator = infosArchives.attr('csSeparateur');
+		if (!separator) {
+			separator = "/";
+		}
+		var elems = data.split(separator);
+		var retourInfos = {};
+		for ( var i = 0; i < elems.length; i++) {
+			var elem = elems[i];
+			var key = elem.split("=")[0];
+			var value = elem.split("=")[1];
+			if (key == "ARCH_ENV_USER_SERVICE_LIBELLE") {
+				retourInfos.ARCH_ENV_USER_SERVICE_LIBELLE = value;
+			} else if (key == "ARCH_ENV_USER_SERVICE_CODE") {
+				retourInfos.ARCH_ENV_USER_SERVICE_CODE = value;
+			} else if (key == "ARCH_ENV_USER_SITE_CODE") {
+				retourInfos.ARCH_ENV_USER_SITE_CODE = value;
+			} else if (key == "ARCH_ENV_USER_ALT_SERVICE_LIBELLE") {
+				retourInfos.ARCH_ENV_USER_ALT_SERVICE_LIBELLE = value;
+			} else if (key == "ARCH_ENV_USER_ALT_SERVICE_CODE") {
+				retourInfos.ARCH_ENV_USER_ALT_SERVICE_CODE = value;
+			} else if (key == "ARCH_ENV_USER_ALT_SITE_CODE") {
+				retourInfos.ARCH_ENV_USER_ALT_SITE_CODE = value;
+			} else if (key == "ARCH_ENV_USER_SERVICE") {
+				retourInfos.ARCH_ENV_USER_SERVICE = value;
+			} else if (key == "ARCH_ENV_USER_ALT_SERVICE") {
+				retourInfos.ARCH_ENV_USER_ALT_SERVICE = value;
+			}
+		}
+
+		infosArchives.find(".service").html(
+				retourInfos.ARCH_ENV_USER_SERVICE_LIBELLE);
+		infosArchives.find(".code")
+				.html(retourInfos.ARCH_ENV_USER_SERVICE_CODE);
+		if (retourInfos.ARCH_ENV_USER_SERVICE != retourInfos.ARCH_ENV_USER_ALT_SERVICE) {
+			infosArchives.find(".serviceAlt").html(
+					retourInfos.ARCH_ENV_USER_ALT_SERVICE_LIBELLE);
+			infosArchives.find(".codeAlt").html(
+					retourInfos.ARCH_ENV_USER_ALT_SERVICE_CODE);
+			$("font.workingForDepartment").show();
+		} else {
+			$("font.workingForDepartment").hide();
+		}
+
+		opener.updateServiceAndSiteInformation(retourInfos);
+	};
+
+	$(function() {
+		var infosArchives = $("div#archEnvUserInfos");
+		var serv = infosArchives.attr('csArchEnvUserService');
+		var servAlt = infosArchives.attr('csArchEnvUserAltService');
+		if (serv != servAlt) {
+			$("font.workingForDepartment").show();
+		}
+		
+		resizeIframe('Services');
+		preloader();
+	});
+
+	function resizeIframe(ifr) {
+		var myHeight = (screenHeight) * 1;
+		var mframe = document.getElementById(ifr);
+		mframe.style.height = (myHeight) * 1 + "px";
+	}
+
+	function preloader() {
+		$('#loader').hide();
+		$('#loaded').show();
+	}
+</script>
+<style type="text/css">
+body {
+	margin: 0px;
+	padding: 0px;
+}
+
+.infos {
+	font-weight: bold;
+}
+
+#Services {
+	padding-left: 10px;
+}
+
+.fontAdjust {
+	height: 100%;
+	width: 100%;
+}
+</style>
+</HEAD>
+<BODY onresize="resizeIframe('Services');">
+
+	<div id="loader"
+		style="display: block; position: relative; left: 50%; margin-top: 20%; margin-left: -110px;">
+		<img src="images/loadingbar.gif">
+	</div>
+
+	<div id="loaded" style="display: none;">
+		<form id="assoc" name="assoc">
+			<div id="archEnvUserInfos" csSeparateur="${Separateur}"
+				csArchEnvUserService="${se.ARCH_ENV_USER_SERVICE}"
+				csArchEnvUserAltService="${se.ARCH_ENV_USER_ALT_SERVICE;-1}">
+				<table width="100%" class="fontAdjust" height="100%" border="0"
+					cellpadding="0px" cellspacing="0px">
+					<tr>
+						<td width="160px" align="center"
+							style="background-color: #F2F2F2;">${tr.User} <B>${se.ARCH_ENV_USER_USERCODE}</B><br />
+							<br /> ${tr.Department_} <br /> <font class="service infos">${se.ARCH_ENV_USER_SERVICE_LIBELLE}</font><br />
+							(code : <font class="code">${se.ARCH_ENV_USER_SERVICE_CODE}</font>)<br />
+							<font class="workingForDepartment" color="#ff0000"
+							style="display: none"> <br /> <br />
+								${tr.WorkingForDepartment} :<br /> <font
+								class="serviceAlt infos">${se.ARCH_ENV_USER_ALT_SERVICE_LIBELLE}</font><br />
+								(code : <font class="codeAlt">${se.ARCH_ENV_USER_ALT_SERVICE_CODE}</font>)<br />
+								<br />
+						</font> <br /> <br /> <br />
+
+						</td>
+						<td><iframe width="100%" name="Services" id="Services"
+								height="100%"
+								src="Export?Template=/apps/ARCHIVES/Templates/core_ui/utilisateur/treeService&Max=5&TableName=CSUSER&multi=no"
+								frameborder="0" scrolling="auto" marginwidth="0px"
+								marginheight="0px"></iframe></td>
+					</tr>
+				</table>
+			</div>
+		</form>
+	</div>
+</BODY>
+</html>

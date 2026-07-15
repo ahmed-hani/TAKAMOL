@@ -1,0 +1,673 @@
+<html>
+  <!-- <template SQLEXPERT.htm> -->
+  <head>
+<!-- Version : $Revision: 1.84 $ -->
+    <!--<MXETA hXttp-equiv="PXRAGMA" cXontent="NXO-CACHE">-->
+    <title>${tr.EverSuite} - ${tr.ExpertSearch}</title>
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+    </if>
+<!--
+<assign sThereIsAMulti="false">
+<assign sAllControls="">
+<foreach fld in fields><if fld.multi=="checked"><assign sThereIsAMulti="true"></if><assign sAllControls=sAllControls+fld.control+"¤"></foreach>
+-->
+    <script>
+var s_sQM="${QueryMode}";
+var s_sSep="${Separator}";
+var s_sGQ="${GroupQuery}";
+var s_sSqlExpertReg01 = "";
+
+function fDebug(p_sMsg) { return confirm(p_sMsg); }
+
+function fBuildRequest(p_Ele) {
+  //confirm("fBuildRequest"); //-debug
+  var i, j, nbEl=(-1), cnt, iErreur, vOk;
+  var vEl, vEl2;
+  var sFld, sIde, sOp1, sVal, sVal2, sOp2, sSql="", ssVal, sOp2Pre="", sSql2="", sFunc, sControl="",
+    sMulti="", sSep="", sFTType="", sFlds="";
+  sFunc="${sd.AutoFunction}";
+  var foWk=document.forms.SQLEXPERTWork;
+  if(foWk)
+    nbEl=foWk.elements.length;
+  var elMOC = document.getElementById('MultiOperChoice');
+  var sMultiOper = 'OR';
+  if(elMOC) sMultiOper = elMOC.value;
+  for(iErreur=cnt=i=0; (0==iErreur) && (i<nbEl); i++) {
+    vEl=foWk.elements[i];
+    if(vEl.name == 'champ') {
+      sIde =vEl.getAttribute("ide");
+      sFld =vEl.value;
+      if(vOk=(sFld && sFld!='')) {
+        for(sOp1=sVal=sOp2='', j=0; j<nbEl; j++) {
+          vEl2 = foWk.elements[j];
+          if(sIde==vEl2.getAttribute("ide")) {
+            if(vEl2.name == 'op1')
+              sOp1=vEl2.value;
+            else if(vEl2.name == 'valeur') {
+              sVal=vEl2.value;
+              sControl=vEl2.getAttribute('csControl');
+              sMulti=vEl2.getAttribute('csMulti');
+              sSep=vEl2.getAttribute('csSep');
+              sFTType=vEl2.getAttribute('csFTType');
+              sTyp = vEl2.getAttribute('csType');
+              sFlds= vEl2.getAttribute('csFields');
+            } else if(vEl2.name == 'op2') {
+              sOp2=vEl2.value;
+            } else ;
+          }//if ide
+        }//for j
+      }//if vOk
+      if(vOk && sOp1!='' && (sVal!='' || sOp1 == 'IS NULL' || sOp1 == 'IS NOT NULL')) {
+        if(0<cnt && sOp2Pre=='') {
+          iErreur=1;
+          sSql="#Erreur1#";
+        } else {
+          if(1<cnt) sSql = '(' + sSql + ')';
+          if(0<cnt) sSql += ' ' + sOp2Pre + ' ';
+          sSql += fComposeVal(sFld, sFlds, sOp1, sVal, sTyp, sFTType, sMulti, sSep, sMultiOper, sFunc, sControl, s_sQM);
+          if(0<cnt) sSql2+=s_sSep+sOp2Pre+s_sSep;
+          sSql2+=sFld+s_sSep+sOp1+s_sSep+sVal;
+        }
+        cnt++;
+        sOp2Pre=sOp2;
+      } //if vOk
+    }//if champ
+  }//for i
+  if(p_Ele)
+    p_Ele.value=sSql2;
+  //if(!confirm("fBuildRequest\nsSql="+sSql+"\nsSql2="+sSql2)) sSql=""; //-debug
+  return sSql;
+}
+function fRestore(p_sQueryKey, p_sQueryName, p_sSql) {
+  //confirm("fRestore"); //-debug
+  var ssSql=null, ssNams=null, ssFld, sNams="champ,op1,valeur,op2", sFld="";
+  var lnSql=(-1), i, j, nbEl, cnt;
+  var vEl;
+  var foWk=document.forms.SQLEXPERTWork;
+  if(p_sSql /*&& p_sQueryKey && p_sQueryName*/ && foWk)
+  if(p_sSql != '' /*&& ""!=p_sQueryKey && ""!=p_sQueryName*/) {
+    ssSql=p_sSql.split(s_sSep);
+    lnSql=ssSql.length;
+    ssNams=sNams.split(",");
+    nbEl=foWk.elements.length;
+    s_sQueryKey=p_sQueryKey;
+    s_sQueryName=p_sQueryName;
+  }
+  for(i=0; i<nbEl; i++) {
+    vEl=foWk.elements[i];
+    if(0<vEl.getAttribute("ide"))
+      vEl.value = '';
+  }
+  for(cnt=i=0; i<lnSql; i++) {
+    if(0==i%4) cnt++;
+    vEl=fGetElemByNameAndIde(ssNams[i%4], cnt);
+    if(vEl) {
+      vEl.value=ssSql[i];
+      if(vEl.name == 'champ') {
+        sFld = vEl.value;
+        fOnChangeSqlExpert(vEl);
+      } else if(vEl.name == 'valeur') {
+        vEl.setAttribute('csFieldName', sFld);
+      } else if(vEl.name == 'op1') {
+        fOnChangeSqlExpert2(vEl);
+      }
+    } //if vEl
+  } //for i
+//  if(s_sQM == 'FullText') {
+//    for(i=0; i<nbEl; i++) {
+//      vEl=foWk.elements[i];
+//      if(vEl.name == 'op1')
+//        vEl.value = ':';
+//    }
+//  }
+}
+function sendSpec() {
+  fRechercher();
+}
+function fRechercher() {
+  var foWk, foSd;
+  var sSql="";
+  foWk=document.forms.SQLEXPERTWork;
+  foWkTB=document.forms.SqlToolBarWork;
+  var elTab=document.getElementById("SQLEXPERTTable01");
+  var elTA=document.getElementById("SQLEXPERTTextArea");
+  foSd=document.forms.SQLEXPERTSend;
+  var sFlds = "";
+  if(window.fGetFieldList)
+    sFlds = fGetFieldList();
+  if(!(elTab.getAttribute("disabled"))) {
+    sSql=fBuildRequest(null);
+  }
+  else {
+    sSql=elTA.value;
+    if("FullText" != s_sQM && sFlds && "" != sFlds)
+      foSd.Indicator.value = "CompleteQuery";
+  }
+  if(""==sSql) {
+    alert("${tr.YouMustEnterAtLeastOneSearchCriteria}");
+  } else if("#Erreur1#"==sSql) {
+    alert("${tr.YouShouldAddBooleanOperators}");
+  } else {
+    foSd.Query.value = sSql;
+    if("FullText"==s_sQM) {
+      foSd.action = 'FTSearch';
+      foSd.TableName.value=foSd.DBTable.value;
+    }
+    if(foWkTB) if(foWkTB.selForm) {
+      foSd.TargetTemplate.value=foWkTB.selForm.value;
+      foSd.Template.value      =foWkTB.selForm.value;
+    }
+    if("" == foSd.Indicator.value && sFlds && "" != sFlds) {
+      foSd.FieldList.value = sFlds;
+      foSd.Indicator.value = "FieldList";
+    }
+    if(window.fGetOrderBy) {
+      var sOrdr = fGetOrderBy();
+      if(sOrdr && ""!=sOrdr) {
+        foSd.OrderBy.value = sOrdr;
+      }
+    }
+    //if(confirm(fDumpForm(foSd))) //-debug
+    if ((parent.parent != undefined) && (parent.parent.header != undefined) && (parent.parent.header.DMSApplication != undefined)&& (self.parent.parent.header.DMSApplication!='')){
+    	var basketType = '';
+      	if (foWkTB.selForm.value == 'gThumbnailsIdents') {
+      		basketType = 'ESPhoto';
+      	}
+      	else {
+      		basketType = 'classic';
+      	}
+      	checkAddSecurityToken();
+      	self.parent.header.location=window.__ESSecurity.addSecurityToken('ShowPage?Template=ToolBar&DBName=${DBName}&TableName=${TableName}&BasketType=' + basketType);
+    }
+    foSd.submit();
+  }
+}
+function checkAddSecurityToken() {
+    if (!window.__ESSecurity){
+       window.__ESSecurity = {};
+    }
+    if (!window.__ESSecurity.addSecurityToken) {
+        window.__ESSecurity.addSecurityToken = donothing;
+    }
+  }
+  function donothing(url) {
+     return url;
+  }
+function fIsLinked(p_sCtrl) {
+  var bRet = false;
+  //fDebug(p_sCtrl);
+  if(p_sCtrl) {
+    var lnCtrl = p_sCtrl.length;
+    if(3 <= lnCtrl && p_sCtrl.substring(0, 3) == 'tm:')         bRet = true;
+    else if(5 <= lnCtrl && p_sCtrl.substring(0, 5) == 'link:')  bRet = true;
+    else if(6 <= lnCtrl && p_sCtrl.substring(0, 6) == 'link2:') bRet = true;
+  }
+  return bRet;
+}
+function fOnChangeSqlExpert(vSrcElt) {
+  vFrm=document.forms.SQLEXPERTWork;
+  for(ix=0; ix<vFrm.elements.length; ix++) {
+    vElt=vFrm.elements[ix];
+    if(vElt.name=='valeur' && vElt.getAttribute('ide')==vSrcElt.getAttribute('ide')) {
+      vElt.setAttribute('csFieldName', vSrcElt.value);
+      var elOpt=fGetOptionTagByValue(vSrcElt, vSrcElt.value);
+      if(elOpt) {
+        vElt.setAttribute('csFields', elOpt.getAttribute('csFields'));
+        vElt.setAttribute('csControl', elOpt.getAttribute('csControl'));
+        vElt.setAttribute('csMulti', elOpt.getAttribute('csMulti'));
+        vElt.setAttribute('csSep', elOpt.getAttribute('csSep'));
+        vElt.setAttribute('csFTType', elOpt.getAttribute('csFTType'));
+        vElt.setAttribute('csType', elOpt.getAttribute('csType'));
+        vElt.setAttribute('ReturnField', elOpt.value);
+        var el = document.getElementById("assist_" + vSrcElt.getAttribute("ide"));
+        if(fIsLinked(elOpt.getAttribute('csControl'))) {
+          if(el) el.style.display = 'block';
+        } else {
+          if(el) el.style.display = 'none';
+        }
+      }
+    }
+  } //for ix
+}
+function fOnChangeSqlExpert2(p_elSrc) {
+  if(s_sQM == "FullText") {
+    var vEl = fGetElemByNameAndIde('valeur', p_elSrc.getAttribute("ide"));
+    if(vEl) vEl.setAttribute('csInterval', p_elSrc.value);
+  } else {
+    //confirm(p_elSrc.tagName); //!debug!
+    var vEl = fGetElemByNameAndIde('valeur', p_elSrc.getAttribute("ide"));
+    if(p_elSrc.value == 'IS NULL' || p_elSrc.value == 'IS NOT NULL' ) {
+      //vEl.setAttribute('disabled', true);
+      vEl.style.display= "none";
+    } else {
+      //vEl.setAttribute('disabled', false);
+      vEl.style.display= "block";
+    }
+  }
+}
+function fOnLoadSqlExpert() {
+  fFillCombos();
+  fOnLoad();
+  var sCtrl = '${sAllControls}'; // + '¤link:TableName=CSTM_T;';
+  fDesactivateExpansion(document, sCtrl, '¤', 'TopicMapExpansion');
+  if("${sd.FT_SQLQBEResetOnLoad}" == "yes") {
+    fReset();
+  } else {
+    var fra = window.top.frames["sub"];
+    if(fra) {
+      var foMemo = fra.document.forms.Memo;
+      if(foMemo) {
+        if(foMemo.LastQueryID.value == 'SQLEXPERT_'+s_sQM)
+          fRestore('0', '', foMemo.LastQuery.value);
+      }
+    }
+  }
+}
+function fOnUnloadSqlExpert() {
+  var foSd = document.forms.SQLEXPERTSend;
+  var fra = window.top.frames["sub"];
+  if(fra) {
+    var foMemo = fra.document.forms.Memo;
+    if(foMemo) {
+      fBuildRequest(foSd.Query);
+      foMemo.LastQuery.value = foSd.Query.value;
+      foMemo.LastQueryID.value = 'SQLEXPERT_'+s_sQM;
+    }
+  }
+}
+function fGetElemByNameAndIde(p_sName, p_sIde) {
+  var foWk=document.forms.SQLEXPERTWork, elRet=null, ix=0;
+  for(; ix<foWk.elements.length; elRet=null, ix++) {
+    elRet=foWk.elements[ix];
+    if(p_sName==elRet.name && p_sIde==elRet.getAttribute('ide'))
+      break;
+  }
+  return elRet;
+}
+function fGetOptionTagByValue(p_elSel, p_sVal) {
+  var elRet=null;
+  for(var el=p_elSel.firstChild; null==elRet && null!=el; el=el.nextSibling) {
+    if("OPTION"==el.tagName && p_sVal==el.value)
+      elRet=el;
+  }
+  return elRet;
+}
+function fSeeRequest() {
+  var vEl=document.getElementById("SQLEXPERTTextArea");
+  var sReq="";
+  if(vEl && fBuildRequest) {
+    sReq=fBuildRequest(null);
+    if(sReq && ""!=sReq) {
+      var sFlds="", sOrdr="";
+      if(window.fGetFieldList)
+        sFlds = fGetFieldList();
+      if(window.fGetOrderBy)
+        sOrdr = fGetOrderBy();
+      vEl.style.display="block";
+      if("FullText" == s_sQM)
+        vEl.value=sReq;
+      else if(!sFlds || "" == sFlds)
+        vEl.value=sReq;
+      else {
+        if(!sOrdr)
+          sOrdr = "";
+        else if("" != sOrdr)
+          sOrdr = " order by "+sOrdr;
+        vEl.value = "select "+sFlds+" from ${DBTable} where "+sReq+sOrdr;
+      }
+    }
+  }
+}
+function fSQLEXPERTOnKeyUp(event) {
+  var bRet=false;
+	var elSrc = null;
+	if (document.all)
+    elSrc=event.srcElement;
+  else
+    elSrc=event.target;
+  if("SQLEXPERTTextArea"==elSrc.id) {
+    fEnableDisableTable(document.getElementById("SQLEXPERTTable01"), true);
+    bRet=true;
+  } else if(event.keyCode == 13) {
+    fRechercher();
+    bRet=true;
+  }
+  return bRet;
+}
+function fReset() {
+  var foWk=document.forms.SQLEXPERTWork;
+  var ix=0;
+  for(ix=0; ix<foWk.elements.length; ix++) {
+
+    var el = foWk.elements[ix];
+    if(el.name == "champ" || el.name == "valeur" || el.name == "op2") {
+      el.style.display = 'block';
+      el.value = "";
+    } else if(el.name == "op1") {
+      if(s_sQM == "FullText") {
+        el.value = ":";
+        fOnChangeSqlExpert2(el);
+      } else
+        el.value = "";
+    }
+  }//for
+  var vTA=document.getElementById("SQLEXPERTTextArea");
+  if(vTA) vTA.style.display = "none";
+  fEnableDisableTable(document.getElementById("SQLEXPERTTable01"), false);
+}
+function fSqlExpertAssistant(p_sIde) {
+  //fDebug(p_sIde);
+  var el = fGetElemByNameAndIde('valeur', p_sIde);
+  if(el) {
+    s_sSqlExpertReg01 = p_sIde;
+    if(el.getAttribute('csControl').substring(0, 3) == "tm:") {
+      var sCsControl = el.getAttribute('csControl');
+
+      var vControl = el.getAttribute('csControl');
+      var pos = vControl.indexOf(':');
+      var vCObj  = vControl.substr(pos + 1);
+      var vCallMode = document.body.getAttribute('csCallMode');
+      var vDefaultSearchMode = getControlParam(vCObj, 'DefaultSearchMode');
+      var vSearchModeAllowUpdate = getControlParam(vCObj, 'SearchModeAllowUpdate');
+      var vMicroTM = getControlParam(vCObj, 'MicroTM');
+
+      sUrl  = "GetRecords?Template=apps/ads/templates/tm";
+      sUrl += "&DBName=dPortal";
+      sUrl += "&TableName=CSTM_T";
+      sUrl += "&ReturnField=DKEY";
+      if(el.getAttribute('csMulti') == "checked")
+        sUrl += "&Multi=YES";
+      else
+        sUrl += "&Multi=NON";
+      sUrl += "&csSep=" + el.getAttribute('csSep');
+      sUrl += "&Item=" + fGetLastVal(el.value, el.getAttribute('csMulti'), el.getAttribute('csSep'));
+      sUrl += "&MicroTM=" + vMicroTM;
+
+      sUrl += "&Operation=Show" ;
+      sUrl += "&CallMode=" + vCallMode ;
+      sUrl += "&DefaultSearchMode=" + vDefaultSearchMode ;
+      sUrl += "&SearchModeAllowUpdate=" + vSearchModeAllowUpdate ;
+
+      //fDebug(sUrl);
+      window.open(sUrl, "_blank", "toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=700, height=500, left=100, top=100");
+    } else if(el.getAttribute('csControl').substring(0, 5) == 'link:') {
+      showHelpPage(el);
+    } else if(el.getAttribute('csControl').substring(0, 6) == 'link2:') {
+      showHelpPage(el);
+    }
+  }
+}
+function fRepatriate(p_sLabs, p_sKeys) {
+  var el = fGetElemByNameAndIde("valeur", s_sSqlExpertReg01);
+  if(p_sKeys != "" && s_sQM != "FullText"){
+    if(el && p_sKeys) {
+      el.value = fAddOrReplace(el.value, p_sKeys, el.getAttribute('csMulti'), el.getAttribute('csSep'));
+    }
+  }else{
+  if(el && p_sLabs) {
+    el.value = fAddOrReplace(el.value, p_sLabs, el.getAttribute('csMulti'), el.getAttribute('csSep'));
+  }
+}
+}
+function fSqlExpertSort(s1, s2) {
+  if (s1 < s2) return (-1);
+  return 1;
+}
+
+
+function fFillCombos() {
+  for(var i = 1; i <= ${NbLines}; i++) {
+    var el = fGetElemByNameAndIde("champ", i);
+    fFillOneCombo(el);
+  }
+}
+
+function fFillOneCombo(comboElt) {
+  var optionsArray = new Array();
+  var option = new Option("","", false, false);
+  optionsArray[optionsArray.length] = option;
+
+  <if GroupQuery == "yes">
+    <foreach g in groups>
+      option = new Option("${g.desc} (g)","${g.code}", false, false);
+      optionsArray[optionsArray.length] = option;
+    </foreach>
+  <else>
+    <foreach f in fields>
+      <if f.search == "checked" && f.name != "T_DORIS" && f.name != "t_doris">
+        option = new Option("${f.desc}","${f.name}", false, false);
+        option.setAttribute("csFTType", "${f.fttype}");
+        option.setAttribute("csMulti", "${f.multi}");
+        option.setAttribute("csSep", "${f.separ}");
+        option.setAttribute("csControl", "${f.control}");
+        option.setAttribute("csType", "${f.type}");
+        optionsArray[optionsArray.length] = option;
+      </if>
+    </foreach>
+    <if QueryMode == "FullText">
+      <foreach i in INDEXES>
+        option = new Option("${i.label} (i)","${i.name}", false, false);
+        optionsArray[optionsArray.length] = option;
+      </foreach>
+    </if>
+  </if>
+  optionsArray.sort(sortOptionsArray);
+	addOptions(comboElt, optionsArray);
+}
+
+
+
+function sortOptionsArray(option1, option2) {
+  var ret = 1;
+  var value1 = option1.text.toLowerCase();
+  var value2 = option2.text.toLowerCase();
+  if (value1 == value2)
+    ret = 0;
+  if (value1 < value2)
+    ret = -1;
+  return ret;
+}
+
+function addOptions(comboElt, optionsArray) {
+  for (var i=0; i<optionsArray.length; i++){
+    comboElt.options[i] = optionsArray[i];
+  }
+}
+
+
+function fExecuter() {
+  sendSpec();
+}
+    </script>
+  </head>
+<!--
+<params>
+</params>
+<assign sHelpKey="${sd.HelpKey}">
+<if !sHelpKey || sHelpKey==""> <assign sHelpKey="F2"> </if>
+-->
+  <body csDBName="${DBName}" csTableName="${TableName}" csDBTable="${DBTable}" csTemplate="SQLEXPERT"
+    onload="fOnLoadSqlExpert();" csKeyCode="${sHelpKey}" csQueryMode="${QueryMode}" csTermCount="10"
+     csWork="SQLEXPERTWork" csMode="search" onunload="javascript: fOnUnloadSqlExpert();" csCallMode="search">
+    <div id="SQLEXPERTDIV01">
+      <p align="left">
+        ${inc#ShowPage?UseFM=yes;Template=webcomp/SqlToolBar;QueryMode=${QueryMode};SearchType=${SearchType};GroupQuery=${GroupQuery};Separator=${Separator};Function1=window.fSeeRequest;DBName=${DBName};TableName=${TableName};DBTable=${DBTable};DefaultForm=${DefaultForm};DefaultFormDesc=${DefaultFormDesc};#}
+      </p>
+    </div>
+
+
+      <table width="100%" border="0" cellspacing="0" cellpadding="0">
+      <tr valign="top">
+        <td class="rechexperte_haut" align="center">&nbsp;</td>
+        <td class="rech_hautdroite_size105">&nbsp;</td>
+      </tr>
+      <tr style="background-color:#E6E6E6">
+        <td colspan="2">
+  <div>
+    <table width="100%" class="sqlsimple_table" cellpadding="0" cellspacing="0">
+      <tr>
+        <td>
+
+    <table width="100%" class="bgrech_title">
+      <tr>
+        <td>
+          <b>
+            ${tr.ExpertSearch} <if "FullText"==QueryMode>(${tr.FullText})</if>
+          </b>
+            ${tr.Table_}&nbsp;&ldquo;&nbsp;${TableDesc}&nbsp;&rdquo;
+        <br/>
+        ${tr.PressHelpKeyToGetHelp} ${sHelpKey}
+        </td>
+      </tr>
+    </table>
+      </td>
+    </tr>
+    <tr>
+      <td>
+
+    <if QueryMode=="FullText" || sThereIsAMulti=="true">
+      <table width="100%">
+        <tr>
+        <if QueryMode=="FullText">
+          <td id="TopicMapExpansion" >
+            ${inc#GetRecords?Template=webcomp/TM_Expansion#}
+          </td>
+        </if>
+        <if sThereIsAMulti=="true">
+          <td>
+            ${inc#ShowPage?UseFM=yes;Template=webcomp/combo3;ID=MultiOperChoice#}
+          </td>
+        </if>
+        </tr>
+      </table>
+    </if>
+      </td>
+    </tr>
+    <tr>
+      <td>
+
+    <form name="SQLEXPERTWork" id="SQLEXPERTWork" uid="uid">
+      <table align="center" class="defaulttab" id="SQLEXPERTTable01">
+        <thead>
+          <th>${tr.Field}</th>
+          <th>${tr.Oper}</th>
+          <th>${tr.Value}</th>
+          <th>${tr.Oper}</th>
+        </thead>
+        <tbody>
+          <assign COUNT=1..${NbLines}>
+          <foreach cnt in COUNT>
+            <tr>
+              <td>
+                <select id="champ" name="champ" size="1" value="" ide="${cnt}"
+                        onchange="javascript: fOnChangeSqlExpert(this);">
+
+                </select>
+              </td>
+              <if "FullText"==QueryMode>
+                <td>
+                  <select id="op1" name="op1" size="1" ide="${cnt}"
+                    onchange="javascript: fOnChangeSqlExpert2(this);" >
+                    <option selected value=":">:</option>
+                    <option value="[]">[]</option>
+                    <option value="{}">{}</option>
+                  </select>
+                </td>
+              <else>
+                <td>
+                  <select id="op1" name="op1" size="1" value="" ide="${cnt}"
+                    onchange="javascript: fOnChangeSqlExpert2(this);" >
+                    <option value="" selected  >           </option>
+                    <option value="="          >=          </option>
+                    <option value=">"          >&gt;       </option>
+                    <option value="<"          >&lt;       </option>
+                    <option value=">="         >&gt;=      </option>
+                    <option value="<="         >&lt;=      </option>
+                    <option value="!="         >!=         </option>
+                    <option value="IN"         >IN         </option>
+                    <option value="LIKE"       >LIKE       </option>
+                    <option value="IS NULL"    >IS NULL    </option>
+                    <option value="IS NOT NULL">IS NOT NULL</option>
+                  </select>
+                </td>
+              </if>
+              <td >
+                <input type="text" name="valeur" id="valeur" value="" size="50" ide="${cnt}"
+                       uid="valeur_${cnt}" onkeyup="javascript:fSQLEXPERTOnKeyUp(event);"
+                       DBName="${DBName}" TableName="${DBTable}" />
+              </td>
+              <td>
+                <if cnt &lt; ${NbLines}>
+                  <select id="op2" name="op2" size="1" value="" ide="${cnt}" >
+                    <option selected value=""></option>
+                    <option value="AND"    >AND    </option>
+                    <option value="OR"     >OR     </option>
+                    <option value="AND NOT">AND NOT</option>
+                    <option value="OR NOT" >OR NOT </option>
+                  </select>
+                </if>
+              </td>
+              <td>
+                <img onclick="javascript:fSqlExpertAssistant('${cnt}');"
+                     src="images/assist_thes.gif" align="absBottom" id="assist_${cnt}"
+                     name="assist" ide="${cnt}" style="display:none" />
+              </td>
+            </tr>
+          </foreach>
+        </tbody>
+      </table>
+
+      </td>
+    </tr>
+    <tr>
+      <td>
+
+      <div id="SQLEXPERTDIV02">
+      <table align="left">
+        <tr>
+          <td>
+            ${inc#ShowPage?UseFM=yes;Template=webcomp/textarea;Function2=window.fSQLEXPERTOnKeyUp;Id=SQLEXPERTTextArea;Rows=10;Cols=80#}
+          </td>
+        </tr>
+      </table>
+    </form>
+    </div>
+    		<p align="center" class="sqlsimple_table"><input type="button" value="${tr.ExecuteTheQuery}" onclick="javascript: fExecuter();" class="CommandButton"></p>
+      </td>
+    </tr>
+  </table>
+</div>
+  <tr>
+        <td class="rech_bas">&nbsp;</td>
+        <td class="rech_basdroite">&nbsp;</td>
+      </tr>
+  </table>
+
+    <form id="SQLEXPERTSend" method="POST" action="Search" target="main">
+      <input name="SearchType"     type="hidden" value="qbe"            ></input>
+      <input name="TargetTemplate" type="hidden" value="${DefaultForm}" ></input>
+      <input name="Template"       type="hidden" value="${DefaultForm}" ></input>
+      <input name="Query"          type="hidden" value=""               ></input>
+      <input name="DBName"         type="hidden" value="${DBName}"      ></input>
+      <input name="TableName"      type="hidden" value="${TableName}"   ></input>
+      <input name="ViewTableName" type="hidden" value="${TableName}"    ></input>
+      <input name="DBTable"        type="hidden" value="${DBTable}"     ></input>
+      <input name="FieldList"      type="hidden" value="min"            ></input>
+      <input name="Indicator"      type="hidden" value=""               ></input>
+      <input name="OrderBy"        type="hidden" value=""               ></input>
+    </form>
+
+    <SCRIPT LANGUAGE="JavaScript" SRC="scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"       ></SCRIPT>
+    <SCRIPT LANGUAGE=javascript>
+    if ((parent.parent != undefined) && (parent.parent.header != undefined) && (parent.parent.header.DMSApplication != undefined)&& (self.parent.parent.header.DMSApplication!='')){
+      document.forms.SQLEXPERTSend.target ="_self"
+    }
+    </SCRIPT>
+  </body>
+</html>
+              <!-- </template SQLEXPERT.htm> -->
+
+

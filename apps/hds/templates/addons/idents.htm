@@ -1,0 +1,329 @@
+<assign sNodeID = "${decode(ContextParams, HDS.NodeID)}">
+<if sNodeID != "">
+<script type="text/javascript" src=".${sd.hdsPrfPath}/scripts/frm.js"></script>
+<script>
+      function assocSelected() {
+      var tabRecords = RS.getSelectedRecords();
+      if (tabRecords[0]) {
+        var FolderFrame = getFrameTree();
+        if (FolderFrame != undefined && FolderFrame.getModeAddObj) {
+          if (FolderFrame.getModeAddObj() == "Search") {
+            for (var i = 0; i < tabRecords.length; i++) {
+              var selectedRecord = tabRecords[i];
+              if (selectedRecord.getAllFields().length) {
+                var sFieldValue = trim(selectedRecord.getAllFields()[0].getRealValue(false));
+                FolderFrame.assocObjNodeCallBack_Boucle(FolderFrame.getAssocObj_NodeId(), FolderFrame.getAssocObj_IndiceNodeTab(), selectedRecord.getURI(), sFieldValue,false,selectedRecord.getProfileURI());
+              }
+            }
+            FolderFrame.onFolder(FolderFrame.getAssocObj_IndiceNodeTab());
+            FolderFrame.eraseAssocObjVar();
+          }
+        }
+      }
+      }
+      function doOnLoadhdsidentsTree() {
+      }
+</script>
+
+<li class="active has-sub"><a href='#'><span>${tr.Folder}</span></a>
+    <ul>
+        <li class='last'><a href="javascript:assocSelected();"><span>${tr.AssocSelectedObj}</span></a></li>
+    </ul>
+</li>
+
+<script>
+    doOnLoadhdsidentsTree();
+</script>
+
+<else>
+
+  <assign prfURI = "${decode(ContextParams, R.ProfileURI)}">
+  <if TableName == "HDSNODE">
+    <script type="text/javascript" src=".${sd.hdsPrfPath}/scripts/frm.js"></script>
+    <script>
+      function showRecordFromIndex(relIndex) {
+        var record = RS.showRecord(relIndex);
+        var bMng = false;
+        if (RS.getMode() == RS.MODE_UPDATE) {
+          bMng = true;
+        }
+        if (record) {
+          if (!isFrmSearchAndRecordsTlbHDS(getFrmSearchAndRecordsTlb())) {
+            getViewManager().setAutoView(record);
+          }
+          showFolder(record.getKey(),bMng);
+        }
+      }
+      function showNextRecord() {
+        getViewManager().saveConfiguration();
+        var RS = null;
+        try {
+         RS = getRecordSet();
+        }
+        catch (e) {}
+
+        var record =  RS.getNextRecord();
+        var bMng = false;
+        if (RS.getMode() == RS.MODE_UPDATE) {
+          bMng = true;
+        }
+        if (record) {
+          if (!isFrmSearchAndRecordsTlbHDS(getFrmSearchAndRecordsTlb())) {
+            getViewManager().setAutoView(record);
+          }
+          showFolder(record.getKey(),bMng);
+        }
+        else if (RS.getCurrentRecord().getRealIndex() < RS.getCount() && RS.getSelectedCount()==0) {
+          RS.gotoNextPage('SHOW_FIRST_RECORD');
+        }
+      }
+      function showPrevRecord() {
+        getViewManager().saveConfiguration();
+        var RS = null;
+        try {
+         RS = getRecordSet();
+        }
+        catch (e) {}
+        var record =  RS.getPrevRecord();
+        var bMng = false;
+        if (RS.getMode() == RS.MODE_UPDATE) {
+          bMng = true;
+        }
+        if (record) {
+          if (!isFrmSearchAndRecordsTlbHDS(getFrmSearchAndRecordsTlb())) {
+            getViewManager().setAutoView(record);
+          }
+          showFolder(record.getKey(),bMng);
+        }
+      }
+      function setModeView(){
+        var VM = getViewManager();
+        VM.saveConfiguration();
+        switch (VM.getViewCode()) {
+          case VM.VIEW_PREVIEWDOCS:
+          case VM.VIEW_ONLYDOCS:
+              var frmView = VM.getFrame('frmView');
+              frmView.cols = '*,0';
+            break;
+          default:
+            getframeRecordsTlb().initView(VM);
+            break;
+        }
+        var RS = getRecordSet();
+        var currentRecord = RS.getCurrentRecord();
+        if (RS.getMode() != RS.MODE_VIEW) {
+          RS.setMode(RS.MODE_VIEW);
+          getframeRecordsTlb().updateModeButtons(RS);
+          if (currentRecord) {
+            showFolder(currentRecord.getKey(),false);
+            //currentRecord.show();
+          }
+        }
+      }
+
+      function setModeUpdate() {
+        var VM = getViewManager();
+        VM.saveConfiguration();
+        switch (VM.getViewCode()) {
+          case VM.VIEW_PREVIEWDOCS:
+          case VM.VIEW_ONLYDOCS:
+              var frmView = VM.getFrame('frmView');
+              frmView.cols = '*,0';
+            break;
+          default:
+            getframeRecordsTlb().initView(VM);
+            break;
+        }
+        var RS = getRecordSet();
+        var currentRecord = RS.getCurrentRecord();
+        if (RS.getMode() != RS.MODE_UPDATE) {
+          RS.setMode(RS.MODE_UPDATE);
+          getframeRecordsTlb().updateModeButtons(RS);
+          if (currentRecord) {
+            showFolder(currentRecord.getKey(),true);
+            //currentRecord.show();
+          }
+        }
+      }
+      function getFrmSearchAndRecordsTlb() {
+        return findFrame('frmSearchAndRecords_tlb');;
+      }
+      function isFrmSearchAndRecordsTlbHDS(wnd) {
+        var bReturn = false;
+        if (wnd && wnd.displayResultHDS) {
+          bReturn = true;
+        }
+        return bReturn;
+      }
+      function showFolder(nodeID,bMng) {
+        var sURL = "ShowPage?Template=${sd.hdsPrfPath}/templates/FolderFrameTree.htm"
+                 + "&NodeLst=True"
+                 + "&UseFM=yes"
+                 + "&NodeID="+nodeID;
+        if (document.getElementById('DEPLOYED').checked) {
+          sURL += "&Deployed=yes";
+		}
+        if (bMng) {
+          sURL += "&Manage=yes";
+        }
+        var wnd = getFrmSearchAndRecordsTlb();
+        if (isFrmSearchAndRecordsTlbHDS(wnd)) {
+          window.open(sURL,"frmSearchAndRecords_HDS");
+          wnd.displayResultHDS(wnd.parent);
+        } else {
+          window.open(sURL,"recordView");
+        }
+      }
+      function getframeGIdentsTlb() {
+        var wnd = findFrame('gIdent');
+        return wnd; 
+      }
+      function getframeRecordsTlb() {
+        return findFrame('tlb');
+      }
+      
+	  function doOnLoadhdsidentsHDSNODE() {
+        getframeRecordsTlb().showNextRecord = showNextRecord;
+        getframeRecordsTlb().showPrevRecord = showPrevRecord;
+        getframeRecordsTlb().setModeView = setModeView;
+        getframeRecordsTlb().setModeUpdate = setModeUpdate;
+	  }
+    </script>
+
+<li class='last'>
+    <input type="checkbox" id="DEPLOYED" name="DEPLOYED" />&nbsp;${tr.DeployedTree}
+</li>
+<script>
+    doOnLoadhdsidentsHDSNODE();
+</script>
+
+<else>
+    <if prfURI != "">
+      <if "${PrfServType}" == "HDSDATA">
+        <script type="text/javascript" src=".${sd.hdsPrfPath}/scripts/frm.js"></script>
+        <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/mngUri.js"></SCRIPT>
+        <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/HdsTpl.js"></SCRIPT>
+        <script>
+          function mngRightObj() {
+            var selected_recs = RS.getSelectedRecords();
+            if (selected_recs.length > 0) {
+              var rec = selected_recs[0];
+              MngRightObject(rec.getDBName(), rec.getTableName(), rec.getCleanKey(),rec.getProfileURI(), rec.getFirstField().getRealValue());
+            } else {
+              alert('${tr.NothingSelected}');
+            }
+          }
+           function putInTree(dbName, tableName, ukFieldValue,ukField,objName) {
+            var RS = getRecordSet();
+            var selected_recs = RS.getSelectedRecords();
+            if(selected_recs.length>0)
+            {
+              var vUrl = 'ShowPage?DBName='+incDBName
+                         +'&Template=${sd.hdsPrfPath}/templates/ObjAssoc.htm'
+                         +'&AttrDBName='+RS.getDBName()
+                         +'&AttrTableName='+RS.getTableName()
+                         +'&PrfURI='+RS.getProfileURI()
+                         +'&ObjTypId=${PrfServId}'
+                         +'&UseFM=yes';
+              window.open(vUrl,'WndPutInTree',"resizable=yes, toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=600, height=400, left=200, top=200");
+            }
+            else
+            {
+              alert('${tr.NothingSelected}');
+            }
+          }
+
+          function showInTreeHDSDATA() {
+            var selected_recs = RS.getSelectedRecords();
+            if (selected_recs.length > 0) {
+              var rec = selected_recs[0];
+              if (isAssociated(rec.getURI(), rec.getProfileURI(),true)) {
+            	  var vUrl = 'ShowPage?Template=${sd.hdsPrfPath}/templates/FolderFrameTree.htm'
+                      + '&Manage=yes'
+                      + '&NodeLst=True'
+                      + '&UseFM=yes'
+                      + '&ObjectURI=' + rec.getURI()
+                      + '&PrfURI=' + rec.getProfileURI()
+                      + '&NodeType=${sd.hdsDfltNodeType}';
+             window.open(vUrl,'hdsFilingPlan');
+              }
+            } else {
+              alert('${tr.NothingSelected}');
+            }
+          }
+          function isAssociated(sObjectURI, sProfileURI, bAlert) {
+            var bRet = true;
+            var vURL = "HDSTreeView?DefaultDBName="+incDBName
+                     + "&Command=IsAssociated"
+                     + "&ObjectURI="+sObjectURI
+                     + "&PrfURI="+sProfileURI;
+            var xmlDoc = OpenXmlHttpSync(vURL);
+            if (xmlDoc  != null) {
+              if (!xmlDoc.getElementsByTagName('NODE').length) {
+                bRet = false;
+                if (bAlert) {
+                  alert ("${tr.ThisObjectIsNotAssociated}");
+                }
+              }
+            }
+            return bRet;
+          }
+          function doOnLoadhdsidentsDATA() {
+          }
+        </script>
+
+<if "${sd.hdsShowBtnIdent1}" == "true" || "${sd.hdsShowBtnIdent2}" == "true" || "${sd.hdsShowBtnIdent3}" == "true">
+    <li class="active has-sub"><a href='#'><span>${tr.TreeView}</span></a>
+        <ul>
+            <if "${sd.hdsShowBtnIdent1}" == "true">
+                <li class='last'><a href="javascript:showInTreeHDSDATA();"><span>${tr.ViewInTree}</span></a></li>
+            </if>
+            <if "${sd.hdsShowBtnIdent2}" == "true">
+                <li class='last'><a href="javascript:mngRightObj();"><span>${tr.ManageRights}</span></a></li>
+            </if>
+              <if "${sd.hdsShowBtnIdent3}" == "true">
+                <li class='last'><a href="javascript:putInTree();"><span>${tr.PutObjectInFolder}</span></a></li>
+              </if>
+          </ul>
+      </li>
+</if>
+
+<script>
+    doOnLoadhdsidentsDATA();
+</script>
+</if>
+
+<if "${PrfServType}" == "HDSNODE">
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/mngUri.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/HdsTpl.js"></SCRIPT>
+    <script>
+      function showInTreeHDSNODE() {
+        var selected_recs = RS.getSelectedRecords();
+        if (selected_recs.length > 0) {
+          var rec = selected_recs[0];
+            var vQry = "SELECT DKEY FROM HDSNODE WHERE "
+                     + " DATA_URI='"+getObjectURI(rec.getDBName(), rec.getDBTable(), rec.getCleanKey())+"'";
+            var vUrl = "ShowPage?Template=${sd.hdsPrfPath}/templates/FolderFrameTree.htm"
+                     + "&Query=" + vQry
+                     +"&Manage=yes&UseFM=yes";
+            window.open(vUrl,'hdsFilingPlan');
+        } else {
+          alert('${tr.NothingSelected}');
+        }
+      }
+      function doOnLoadhdsidentsNODE() {
+      }
+    </script>
+    
+    <li class="active has-sub"><a href='#'><span>${tr.TreeView}</span></a>
+        <ul>
+            <li class='last'><a href="javascript:showInTreeHDSNODE();"><span>${tr.ViewInTree}</span></a></li>
+        </ul>
+    </li>
+    <script>
+        doOnLoadhdsidentsNODE();
+    </script>
+</if>
+</if>
+</if>
+</if>

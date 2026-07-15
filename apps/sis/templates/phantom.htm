@@ -1,0 +1,125 @@
+<HTML>
+<head>
+
+<META http-equiv="PRAGMA" content="NO-CACHE" />
+
+<script type="text/javascript" src="ShowPage?UseFM=yes&ContentType=text/javascript&Template=apps/sis/script/manageMain.js"></script>
+<script type="text/javascript" src="ShowPage?UseFM=yes&ContentType=text/javascript&Template=apps/sis/script/IndexSet.js"></script>
+<script type="text/javascript" src="ShowPage?UseFM=yes&ContentType=text/javascript&Template=apps/sis/script/TableSet.js"></script>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?UseFM=yes&ContentType=text/javascript&Template=../scripts/xmlextras.js"></SCRIPT>
+<script>
+  var currentIndex = null;
+  var templateRedirect = "message.htm";
+  var indexName;
+  var hTableIndexer = new Array();
+  var arrayTableIndexer = new Array();
+  var arrayIndexDkey = new Array();
+  var xmlRights;
+
+  function getTableIndexer(){
+    var sUri = "";
+    var strTableIndexer;
+    var strTableName = "";
+    var xmlHttp = XmlHttp.create();
+    var async = false;
+    var hFilterIndexer = new Array();
+    var wordListTableIndexer = new Array();
+
+    // Liste des indexeurs
+    sUri = "SisManager?Action=GetTableIndexerList";
+    xmlHttp.open("GET", sUri, async);
+    xmlHttp.send(null);
+    xmlDoc = XmlDocument.create();
+    xmlDoc.loadXML(xmlHttp.responseText);
+    wordListTableIndexer = xmlDoc.getElementsByTagName('info').item(0).getAttribute("name");
+    arrayTableIndexer    = wordListTableIndexer.split(" ");
+
+    // Liste des filtres
+    sUri = "SisManager?Action=GetFilterIndexerList";
+    xmlHttp.open("GET", sUri, async);
+    xmlHttp.send(null);
+    xmlDoc = XmlDocument.create();
+    xmlDoc.loadXML(xmlHttp.responseText);
+    var vElems = xmlDoc.getElementsByTagName('info');
+    for (var i = 0; i < vElems.length; i=i+2) {
+       hFilterIndexer[vElems[i].getAttribute("name")] = vElems[i+1].getAttribute("name");
+    }
+
+    //Application des filtres index par table
+    for (var j in hFilterIndexer) {
+      sUri = hFilterIndexer[j];
+      xmlHttp.open("GET", sUri, async);
+      xmlHttp.send(null);
+      xmlDoc = XmlDocument.create();
+      xmlDoc.loadXML(xmlHttp.responseText);
+      ListTableIndexer = xmlDoc.getElementsByTagName('Table');
+      //alert(ListTableIndexer[0].getElementsByTagName('DBTable')[0].firstChild.nodeValue);
+      //ListTableIndexer = xmlDoc.getElementsByTagName('DBTable');
+      for (i = 0; i < ListTableIndexer.length; i++) {
+        //strTableName = ListTableIndexer[i].firstChild.nodeValue;
+        //hTableIndexer[strTableName] = j;
+        strTableName = ListTableIndexer[i].getElementsByTagName('DBTable')[0].firstChild.nodeValue;
+        hTableIndexer[strTableName] = ListTableIndexer[i].getElementsByTagName('Idx')[0].firstChild.nodeValue;
+        //alert(strTableName+"/"+hTableIndexer[strTableName]);
+      }
+    }
+    /*for (var j in hTableIndexer) {
+      alert(hTableIndexer[j]+"/"+j);
+    }*/
+  }
+  
+  function initSis() {
+    var xmlHttp;
+    var vUrl;
+    var xmlDoc;
+
+    //recuperation de toutes les clefs des index
+    xmlHttp = XmlHttp.create();
+    xmlDoc = XmlDocument.create();
+  	 //liste des clefs d'index
+    vUrl = "GetRecords"
+          + "?DBName=${sd.dPortalDBName}"
+          + "&TableName=CSFTPAR"
+          + "&command=select FP_DKEY from CSFTPAR";
+    xmlHttp.open('POST', vUrl, false);
+    //xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    //xmlHttp.setRequestHeader('charset', 'UTF-8');
+    //xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+    xmlHttp.send(null);
+    xmlDoc.loadXML(xmlHttp.responseText);
+  	var vDkey = "";
+  	var k = 0;
+  	if (xmlDoc.documentElement != null) {
+      for(var i=0; i < xmlDoc.documentElement.childNodes.length; i++) {
+        if (xmlDoc.documentElement.childNodes[i].nodeName == "record") {
+          //Il y a des reponses 
+          var rec = xmlDoc.documentElement.childNodes[i];
+          if (rec.childNodes.length){
+            for(var j=0; j < rec.childNodes.length; j++) {
+              if (rec.childNodes[j].nodeName == "UniqueKeyValue") {
+                arrayIndexDkey[k] = rec.childNodes[j].firstChild.nodeValue;
+                k++;
+                //break;
+              }
+            }//for j
+          }
+        }
+       }//for i
+    }
+
+    // recuperation de l'ensemble des droits
+    vUrl = "SisManager"
+            + "?Action=GetRightIndexes"
+      xmlHttp = XmlHttp.create();
+      xmlHttp.open("POST", vUrl, false);
+      xmlHttp.send(null);
+      xmlRights = XmlDocument.create();
+      xmlRights.loadXML(xmlHttp.responseText);
+  }
+
+</script>
+</head>
+
+<body onload="initSis();">
+</body>
+</html>

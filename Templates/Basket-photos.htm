@@ -1,0 +1,269 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.30 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.ViewBaskets}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script>
+
+var HAUTEDEFtxt="";
+var BASEDEFtxt="";
+var VIGNETTEtxt="";
+
+function fRefreshBasket(){
+//**** Refraichissement de l'affichage du contenu du panier ****//
+   window.parent['head_Basket_photos'].showBasket();
+}
+
+function fUpdateBasket() {
+//**** Mise &agrave; jour ou suppression du panier de s&eacute;lection ****//
+  var strKeys = getUnSelectedKeys(document);
+  if (strKeys != ''){
+   document.forms['work'].Keys.value = strKeys;
+   document.forms['work'].DBName.csChanged='true';
+   document.forms['work'].TableName.csChanged='true';
+   document.forms['work'].UserCode.csChanged='true';
+   document.forms['work'].Keys.csChanged='true';
+
+   sendData('UpdateData');
+  }
+  if (strKeys == ''){ //Supression du panier
+     var strKeys = getSelectedKeys(document);
+     var vDocBasket = window.parent['head_Basket_photos'].document;
+     var strBasketName = vDocBasket.forms['work'].BASKETNAME.value;
+     var strBasketKey = document.forms['work'].dKey.value;
+
+     if (strBasketName != '' ) {
+        if (strBasketKey != '') {
+         var strRedir = "GetRecords?Template=select-Basket-photos;DBName=${DBName};TableName=${TableName}&BASKETNAME=" + strBasketName ;
+            window.open('Delete?DBName=${DBName}&TableName=${TableName}&BasketName=' + strBasketName + '&Code=' + strBasketKey + '&redirect=' + strRedir, 'head_Basket_photos');
+         window.setTimeout("fRefreshBasket();", 800); //rafraichissement du contenu du panier
+        }
+     }
+  }
+}
+
+function canSend(vForm) {
+	// Au cas ou cette fonctionnalit&eacute; serait possible malgr&eacute; l'absence de panier
+	if (window.parent['head_Basket_photos'].document.work.BASKETNAME.selectedIndex == 0) {
+		alert("${tr.NoSelectedBasket}");
+		return false;
+	}
+	// Choisi des photos ou non ?
+ var vBase = document.all['bskSel'];
+ var count = 0;
+ var vCheck;
+ for (i=0;i<vBase.all.length;i++)
+ {
+  vCheck = vBase.all[i];
+  if (vCheck.tagName=='INPUT' && vCheck.checked)
+  {
+   count++;
+   if (vForm.name!='sendmailtext')
+   {
+    var vField = document.createElement('INPUT');
+    vField.setAttribute('type','hidden');
+    vField.setAttribute('name','filelist');
+    vField.setAttribute('value',vCheck.value);
+    vForm.appendChild(vField);
+   }
+   else { addImage(vCheck.value); }
+  }
+ }
+ if (count==0) { alert("${tr.NoImageSelected}"); return false; }
+	return true;
+}
+
+function sendMail () {
+	if (canSend(document.forms.sendmailiptc)) {
+	var vDefaultMail = document.forms.sendmailiptc.to.value;
+	var vReponse = prompt("${tr.EnterRecipientClickOKOrCancel}", vDefaultMail);
+  if (vReponse == null){
+	  return;
+	}
+	else if (vReponse.indexOf('@') == -1  || vReponse.indexOf('.') == -1) {
+		alert("${tr.InvalidEmailAddress}");
+	}
+	else {
+  document.forms.sendmailiptc.to.value = vReponse;
+		updateQuality();
+		document.forms.sendmailiptc.subject.value = "${tr.YourPhotoOrderIPTCData}";
+		document.forms.sendmailiptc.submit();
+	}
+	}
+}
+
+function sendMailTxt () {
+	if (canSend(document.forms.sendmailtext)) {
+	var vDefaultMail = document.forms.sendmailtext.to.value;
+	var vReponse = prompt("${tr.EnterRecipientClickOKOrCancel}", vDefaultMail);
+  if (vReponse == null){
+	  return;
+	}
+	else if (vReponse.indexOf('@') == -1  || vReponse.indexOf('.') == -1) {
+		alert("${tr.InvalidEmailAddress}");
+	}
+	else {
+   document.forms.sendmailtext.to.value = vReponse;
+	  updateQuality();
+   document.forms.sendmailtext.submit();
+	}
+	
+	}
+}
+
+function sendFTP () {
+	if (canSend(document.forms.ftpiptc)) {
+		updateQuality();
+		document.forms.ftpiptc.submit();
+	}
+}
+
+function updateQuality () {
+	var qualitySelect = document.forms.param.quality;
+	var quality;
+	var qualityTxt;
+
+	quality = qualitySelect.options[qualitySelect.selectedIndex].value;
+	if (quality == "IPTC_HAUTEDEF") {
+		document.forms.sendmailiptc.subject.value = "${tr.YourPhotoOrderHighRes}";
+		qualityTxt = HAUTEDEFtxt;
+	}
+	else if (quality == "IPTC_BASEDEF") {
+		document.forms.sendmailiptc.subject.value = "${tr.YourPhotoOrderNormal}";
+		qualityTxt = BASEDEFtxt;
+	}
+	else {
+		document.forms.sendmailiptc.subject.value = "${tr.YourPhotoOrderThumbnail}";
+		qualityTxt = VIGNETTEtxt;
+	}
+
+  document.forms.sendmailiptc.quality.value = quality;
+  document.forms.ftpiptc.quality.value      = quality;
+  document.forms.sendmailtext.Data.value    = qualityTxt;
+
+  return quality
+}
+
+function createImageURL (idPhoto, quality) {
+   return location.protocol + '//' +location.host + '/dPortal/GetImage?DBName=${sd.DBName}&ParamCode=' + quality + '&Key=' + idPhoto + '\n'
+}
+
+function addImage (idPhoto) {
+   HAUTEDEFtxt += createImageURL(idPhoto, 'hautedef');
+   BASEDEFtxt  += createImageURL(idPhoto, 'preview');
+   VIGNETTEtxt += createImageURL(idPhoto, 'thumb');
+}
+
+</script>
+
+<!--
+<params>
+   <param>
+      <DBName>${sd.DBName}</DBName>
+      <TableName>REP_PHOTO</TableName>
+      <command>Select * From REP_PHOTO Where ID_PHOTO in
+      (0${[${sd.dPortalDBName}.CSBASKET]Select Keys From CSBASKET Where UserCode = '${se.usercode}'
+      and BasketName='${BASKETNAME}' and DBName = '${sd.DBName}' and TableName = 'REP_PHOTO'})
+      </command>
+      <rs>REP_PHOTO</rs>
+      <FieldList>min</FieldList>
+   </param>
+
+   <param>
+      <DBName>dPortal</DBName>
+      <TableName>CSBASKET</TableName>
+      <command>Select dKey From CSBASKET Where UserCode = '${se.usercode}' and BasketName='${BASKETNAME}' and DBName = '${sd.DBName}' and TableName = 'REP_PHOTO'</command>
+      <rs>BASKET_IDS</rs>
+      <FieldList>min</FieldList>
+   </param>
+</params>
+
+-->
+</head>
+
+<body csTableName="${TableName}" csDBName="${DBName}">
+	<form name=param>
+		${tr.Quality}
+		<select name="quality">
+			<option value='IPTC_HAUTEDEF' selected>${tr.HighResolution}
+			<option value='IPTC_BASEDEF'>${tr.Normal}
+			<option value='IPTC_VIGNETTE'>${tr.Thumbnail}
+		</select>
+	</form>
+
+	<img src="icons/icon22/mailReply.gif"       title="${tr.SendBasketEmailURL}"      onclick="sendMailTxt()">
+	<img src="icons/icon22/folderOpen.gif"    title="${tr.SendBasketEmailFile}" onclick="sendMail()">
+	<img src="icons/icon22/folderOpened.gif"  title="${tr.SendBasketFTP}"             onclick="sendFTP()">
+
+	<!-- Envoi le panier par mail, les donnees IPTC de REP_PHOTO sont incluses dans les images -->
+	<form id="sendmailiptc" name="sendmailiptc" action="sendiptc">
+		<input id="redirect" name ="redirect" type="hidden" value="GetRecords?Template=Basket-photos;DBName=${DBName};TableName=${TableName};BASKETNAME=${BASKETNAME}" />
+		<input name="from"    type="hidden" value="${se.email}">
+		<input name="subject" type="hidden" value="${tr.YourPhotoOrder}">
+		<input name="to"      type="hidden" value="${se.email}">
+		<input name="Data"    type="hidden" value="${tr.PhotoOrderInEmailAttachment}">
+		<input type="hidden" name="protocol" value="mail">
+		<input type="hidden" name="quality"  value="IPTC_HAUTEDEF">
+		<input type="hidden" name="DBName"   value="${sd.DBName}">
+		<input type="hidden" name="TableName" value="REP_PHOTO">
+	</form>
+
+	<!-- Envoi le panier par FTP, les donnees IPTC de REP_PHOTO sont incluses dans les images -->
+	<form id="ftpiptc" name="ftpiptc" action="sendiptc">
+		<input id="redirect" name ="redirect" type="hidden" value="GetRecords?Template=Basket-photos;DBName=${DBName};TableName=${TableName};BASKETNAME=${BASKETNAME}" />
+		<input name="targetdir" type="hidden" value="${se.prefix}">
+		<input type="hidden" name="protocol" value="ftp">
+		<input type="hidden" name="quality"  value="IPTC_HAUTEDEF">
+		<input type="hidden" name="DBName"   value="${sd.DBName}">
+		<input type="hidden" name="TableName" value="REP_PHOTO">
+	</form>
+
+	<!-- Envoi les URL du panier par Mail -->
+	<form id="sendmailtext" name="sendmailtext" action="sendmail">
+		<input name="from"    type="hidden" value="${se.email}">
+		<input name="subject" type="hidden" value="${tr.YourPhotoOrderLogOnDatabase}">
+		<input name="to"      type="hidden" value="${se.email}">
+		<input name="Data"    type="hidden" value="">
+		<input id="redirect"  name ="redirect" type="hidden" value="GetRecords?Template=Basket-photos&DBName=${DBName}&TableName=${TableName}&BASKETNAME=${BASKETNAME}" />
+	</form>
+
+<form id="work" method="POST" action="">
+
+<foreach BASKET_ID in BASKET_IDS>
+<input type="Hidden" name="dKey" value="${BASKET_ID.DKEY}" csFieldName="dKey" csUKValue="${BASKET_ID.DKEY}">
+<input type="Hidden" name="DBName" value="${sd.DBName}" csFieldName="DBName">
+<input type="Hidden" name="TableName" value="REP_PHOTO" csFieldName="TableName">
+<input type="Hidden" name="UserCode" value="${se.usercode}" csFieldName="UserCode">
+<input type="Hidden" name="Keys" value="" csFieldName="Keys">
+</foreach>
+
+<table>
+   <tr><th><input type="checkbox" title="${tr.CheckUncheckAllLines}" onclick="checkAll(this);" /></th>
+   <th>${tr.Selection}</th>
+   <th><input  type="button" name="supp" value="${tr.Delete}" onclick="fUpdateBasket();" /></th>
+   </tr>
+   <tbody id="bskSel">
+<foreach record in REP_PHOTO>
+    <tr><td><input type="Checkbox" value="${record.ID_PHOTO}" csAction="select" /></td>
+     <td><img border="0" id="${record.ID_PHOTO}" class="imgNoSel" src="GetImage?DBName=${sd.DBName}&ParamCode=thumb&Key=${record.ID_PHOTO}" title="${record.IPTC_CAPTION}" ></td>
+     <td>${record.LOC_FILENAME}</td>
+
+    </tr>
+</foreach>
+   </tbody>
+</table>
+
+</form>
+
+<form id="send" method="post" action="ModifyData">
+  <input id="redirect" name ="redirect" type="hidden" value="GetRecords?Template=Basket-photos&DBName=${DBName}&TableName=${TableName}&BASKETNAME=${BASKETNAME}" />
+  <input id="xmldata" name="xmlrpc" type="hidden" value="">
+</form>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+</body>
+</html>
+
+

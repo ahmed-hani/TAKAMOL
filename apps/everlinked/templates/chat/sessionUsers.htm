@@ -1,0 +1,159 @@
+
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.4 $ -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+<script type="text/javascript" src="apps/graph/scripts/pgf/prototype.js"></script>
+<script type="text/javascript" src="apps/graph/scripts/pgf/effects.js"></script>
+<script type="text/javascript" src="apps/graph/scripts/pgf/ext-prototype-adapter.js"></script>
+<script type="text/javascript" src="apps/graph/scripts/ext-all.js"></script>
+<script type="text/javascript" src="apps/everlinked/scripts/encoding.js"></script>
+
+
+<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/chat/roomUsers.js"></script>
+ <style>
+ html, body {
+        font:normal 12px verdana;
+        margin:0;
+        padding:0;
+        border:0 none;
+        overflow:hidden;
+        height:100%;
+    }
+
+.icon_save {
+   background-image:url(apps/everlinked/images/save.gif) !important;
+	}
+.icon_users {
+    background-image:url(apps/everlinked/images/user_edit.png) !important;
+	}
+	
+#spaceUsers, #RoomUsers {
+  float: left;
+  margin: 10px;
+  border: 1px solid #c3daf9;
+  width: 250px;
+  height: 300px;
+  overflow: auto;
+}	
+</style>
+<script language="javascript">
+var tree, tree2, root, root2;
+var xml = [];
+var tbText;
+var movedNbr = 0;
+function init(){
+initTrees();
+initToolbar();
+}
+function initTrees(){
+Ext.BLANK_IMAGE_URL = "apps/everlinked/css/images/default/s.gif";
+ Ext.QuickTips.init();
+    var Tree = Ext.tree;
+      
+    tree = new Tree.TreePanel('spaceUsers', {
+        animate:true, 
+        enableDD:true,
+        containerScroll: true,
+        dropConfig: {appendOnly:true}
+    });
+    
+     root = new Tree.TreeNode({
+        text:"${tr.SpaceUsers}", 
+        draggable: false, 
+        id: 'users'
+    });
+    tree.setRootNode(root);    
+   
+    tree.render();
+    root.expand(false, false);    	
+    tree.on('beforenodedrop', function(dropEvent){
+    if(dropEvent.target.id=='users'){
+	    return true;
+	    }else{
+	    return false;
+    }
+    
+    })	    			    	
+	//add all the users
+	 <list fmroot.el.resps.resp as f>	 
+	 <if f.@exist._text!="true">
+		 userNode = new Tree.TreeNode({
+				        text: '${f._text}', 
+				        draggable: true, 
+				        iconCls:'icon_user',
+						id: '${f._text}'
+				    });					
+	 	root.appendChild(userNode) ;	
+	 </if>
+							   
+      </list>
+
+	//tree 2
+	tree2 = new Tree.TreePanel('RoomUsers', {
+        animate:true, 
+        enableDD:true,
+        containerScroll: true
+       
+    });
+     usersNode = new Tree.TreeNode({
+        text:'${tr.SessionUsers}', 
+        draggable: false, 
+        id: 'dest'
+    });
+    tree2.setRootNode(usersNode);    
+   
+    tree2.render();
+    usersNode.expand(false, false);    
+        tree2.on('beforenodedrop', function(dropEvent){
+    if(dropEvent.target.id=='dest'){
+	    return true;
+	    }else{
+	    return false;
+    }
+    
+    })	
+    //add users
+	
+	<list fmroot.el.resps.resp as f>
+	   <if f.@exist._text=="true">
+			  userNode = new Tree.TreeNode({
+			        text: '${f._text}', 
+			        draggable: true, 
+			        iconCls:'icon_user',
+			        id: '${f._text}'
+				    });
+					
+	 usersNode.appendChild(userNode) ;	
+	  </if>
+	</list>
+				   
+
+}
+</script>
+</head>
+<body onload="init()">
+<div><div id="toolbar"></div></div>
+
+
+<div><div id="RoomUsers"></div></div>
+<div><div id="spaceUsers"></div></div>
+
+<form name="work" action="ELUtilities" method="post">
+   
+	<input type="hidden" name="Service" value="Chat"/>
+	<input type="hidden" name="action" value="${fmroot.el.@SaveAction._text}"/>	
+	<input type="hidden" name="Id" value="${fmroot.el.resps.@id._text}"/>
+	<input type="hidden" name="xmlUsers" value=""/>
+	<input type="hidden" name="Template" value="apps/everlinked/templates/done.htm"/>
+</form>
+
+</body>
+</html>

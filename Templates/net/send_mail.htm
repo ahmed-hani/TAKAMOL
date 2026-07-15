@@ -1,0 +1,235 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+<!-- version : $Revision: 1.22 $   -->
+<!-- Template : ${Template} -->
+<meta http-equiv="pragma" content="no-cache">
+<link rel="stylesheet" id="csslink" type="text/css" href="css/default.css">
+<script type="text/javascript" src="ShowPage?Template=scripts/xmlextras.js"></script>
+<script type="text/javascript" src="scripts/dynamic.js"></script>
+<script type="text/javascript" src="scripts/window.js"></script>
+<script type="text/javascript" src="scripts/HtmlArea/htmlarea.js"></script>
+<script type="text/javascript" src="scripts/HtmlArea/htmlarea-lang-en.js"></script>
+<script type="text/javascript" src="scripts/HtmlArea/dialog.js"></script>
+<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+<script type="text/javascript" src="scripts/Records/Context.js"></script>
+<script type="text/javascript" src="scripts/Records/recordSetUtils.js"></script>
+<script type="text/javascript" src="scripts/date.js"></script>
+<script language="JAVASCRIPT">
+    var RECORD;
+    var EDITOR;
+
+    function getRecord() {
+        return RECORD;
+    }
+
+    function init() {
+        RECORD = new Record();
+        RECORD.init('R1', Record.MODE_VIEW);
+        EDITOR = new HTMLArea("mail_msg");
+        EDITOR.generate();
+    }
+
+    function sendWholeMail() {
+        try {
+            RECORD.getNonEmptyFields(true);
+            EDITOR._formSubmit();
+            document.forms.send_mail.action = "sendmail?${sd.KeepMail}";
+            document.forms.send_mail.Data.value = document.getElementById("mail_msg").value;
+            document.forms.send_mail.submit();
+        } catch (e) {
+            alert(e);
+        }
+    }
+
+    function fChangeTemplateOut() {
+        var output = document.getElementById("TemplateOut").value;
+        document.getElementById("frmTemplateOut").src = "MailTemplate?DBName=${DBName}&TableName=${TableName}&Keys=${URLEncode(${Data})}&Template=" + output + "&MaxRows=2147483647";
+    }
+
+    function deleteFile(counter) {
+        var parent = document.getElementById("div_files");
+        if (counter) {
+            var child = document.getElementById("div_" + counter);
+            parent.removeChild(child);
+        } else {
+            while (parent.hasChildNodes()) {
+                parent.removeChild(parent.lastChild);
+            }
+        }
+    }
+</script>
+
+<!--
+<params>
+  <param>
+    <Keys>${Data}</Keys>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <FieldList>min</FieldList>
+    <generic>yes</generic>
+    <rs>RS</rs>
+    <LinkType>both</LinkType>
+    <DocInfo>mail</DocInfo>
+    <xml>yes</xml>
+  </param>
+</params>
+-->
+
+<style>
+body, html {
+    margin:0;
+    padding:0;
+}
+.thinTable {
+    background-color: #f9f9f9;
+    width: 100%;
+}
+
+.innerTable {
+    background-color: #f9f9f9;
+}
+iframe {
+    min-width:98%;
+    max-width:98%;
+    border:1px solid #99999a;
+    margin:1%;
+}
+</style>
+
+</head>
+
+
+<assign MailUserViewParams="${sd.MailUserViewParams}">
+<if !MailUserViewParams>
+    <assign MailUserViewParams="DBName=dPortal;TableName=CSUSER;ReturnField=EMAIL;SearchField=LASTNAME,FIRSTNAME,EMAIL;">
+</if>
+<body onload="init()">
+    ${inc#ShowPage?UseFM=yes;Template=webcomp/inc_assistants.htm;#}
+    <table width="100%" border="0" cellpadding="0" cellspacing="0">
+        <tr>
+            <td align="center">
+                <input type="button" onclick="sendWholeMail();" csTarget="_self" value="${tr.SendMail}" />
+            </td>
+        </tr>
+        <tr>
+            <td align="center" width="100%">
+                <form name="send_mail" action="sendmail" method="POST">
+                    <table id="Record.R1" border="0" class="thinTable" style="width:98%;padding:1%;">
+                        <tr>
+                            <td><b>${tr.Destinataire}:</b></td>
+                            <td id="Record.R1.F1" csName="TO" csDesc="${tr.Destinataire}" csMandatory="checked" csMulti="checked" csSep="," csControl="link:${MailUserViewParams}">
+                                <input id="TO" name="to" type="text" size="100" value="${to}" />
+                                <img onclick="executeControl(this);" src="icons/icon16/icon_user.png"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>cc :</td>
+                            <td id="Record.R1.F2" csName="CC" csDesc="cc" csMulti="checked" csSep="," csControl="link:${MailUserViewParams};">
+                                <input id="CC" name="cc" type="text" size="100" />
+                                <img onclick="executeControl(this);" src="icons/icon16/icon_users.png"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>bcc :</td>
+                            <td id="Record.R1.F3" csName="BCC" csDesc="bcc" csMulti="checked" csSep="," csControl="link:${MailUserViewParams}">
+                                <input id="CCI" name="cci" type="text" size="100" />
+                                <img onclick="executeControl(this);" src="icons/icon16/icon_users.png"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><b>${tr.Sujet}:</b></td>
+                            <td id="Record.R1.F4" csName="SUJET" csDesc="${tr.Sujet}" csMandatory="checked">
+                                <input id="SUJET" name="subject" type="text" size="100" value="${subject}" />
+                            </td>
+                        </tr>
+                        <if urllist>
+                        <tr>
+                            <td colspan="2" align="left">
+                                <font><i>${tr.Url Jointe}</i></font>
+                                <div id="mail_body2">
+                                    <ul>
+                                        <li>${urllist}&nbsp;</li>
+                                        <input type="hidden" name="urllist" value="${urllist}" />
+                                    </ul>
+                                </div>
+                                <br />
+                            </td>
+                        </tr>
+                        </if>
+                        <if RS.RS.DocInfos.DocInfo.natif || RS.RS.DocInfos.DocInfo.autre>
+                        <tr>
+                            <td colspan="2" align="left">
+                                <font><i>${tr.Fichiers Joints}</i><img style="cursor: pointer; vertical-align: middle" src="icons/icon16/icon_bin.png" title="${tr.DeleteAll}" onclick="deleteFile()" /></font>
+                                <div id="div_files">
+                                    <assign counter=0>
+                                    <list RS.RS.DocInfos.DocInfo.natif as docInfo>
+                                        <list docInfo.doc as aDoc>
+                                            <assign counter=counter+ 1>
+                                            <div id="div_${counter}" style="float:left;">
+                                                 ${aDoc.@name._text}<img style="cursor:pointer;vertical-align:middle" src="icons/icon16/icon_bin.png" title="${tr.Delete}" onclick="deleteFile('${counter}')"/>
+                                                 <input type="hidden" name="filelist" value="${aDoc.@getdocs._text}" />
+                                                 <input type="hidden" name="filelabel" value="${aDoc.@name._text}" />;&nbsp;&nbsp;
+                                             </div>
+                                        </list>
+                                    </list> 
+                                    <list RS.RS.DocInfos.DocInfo.autre as docInfo>
+                                        <list docInfo.doc as aDoc>
+                                            <assign counter=counter+ 1>
+                                            <div id="div_${counter}" style="float:left">
+                                                ${aDoc.@name._text}<img style="cursor:pointer;vertical-align:middle" src="icons/icon16/icon_bin.png" title="${tr.Delete}" onclick="deleteFile('${counter}')"/>
+                                                <input type="hidden" name="filelist" value="${aDoc.@getdocs._text}" />
+                                                <input type="hidden" name="filelabel" value="${aDoc.@name._text}" />;&nbsp;&nbsp;
+                                            </div>
+                                        </list>
+                                    </list>
+                                </div>
+                            </td>
+                        </tr>
+                        </if>
+                    </table>
+                    <input type="hidden" name="DBName" value="${DBName}" />
+                    <input type="hidden" name="TableName" value="${TableName}" />
+                    <input type="hidden" name="Data" value="${URLEncode(${Data})}" />
+                    <input type="hidden" name="from" value="${se.email}" />
+                    <input type="hidden" name="Keys" value="${Data}" />
+                    <input type="hidden" name="MaxRows" value="2147483647" />
+                    <table width="98%" style="background-color: #f9f9f9;margin:1%;">
+                        <tr>
+                            <td>
+                                <img id="icon_collapse" src="icons/icon16/icon_collapse.png" onclick="document.getElementById('mail_body').style.display='none';document.getElementById('mail_format').style.display='none';document.getElementById('icon_expand').style.display='block';this.style.display='none';" style="cursor:pointer;float:right;" title="${tr.collapse}"/>
+                                <img id="icon_expand" src="icons/icon16/icon_expand.png" onclick="document.getElementById('mail_body').style.display='block';document.getElementById('mail_format').style.display='block';document.getElementById('icon_collapse').style.display='block';this.style.display='none';" style="display:none;cursor:pointer;float:right;" title="${tr.collapse}"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div id="mail_format">
+                                    <i>${tr.Contenu de votre Mail}:</i>
+                                    <select id="TemplateOut" size="1" name="TemplateOut" onchange="fChangeTemplateOut()">
+                                        <option value="Publish/List.htm" selected>${tr.List}</option>
+                                        <option value="Publish/HTMLListXSL.htm">${tr.HTMLListXSL}</option>
+                                    </select>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td id="mail_body">
+                                <iframe id="frmTemplateOut" name="frmTemplateOut" src="MailTemplate?DBName=${DBName}&TableName=${TableName}&Keys=${URLEncode(${Data})}&Template=Publish/List.htm&MaxRows=2147483647" width="100%" height="200px" frameborder="0" framespacing="0"></iframe>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <textarea id="mail_msg" rows="20" style="width:100%;border:1px solid #99999a;background-color: #f9f9f9;"></textarea>
+                            </td>
+                        </tr>
+                    </table>
+                    <center>
+                        <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=AutoClose" />
+                        <input type="button" onclick="sendWholeMail();" csTarget="_self" value="${tr.SendMail}" />
+                    </center>
+                </form>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

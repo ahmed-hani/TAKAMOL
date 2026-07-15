@@ -1,0 +1,256 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<html>
+<head>
+<!--
+<noparse>  //*  ----- A REVOIR ----- *//
+@call MemoryBasket?Template=apps/ads/templates/assistant/selectTM
+@param ReturnField champ que l'on doit retourner dans le openerField
+@param OpenerField champ qui ouvre l'aide a la saisie et qui doit recevoir le returnField
+@param SrcFields Champs sources
+@param DestFields Champs destinations dans lesquels doivent etre mis les champs sources (SrcFields)
+@param DBName base dans laquelle on va chercher les donnees pour l'aide a la saisie
+@param TableName table dans laquelle on va chercher les donnees pour l'aide a la saisie
+@param Multi "NO" indique que le terme que l'on ne recherche pas pour un champ multivalue
+@param csSep valeur du separateur par defaut pour le champ appelant
+@param CallMode Mode d'appel "search", "insert", "update"
+@param Items valeurs pre-selectionnees
+@param KeysItems cles pre-selectionnees
+@param SortDenied s'il est present et n'as pas de valeur n'affiche pas les commandes de classement
+@param Level (FIRST, UP, DOWN, LAST) commande de classement des cle/valeurs selectionnes
+</noparse>
+-->
+<meta http-equiv="PRAGMA" content="NO-CACHE">
+<meta http-equiv="Content-Language" content="${se.language1}">
+<title>${tr.EverSuite} - ${tr.Result}</title>
+<link rel="stylesheet" TYPE="text/css" href="css/default.css">
+<if "${se.stylesheet}" != ""> <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"> </if>
+<if "${sd.AppCSS}" != ""> <link rel="stylesheet" type="text/css" href="${sd.AppCSS}"> </if>
+<script type="text/javascript" src="scripts/Records/RecordSet.js"></script>
+<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+<script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&FieldName=${FieldName}&Template=apps/ads/scripts/assistant/tm.js"></script>
+<script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></script>
+
+
+<script type="text/javascript" language="JavaScript" >
+var vReturnField = '${ReturnField}';
+var vOpenerField = '${OpenerField}';
+var vSrcFields   = '${SrcFields}';
+var vDestFields  = '${DestFields}';
+var vFieldName   = '${FieldName}';
+var RS;
+
+
+function verif2(index, key) {
+  var objForm = document.getElementById('FormTree');
+  var record = RS.getRecord(index);
+  var fields = record.getAllFields();
+  var K = fields[0].getRealValue();
+  var V = fields[1].getRealValue();
+  objForm.ter.value = V;
+  objForm.relation.value = K;
+  objForm.submit();
+}
+
+
+var C_CLEAR  = "CLEAR";
+var C_DELETE = "DELETE";
+var C_MOVE   = "MOVE";
+var UP       = "UP";
+var DOWN     = "DOWN";
+var FIRST    = "FIRST";
+var LAST     = "LAST";
+
+function fOrder(operation, level, index, value) {
+	var objForm = document.getElementById('FormMem');
+  switch (operation){
+    case C_CLEAR:
+      objForm.Operation.value = C_CLEAR;
+      objForm.submit();
+      break;
+    case C_DELETE:
+      var record = RS.getRecord(index);
+      var fields = record.getAllFields();
+      var K = fields[0].getRealValue();
+      var V = fields[1].getRealValue();
+      objForm.Operation.value = C_DELETE;
+      objForm.Item.value = V;
+      objForm.KeyItem.value = K;
+      objForm.submit();
+      break;
+    case C_MOVE:
+      var record = RS.getRecord(index);
+      var fields = record.getAllFields();
+      var K = fields[0].getRealValue();
+      var V = fields[1].getRealValue();
+      objForm.Operation.value = C_MOVE;
+      objForm.Item.value = V;
+      objForm.KeyItem.value = K;
+      objForm.Level.value = level;
+      objForm.submit();
+      break;
+    default :
+      alert('${tr.UnknownOperation}');
+      break;
+  }
+}
+
+function doOnload() {
+  RS = new RecordSet('RS1', document);
+
+
+  if (window.location.pathname.indexOf("ShowPage") > -1) {
+    var doc = document;
+    var FIELD = Assistants.getCurrentField(window.parent);
+    var Form = doc.getElementById("FormMem");
+    if (FIELD.isMulti()) {
+      if (FIELD.getRealValue() != "" ) {
+        Form.Item.value = FIELD.getVisibleValue();
+        Form.KeyItem.value = FIELD.getRealValue();
+        Form.csSep.value = FIELD.getSeparator();
+        Form.submit();
+      }else{
+        Form.Operation.value = "Clear";
+        Form.csSep.value = FIELD.getSeparator();
+        Form.submit();
+      }
+    }
+  }
+}
+
+
+</script>
+
+<assign itemCount=0>
+<if itemList>
+	<assign itemCount=itemList?size?c>
+</if>
+</head>
+<body topmargin="4" leftmargin="4" onload="doOnload();" >
+  <table border="0" width="98%" cellspacing="0" cellpadding="0"
+    id="RecordSet.RS1"  csDBName="${DBName}" csDBTable="${records_DBTable}"
+    csTableName="${TableName}" csCount="${itemCount}">
+    <tr style="background-color:#f2f2f2">
+<if "${SortDenied}" != "yes">
+      <td width="2%" align="left" ></td>
+      <td width="2%" align="left" ></td>
+</if>
+      <td width="1%" align="left" ></td>
+<if Items>
+      <td width="50" align="center"><a href="javascript:fOrder(C_CLEAR, null);" title="${tr.Deletion}" >${tr.Deletion}</a></td>
+<else>
+      <td width="50" align="center"><!-- ${tr.Deletion} --></td>
+</if>
+      <td width="2%" align="left" ></td>
+      <td width="90%" align="left">${tr.SelectedTerms}</td>
+      <td width="1%" align="left" ></td>
+
+<if CallMode == "search" >
+<!-- Autopostage -->
+      <td width="2%" align="left" ></td>
+      <td width="2%" align="left" ></td>
+<!-- /Autopostage -->
+</if>
+
+<if "${SortDenied}" != "yes">
+      <td width="2%" align="left" ></td>
+      <td width="2%" align="left" ></td>
+</if>
+    </tr>
+
+<form id="frmValeurs" name="frmValeurs">
+  <input type="Hidden" value="${Items}" id="Values" name="Values">
+  <input type="Hidden" value="${KeysItems}" id="KeysValues" name="KeysValues">
+</form>
+
+<if itemList>
+  <list itemList as Item>
+    <tr id="RecordSet.RS1.R${Item_index+1}" csIndex="${Item_index+1}" csCode="${Item.Key}">
+      <div style="display:none" id="RecordSet.RS1.R${Item_index+1}.F1" csName="${ReturnField}">${Item.Key}</div>
+      <div style="display:none" id="RecordSet.RS1.R${Item_index+1}.F2" csName="${SrcFields}">${Item.Value}</div>
+
+<if "${SortDenied}" != "yes">
+      <td width="1" align="left"><a href="javascript:fOrder(C_MOVE, FIRST, ${Item_index+1})"><img src="images/selectfirst.gif" id="new_img" title="${tr.First}" border=0 width="15" height="15"></a></td>
+      <td width="1" align="left"><a href="javascript:fOrder(C_MOVE, UP, ${Item_index+1})"><img src="images/selectup.gif" id="new_img" title="${tr.Up}" border=0 width="15" height="15"></a></td>
+</if>
+      <td width="1%" align="left">&nbsp;</td>
+      <td width="50" align="center">
+       <a id="${Item.Value}" href="javascript:fOrder(C_DELETE, null, ${Item_index+1});" ><img src="icons/icon22/cardDelete.gif" id="new_img" title="${tr.Delete}" border=0 ></a>
+      </td>
+      <td width="2%" align="left">&nbsp;</td>
+      <td width="90%" align="left"><a href="javascript:verif2(${Item_index+1}, ${Item.Key});">${Item.Value}</a></td>
+
+<if CallMode == "search" >
+<!-- Autopostage -->
+      <td width="1%" align="left">&nbsp;</td>
+      <td width="1" align="left"><input type="Checkbox" title="${tr.Autopost} ${tr.Yes}/${tr.No}" id="autopost_${Item.Key}" csValue"${Item.Value}" csKey"${Item.Key}" ></td>
+<!-- /Autopostage -->
+</if>
+
+<if "${SortDenied}" != "yes">
+      <td width="1" align="left"><a href="javascript:fOrder(C_MOVE, DOWN, ${Item_index+1})"><img src="images/selectdown.gif" id="new_img" title="${tr.Down}" border=0 width="15" height="15"></a></td>
+      <td width="1" align="left"><a href="javascript:fOrder(C_MOVE, LAST, ${Item_index+1})"><img src="images/selectlast.gif" id="new_img" title="${tr.Last}" border=0 width="15" height="15"></a></td>
+</if>
+    </tr>
+
+  </list>
+</if>
+
+
+  </table>
+<form id="FormTree" name="FormTree" method="POST" action="GetRecords" target="relation">
+  <input type="hidden" id="relation" name="relation" value="" />
+  <input type="hidden" id="ter" name="ter" value="" />
+  <input type="hidden" id="Template" name="Template" value="apps/ads/templates/assistant/treeTM.htm" />
+  <input type="hidden" id="DBName" name="DBName" value="${DBName}" />
+  <input type="hidden" id="CallMode" name="CallMode" value="${CallMode}" />
+  <input type="hidden" id="csSep" name="csSep" value="${csSep}" />
+  <input type="hidden" id="SrcFields" name="SrcFields" value="${SrcFields}" />
+  <input type="hidden" id="ReturnField" name="ReturnField" value="${ReturnField}" />
+  <input type="hidden" id="Multi" name="Multi" value="${Multi}" />
+  <input type="hidden" id="lan" name="lan" value="${se.language1}" />
+</form>
+
+<form id="FormMem" name="FormMem" method="POST" action="MemoryBasket" target="_self" onsubmit="">
+  <input type="hidden" id="Operation" name="Operation" value="${Operation}" />
+  <input type="hidden" id="Level" name="Level" value="" />
+  <input type="hidden" id="Item" name="Item" value="" />
+  <input type="hidden" id="KeyItem" name="KeyItem" value="" />
+  <input type="hidden" id="Template" name="Template" value="apps/ads/templates/assistant/selectTM.htm" />
+  <input type="hidden" id="DBName" name="DBName" value="${DBName}" />
+  <input type="hidden" id="TableName" name="TableName" value="CSTM_T" />
+  <input type="hidden" id="CallMode" name="CallMode" value="${CallMode}" />
+  <input type="hidden" id="csSep" name="csSep" value="${csSep}" />
+  <input type="hidden" id="SrcFields" name="SrcFields" value="${SrcFields}" />
+  <input type="hidden" id="ReturnField" name="ReturnField" value="${ReturnField}" />
+  <input type="hidden" id="Multi" name="Multi" value="${Multi}" />
+  <input type="hidden" id="lan" name="lan" value="${se.language1}" />
+  <input type="hidden" id="LinkKeys" name="LinkKeys" value="YES" />
+</form>
+
+  <table border="0" width="98%" cellspacing="0" cellpadding="0"
+    id="RecordSet.RS2"  csDBName="${DBName}" csDBTable="${records_DBTable}"
+    csTableName="${TableName}" csCount="0">
+    <tbody id="fieldsBody">
+      <tr id="RecordSet.RS2.R0" name="RecordSet.RS2.R0" csIndex="0" csCode="">
+      <td>
+        <div style="display:none" id="RecordSet.RS2.R0.F1" csName="${ReturnField}">A</div>
+        <div style="display:none" id="RecordSet.RS2.R0.F2" csName="${SrcFields}">B</div>
+      </td>
+      </tr>
+    </tbody>
+  </table>
+
+</body>
+<script type="text/javascript" language="JavaScript">
+<!--
+function f1To2Quotes(arg){
+	var argOut = arg.replace(/[']+/g,"''");
+//	.replace(/[\']+/g,'\'\'');
+	return argOut;
+}
+// -->
+</script>
+</html>
+

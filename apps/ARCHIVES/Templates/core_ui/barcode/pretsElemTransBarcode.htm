@@ -1,0 +1,276 @@
+<html <if "${se.language}"=="AR">  dir="rtl" <else> dir="ltr" </if>>
+  <head>
+     <!-- Version  : $Revision: 1.9 $ -->
+     <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></SCRIPT>
+    <script>
+
+/*
+
+<assign curCycle = PretCycle>
+<if curCycle == "">
+    <assign curCycle = "LOCAL">
+</if>
+
+<assign curEtape = PretEtape>
+<if curEtape == "">
+	<if PretCycle == "INTERSITE">
+		<assign curEtape = "EN_MAGASIN_2">
+	<elseif PretCycle == "EXTERNE">
+		<assign curEtape = "EN_MAGASIN_3">
+	<else>
+		<assign curEtape = "EN_MAGASIN">
+	</if>
+</if>
+
+
+
+<if !OrderBy || OrderBy == "" >
+  <assign OrderBy = "BT_CODE" >
+</if>
+
+
+*/
+
+var curCycle = "${curCycle}";
+var curEtape = "${curEtape}";
+
+
+
+function selectCycle() {
+ var erlt = document.getElementById('cycle');
+
+ curCycle = erlt.value;
+ rechargeEtape("", null);
+
+}
+function checkAddSecurityToken() {
+    if (!window.__ESSecurity){
+        window.__ESSecurity = {};
+    }
+    if (!window.__ESSecurity.addSecurityToken) {
+        window.__ESSecurity.addSecurityToken = donothing;
+    }
+  }
+  function donothing(url) {
+     return url;
+  }
+
+function rechargeEtape(  etape , ordr) {
+ var vOrderDef = "${OrderBy}";
+
+ var vUrl = "GetRecords?Template=${Template}";
+ vUrl += "&PretCycle="+curCycle;
+
+ vUrl += "&PretEtape="+etape;
+
+ vUrl += "&TableName=PRET_ELEM&DBName=${sd.ArchiveDatabase}&UseFM=yes";
+
+ checkAddSecurityToken();
+ document.location.href = window.__ESSecurity.addSecurityToken(vUrl);
+}
+
+
+
+function validate() {
+  var ret = false;
+  var frm = document.forms.inp;
+  var val = frm.code.value;
+  var frm2 = document.forms.traite;
+
+  frm.code.setAttribute('readonly','readonly');
+  if (val != "") {
+     frm.code.value = "";
+     frm2.Barcode.value =  val;
+     frm2.submit();
+  }
+  else {
+     alert('${tr.BadCode}\r\n\r\n'+val);
+  }
+  frm.code.removeAttribute('readonly');
+  return false;
+}
+
+
+
+function fonload() {
+
+     var inpCode = document.getElementById("code");
+     inpCode.focus();
+}
+
+</script>
+  </head>
+<!--
+<params>
+<if PretCycle != "">
+<if PretEtape != "">
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>PRT_ETAPE_TRANS</TableName>
+    <Mode>query</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <rs>trans</rs>
+    <Count>yes</Count>
+    <FieldDescType>FieldDesc2</FieldDescType>
+    <TransFields>PTA_LIBELLE,PTA_MDL_LABEL</TransFields>
+    <command>select * from PRT_ETAPE_TRANS where PTA_CODE = '${PretEtape}'</command>
+    <LinkType>both</LinkType>
+  </param>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>PRET_ETAPE</TableName>
+    <Mode>query</Mode>
+    <FieldList>min</FieldList>
+    <OrderBy></OrderBy>
+    <generic>yes</generic>
+    <rs>etapes</rs>
+    <command>select * from PRET_ETAPE where PCY_CODE = '${PretCycle}' order by PTA_CODE </command>
+  </param>
+</if>
+</if>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>PRET_CYCLE</TableName>
+    <Mode>query</Mode>
+    <FieldList>min</FieldList>
+    <OrderBy></OrderBy>
+    <generic>yes</generic>
+    <rs>cycles</rs>
+    <command>select * from PRET_CYCLE</command>
+  </param>
+</params>
+-->
+
+<!--
+
+
+<function formatCode( val, key)>
+<if key &gt; 999999999 >${val + key?string}<else>
+<if key &gt; 99999999 >${val + "0" + key?string}<else>
+<if key &gt; 9999999 >${val + "00" + key?string}<else>
+<if key &gt; 999999 >${val + "000" + key?string}<else>
+<if key &gt; 99999 >${val + "0000" + key?string}<else>
+<if key &gt; 9999 >${val + "00000" + key?string}<else>
+<if key &gt; 999 >${val + "000000" + key?string}<else>
+<if key &gt; 99 >${val + "0000000" + key?string}<else>
+<if key &gt; 9 >${val + "00000000" + key?string}<else>${val + "000000000" + key?string}</if>
+</if>
+</if>
+</if>
+</if>
+</if>
+</if>
+</if>
+</if>
+</function>
+
+-->
+
+  <body csTableName="${TableName}" csDBName="${DBName}" csDBTable="${DBTable}" csUKType="${records_UKType}"
+        csTemplate="${Template}" csFirstRec="${records_FirstRecNbr}"
+        csLastRec="${records_LastRecNbr}" onLoad="fonload();">
+
+      <if ! trans>
+<table width="100%">
+<tr>
+  <td height="300" valign="bottom" align="center"><b><b>
+<if PretEtape != "">
+        <div align="center" class="fontred">${tr.EndOfCycle}<br/>${tr.NoNextStep}</div>
+<else>
+        <div align="center" class="fontred">${tr.ChooseStep}</div>
+</if>
+  </b></b>
+</tr>
+</table>
+
+      <else>
+
+<assign etapeCode = "" >
+<assign etapeLibelle = "" >
+
+  <foreach record in trans>
+<assign etapeCode = record.PRE_PTA_CODE >
+
+  <foreach rec in etapes>
+	   <if  rec.PTA_CODE == record.PRE_PTA_CODE>
+<assign etapeLibelle = rec.PTA_LIBELLE>
+		</if>
+  </foreach>
+
+
+   </foreach>
+
+  <table width="100%" height="500px" >
+      <tr height="10px">
+              <td  height="10px" colspan="2" valign="middle" align="center">
+         		</td>
+      </tr>
+      <tr>
+          <td valign="middle" align="center">
+            <form id="traite" name="traite" method="POST" action="Archives" target="dresult">
+              <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        	    <input type="hidden" id="Action" name="Action" size="50" value="BarcodePretChangeEtat" />
+        	    <input type="hidden" id="Barcode" name="Barcode" value="" />
+        	    <input type="hidden" id="EtatPrec" name="EtatPrec" value="${PretEtape}" />
+        	    <input type="hidden" id="Etat" name="Etat" value="${etapeCode}" />
+        	    <input type="hidden" id="Template" name="Template" value="apps/ARCHIVES/Templates/core_ui/barcode/pretChangeEtatResult" />
+        	    <input type="hidden" id="xml" name="xml" value="yes" />
+            </form>
+                  <h2>${tr.GoToStep} ${etapeLibelle} </h2>
+                <img width="250px" src="apps/ARCHIVES/images/core_ui/impression/codeBarreOk.gif"/><br />
+                <br />
+
+
+              	<form action="" id="inp" name="inp" onsubmit="return validate()">
+                   <input type="text" id="code" name="code" size="18" maxlength="50" style="FONT-FAMILY: Arial, Verdana, Helvetica, sans-serif;FONT-SIZE: 16px;" />
+
+                </form>
+
+     		</td>
+          <td valign="middle" align="center">
+    <iframe  scrolling="auto" frameborder="0" border="0" width="400px" height="250px" id="dresult" name="dresult"></iframe>
+     		</td>
+      </tr>
+  </table>
+
+
+
+
+
+      </if>
+
+
+
+    <form id="send" method="POST" action="GetRecords">
+      <!--  <input type="hidden" name="redirect" value="GetRecords?Template=${Template}&DBName=${DBName}&TableName=${TableName}" /> -->
+      <input type="hidden" id="PretCycle" name="PretCycle" value="LOCAL" />
+      <input type="hidden" id="PretEtape" name="PretEtape" value="${PretEtape}" />
+      <input type="hidden" id="Template" name="Template" value="${Template}" />
+      <input type="hidden" id="DBName" name="DBName" value="${DBName}" />
+      <input type="hidden" id="DBTable" name="DBTable" value="${DBTable}" />
+      <input type="hidden" id="TableName" name="TableName" value="${TableName}" />
+      <input type="hidden" id="Code" name="Code" value="" />
+      <input type="hidden" id="Action" name="Action" value="this" />
+      <input type="hidden" id="Version" name="Version" value="" />
+      <input type="hidden" id="AlphaKey" name="AlphaKey" value="no" />
+      <input type="hidden" id="command" name="command" value="${command}" />
+      <input type="hidden" id="LastRec" name="LastRec" value="" />
+			<input type="hidden" id="Page" name="Page" value="<if page>${page.PageNbr}<else>1</if>" />
+			<input type="hidden" id="OrderBy" name="OrderBy" value="${OrderBy}" />
+      <input type="hidden" id="MaxRows" name="MaxRows" value="${MaxRows}" />
+      <input type="hidden" id="SortType" name="SortType" value="${SortType}" />
+      <input type="hidden" id="vKeysCsdocs" name="vKeysCsdocs" value="" />
+      <input type="hidden" id="Indicator" name="Indicator" value="${Indicator}" />
+      <input type="hidden" id="FieldList" name="FieldList" value="${FieldList}" />
+    </form>
+
+
+  </body>
+</html>
+
+

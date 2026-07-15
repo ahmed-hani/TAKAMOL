@@ -1,0 +1,173 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html >
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+	<if "${se.ELStylesheet}"!="">
+		<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+	</if>
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="apps/everlinked/scripts/tools.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/tasks/listTasks.js"></script>
+ <style>
+ html, body {
+        font:normal 12px verdana;
+        margin:0;
+        padding:0;
+        border:0 none;       
+        height:100%;
+      scrollbar-face-color: #73A1E0;
+	scrollbar-shadow-color: #D3E1F1;
+	scrollbar-highlight-color: #D3E1F1;
+	scrollbar-3dlight-color: #D3E1F1;
+	scrollbar-darkshadow-color: #D3E1F1;
+	scrollbar-track-color: #D3E1F1;
+	scrollbar-arrow-color: #D3E1F1;}
+    }
+.task_Done{
+ background-color:#E6E6E6
+}
+.task_Late{
+ background-color:#FF6666
+}
+.task_Running{
+ background-color:#66CC00
+}
+.icon_add {
+    background-image:url(apps/everlinked/images/add.gif) !important;
+	}
+.icon_users {
+    background-image:url(apps/everlinked/images/user_edit.png) !important;
+	}
+
+</style>
+<script>
+function init(){
+var right="${fmroot.el.Room.@right._text}";
+  	var tb = new Ext.Toolbar("toolbar"); 
+  	if(right=="1"||right=="2"){
+  		tb.addButton({text: "${tr.AddSession}", icon: "apps/everlinked/images/add.gif", cls: "x-btn-text-icon",handler:addSession});
+  	}
+    tb.addButton({text: "${tr.Refresh}", icon: "apps/everlinked/images/table_refresh.png", cls: "x-btn-text-icon",handler:function(){document.location.reload()}});
+
+
+}
+
+
+function addSession(){
+openNewWindow('${tr.AddSession}',"ELUtilities?Service=Chat&action=getRoomUsers&reaction=AddSession&RoomId=${fmroot.el.Room.@roomId._text}&SpaceId=${fmroot.el.Room.@spaceId._text}&Template=apps/everlinked/templates/chat/addSession.htm",false,'icon_add',500,290);
+}
+
+function editUsers(roomId){
+openNewWindow('${tr.Users}',"ELUtilities?Service=Chat&action=getSessionUser&SessionId="+roomId+"&Template=apps/everlinked/templates/chat/sessionUsers.htm",false,'icon_users');
+
+}
+
+function ViewSessiondetail(id,name){
+var newName=ESdecode(name);
+parent.parent.openChatSession(id,newName);
+	//var url="";
+	//parent.parent.openNewTab('${tr.ChatWindow}['+name+']',"ELUtilities?Service=Chat&action=getSession&id="+id+"&Template=apps/everlinked/templates/chat/ChatWindow.htm#sendMessageButton",false,'');
+}
+
+function closeSession(id,name){
+var newName=ESdecode(name);
+ if(confirm("${tr.AreYouSureYouWantToCloseSession} \""+newName+"\" ?")){
+		document.forms.work.SessionId.value=id;
+		document.forms.work.action.value='closeSession';
+		document.forms.work.submit();
+	}
+}
+
+
+
+function openHistory(id){
+openNewWindow('${tr.History}',"ELUtilities?Service=Chat&action=getSessionMessages&Id="+id+"&Template=apps/everlinked/templates/chat/sessionHistory.htm",false,'icon_chat');
+}
+
+</script>
+</head>
+<body onload="init()" scroll="true">
+<div><div id="toolbar"></div></div>
+<b>${tr.Room}</b>: ${fmroot.el.Room.@name._text}
+<hr>
+<div id="opendTask"> 
+<table  id='tab' width="100%" cellpadding="0" cellspacing="0" border=0>
+
+
+<list fmroot.el.Room.Sessions.ChatSessionImpl as session>
+		<tr class="task_Done"  height='20px' >
+			<td width="60"><img id="img_${session.id._text}" src="apps/everlinked/images/plus.gif" onClick="showHideDiv(this,'tr_${session.id._text}')" style="cursor:pointer"> 
+						   <img src="apps/everlinked/images/chat.gif"/> 
+						  
+			
+			</td>
+		
+			<td width="200" align="left" align="right" onClick="showHideDiv('img_${session.id._text}','tr_${session.id._text}')" style="cursor:pointer"> 
+				<b>${session.name._text}</b> (${session.status._text})
+			</td>
+			
+			
+			<td width="" align="left">
+				<div id="div_btn_${session.id._text}">
+					<img src="apps/everlinked/images/application_view_list.png" style="cursor:pointer" title="${tr.ViewChat}"
+						
+						<if session.status._text=="open">
+						onClick="ViewSessiondetail('${session.id._text}','${session.name.@jsValue._text}')"
+						<else>
+						onClick="openHistory('${session.id._text}')"
+						</if>
+						/>
+						<if session.status._text=="open">
+						<if fmroot.el.Room.@right._text =="1" ||fmroot.el.Room.@right._text =="2" || session.userCode._text==se.usercode>
+					
+					<img src="apps/everlinked/images/delete.gif" style="cursor:pointer" title="${tr.Close}"
+						onClick="closeSession('${session.id._text}','${session.name.@jsValue._text}')"/>
+					</if>
+					</if>
+				</div>
+			</td>
+			<td width="*">&nbsp;</td>
+		</tr>
+		<tr style="display:none" id="tr_${session.id._text}">
+		
+			<td>	
+			</td>
+			<td  colspan="4">
+				<li>${tr.Name}:<i> ${session.name._text}</i><br>
+				<li>${tr.CreatedBy}:<i> ${session.userCode._text}, ${session.creDate._text}<if session.modDate._text!="">  ${tr.AndModified} ${session.modDate._text} </if></i><br>
+				<li>${tr.patricipant}:
+				<assign count=0>
+				<list session.Users.user as user>
+				
+				<if count==0>
+				<i>${user}</i>
+				<else>
+				<i>,${user}</i>
+				</if>
+				<assign count=count+1>	
+			    </list>							
+				
+			</td>
+			<td>
+			
+			</td>
+		</tr>
+		<tr height="5"><td colspan="5"></td></tr>
+</list>
+</table>
+</div>
+
+
+<form name="work" action="ELUtilities" method="post">   
+	<input type="hidden" name="Service" value="Chat"/>
+	<input type="hidden" name="action" value=""/>
+	<input type="hidden" name="SessionId" value=""/>
+	<input type="hidden" name="object" value=""/>
+	<input type="hidden" name="Template" value=""/>
+	<input type="hidden" name="redirect" value="ELUtilities?Service=Chat;action=getRoomSessions;RoomId=${fmroot.el.Room.@roomId._text};Template=apps/everlinked/templates/chat/listSessions.htm"/>
+</form>
+</body>
+</html>

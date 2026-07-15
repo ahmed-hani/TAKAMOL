@@ -1,0 +1,404 @@
+<!-- Version  : $Revision: 1.21 $ -->
+<!-- Template : ${Template} -->
+    <script type="text/javascript">
+      function record_showDocs(record) {
+        var sDispThumbnails = "${sd.splDispThumbnails}";
+        var bDispThumbnails = true;
+        var sTableName = record.getTableName();
+        var idx = sTableName.indexOf("_DOCUMENTS");
+        if (idx != -1 && sDispThumbnails != "yes") {
+          bDispThumbnails = false;
+        }
+        idx = sTableName.indexOf("_LINES");
+        if (idx != -1) {
+          bDispThumbnails = false;
+        }
+        if (bDispThumbnails) {
+          if (record && !record.isUkFieldAlpha()) {
+            var url = "ShowPage?UseFM=yes&HideToolBar=yes&Template=Records/frmDocs.htm&DBName="+ record.getDBName();
+            url +="&TableName=" + record.getTableName() + "&Code=" + record.getKey();
+            window.open(url, 'docsView');
+          }
+        } else {
+          var VM = getViewManager();
+          VM.initView(VM.VIEW_PREVIEWRECORD);
+        }
+      }
+      function initTbNm() {
+        var tabRS = document.getElementById("RecordSet.RS1");
+        if (tabRS) {
+          var sTableName,sSplBaseName;
+          var idx;
+          sTableName = tabRS.getAttribute("csTableName");
+          idx = sTableName.indexOf("_VIEWDC");
+          if (idx != -1) {
+            sSplBaseName = sTableName.substring(0,idx);
+            tabRS.setAttribute("csTableName",sSplBaseName+"_DOCUMENTS");
+          } else {
+            idx = sTableName.indexOf("_VIEWPG");
+            if (idx != -1) {
+              sSplBaseName = sTableName.substring(0,idx);
+              tabRS.setAttribute("csTableName",sSplBaseName+"_PAGES");
+            }
+          }
+        }
+      }
+    </script>
+
+<!--
+  <params>
+    <assign L_OrderBy="${decode(ContextParams, R.LIST.OrderBy, OrderBy)}">
+    <assign L_SortType="${decode(ContextParams, R.LIST.SortType, SortType)}">
+    <assign L_Keys="${decode(ContextParams, R.LIST.Keys, Keys)}">
+    <assign L_command="${decode(ContextParams, R.LIST.command, command)}">
+    <assign L_addUKField="${decode(ContextParams, R.LIST.addUKField, false)}">
+    <assign L_MaxRows="${decode(ContextParams, R.LIST.MaxRows, MaxRows)}">
+    <assign L_Where="${decode(ContextParams, R.LIST.Where, Where)}">
+    <assign L_DoAfterOnload="${decode(ContextParams, R.LIST.DoAfterOnload, DoAfterOnload)}">
+    <param>
+      <DBName>${DBName}</DBName>
+      <TableName>${TableName}</TableName>
+      <ProfileURI>${decode(ContextParams, R.ProfileURI)}</ProfileURI>
+      <ProfileContext>${decode(ContextParams, R.ProfileContext)}</ProfileContext>
+      <Mode>query</Mode>
+      <Where>${L_Where}</Where>
+      <OrderBy>${L_OrderBy}</OrderBy>
+      <SortType>${L_SortType}</SortType>
+      <FieldList>min</FieldList>
+      <generic>yes</generic>
+      <Keys>${L_Keys}</Keys>
+      <rs>records</rs>
+      <Count>yes</Count>
+      <MaxRows>${L_MaxRows}</MaxRows>
+      <command>${L_command}</command>
+      <addUKField>${L_addUKField}</addUKField>
+      <FieldDescType>FieldDesc2</FieldDescType>
+      <LinkType>both</LinkType>
+      <DocCount>no</DocCount>
+      <TransFields>${decode(ContextParams, R.TransFields)}</TransFields>
+    </param>
+  </params>
+-->
+
+<!--Div Error message -->
+<if "${se.language}"=="AR">
+ <assign class="toolbar_container_right" >
+ <assign styleTextAlign="text-align: right">
+ <assign float = "right">
+<else>
+ <assign class="toolbar_container">
+ <assign styleTextAlign="">
+ <assign float = "left">
+</if>
+
+<div id="MsgDiv"  onclick="this.style.display='none'" style="display: none"></div>
+<form id="work"  name="work" method="POST" action="">
+
+  <div class="toolbar_main ${class}" style="height:40px;">
+    <div <if "${se.language}"=="AR"> class="toolbar_right"<else> class="toolbar_left"</if>></div>
+    <div class="toolbar_center" style = "${styleTextAlign}" id="paginationToolbarMain">
+      <table width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td width="35%">
+              <b>${tr.DataObject} :</b> ${records_TableDesc}
+              <br/>
+            <if records_RecordCount && records_RecordCount &gt; 1>${tr.NbrReplies} :
+              <else>${tr.NbrRep} :</else>
+            </if>
+              </b>${records_RecordCount}  &nbsp;<span id="selectedCountGlobal">(<span id="selectedCountInfo"></span> ${tr.SelectedElements})</span>
+          </td>
+          <if records>
+          <td align="center" width="35%">
+            ${tr.Pages} :&nbsp;
+            <if records_CurrentPage == "1">
+            <if "${se.language}" == "AR">
+              <img src="icons/icon16/next2_off.gif" />
+            <else>
+              <img src="icons/icon16/previous2_off.gif" />
+            </if>
+            <else>
+            <if "${se.language}" == "AR">
+              <img src="icons/icon16/next.gif" style="cursor:pointer;" onClick="showPrevPage()" />
+            <else>
+              <img src="icons/icon16/previous2.gif" style="cursor:pointer;" onClick="showPrevPage()" />
+            </if>
+            </if>
+            &nbsp;
+            <foreach page in records_Pages>
+            <assign lastPage = page.PageNbr>
+            <if records_CurrentPage == page.PageNbr >
+            <assign LastRecCurrentPage = page.LastRecNbr>
+              <strong>${page.PageNbr}&nbsp;</strong>
+            <else>
+              <a href="javascript:showPage(${page.LastRecNbr});">${page.PageNbr}</a>&nbsp;
+            </if>
+            <if (records_CurrentPage?number)-1 == page.PageNbr?number><assign prevLastRecIndex=page.LastRecNbr></if>
+            <if (records_CurrentPage?number) + 1 == page.PageNbr?number><assign nextLastRecIndex=page.LastRecNbr></if>
+            </foreach>
+            &nbsp;
+            <if records_CurrentPage == lastPage>
+            <if "${se.language}" == "AR">
+              <img src="icons/icon16/previous2_off.gif" />
+            <else>
+              <img src="icons/icon16/next2_off.gif" />
+            </if>
+            <else>
+            <if "${se.language}" == "AR">
+              <img src="icons/icon16/previous2.gif" style="cursor:pointer;" onClick="showNextPage()" />
+            <else>
+              <img src="icons/icon16/next.gif" style="cursor:pointer;" onClick="showNextPage()" />
+            </if>
+            </if>
+            </if>
+          </td>
+          <td align="right" width="25%">
+            ${tr.LinesPerPage}&nbsp;
+            <input type="text" name="input_MaxRows" id="input_MaxRows" style="width :30px"
+             value="<if L_MaxRows !=  "" >${L_MaxRows}<else>${records_MaxRows}</if>"  onkeypress="return verifyNumeric(event)" />
+          </td>
+          <td width="5%">
+            <img src="icons/icon16/refresh2.gif"  style="cursor:pointer;" title="${tr.Refresh}" onclick="refresh();" />
+            <input id="prevLastRecIndex" type="hidden" value="${prevLastRecIndex}">
+            <input id="nextLastRecIndex" type="hidden" value="${nextLastRecIndex}">
+          </td>
+        </tr>
+      </table>
+    </div>
+    <div <if "${se.language}"=="AR"> class="toolbar_left"<else> class="toolbar_right"</if>></div>
+
+    <div <if "${se.language}"=="AR"> class="toolbar_right"<else> class="toolbar_left"</if>></div>
+      <div align="center" class="toolbar_center">
+        <img src="icons/icon16/help.gif" style="cursor:pointer;margin-top:6px;" onClick="showHelp();" />
+    </div>
+    <div <if "${se.language}"=="AR"> class="toolbar_left"<else> class="toolbar_right"</if>></div>
+  </div>
+
+  <assign helptext = "${tr.${DBName}_${TableName}_LIST_contexthelp}">
+  <div id="helpDiv" style="display:none" onClick="javascript:hideHelp();">
+    <img src="icons/icon16/cancel2.gif" style="position:relative;float:right;cursor:pointer;" title="${tr.Close}" />
+    <p>${tr.ContextualHelp}</p>
+    <if helptext != "${DBName}_${TableName}_LIST_contexthelp" && "${helptext}" != "">
+      ${helptext}
+    <if "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},dPortal,CSNEWDICO)}" == "yes" >
+    <br />
+    <a href="GetRecords?Template=Search/AddTableContextHelp.htm&DBName=${DBName}&TableName=${TableName}&Mode=LIST&editMode=UPDATE" target="main"><img src="icons/icon16/add.gif" border="0" style="margin-right:5px;position:relative;top:4px;">${tr.Edit}</a>
+    </if>
+    <else>
+      ${tr.NoHelpAvailable}
+    <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},dPortal,CSNEWDICO)}" == "yes" >
+      <br />
+      <a href="GetRecords?Template=Search/AddTableContextHelp.htm&DBName=${DBName}&TableName=${TableName}&Mode=LIST&editMode=INSERT" target="main"><img src="icons/icon16/add.gif" border="0" style="margin-right:5px;position:relative;top:4px;">${tr.ClickHereToAddAContextHelp}</a>
+    </if>
+    </if>
+  </div>
+
+  <div id="maindiv_list" class="opened" style="position:absolute;top:40px;overflow:auto;" >
+    <table id="RecordSet.RS1"  csDBName="${DBName}" csDBTable="${records_DBTable}"
+        csTableName="${TableName}" csMode="${RSMode}" csCount="${records_RecordCount}"
+        csPageCount="${records_NumberOfRecords}" csUniqueKeyField="${records_UKField}"
+        csKeys="<if Keys>${Keys}<else>${se.keys}</if>"
+        csWhere="${L_Where}"
+        csProfileURI="${decode(ContextParams, R.ProfileURI)}"
+        csProfileContext="${decode(ContextParams, R.ProfileContext)}"
+        csMemorySelectedKeys="${MemorySelectedKeys}"
+        csATTRIBUTE_UpdatedRecordCode="${UpdatedRecordCode}"
+        csATTRIBUTE_SelectionRecordCode="${SelectionRecordCode}"
+        csATTRIBUTE_SelectionRecordIndex="${SelectionRecordIndex}"
+        csATTRIBUTE_KeepKeys="${KeepKeys}"
+        csATTRIBUTE_BasketType="${BasketType}"
+        csParams = "${ContextParams}"
+        border="0" style="border-color:white;"
+        cellspacing="1" width="100%">
+      <if records>
+      <thead>
+        <tr>
+          <th width=20>${tr.Nbr}</th>
+          <th width=20><input type="checkbox" title="${tr.CheckUncheckAllLines}" onclick="checkAll(this);"></th>
+          <if records[0] && records[0].score>
+          <th width=20><img id="score.SORT.desc" src="images/orderedDownGrey.gif"
+              onclick="sortOneColumn('', '');"
+              title="${tr.DescendingOrder}" class="cursorPointer">
+            ${tr.score}
+          </th>
+          </if>
+          <th width=20 style="text-align:center">&nbsp;</th>
+          <if FieldDesc2>
+          <foreach fides in FieldDesc2>
+          <th align="center" >
+            <table width="100%" cellpadding="0" cellspacing="0" >
+              <tr class="cursorPointer">
+              <if fides.SortType == "asc">
+              <assign FieldSortType = "desc">
+              <else>
+              <assign FieldSortType = "asc">
+              </if>
+                <th onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');" title="${tr.SortBy} ${fides.Description}" style="${styleTextAlign}">${fides.Description}</th>
+                <th align="right" width="10">
+                <if fides.SortType>
+                <if fides.SortType == "asc">
+                  <img id="${fides.Name}.SORT.asc"
+                       src="images/orderedUp.gif" onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+                       title="${tr.AscendingOrder}" class="cursorPointer" />
+                </if>
+                <if fides.SortType == "desc">
+                  <img id="${fides.Name}.SORT.desc" src="images/orderedDown.gif"
+                       onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+                       title="${tr.DescendingOrder}" class="cursorPointer" />
+                </if>
+                <else>
+                  <img id="${fides.Name}.SORT.asc" src="images/orderedUpGrey.gif"
+                       onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+                       title="${tr.AscendingOrder}" class="cursorPointer" />
+                </if>
+                </th>
+              </tr>
+            </table>
+          </th>
+          </foreach>
+          <else>
+          <foreach item in FieldDesc>
+          <th>${item}</th>
+          </foreach>
+          </if>
+        </tr>
+      </thead>
+      </if>
+
+      <tbody id="scrollableContent">
+      <list records as record>
+        <assign ClassTR = "alternation_col1">
+        <if (record.csRow?number)%2==0><assign ClassTR = "alternation_col2"></if>
+        <tr id="RecordSet.RS1.R${record_index+1}" csCode="${record.UniqueKeyValue}"
+            csIndex="${record.csRow}" csDocCount="${record.DocCount}"
+            csATTRIBUTE_ViewThumbnails="${sd.ViewThumbnails}"
+            onclick="showRecordFromIndex('${record_index+1}')"
+            onmouseover="onMouseOverRecord(this)"  onmouseout="onMouseOutRecord(this)"
+            style="cursor:pointer;height:1.8em" class="${ClassTR}" csOldClass="${ClassTR}">
+          <td width="20px" class="${ClassTR}" csOldClass="${ClassTR}">${record.csRow}</td>
+          <td width="20px" class="${ClassTR}" csOldClass="${ClassTR}">
+            <input type="checkbox"  onclick="selectOneRecord(event, ${record_index+1}, this.checked);"
+                   value="${record.UniqueKeyValue}" />
+          </td>
+          <if record.score>
+          <td width="40px" class="${ClassTR}" csOldClass="${ClassTR}">&nbsp;
+          <assign intScore = record.score +"0000">
+          <assign intScore = "0." + intScore[2..3]>
+          <assign intScore = intScore?number>
+          <if intScore &gt; 0.75>
+            <assign color = "00AE2D">
+          <elseif intScore &lt; 0.40>
+            <assign color = "BF0000">
+          <else>
+            <assign color = "E1BF00">
+          </if>
+          <if record.score == "1">
+            <assign width = "100">
+            <assign color = "00AE2D">
+          <else>
+            <assign strScore = record.score +"0000">
+            <assign width = strScore[2..3]>
+          </if>
+            <table width="100%" cellpadding="0" cellspacing="0" border="0" title="${tr.pertinence} : ${record.score}" style="cursor:help">
+              <tr height="17px">
+                <td csScore="${intScore}" csRecordScore="${record.score}" style="background-color:#${color}" width="${width}%">&nbsp;</td>
+                <if width != "100">
+                <td style="background-color:#CBCBCB" >&nbsp;</td>
+                </if>
+              </tr>
+            </table>
+          </td>
+          </if>
+          <td width="20px" align="center" class="${ClassTR}" csOldClass="${ClassTR}">&nbsp;
+            <img src="icons/icon16/attach.gif" title="${tr.OpenDocument}" style="cursor:pointer;" onclick="fDirectOpenDocument(event,'${DBName}','${TableName}', '${record.UniqueKeyValue}');" />
+          </td>
+          <list record.fields as field >
+          <td id="RecordSet.RS1.R${record_index+1}.F${field_index+1}" class="${ClassTR}" csOldClass="${ClassTR}"
+              csValue="" csName="${field.name}" csType="${field.type}"
+              csControl="${field.control}" csMulti="${field.multi}" csSep="${field.separ}">
+              <if field.value=="">&nbsp;</if>
+          <if field.links && !Version>
+          <foreach lnk in field.links>
+          <if lnk.TableName == "">
+            <div  style="display:inline" id="${field.name}" title="${lnk.RealValue}"><i>${lnk.VisibleValue}</i></div>
+          <else>
+            <a id="Record.R${record_index+1}.F${field_index+1}.L${lnk_index+1}"
+               csDBName="${lnk.DBName}"
+               csTableName="${lnk.TableName}"
+               csCode="${lnk.RealValue}"
+               csParentControl="${field.control}"
+               onclick="viewLink(event, 'R${record_index+1}.F${field_index+1}.L${lnk_index+1}','${decode(ContextParams, R.ProfileURI)}','${decode(ContextParams, R.SERVICENAME)}')"
+               href="javascript:void(0)">
+              <div style="display:inline" id="${field.name}">${lnk.VisibleValue}</div>
+            </a>
+          </if>
+          </foreach>
+          <else>
+          <if field.control && field.control?length&gt;3 && field.control[0..3] == "url:">
+            <a class="ctrlUrl" href="${field.value}" target="_blank">${field.value}</a>
+          <else>
+            <div style="display:inline" id="${field.name}">${field.value}</div>
+            ${inc#ShowPage?Template=Records/details/include/detailsIdents.htm#}
+          </if>
+          </if>
+          </td>
+          </list>
+        </tr>
+        </list>
+      </tbody>
+    </table>
+  </div>
+
+</form>
+
+    <form name="publishF" method="POST" action="GetRecords" target="_popup">
+      <input type="hidden" name="DBName" value="${DBName}" />
+      <input type="hidden" name="DBTable" value="${DBTable}" />
+      <input type="hidden" name="TBName" value="${TableName}" />
+      <input type="hidden" name="Template" value="Publish/PublishSearch.htm" />
+      <input type="hidden" name="KeysToPublish" value="" />
+      <input type="hidden" name="ContextParams" value="" />
+      <input type="hidden" name="FOrderBy" value="${OrderBy}" />
+    </form>
+
+    <form name="deleteRecord" method="POST" action="" target="frmIdents_messsages">
+      <input type="hidden" name="redirect" value="" />
+      <input type="hidden" name="DBName" value="${DBName}" />
+      <input type="hidden" name="TableName" value="${TableName}" />
+      <input type="hidden" name="Code" value="" />
+    </form>
+
+    <form name="sendXLS" method="POST" action="" target="_blank">
+      <input type="hidden" name="DBName" value="${DBName}" />
+      <input type="hidden" name="TableName" value="${TableName}" />
+      <input type="hidden" name="Where" value="" />
+      <input type="hidden" name="Keys" value="" />
+      <input type="hidden" name="ContextParams" value="${ContextParams}" />
+      <input type="hidden" name="ProfileURI" value="" />
+      <input type="hidden" name="ProfileContext" value="" />
+      <input type="hidden" name="FieldList" value="min" />
+      <input type="hidden" name="Indicator" value="" />
+    </form>
+
+    <form name="sendDOCS" method="POST" action="" target="_blank">
+      <input type="hidden" name="DBName" value="${DBName}" />
+      <input type="hidden" name="TableName" value="${TableName}" />
+      <input type="hidden" name="FilterDisplay" value="no" />
+      <input type="hidden" name="Where" value="" />
+      <input type="hidden" name="Keys" value="" />
+      <input type="hidden" name="ProfileURI" value="" />
+      <input type="hidden" name="ProfileContext" value="" />
+    </form>
+
+    <form name="sendRecords" method="POST" action="ReportUtilities" target="_blank">
+      <input type="hidden" name="srvAction" value="getFields" />
+      <input type="hidden" name="DBName"    value="${DBName}" />
+      <input type="hidden" name="TableName" value="${TableName}" />
+      <input type="hidden" name="Template"  value="Reports/CreateDynReport.htm" />
+      <input type="hidden" name="keys"      value="" />
+      <input type="hidden" name="key"       value="" />
+      <input type="hidden" name="UseFM"     value="yes" />
+    </form>
+
+    <script>
+      setSizes();
+    </script>

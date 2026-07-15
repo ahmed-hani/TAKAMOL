@@ -1,0 +1,266 @@
+<html>
+  <head>
+    <!-- Version  : $Revision$ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>
+    
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+    </if>
+    <script type="text/javascript" src="scripts/Records/gIdents.js"></script>
+    <script type="text/javascript" src="scripts/Records/RecordSet.js"></script>
+    <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+    <script type="text/javascript" src="scripts/Records/Context.js"></script>
+    <script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+    <script type="text/javascript" src="scripts/xmlextras.js"></script>
+    <if "${sd.AppScript}" != "">
+      <script type="text/javascript" src="${sd.AppScript}"></script>
+    </if>
+
+    <script>
+       function addDocsIframe(dbName, tableName, tableViewDocument ,code, maxCols) {
+        var iframeSrc = '<iframe scrolling="no" width="58" frameborder="0" height="58"';
+				iframeSrc += ' marginwidth="0" marginheight="0"';
+				iframeSrc += ' src="Doc?Action=SearchFromRecord&Template=apps/cfs/templates/task/split/Thumbnails.htm'
+				iframeSrc += '&Code=' + code + '&MaxSize=58';
+				iframeSrc += '&TableName=' + tableName + '&DBName=' + dbName + '&TableViewDocument='+tableViewDocument+'">';
+        iframeSrc += '</iframe>';
+        iframeSrc += '<br/><br/>';
+				document.write(iframeSrc);
+      }
+
+      function refresh(keys) {
+        try {
+          var formSend = document.forms.send;
+          var inputMaxRow = document.getElementById("input_MaxRows");
+          var maxRows=inputMaxRow.value;
+          if (!maxRows) {
+            maxRows = '';
+          }
+          formSend.MaxRows.value = maxRows;
+          var inputMaxCols = document.getElementById("input_MaxCols");
+          var maxCols=inputMaxCols.value;
+          if (maxCols) {
+            formSend.MaxCols.value = maxCols;
+          }
+
+        }
+        catch (e){}
+        if (keys) {
+          formSend.Keys.value = keys;
+        }
+        formSend.submit();
+      }
+
+      function selectOneRecord(e, relIndex, objImg) {
+        var imgSrc = objImg.src;
+        var selected = false;
+        if (imgSrc.indexOf("icons/icon24/valid.gif") >-1) {
+          selected = true;
+        }
+        if ( e.stopPropagation ? e.stopPropagation() : e.cancelBubble = true );
+        RS.selectOneRecord(relIndex, selected);
+      }
+
+      function record_doAfterSelectOneRecord(record, selected, isSelection) {
+        var recordId = record.getId();
+        var imgId = recordId + ".Selected";
+        var imgSrc = "icons/icon24/valid.gif";
+        if (selected) {
+
+          imgSrc = "icons/icon24/valid2.gif";
+        }
+        document.getElementById(imgId).src = imgSrc;
+      }
+
+    	function getSelectedDocs(){
+    	  var i=1;
+	var checkBoxNumber = window.document.getElementById("RecordSet.RS1").csCount;
+      	var docIds="";
+      	for(i;i<=checkBoxNumber;i++){
+      		var idCheckBox = "idCheckBox_"+i;
+      		var checkBoxObj= window.document.getElementById(idCheckBox);
+      		if(checkBoxObj.checked){
+      		var idCheckBox = checkBoxObj.value;
+      		docIds +=idCheckBox+",";
+      		}
+      	}
+    		docIds = docIds.substring(0,docIds.length-1);
+    		return docIds;
+    	}
+
+      function getData() {
+        var xml='';
+        var key = "";
+        var frame = window.parent.frames["templateDemande"];
+        var fields =  frame.RECORD.getNonEmptyFields(true);
+        xml += '  <record UniqueKeyValue="' + key + '">\n';
+        xml+='<fields>';
+    
+        for (var i=0; i<fields.length; i++) {
+          var field =  fields[i];
+          xml+= '    <' + field.getName() + '>' + field.getXMLValue() + '</' + field.getName() + '>\n';
+        }
+    
+        xml+='</fields>';
+    
+        xml += '   </record>'
+        return xml;
+      }
+
+
+    	function ValiderSplit(){
+    	    var formSend = document.forms.send;
+    	    var xmlModify = getData();	
+    	    formSend.Data.value = xmlModify;
+    	    var docIds = getSelectedDocs();
+    	    formSend.DocIds.value = docIds;
+    	    formSend.submit(); 
+    	}
+
+    </script>
+
+
+  </head>
+
+  <!--
+  <params>
+    <assign L_OrderBy="${decode(ContextParams, R.LIST.OrderBy, OrderBy)}">
+    <assign L_SortType="${decode(ContextParams, R.LIST.SortType, SortType)}">
+    <assign L_Keys="${decode(ContextParams, R.LIST.Keys, Keys)}">
+    <assign L_MaxRows="${decode(ContextParams, R.LIST.MaxRows, MaxRows)}">
+    <assign L_Where="${decode(ContextParams, R.LIST.Where, Where)}">
+    <param>
+      <DBName>${DBName}</DBName>
+      <TableName>CASE_DOCUMENT</TableName>
+      <ProfileURI>${decode(ContextParams, R.ProfileURI)}</ProfileURI>
+      <ProfileContext>${decode(ContextParams, R.ProfileContext)}</ProfileContext>
+      
+      <Where>DKEY_DEMANDE=${Code}</Where>
+      <OrderBy>DOC_ID</OrderBy>
+      <SortType>${L_SortType}</SortType>
+    
+      <generic>yes</generic>
+      <Keys>${L_Keys}</Keys>
+      <rs>records</rs>
+      <Count>yes</Count>
+      <DoEmptyCommand>yes</DoEmptyCommand>
+      <MaxRows>${L_MaxRows}</MaxRows>
+      <FieldDescType>FieldDesc2</FieldDescType>
+      <LinkType>both</LinkType>
+      <DocCount>${sd.DocCount}</DocCount>
+    </param>
+  </params>
+  -->
+
+  <assign DBTable=records_DBTable>
+
+  <body>
+    <if !MaxCols>
+      <assign MaxCols = 3>
+    </if>
+    <assign MaxCols = MaxCols?number>
+    <form id="work"  name="work" method="POST" action="">
+      <table id="RecordSet.RS1"  csDBName="${DBName}" csDBTable="${records_DBTable}"
+        csTableName="${TableName}" csMode="${RSMode}" csCount="${records_RecordCount}"
+        csPageCount="${records_NumberOfRecords}"
+        csKeys="<if Keys>${Keys}<else>${se.keys}</if>"
+        csWhere="${L_Where}"
+        csATTRIBUTE_KeepKeys="${KeepKeys}"
+        csATTRIBUTE_BasketType="${BasketType}"
+        csParams = "${ContextParams}"
+        border="0" style="border-collapse: collapse;border-color:white;"
+        width="100%" >
+ <table id="tabs" style="cursor: pointer; border-collapse: collapse;" cellpadding="5" cellspacing="2" width="100%">
+          <tr id="rowtabs">
+            <assign count =0>
+            <td id="tab_${count}" 
+              align="center"><b>${tr.SelectDocumentsToAttach}</b></td>
+            <assign count=count+1>
+                   </tr>
+        </table>
+
+
+        <tbody>
+
+
+          <list records as record>
+	  		   
+            <tr width="50" style="vertical-align: top;">
+         
+
+            <td  width="" id="RecordSet.RS1.R${record_index+1}" csCode="${record.UniqueKeyValue}"
+              csIndex="${record.csRow}" csDocCount="${record.DocCount}"     
+               csATTRIBUTE_ViewThumbnails="${sd.ViewThumbnails}">
+              <table width="100%" cellpadding="1" cellspacing="2">
+                 
+                  <tr>
+
+                  <td>
+                  <input type="checkbox" name="checkbox" id="idCheckBox_${record_index+1}" onclick="" value="${record.UniqueKeyValue}" />
+                  </td>
+                  <td width="300">
+                      <table>
+                        <list record.fields as field>
+                          <tr id="RecordSet.RS1.R${record_index+1}.F${field_index+1}"
+                           csValue="" csName="${field.name}" csType="${field.type}"
+                           csControl="${field.control}" csMulti="${field.multi}" csSep="${field.sep}">
+                            <td><b>${field.desc}</b></td>
+                            <td width="10px"></td>
+                  	<if field.links && !Version>
+               		  <foreach lnk in field.links>
+				<td>
+                      <a id="Record.R${record_index+1}.F${field_index+1}.L${lnk_index+1}"
+                        csDBName="${lnk.DBName}"
+                        csTableName="${lnk.TableName}"
+                        csCode="${lnk.RealValue}"
+                        csParentControl="${field.control}">
+                        ${lnk.VisibleValue}
+                      </a>
+				</td>
+                      <br/>
+               		  </foreach>
+					<else>
+                              <td>
+                                
+                                  ${field.value}
+                               
+                              </td>
+                  	     </if>   
+                          </tr>
+                        </list>
+                      </table>
+                    </td>
+                    <td align="center" width="100">
+                      <script>addDocsIframe("${DBName}", "CASE_DOCUMENT", "${TableViewDocument}" ,"${record.UniqueKeyValue}", ${MaxCols})</script>
+                    </td>
+				
+			<td>&nbsp;</td>
+                    
+                  </tr>
+              </table>
+              <br/>
+            </td>
+           
+          </list>
+          </tr>
+        <tbody>
+
+      </table>
+    </form>
+    
+
+   <form name="send" method="POST" action="CaseManager" target="_self">
+      <input type="hidden" name="Template" value="apps/cfs/templates/task/split/done.htm" />
+      <input type="hidden" id="Data" name="Data" value="" />
+      <input type="hidden" name="Action" value="SplitDemand" />
+      <input type="hidden" name="DemandKey" value="${Code}" />
+	    <input type="hidden" name="DocIds" value="" />  
+   </form>
+  </body>
+  <script> doOnload('RS1', '${DoAfterOnload}');</script>
+</html>
+
+

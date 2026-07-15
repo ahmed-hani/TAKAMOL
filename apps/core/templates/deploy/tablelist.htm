@@ -1,0 +1,323 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+  <head>
+    <!-- Version  : $Revision: 1.16 $ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite}</title>
+    
+    <meta http-equiv="pragma" content="no-cache">
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+    </if>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}">
+    <script type="text/javascript" src="apps/core/scripts/deploy/deploy.js"></script>  
+    <script>
+   
+      function removeSelection(obj) {
+        container = obj.parentNode;
+        container.parentNode.style.display="none";
+      }
+
+      function showSelection(sourceId) {
+        //var sourceId = obj.getAttribute("csSourceIndex");
+        parent.selectSource(sourceId)
+        var profileCode = document.getElementById(sourceId + "_ProfileCode").value;
+
+        var dbname = document.getElementById(sourceId + "_DBName").value;
+        var tablename= document.getElementById(sourceId + "_TableName").value;
+		//var where= document.getElementById(sourceId + "_Where").value;
+		//var keys= document.getElementById(sourceId + "_Keys").value;
+		
+        var url = "GetRecords?UseFM=yes&Template=Search/frmSearchAndRecords.htm";
+        url+="&DBName=" + dbname + "&TableName=" + tablename;
+        if(profileCode!=""){
+        	var profileURI = document.getElementById(sourceId + "_ProfileURI").value;
+        	url+="&ContextParams=R.ProfileURI="+profileURI+";R.ProfileContext=;R.SERVICENAME=;";
+        }else{
+        	url+="&ContextParams=[¤];";
+        }
+        url+= "R.ServicesList=Core";
+		window.open(url, "tablesSelection");
+
+      }
+      
+      function checkExportDocs(obj){
+      	obj.value = obj.checked;
+      }      
+
+      function send(target) {
+        var formSend = document.forms.send;
+        formSend.target = target;
+        formSend.DataListRules.value = getDataListRules();
+        formSend.submit();
+        parent.parent.initChecking();
+        return true;
+
+      }
+
+      function openDataRules(tableIndex,tableName,DBName, profileCode){
+        var frm=document.forms.showOptions;
+        var url = "GetRecords?Template=apps/core/templates/deploy/exportDataRules.htm&DBName=" + DBName + "&TableName=" + tableName +"&TableIndex=" + tableIndex ;
+        if(profileCode && profileCode!=null){
+        	url+= "&ProfileCode="+profileCode;
+        }
+      	frm.srcDetails.value = url;
+        frm.srcButtons.value = "ShowPage?Template=apps/core/templates/deploy/optionsButtons.htm&TableIndex="+ tableIndex;
+     	frm.submit();
+      }
+      
+      function getDataListRules() {
+        var dataListRules=new Array();
+        
+        var formSend = document.forms.send;
+        var elements = formSend.elements;
+        for (var i=0; i<elements.length; i++) {
+          if (elements[i].name ==  "rule") {
+	          var rule = elements[i].value;
+              dataListRules.push(rule);
+          }
+        }
+        var dataRules = dataListRules.join(";");
+        return dataRules;
+      }
+            
+      function setExportRules(tableIndex,config){
+      	document.getElementById("rule_"+tableIndex).value=config;  
+      }
+      
+      function setExportGenericRules(config,enable){
+      
+      	var elements = document.forms.send;
+        for (var i=0; i<elements.length; i++) {
+          if (elements[i].name == "rule") {
+          	var rule = config.replace(/Generic/g,elements[i].getAttribute("tbName"));
+          	rule = rule.replace(/DBGen/g,elements[i].getAttribute("dbName"));
+          	var prfcode = elements[i].getAttribute("prfCode");
+          	if(prfcode == "" ){
+          		rule = rule.replace(/_PrfGen/g,"");
+          	}else{
+          		rule = rule.replace(/_PrfGen/g, "_" + prfcode);
+          		
+          	}
+          	rule = rule.replace(/PrfGen/g,prfcode);
+          	
+          	elements[i].value = rule;
+          }
+        }      
+      }
+      
+      function showPrfs(obj){
+	      var vtr = document.getElementsByTagName("tr");
+	      for (var j=0; j<vtr.length; j++) {
+		      if(vtr[j].getAttribute("name") && vtr[j].getAttribute("name")=="prfEl"){
+			      if(obj.checked){			      	 	      
+					     vtr[j].style.display = "";				  
+			      }else{			      		      
+					     vtr[j].style.display = "none";	          
+			      }
+		      }   
+	      }   	
+      }
+
+
+    </script>
+    <style>
+      .mainTable{
+        background-color:#FAFAFA;
+        border: 1px solid #ccc;
+        width:330;
+      }
+      div#principale {
+        width: 70%;
+        height: 100%;
+      }
+      .info-div {
+		margin:10px 10px 10px 10px;
+		padding:2px 2px;
+		border:1px solid #bbbbbb;
+		border-width:1px ;
+		background-color:rgb(255,255,209);
+	  }
+	  
+	  #hor-minimalist-b{
+	      background-color:#FAFAFA;
+          border: 1px solid #ccc;
+          width:330;
+          margin:1px;
+		  border-collapse:collapse;
+	  }
+	  
+	  #hor-minimalist-b tr{
+		  border-bottom:1px solid #ccc;
+		  color:#669;
+	  }
+      
+    </style>
+  </head>
+
+  <body>
+  <form name="send" method="POST" action="ExportManager">
+    <input type="hidden" name="Action" value="Export"/>
+    <input type="hidden" name="AppName" value="${AppName}"/>
+    <input type="hidden" name="ServiceList" value="${ServiceList}"/>
+    <input type="hidden" name="ServiceListOptions" value="${ServiceListOptions}"/>
+    <input type="hidden" name="ServiceListRules" value="${ServiceListRules}"/>
+    <input type="hidden" name="AppRules" value="${AppRules}"/>
+    <input type="hidden" id="DataListRules" name="DataListRules" value=""/>
+    
+    <input type="hidden" name="Template" value="apps/core/templates/deploy/impexpResult.htm"/>
+    <foreach database in EXPORT.Infos.DataBases.DataBase>
+	<assign counter = 0>
+	<table border="0" cellpadding="1" class="mainTable">
+		<tr>
+		  <th><input type="checkbox" onclick="showPrfs(this)" />${tr.ShowProfiles}</th>
+		  <th width="18%" align="left" >
+          	<a href="javascript:openDataRules('Generic','','${database.DBNAME._text}')" style="color:white">${tr.GenericRules}</a>
+          </th>
+      	  <th width="18%"><b> ${tr.ExportDocs}</b></th>
+      	  <th width="15%"><b> ${tr.Order}</b></th>
+      	</tr>
+		<tr>		
+          <table  border="0" id="hor-minimalist-b" >
+            <tr>
+          	  <th colspan="4"><b> ${database.DBName._text}</b></th>
+          	</tr>
+
+            <foreach Table in database.Tables.Table>
+            <assign counter = counter + 1>
+            <tr>
+              <input type="hidden" name="sourceId" value="source_${counter}"/>
+
+              <input type="hidden" id="source_${counter}_ProfileCode"
+							 name="source_${counter}_ProfileCode" value=""/>
+
+              <input type="hidden" id="source_${counter}_DBName"
+							 name="source_${counter}_DBName" value="${database.DBName._text}"/>
+
+              <input type="hidden" id="source_${counter}_TableName"
+							 name="source_${counter}_TableName" value="${Table.TableName._text}"/>
+
+              <td>
+              <table  id="source_${counter}_container" border ="0" width="100%">
+                  <tr>
+                  	<td width="20px">
+                      <input id="source_${counter}_All" name="source_${counter}_All" type="checkbox" value="true"/>
+                    </td>
+                    <td align="left">
+                      <b><a href="javascript:showSelection('source_${counter}')" csSourceIndex="source_${counter}">${Table.Description._text}</a></b>
+                    </td>
+                  </tr>
+
+                  <tr csSourceId="source_${counter}" id="source_${counter}_Keys_Container" style="display:none">
+                    <td colspan="2">
+                      <a csSourceIndex="source_${counter}" href="javascript:showSelection('source_${counter}')">${tr.selection}   (${tr.keys})</a>
+                      <input type="hidden" name="source_${counter}_Keys" id="source_${counter}_Keys"  value=""/>
+                      <img src="icons/icon16/delete.gif" onclick="removeSelection(this)"/>
+                    </td>                    
+                  </tr>
+
+                  <tr csSourceId="source_${counter}" id="source_${counter}_Where_Container" style="display:none">
+                    <td colspan="2">
+                      <a csSourceIndex="source_${counter}" href="javascript:showSelection('source_${counter}')">${tr.selection}   (${tr.where})</a>
+                      <input type="hidden" name="source_${counter}_Where" id="source_${counter}_Where" value=""/>
+                      <img src="icons/icon16/delete.gif" onclick="removeSelection(this)"/>
+                    </td>
+                  </tr>
+
+              </table>
+              </td>
+              <td width="18%">
+    	  		<a href="javascript:openDataRules('${counter}','${Table.TableName._text}','${database.DBName._text}')" href_bak="">${tr.Rules}</a>
+    	  		<input type="hidden" name="rule" id="rule_${counter}" dbName="${database.DBName._text}" tbName="${Table.TableName._text}" prfCode="" style="display:none"/>
+	          </td>
+			  <td width="18%">
+			  	<input type="checkbox" id="source_${counter}_exportDocs" name="source_${counter}_exportDocs" onclick="checkExportDocs(this);" value="false"/>
+			  </td>
+			  <td width="15%">
+			  	<input id="source_${counter}_tbOrder" name="source_${counter}_tbOrder" type="text" value="${counter}" size="3" onkeypress="return verifyNumeric(event)" />
+			  </td>
+            </tr>
+            
+            <if Table.profiles>
+            <foreach profile in Table.profiles.Profile>
+            <assign counter = counter + 1>
+            <tr name="prfEl" style="display:none">
+            <input type="hidden" name="sourceId" value="source_${counter}"/>
+
+              <input type="hidden" id="source_${counter}_ProfileCode"
+							 name="source_${counter}_ProfileCode" value="${profile.ProfileCode._text}"/>
+							 
+			  <input type="hidden" id="source_${counter}_ProfileURI"
+							 name="source_${counter}_ProfileURI" value="${profile.ProfileURI._text}"/>
+
+              <input type="hidden" id="source_${counter}_DBName"
+							 name="source_${counter}_DBName" value="${profile.ProfileDBName._text}"/>
+
+              <input type="hidden" id="source_${counter}_TableName"
+							 name="source_${counter}_TableName" value="${profile.ProfileDBTable._text}"/>
+              <td style="padding-left:1em">
+              <table id="source_${counter}_container" border ="0" width="100%">
+                  <tr>
+                  	<td width="20px">
+                      <input id="source_${counter}_All" name="source_${counter}_All" type="checkbox" value="true"/>
+                    </td>
+                    <td align="left">
+                      <a href="javascript:showSelection('source_${counter}')" csSourceIndex="source_${counter}">${profile.ProfileLabel._text}</a>
+                    </td>
+                  </tr>
+
+                  <tr csSourceId="source_${counter}" id="source_${counter}_Keys_Container" style="display:none">
+                    <td colspan="2">
+                      <a csSourceIndex="source_${counter}" href="javascript:showSelection('source_${counter}')">${tr.selection}   (${tr.keys})</a>
+                      <input type="hidden" name="source_${counter}_Keys" id="source_${counter}_Keys"  value=""/>
+                      <img src="icons/icon16/delete.gif" onclick="removeSelection(this)"/>
+                    </td>                    
+                  </tr>
+
+                  <tr csSourceId="source_${counter}" id="source_${counter}_Where_Container" style="display:none">
+                    <td colspan="2">
+                      <a csSourceIndex="source_${counter}" href="javascript:showSelection('source_${counter}')">${tr.selection}   (${tr.where})</a>
+                      <input type="hidden" name="source_${counter}_Where" id="source_${counter}_Where" value=""/>
+                      <img src="icons/icon16/delete.gif" onclick="removeSelection(this)"/>
+                    </td>
+                  </tr>
+
+              </table>
+              </td>
+              <td width="18%">
+    	  		<a href="javascript:openDataRules('${counter}','${Table.TableName._text}','${database.DBName._text}', '${profile.ProfileCode._text}')" href_bak="">${tr.Rules}</a>
+    	  		<input type="hidden" name="rule" id="rule_${counter}" dbName="${database.DBName._text}" tbName="${Table.TableName._text}" prfCode="${profile.ProfileCode._text}" style="display:none"/>
+	          </td>
+			  <td width="18%">
+			  	<input type="checkbox" id="source_${counter}_exportDocs" name="source_${counter}_exportDocs" onclick="checkExportDocs(this);" value="false"/>
+			  </td>
+			  <td width="15%">
+			  	<input id="source_${counter}_tbOrder" name="source_${counter}_tbOrder" type="text" value="${counter}" size="3" onkeypress="return verifyNumeric(event)" />
+			  </td>
+            </tr>
+            </foreach>
+            </if>
+          </foreach>
+          </table>
+        </foreach>
+         
+	</tr>
+  </table>
+        
+  </form>      
+      
+  <if counter == 0>
+  	<div class="info-div">
+  		<img src="icons/icon16/i_info.gif" />
+  		${tr.NoApplicativeTablesAreFound}
+    </div>
+  </if>
+      
+   <form name="showOptions" action="ShowPage" method="post" target="tablesSelection">
+	<input type="hidden" name="srcButtons" value=""/>
+	<input type="hidden" name="srcDetails" value=""/>
+	<input type="hidden" name="Template" value="apps/core/templates/deploy/frmOptions.htm"/> 
+  </form> 
+  </body>
+</html>

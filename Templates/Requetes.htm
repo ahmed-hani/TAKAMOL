@@ -1,0 +1,127 @@
+<html>
+<head>
+  <!-- Version : $Revision: 1.18 $ -->
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+  <title>${tr.EverSuite} - ${tr.SessionQueries}</title>
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+
+<script>
+
+function sendReplay(vCmd,vnum)
+{
+ //document.forms.replay.Query.value = vCmd;
+ document.forms.replay.ContextParams.value="R.UsePRF=yes;R.SEARCH_WORDS="+vCmd;
+
+ document.forms.replay.submit();
+}
+
+
+function sendCombineAndPlay()
+{
+ vtexte = document.forms.work.crit.value;
+
+ if (vtexte == '')
+  {
+   alert('${tr.PleaseEnterAtLeastOneCriterion}');
+   return false;
+  }
+
+ vtexte = vtexte.toUpperCase();
+ vtexte = vtexte.replace(/\(/g," ( ");
+ vtexte = vtexte.replace(/\)/g," ) ");
+ vtexte = vtexte.replace(/ ET /g,"  AND  ");
+ vtexte = vtexte.replace(/ OU /g,"  OR  ");
+ vtexte = vtexte.replace(/ AND /g,"  AND  ");
+ vtexte = vtexte.replace(/ OR /g,"  OR  ");
+ vtexte = vtexte.replace(/ SAUF /g,"  -  ");
+ vtexte = vtexte.replace(/ EXCEPT /g,"  -  ");
+ vtexte = "( "+vtexte+" )";
+
+ for (var i=1;i<=${SESSREQU.NumberOfRecords.NumberOfRecords._text};i++)
+  {
+   vval = document.getElementById('Row'+i).csValue;
+   j = " "+i+" ";
+   vtexte = vtexte.replace(j,vval);
+  }
+  vCmd = vtexte;
+ //document.forms.combineAndPlay.Query.value = vCmd;
+ document.forms.combineAndPlay.ContextParams.value="R.UsePRF=yes;R.SEARCH_WORDS="+vCmd;
+ document.forms.combineAndPlay.submit();
+}
+
+
+function KeySubmit()
+{
+ if (event.keyCode == 13)
+  {
+   if (document.forms.work.crit.value == '')
+    {
+     alert('${tr.PleaseEnterAtLeastOneCriterion}');
+     return false;
+    }
+   else
+    {
+    sendCombineAndPlay();
+    }
+  }
+}
+
+</script>
+</head>
+
+<body>
+ <if SESSREQU.NumberOfRecords.record.REQUETE >
+  <form id="work" method="POST" action="ShowPage" target="_self" >
+   <br/>
+    <table width="100%"  border="1" style="border-collapse: collapse">
+      <caption style="font-size: 120%">${tr.QueriesForTheSession} </caption>
+        <thead>
+          <tr>
+            <th width="20">${tr.Nbr}</th>
+            <th>${tr.Query}</th>
+          </tr>
+        </thead>
+	<tbody>
+      <!-- <td colspan=3><center><b>${tr.NbrQueriesRun_} ${SESSREQU.NumberOfRecords.NumberOfRecords._text}</b></center></td> -->
+        <foreach record in SESSREQU.NumberOfRecords.record>
+          <tr id="Row${record.csRow._text}" csRow="${record.csRow._text}" csValue="${record.REQUETE._text}">
+           <td> ${record.csRow._text}</td>
+           <td><a href="#" onclick="sendReplay('${record.REQUETE._text}',${record.csRow._text});">${record.REQUETE._text}</a></td>
+          </tr>
+        </foreach>
+      </tbody>
+    </table>
+   <p><caption style="font-size: 120%"><b>${tr.CombineQueries}</b></caption></p>
+   <p><input name="crit" id="crit" size="95" value="${Query}" csFieldName="Query" onkeyup="KeySubmit();"/>
+    </br>
+    <font size="1">${tr.CreateNewQueryCombiningElements}
+    </font>
+   </p>
+   <p align="center">
+    <input type="button" value="${tr.Submit}" name="submit" class="CommandButton" onclick="sendCombineAndPlay();" />&nbsp;&nbsp;
+     <input type="reset" value="${tr.Reset}" name="resetCmd" class="CommandButton" />
+   </p>
+  </form>
+ <else>
+   </br>
+   <center><b>${tr.NoQueriesRunThisSession}</b></center>
+ </if>
+
+  <form id="replay" name="replay" action="ShowPage">
+    <input name="Template" type="hidden" value="Search/frmSearchAndRecords.htm" />
+    <input name="UseFM" type="hidden" value="yes" />
+    <input name="Mode" type="hidden" value="searchMulti" />
+    <input type="hidden" name="ContextParams" value=""/>
+  </form>
+
+  <form id="combineAndPlay" name="combineAndPlay" action="ShowPage">
+    <input name="Template" type="hidden" value="Search/frmSearchAndRecords.htm" />
+    <input name="UseFM" type="hidden" value="yes" />
+    <input name="Mode" type="hidden" value="searchMulti" />
+    <input type="hidden" name="ContextParams" value=""/>
+  </form>
+
+  <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+</body>
+</html>

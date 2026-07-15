@@ -1,0 +1,320 @@
+<html <if "${se.language}"=="AR">  dir="rtl" <else> dir="ltr" </if>>
+<head>
+     <!-- Version  : $Revision$ -->
+     <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>
+
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/>
+    <SCRIPT language=JavaScript src="scripts/xmlextras.js"></SCRIPT>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></script>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+    <SCRIPT LANGUAGE="JavaScript" src="scripts/jquery/jquery-1.11.0.min.js"></SCRIPT>
+
+    <script type="text/javascript" language="JavaScript">
+
+var curcategorie = 0;
+var curnom = "";
+
+function categorieSelected( key, nom, label) {
+    var strUrl;
+    
+    if ( key == '0') {
+        strUrl = "ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/blank";
+    }
+    else {
+        strUrl = "GetRecords?Template=/apps/ARCHIVES/Templates/core_ui/typologie/liste_typo&CategorieKey="+key+"&CategorieNom="+label+"&UseFM=yes"
+        strUrl += "&ContentType=text/html&dcharset=UTF-8";//ISO-8859-1
+    }
+    var wnd = window.open(strUrl, 'Typologies');
+    var wnd = window.open( "ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/blank", 'Typologie');
+    
+    var tlb = openToolbar('ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/tlb/tlb_main&UseFM=yes', 'tlb', null, true);
+}
+
+function unselectall() {
+  var radio;
+  <foreach record in records>
+  radio = document.getElementById("radio${record.CAT_KEY}").checked = false;</foreach>
+  radio = document.getElementById("radio0").checked = false;
+}
+
+function select( key, nom, label) {
+  var radio = document.getElementById("radio"+ key);
+  unselectall();
+  radio.checked = true;
+  var info = document.getElementById("info");
+  var strr = label;
+//  info.innerHTML = strr;
+
+  var cc = document.getElementById("Cree");
+  var mm = document.getElementById("Modif");
+  var frm = document.forms.modifier;
+
+
+   if (key == '0') {
+      curcategorie = key;
+      curnom = "";
+      mm.style.display = "none";
+      cc.style.display = "block";
+   }
+   else {
+      curcategorie = key;
+      curnom = nom;
+
+      frm.NomCategorie.value = nom;
+      frm.LabelCategorie.value = label;
+      mm.style.display = "block";
+      cc.style.display = "none";
+   }
+
+   categorieSelected( key, nom, label);
+
+}
+
+function getCategorieKey() {
+  return curcategorie;
+}
+
+function API_UpdateCate( frm) {
+    var strCmd = "Archives?Action=DescCategorieCreeOuModifie";
+    strCmd += "&DBName=${sd.ArchiveDatabase}&TableName=CATEGORIE";
+    if (curcategorie != 0) {
+        strCmd += "&CategorieCle=" + curcategorie ;
+    }
+
+        strCmd += getParamChamps("CAT_CODE:"+ frm.NomCategorie.value + "¤");
+        strCmd += "CAT_LIBELLE:"+ frm.LabelCategorie.value + "¤";
+        strCmd += "&SeparateurDeChamp=¤";
+   return strCmd;
+}
+
+function API_DeleteCate( frm) {
+    var strCmd = "Archives?Action=DescCategoriesDelete";
+    strCmd += "&DBName=${sd.ArchiveDatabase}&TableName=CATEGORIE";
+    if (curcategorie != 0) {
+        strCmd += "&CategoriesCles=" + curcategorie ;
+    }
+    return strCmd;
+}
+
+function modifier() {
+    var frm = document.forms.modifier;
+    if (frm.NomCategorie.value == "") {
+        alert('${tr.MandatoryField}');
+        frm.NomCategorie.focus();
+        return;
+    }
+
+    if (frm.LabelCategorie.value == "") {
+        alert('${tr.MandatoryField}');
+        frm.LabelCategorie.focus();
+        return;
+    }
+
+    frm.NomCategorie.value = frm.NomCategorie.value.substring(0,50);
+    frm.LabelCategorie.value = frm.LabelCategorie.value.substring(0,500);
+    
+    var vurl = API_UpdateCate( frm);
+    
+    $.ajax( {
+        type : 'POST',
+        url : vurl,
+        success : function(result) {
+            window.open("ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/typologie/main_typologie&UseFM=yes","targetSubMenu");
+        },
+        dataType : "html"
+    });    
+
+    }
+
+function ajouter() {
+    var frm = document.forms.ajouter;
+        if (frm.NomCategorie.value == "") {
+            alert('${tr.MandatoryField}');
+            frm.NomCategorie.focus();
+            return;
+        }
+
+        if (frm.LabelCategorie.value == "") {
+            alert('${tr.MandatoryField}');
+            frm.LabelCategorie.focus();
+            return;
+        }
+
+        frm.LabelCategorie.value = frm.LabelCategorie.value.substring(0, 500);
+        curcategorie = 0;
+        var vurl = API_UpdateCate(frm);
+        
+        $.ajax( {
+            type : 'POST',
+            url : vurl,
+            success : function(result) {
+                window.open("ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/typologie/main_typologie&UseFM=yes","targetSubMenu");
+            },
+            dataType : "html"
+        });
+    }
+
+    function supprimer() {
+        var vurl = API_DeleteCate();
+        //window.open(vurl, '_self');
+        $.ajax( {
+            type : 'POST',
+            url : vurl,
+            success : function(result) {
+                window.open("ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/typologie/main_typologie&UseFM=yes","targetSubMenu");
+            },
+            dataType : "html"
+        });
+    }
+
+    function showCreate() {
+        document.getElementById('Cree').style.display = "block";
+        document.getElementById('Modif').style.display = "none";
+        document.getElementById('divCategoList').style.display = "none";
+    }
+
+    function showList() {
+        document.getElementById('Cree').style.display = "none";
+        document.getElementById('divCategoList').style.display = "block";
+        document.getElementById('Modif').style.display = "none";
+    }
+
+    function showModif(key) {
+        document.getElementById('Cree').style.display = "none";
+        document.getElementById('divCategoList').style.display = "block";
+        document.getElementById('Modif').style.display = "block";
+
+        var yin = document.getElementById('div_cod_' + key).innerHTML;
+        var yang = document.getElementById('div_lib_' + key).innerHTML;
+
+        document.getElementById('NomCategorie').value = yin;
+        document.getElementById('LabelCategorie').value = yang;
+
+        curcategorie = key;
+        categorieSelected(key, yin, yang);
+    }
+</script>
+  </head>
+<!--
+<params>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>CATEGORIE</TableName>
+    <Mode>query</Mode>
+    <command>select * from CATEGORIE order by CAT_LIBELLE</command>
+    <OrderBy></OrderBy>
+    <FieldList></FieldList>
+    <generic>yes</generic>
+    <rs>records</rs>
+    <Count>no</Count>
+    <MaxRows>500</MaxRows>
+    <ContentType>text/html</ContentType>
+  </param>
+</params>
+-->
+
+<body csTableName="${TableName}" csDBName="${DBName}" csDBTable="${DBTable}" csUKType="${records_UKType}"
+      csTemplate="${Template}" csFirstRec="${records_FirstRecNbr}"
+      csLastRec="${records_LastRecNbr}" >
+  <div id="csCommand" style="display: none">${command}</div>
+  <br />
+  <p>
+ <fieldset class="field_catego">
+    <legend class="legend">${tr.Categories}</legend>
+    <ul>
+      <li><a href="javascript:showCreate();">${tr.CategoryCreate}</a></li>
+      <li><a href="javascript:showList();">${tr.CategoryUpdate}</a></li>
+    </ul>
+  </fieldset>
+  </p>
+
+<!-- Liste des categories existantes -->
+  <div id="divCategoList" style="display:none">
+    <form id="work" method="POST" action="">
+        <fieldset class="field_empty">
+          <legend class="legend">${tr.ListOfExistingCategory}</legend>
+              <ul>
+                <foreach record in records>
+                  <div style="display:none;" id="div_lib_${record.CAT_KEY}">${record.CAT_LIBELLE}</div>
+                  <div style="display:none;" id="div_cod_${record.CAT_KEY}">${record.CAT_CODE}</div>
+                      <li><a href="javascript:showModif('${record.CAT_KEY}');">${record.CAT_CODE}</a></li>
+                </foreach>
+              </ul>
+         </fieldset>
+       </center>
+    </form>
+  </div>
+
+  <!-- Modifier une catégorie existante -->
+<div style="display:none" id="Modif" name="Modif" >
+<form id="modifier" method="POST" action="Archives">
+  <fieldset class="field_empty">
+    <legend class="legend">${tr.CategoryUpdate}</legend>
+      <table  width="100%" border="0" >
+          <tr>
+              <td align="right">${tr.Name} * : </td>
+              <td align="left">
+                  <input type="text" size="30" maxlength="50" id="NomCategorie" name="NomCategorie" value="" />
+              </td>
+          </tr>
+          <tr>
+              <td align="right">${tr.Label} * : </td>
+              <td align="left">
+                  <textarea cols="35" rows="3" id="LabelCategorie" name="LabelCategorie" value="" ></textarea>
+              </td>
+          </tr>
+      </table>
+      <p align="center">
+        <table border="0" cellpadding="5" width="100%">
+          <tr>
+            <td width="50%" align="center">
+              <a class="button" border="0" style="width:80%;" href="javascript:supprimer();"><span>${tr.Delete}</span></a>
+            </td>
+            <td width="50%" align="center">
+              <a class="button" border="0" style="width:80%;" href="javascript:modifier();"><span>${tr.Confirm}</span></a>
+            </td>
+          </tr>
+        </table>
+      </p>
+    </fieldset>
+  <input type="hidden" name="redirect" value="" />
+  <input type="hidden" id="Action" name="Action" value="DescCategorieCreeOuModifie" />
+</form>
+</div>
+
+  <!-- Créer une catégorie -->
+<div id="Cree" name="Cree" style="display:none">
+<form id="ajouter" method="POST" action="Archives">
+  <fieldset class="field_empty">
+    <legend class="legend">${tr.CategoryCreate}</legend>
+      <table  width="100%" >
+          <tr>
+              <td align="right">${tr.Name} * : </td>
+              <td align="left">
+                  <input type="text" size="30" id="NomCategorie" name="NomCategorie" value="" />
+              </td>
+          </tr>
+          <tr>
+              <td align="right">${tr.Label} * : </td>
+              <td align="left">
+                  <textarea cols="35" rows="3" id="LabelCategorie" name="LabelCategorie" value="" ></textarea>
+              </td>
+          </tr>
+      </table>
+      <center>
+        <a class="button" border="0" style="margin-left:40%" href="javascript:ajouter();"><span>${tr.Add}</span></a>
+      </center>
+    </fieldset>
+  <input type="hidden" name="redirect" value="" />
+  <input type="hidden" id="Action" name="Action" value="DescCategorieCreeOuModifie" />
+</form>
+</div>
+
+<script type="text/javascript" language="JavaScript" src="scripts/XMLFunctions.js"></script>
+<if sd><if sd.AppScript><script type="text/javascript" language="JavaScript" SRC="${sd.AppScript}"></script></if></if>
+</body>
+</html>
+
+

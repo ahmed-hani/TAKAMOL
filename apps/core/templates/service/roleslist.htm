@@ -1,0 +1,287 @@
+<html>
+  <head>
+    <!-- Version : $Revision$ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Roles}</title>
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    <link rel="stylesheet" type="text/css" href="css/default.css">
+    <link rel="stylesheet" type="text/css" href="apps/core/css/frameset/toolbar_default.css" />
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=apps/core/scripts/frameset/toolbar.js&CSS=default.css"></script>
+    <script type="text/javascript" src="apps/everlinked/scripts/wiki/diff_match_patch.js"></script> 
+    <script type="text/javascript" src="scripts/ajax/prototype.js"></script>
+    <script type="text/javascript" language="JavaScript" src="scripts/xmlextras.js" ></script>
+
+    <script>
+      function showAndHide(img, serviceName) {
+        var tbody = document.getElementById('tb-' + serviceName);
+        if (tbody.style.display == 'none') {
+          tbody.style.display = '';
+      	  img.src = 'images/other/minus.gif';
+        }
+        else {
+          tbody.style.display = 'none';
+      	  img.src = 'images/other/plus.gif';
+        }
+      }
+
+      function updateObjects(serviceName, roleId) {
+    	  var button = document.getElementById("validButton");
+    	  button.style.display = "none";
+    	  var waiting = document.getElementById("waiting");
+    	  waiting.style.display = "block";
+        var formSend = document.forms.send;
+        if (serviceName) {
+          formSend.action.value = "updaterole";
+          formSend.servicename.value = serviceName;
+          formSend.id.value = roleId;
+          formSend.redirect.value = "ServiceManager?action=getroles&Template=apps/core/templates/service/roleslist.htm&OnlyDiff=${OnlyDiff}";
+          formSend.submit();
+        }
+        else {
+        	document.getElementById("loader").style.display = "block";
+        	var checkList = document.getElementsByTagName("input");
+        	for(var i=0 ; i<checkList.length ; i++){
+        		if(checkList[i].type == "checkbox" && checkList[i].checked == true && checkList[i].id){
+        			var chkInfos = checkList[i].id;
+        			var idx = chkInfos.lastIndexOf("___");
+        			var checkService = chkInfos.substring(0,idx);
+        			var checkId = chkInfos.substring(idx+3,chkInfos.length);
+        			var vUrl = "ServiceManager?action=updaterole&servicename="+checkService+"&id="+checkId;
+        			OpenXmlHttpSync(vUrl);
+        		}
+        	}
+            var rUrl = "ServiceManager?action=getroles&Template=apps/core/templates/service/roleslist.htm&OnlyDiff=${OnlyDiff}";
+            window.open(rUrl,"_self");
+        }
+      }
+      function reload(bOnlyDiff) {
+        var sURL = "ServiceManager?action=getroles&Template=apps/core/templates/service/roleslist.htm&OnlyDiff="+bOnlyDiff;
+        window.open(sURL,"_self");
+      }
+
+      function compare(title, controlId) {
+          var divCompare = $("DIV.Compare");
+          tooltipShow(divCompare.innerHTML);
+
+          $("DIV.Compare.Title").innerHTML = "<b>" + title +"</b>";
+          var divs =  divCompare.getElementsBySelector('div');
+          divs.each(function(value, index) {
+              if (index>0) {
+                  compareProperty(controlId, value.id.substring(12));
+              }
+          }
+          )
+      }
+     
+      
+    function compareProperty(controlId, property) {
+  
+        var dmp = new diff_match_patch();
+          
+        var text1 = $(controlId + "." + property).innerHTML;
+        var text2 = $(controlId + ".COMPARE." + property).innerHTML;
+        var ds = "";
+        if (text1 != text2) {
+            var d = dmp.diff_main(text2, text1);
+            dmp.diff_cleanupSemantic(d);
+            ds = "<i>" + property  + " : </i>" + dmp.diff_prettyHtml(d);
+        }    
+        $("DIV.Compare." + property).innerHTML = ds;
+   }
+
+    function OpenXmlHttpSync(urlToOpen) {
+        var xmlHttp = XmlHttp.create();
+        var async = false;
+        xmlHttp.open("POST", urlToOpen, async);
+        xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        var dcharset="${se.dcharset}";
+        if (dcharset) {
+          xmlHttp.setRequestHeader('charset', dcharset);
+        }
+        xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+        xmlHttp.send(null);
+        //alert(xmlHttp.responseText);
+        return xmlHttp.responseXML;
+  }
+    
+    function checkAll(obj){
+    	var checkList = document.getElementsByTagName("input");
+    	for(var i=0 ; i<checkList.length ; i++){
+    		if(checkList[i].type == "checkbox" && checkList[i].id){
+    	    	if(obj.checked == true){
+    	    		checkList[i].checked = true;
+    	    	}else{
+    	    		checkList[i].checked = false;
+    	    	}    			
+    		}
+    	}
+    }
+
+    </script>
+    <style>
+      th {
+        font-weight:bold;
+      }
+      #loader{
+        display:none;
+        position:absolute;
+        top:0px;
+        left:0px;
+        bottom:0px;
+        right:0px;
+        opacity:0.8;
+        background-color:#FFFFFF;
+        z-index:500;
+      }
+      #pagecontainer{
+        position:absolute;
+        top:0px;
+        left:0px;
+        bottom:0px;
+        right:0px;
+        z-index:499;      
+      }
+      .GridContentCenter img{
+        -webkit-transition: all 0.4s ease;
+        -moz-transition: all 0.4s ease;
+        -o-transition: all 0.4s ease;
+        -ms-transition: all 0.4s ease;
+        transition: all 0.4s ease;
+        opacity:0.7;
+        position:relative;
+        top:2px;
+        margin-right:4px;
+      }
+      .GridContentCenter img:hover{
+        opacity:1;
+      }
+    </style>
+  </head>
+
+
+  <body class="insert">
+  
+  <div id="loader">
+    <img src="images/loadingbar.gif" style="position:absolute;top:40%;left:50%;margin-left:-110px;"/>
+  </div>
+  <div id="pagecontainer">
+  
+    <form name="work" id="work" method="POST" action="">
+      <if OnlyDiff == "true">
+        <assign Action = "reload(false)">
+        <assign Label = "${tr.ShowAllSynchro}">
+        <assign Src = "icons/icon32/icon_showAll.png">
+      <else>
+        <assign Action = "reload(true)">
+        <assign Label = "${tr.OnlyDiff}">
+        <assign Src = "icons/icon32/icon_showDiff.png">
+      </if>
+      <a href="javascript:${Action}">
+        <img src="${Src}" style="cursor:pointer;position:relative;top:10px;margin-right:5px;" title="${Label}"/>${Label}
+      </a>
+      <table id="roleList" border="0" width="100%" cellpadding="1" cellspacing="1">
+        <caption>${tr.Roles}</caption>
+          <tr>
+            <th width="70">
+              <input type="checkbox" onclick="checkAll(this);" style="float:left;position:relative;top:2px;">
+            </th>
+            <th>${tr.Role}</th>
+            <th>${tr.Description}</th>
+            <th>${tr.Service}</th>
+          </tr>
+          
+          <foreach service in fmroot.services.service>
+            <if service.roles.object>
+                <foreach role in service.roles.object>
+
+                      <assign bShow = "0">
+                      <if !OnlyDiff || OnlyDiff == "false" || OnlyDiff == "">
+                        <assign bShow = "1">
+                      </if>
+                      <assign onclick="updateObjects('" + service.@name._text + "', '" + role.id._text +"')">
+                      <if role.@dbsaved._plaintext == "false">
+                        <assign imgsrc="icons/icon32/icon_addDB.png">
+                        <assign imgtitle="${tr.AddThisRoleToDB}">
+                        <assign bShow = "1">
+                        <assign color = "#ffeedb">
+
+                      <elseif role.@dbsynchronized._plaintext == "false">
+                        <assign imgsrc="icons/icon32/icon_compare.png">
+                        <assign imgtitle="${tr.SynchronizeDBWithXMLFile}">
+                        <assign bShow = "1">
+                        <assign color = "#ccefe8">
+
+                      <else>
+                        <assign onclick="">
+                        <assign imgsrc ="icons/icon32/icon_acceptDB.png">
+                        <assign imgtitle="${tr.dataSynchronized}">
+                        <assign color = "#ebebeb">
+                        
+                      </if>
+                  <if bShow == "1">
+                  
+                 <div style="display:none">
+                  
+                  <assign tmpobject=role />
+                  <list tmpobject.values._children as objectproperty>
+                    <div id="${tmpobject.id._text}.${objectproperty._name}" >${objectproperty._plaintext}</div>
+                    <assign key = objectproperty._name>
+                    <div id="${tmpobject.id._text}.COMPARE.${objectproperty._name}">${tmpobject.valuesToCompare[key]._plaintext}</div>
+                  </list>
+                  <if !object>
+                    <assign object=tmpobject />
+                  </if>    
+                  </div>
+                  
+                  <tr style="background-color:${color}">
+                    <td class="GridContentCenter" style="min-width:70px;">
+                      <input type="checkbox" style="float:left;position:relative;top:8px;" id="${service.@name._text}___${tmpobject.id._text}">&nbsp;
+                      <if imgsrc>
+                        <img src="${imgsrc}" style="cursor:pointer" onclick="${onclick}" onmouseover="compare('${imgtitle}', '${tmpobject.id._text}')"  onmouseout="tooltipHide()"/>
+                      </if>
+                    </td>
+                    <td class="GridContentLeft">${role.values.NAME._text}</td>
+                    <td class="GridContentLeft">${role.values.DESCRIPTION._text}</td>
+                    <td class="GridContentLeft">${service.@name._text}</td>
+                  </tr>
+                  </if>
+                </foreach>
+            </if>
+          </foreach>
+      </table>
+      <p align="center" id="validButton" style="display:block;">
+           <input type="button" onclick="updateObjects()" value="${tr.UpdateChecked}" />
+      </p>
+      <p align="center" id="waiting" style="display:none;">
+            <img src="images/loadingbar.gif" border="0" >
+      </p>
+
+      <div id="curseur" class="infobulle_big"></div>
+      <div id="DIV.Compare" align="left" style="display:none">
+        <div id="DIV.Compare.Title" align="left"></div>
+        
+        
+      <if object>
+        <list object.values._children as objectproperty>
+            <div id="DIV.Compare.${objectproperty._name}" align="left"></div>
+        </list>
+        </if>
+      </div>
+
+    </form>
+
+</div>
+
+    <!--Form for copy and paste -->
+    <form id="send" method="post" action="ServiceManager" target="_self">
+      <input name="action" type="hidden" value="" />
+      <input name="servicename" type="hidden" value="" />
+      <input name="id" type="hidden" value="" />
+      <input name="redirect" type="hidden" value="" />
+    </form>
+
+  </body>
+</html>
+
+
+

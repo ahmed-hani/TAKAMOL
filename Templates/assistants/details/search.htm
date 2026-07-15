@@ -1,0 +1,284 @@
+<html>
+  <head>
+    <!-- Version  : $Revision$ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>
+    
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></script>
+    <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+    <script type="text/javascript" src="scripts/date.js"></script>
+    <script type="text/javascript" src="scripts/assistants/link/search.js"></script>
+    <script type="text/javascript" src="scripts/assistants/Assistants.js"></script>
+
+    <script type="text/javascript" src="scripts/xmlextras.js"></script>
+    <script type="text/javascript" src="scripts/Records/recordSetUtils.js"></script>
+    <script type="text/javascript" src="scripts/Records/Context.js"></script>
+
+    <script type="text/javascript" src="scripts/date.js"></script>
+    <script type="text/javascript" src="scripts/Search/utils.js"></script>
+    <style type="text/css">
+    td a:link{
+        font-size:0.8em;
+    }
+    .exact-exp-img{
+        padding-right:45px;
+        cursor:pointer;
+        -webkit-transition: all 0.4s ease;
+        -moz-transition: all 0.4s ease;
+        -o-transition: all 0.4s ease;
+        -ms-transition: all 0.4s ease;
+        transition: all 0.4s ease;
+    }
+    input[type="button"]{
+        padding:3px;
+    }
+    </style>
+    <script>
+function getRecord(){
+return RECORD;
+}
+
+function initToolBar (isSelfLink) {
+ RECORD.setMode(Record.MODE_SEARCH_SQL);
+}
+
+function addRecord(){
+    var ctrlDetails = FIELD.getCurrentControl();
+    var url = ctrlDetails.getURLNew(FIELD, document);
+    var h=ctrlDetails.getParam('Width','700');
+    var w=ctrlDetails.getParam('Height','400');
+
+    var assistant = new Assistants(document);
+    assistant.setModal(true);
+    assistant.setMinSize(w, h);
+    //assistant.setTitle("Link");
+    assistant.setUrl(url);
+    assistant.show();
+}
+
+function doOnload() {
+  RECORD = new Record();
+  RECORD.init('R1')
+  var target =  window.parent;
+  FIELD = Assistants.getCurrentField(target);
+  initLabelField();
+  var returnField = initReturnField();
+  var isSelfLink = isSelfLinked(RECORD, returnField);
+  initDistinct(isSelfLink, returnField);
+  initToolBar(isSelfLink);
+
+
+  //A revoir
+  var fieldSqlValue = FIELD.getSQLValue();
+  var form = document.forms.selection
+  if (FIELD.isMulti()) {
+      //For empty Results
+      form.Where.value = "1>2";
+    }
+    form.submit();
+
+}
+
+function sendQueryToServer(){
+
+ var query = "";
+  var query = RECORD.getSearchQuery("AND", "OR");
+
+  if (!query) {
+    throw ("${tr.PleaseEnterASearchCriteria}");
+  }
+	else{
+    if (RECORD.getMode() == Record.MODE_SEARCH_SQL) {
+      form = document.forms.sqlForm;
+      form.Where.value = query;
+      if(form.FilterQuery && form.FilterQuery.value!=""){
+        var finalValue="( "+query+" ) " + form.FilterQuery.value
+        form.Where.value=finalValue;
+      }
+    }
+    else {
+      form = document.forms.ftForm;
+      form.Query.value  = query;
+    }
+
+    var sOccParam = FIELD.getCurrentControl().getParam("Occurences", "true");
+    if (sOccParam == "true") {
+      form.OccDBName.value = FIELD.getRecord().getDBName();
+      form.OccTableName.value = FIELD.getRecord().getTableName();
+      form.OccFieldName.value = FIELD.getName();
+    }
+    form.QueryMode.value = FIELD.getRecord().getMode();
+    form.Occurences.value = sOccParam;
+    form.submit();
+  //}
+  }
+}
+
+function doOnkeyUp(e) {
+  if (e.keyCode == 13) {
+    sendQueryToServer();
+  }
+  else {
+    genericOnkeyup(e);
+  }
+}
+</script>
+
+  </head>
+
+<!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <Mode>search</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <ProfileURI>${decode(ContextParams, R.ProfileURI)}</ProfileURI>
+    <ProfileContext>${decode(ContextParams, R.ProfileContext)}</ProfileContext>
+  </param>
+</params>
+-->
+
+  <body onload="doOnload();" onkeyup="doOnkeyUp(event)">
+  ${inc#ShowPage?UseFM=yes;Template=webcomp/inc_assistants.htm;#}
+    <form id="work" onsubmit="return false;">
+      <table id="TLB" valign="top" width="100%" height="20" border="0" cellpadding="0" cellspacing="0">
+        <tr>
+          <td id="TLB.SAVE" >
+            <input type="button" value="${tr.Submit}"  style="cursor:pointer" onclick="update();" />
+          </td>
+        <div style="display:none;">
+         <td id="TLB.MODE_FT" width="30" align="center" style="display:none;">
+            <table>
+              <tr>
+                <td style="white-sapce:nowrap;">
+                  <a href="javascript:;" id="TLB.MODE_FT.IMG" onclick="changeSearchMode('FT');">${tr.FullTextSearch}</a>
+                </td>
+                <td>
+                  <img id="TLB.MODE_FT.EE.IMG" src="icons/icon16/icon_quote.png" class="exact-exp-img" title="${tr.ExactExpression}" onclick="changeExactExpressionMode();" />
+                </td>
+              </tr>
+            </table>
+          </td>
+          <td style="white-sapce:nowrap;display:none;" id="TLB.MODE_SQL">
+            <a href="javascript:;" id="TLB.MODE_SQL.IMG" onclick="changeSearchMode('SQL');" >${tr.SqlSearch}</a>
+          </td>
+	</div>
+          <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" >
+            <td width="30" align="center">
+              <img id="AddRecord" src="icons/icon16/add.gif" title="${tr.Add}"
+               style="cursor:pointer" onclick="addRecord('${DBName}', '${TableName}','${decode(ContextParams, R.ProfileURI)}');" />
+            </td>
+          </if>
+
+          <td width="50">&nbsp;</td>
+
+          <td>&nbsp;</td>
+        <tr>
+      </table>
+
+
+
+
+
+        <table id               = "Record.R1"
+               csDBName         = "${DBName}"
+               csTableName      = "${TableName}"
+               csDBTable        = "${DBTable}"
+               csProfileURI     = "${decode(ContextParams, R.ProfileURI)}"
+               csProfileContext = "${decode(ContextParams, R.ProfileContext)}"
+               csParams         = "${ContextParams}"
+               style            = "border-collapse: collapse;"
+               width            = "100%">
+          <list fields as field>
+
+           <tr>
+                        <td width="25%" align="right"><b>${field.desc}&nbsp;&nbsp;</b></td>
+                        <td width="75%" align="left"
+                           id="Record.R1.F${field_index+1}"
+                           csDesc="${field.desc}"
+                           csName="${field.name}"
+                           csGroup="${field.group}"
+                           csControl="${field.control}"
+                           csType="${field.type}"
+                           csSqlType="${field.sqlType}"
+                           csSqlSize="${field.rsize}"
+                           csMulti="${field.multi}"
+                           csSep="${field.separ}"
+                           csMandatory="${field.mandatory}">
+                           ${field.htmlElement}
+                        </td>
+                      </tr>
+          </list>
+        </table>
+
+	<table width="100%" border="0">
+   		 <tr>
+     		 <td align="center">
+        	 ${inc#ShowPage?Template=button.htm;Label=${tr.Search};Id=Search;Action=sendQueryToServer()#}
+      		</td>
+    		</tr>
+   		</table>
+    </form>
+
+
+    <form id="sqlForm" name="sqlForm" action="GetRecords" target="frmAssistantLink_result" method="POST" >
+      <input name="DBName" type="hidden" value="${DBName}" />
+      <input name="TableName" type="hidden" value="${TableName}"/>
+      <input name="Template" type="hidden" value="${TemplateResult}" />
+      <input name="FieldLabel" type="hidden" value=""/>
+      <input name="FilterQuery" type="hidden" value="${FilterQuery}"/>
+      <input name="ContextParams" type="hidden" value="${ContextParams}"/>
+      <input name="Where" type="hidden" value="" />
+      <input name="OrderBy" type="hidden" value=""/>
+
+      <input name="OccDBName" type="hidden" value=""/>
+      <input name="OccTableName" type="hidden" value=""/>
+      <input name="OccFieldName" type="hidden" value=""/>
+      <input name="QueryMode" type="hidden" value=""/>
+      <input name="Occurences" type="hidden" value="true"/>
+
+    </form>
+
+    <form id="ftForm" name="ftForm" action="FTSearch" target="frmAssistantLink_result" method="POST">
+      <input name="DBName" type="hidden" value="${DBName}" />
+      <input name="TableName" type="hidden" value="${TableName}"/>
+      <input name="Template" type="hidden" value="${TemplateResult}" />
+      <input name="FieldLabel" type="hidden" value=""/>
+
+      <input name="ContextParams" type="hidden" value="${ContextParams}"/>
+      <input name="Query" id="Query" type="hidden" value="" />
+      <input name="OrderBy" type="hidden" value=""/>
+
+      <input name="OccDBName" type="hidden" value=""/>
+      <input name="OccTableName" type="hidden" value=""/>
+      <input name="OccFieldName" type="hidden" value=""/>
+      <input name="QueryMode" type="hidden" value=""/>
+      <input name="Occurences" type="hidden" value="true"/>
+
+
+    </form>
+
+    <form id="selection" name="selection" action="GetRecords" target="frmAssistantLink_selection" method="POST">
+      <input name="DBName" type="hidden" value="${DBName}" />
+      <input name="TableName" type="hidden" value="${TableName}"/>
+      <input name="Template" type="hidden" value="assistants/link/selection.xsl" />
+      <input name="FieldLabel" type="hidden" value=""/>
+      <input name="ReturnField" type="hidden" value=""/>
+
+      <input name="Where" type="hidden" value=""/>
+      <input name="RealValue" type="hidden" value=""/>
+      <input name="Separator" type="hidden" value=""/>
+      <input name="SimpleSearch" type="hidden" value="${SimpleSearch}"/>
+    </form>
+
+  <form id="helpForm" name="helpForm" action="ShowPage" target="frmAssistantLink_result" method="POST">
+    <input name="Template" type="hidden" value="assistants/link/help">
+    <input name="UseFM" type="hidden" value="yes">
+    <input name="SearchMode" type="hidden" value="SQL">
+  </form>
+  </body>
+</html>

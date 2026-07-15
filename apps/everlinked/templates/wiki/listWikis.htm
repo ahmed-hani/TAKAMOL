@@ -1,0 +1,162 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/tools.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/wiki/listWikis.js"></script>
+ <script type="text/javascript" src="scripts/xmlextras.js"></script> 
+ <script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+
+<style>
+ html, body {
+        font:normal 12px verdana;
+        margin:0;
+        padding:0;
+        border:0 none;       
+        height:100%;
+      scrollbar-face-color: #73A1E0;
+	scrollbar-shadow-color: #D3E1F1;
+	scrollbar-highlight-color: #D3E1F1;
+	scrollbar-3dlight-color: #D3E1F1;
+	scrollbar-darkshadow-color: #D3E1F1;
+	scrollbar-track-color: #D3E1F1;
+	scrollbar-arrow-color: #D3E1F1;}
+    }
+.icon_add {
+    background-image:url(apps/everlinked/images/add.gif) !important;
+	}
+.icon_edit {
+    background-image:url(apps/everlinked/images/cog_edit.png) !important;
+	}
+.tr{
+ background-color:#E6E6E6
+}	
+	.texturebg{
+    background:url('images/css/default/bgstdt.gif');
+    background-repeat : repeat;
+    height:30px;   
+	}
+</style>
+<script>
+var navigateOnePage=true;
+var SPACE_ID='${fmroot.el.WikiPagesImpls.@spaceId._text}';
+
+function init(){
+ var tb = new Ext.Toolbar("toolbar");	
+ <if fmroot.el.WikiPagesImpls.@userRight._text == "1" || fmroot.el.WikiPagesImpls.@userRight._text == "2">
+    tb.addButton({text: "${tr.NewWikiPage}", icon: "apps/everlinked/images/add.gif", cls: "x-btn-text-icon",handler:addWiki});
+ </if>
+    tb.addButton({text: "${tr.Refresh}", icon: "apps/everlinked/images/table_refresh.png", cls: "x-btn-text-icon",handler:function(){document.location=location}});
+}
+function addWiki(){
+	openNewWindow('${tr.AddWikiPage}',"ELUtilities?Service=Wiki&action=addWiki&Template=apps/everlinked/templates/wiki/newWiki.htm&SpaceId="+SPACE_ID+"&UseFM=yes",false,'icon_add',850,500);
+}
+
+function deleteWiki(id,name){
+	if(confirm("${tr.AreYouSureYouWantToDelete} \""+ESdecode(name)+"\" ?")){
+		var surl="ELUtilities?Service=Wiki&action=delete&SpaceId="+SPACE_ID+"&WikiId="+id+"&force=false";
+		var retemp =SendXmlHttp(surl);  
+		var xmlDoc = XmlDocument.create();
+		try{
+			xmlDoc.loadXML(retemp);
+			var result=xmlDoc.getElementsByTagName('el')[0];
+			var res=result.firstChild.nodeValue;
+			if(res=="done"){
+				$("tr_"+id).style.display="none";	
+			}else if(res=="referenced"){
+					if(confirm("${tr.ThisPageISReferencedByAnotherPage.DeleteAnyway}?")){
+						var surl="ELUtilities?Service=Wiki&action=delete&SpaceId="+SPACE_ID+"&WikiId="+id+"&force=true";
+						var retemp =SendXmlHttp(surl);  
+						var xmlDoc = XmlDocument.create();
+						try{
+							xmlDoc.loadXML(retemp);
+							var result=xmlDoc.getElementsByTagName('el')[0];
+							var res=result.firstChild.nodeValue;
+							if(res=="done"){
+								$("tr_"+id).style.display="none";	
+							}else{
+								alert("Exception");
+							}
+						}catch(e){
+							alert("${tr.CantDeleteWiki} \""+ESdecode(name)+"\"");	
+						}
+					}
+					
+			}else{
+				alert("Exception");
+			}
+		}catch(e){
+			alert("${tr.CantDeleteWiki} \""+ESdecode(name)+"\"");	
+		}
+	}
+}
+
+
+function viewWikiPage(WikiId,edit,viewLatest,wikiTitle) {
+if(!wikiTitle){wikiTitle="";}
+	if(edit=="true"){
+		openNewWindow("${tr.EditWiki} ["+ESdecode(wikiTitle)+"]","ShowPage?SpaceId=${SpaceId}&viewLatest="+viewLatest+"&WikiId="+WikiId+"&edit="+edit+"&Template=apps/everlinked/templates/wiki/viewWiki.htm&UseFM=yes",false,'icon_edit',850,500);
+	} else {
+		openNewWindow("${tr.Wiki} ["+ESdecode(wikiTitle)+"]","ShowPage?SpaceId=${SpaceId}&viewLatest="+viewLatest+"&WikiId="+WikiId+"&edit="+edit+"&Template=apps/everlinked/templates/wiki/viewWiki.htm&UseFM=yes",false,'',850,500);
+	}
+}
+
+</script>
+</head>
+<body onload="init()" scroll="true">
+<div><div id="toolbar"></div></div>
+<table id='tab_wikiList' width="100%" cellpadding="5px" cellspacing="5px">
+
+<list fmroot.el.WikiPagesImpls.WikiPagesImpl as wikis>
+
+<tr height="20px" id="tr_${wikis.id._text}" >
+	<td width="40%">
+		<table cellspacing="0" cellpadding="0" border="0" width="100%">
+			<tr class="tr">
+			<td height="20px" width="20%">
+			<b>${tr.Title}: </b>
+			<a onClick='viewWikiPage("${wikis.id._text}","false","true","${wikis.title.@jsValue._text}")' title="${tr.ViewThisPage}" style="cursor:pointer" onMouseOver="onMouseOverLink(this)" onMouseOut="onMouseOutLink(this)">
+			${wikis.title._text}
+			
+			</a>
+			</td>
+			<td id="td_btn_${wikis.id._text}" align="left" >
+				<div id="div_btn_${wikis.id._text}" >
+					<if fmroot.el.WikiPagesImpls.@userRight._text == "1" || fmroot.el.WikiPagesImpls.@userRight._text == "2" || fmroot.el.WikiPagesImpls.@userRight._text == wikis.userCode._text>
+					<img src="apps/everlinked/images/delete.gif" style="cursor:pointer" title="${tr.Delete}"
+						onClick="deleteWiki('${wikis.id._text}','${wikis.title.@jsValue._text}')"/>
+					<img src="apps/everlinked/images/cog_edit.png" style="cursor:pointer" title="${tr.Edit}"
+						onClick='viewWikiPage("${wikis.id._text}","true","true","${wikis.title.@jsValue._text}")'/>
+					</if>
+				</div>
+			</td>
+			</tr>
+			
+			<tr><td colspan="2" align="left" width="60%"><i><b>${tr.CreatedBy}: </b>${wikis.userCode._text} &nbsp;&nbsp;&nbsp;<b>${tr.OnThe}:</b> ${wikis.creDate._text}</i></td></tr>
+		</table>
+	</td>
+</tr>
+
+
+</list>
+</table>
+
+<form name="work" action="ELUtilities" method="post">
+	<input type="hidden" name="Service" value="Wiki"/>
+	<input type="hidden" name="action" 	value=""/>	
+	<input type="hidden" name="SpaceId" value="${fmroot.el.WikiPagesImpls.@spaceId._text}"/>
+	<input type="hidden" name="WikiId" 	value=""/>
+	<input type="hidden" name="edit"    value=""/>
+	<input type="hidden" name="Template" value="apps/everlinked/templates/wiki/viewWiki.htm"/>
+</form>
+
+</body>
+</html>

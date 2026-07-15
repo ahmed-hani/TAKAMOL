@@ -1,0 +1,258 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+
+
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/tools.js"></script>
+ <script type="text/javascript" src="scripts/xmlextras.js"></script> 
+ <script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+
+${inc#ShowPage?Template=apps/everlinked/css/icons.htm#}
+<script>
+var intervalID;
+var useDash="true";
+var lastId=${fmroot.el.Infos.@lastId._text};
+var refreshRate=${fmroot.el.Infos.@refreshRate._text}
+var maximumInfo=${fmroot.el.Infos.@maximumInfo._text}
+function init(){
+ intervalID = window.setInterval("try{if(useDash=='true'){updater();Chatupdater()}}catch(e){parent.setHeaderMsg('${tr.ConnectionToServerISLost}!!','warn');window.clearInterval(intervalID)}", refreshRate*1000);
+
+var tb = new Ext.Toolbar("toolbar");
+	tb.addButton({text: "${tr.Reset}", iconCls :'icon_refresh',handler:function(){document.location.reload()}});
+	tb.addButton({text: "${tr.Options}", iconCls :'createTB',handler:function(){showOptions()}});
+	
+}
+function showOptions(){
+	openNewWindow("${tr.Configurations}","ELUtilities?Service=gen&action=showConfigurations&Template=apps/everlinked/templates/administration/configuration.htm",false,"createTB",500,300,false)
+}
+function reload(){
+parent.location.reload();
+}
+
+
+function Chatupdater(){
+    var url = "ELUtilities?Service=Chat&action=getChatNotification";
+	var retemp =SendXmlHttp(url);  
+	
+	var xmlDoc = XmlDocument.create();
+	xmlDoc.loadXML(retemp);
+	//alert(retemp)
+	
+	useDash=xmlDoc.getElementsByTagName('el')[0].getAttribute("showDash");
+	var timeDash=xmlDoc.getElementsByTagName('el')[0].getAttribute("timeDash");
+	var spaces=xmlDoc.getElementsByTagName('Space');
+	
+	
+	for(var i=0;i<spaces.length;i++){
+		var spaceId=spaces[i].getAttribute("Id");
+		var sessionId=spaces[i].firstChild.getAttribute("Id");
+		var spaceName=spaces[i].getAttribute("Name");
+		var sessionName=spaces[i].firstChild.getAttribute("Name");
+		var creDate=spaces[i].firstChild.getAttribute("creDate");
+		//alert(creDate)
+		var div=buildChatDashBoardDiv(spaceId,spaceName,sessionId,sessionName,creDate);
+		if(useDash){	
+		 parent.Ext.dashBoard.show("",div,parseFloat(timeDash),openChatSession(sessionId,sessionName));
+		}
+		
+		//addRow(createRow(infoText))
+	}
+	//removeExtraRows();
+}
+
+
+function updater(){
+url = "ELUtilities?Service=gen&action=getInfos&lastID="+lastId;
+	retemp =SendXmlHttp(url);  
+	
+	var xmlDoc = XmlDocument.create();
+	xmlDoc.loadXML(retemp);
+	var NewlastID=xmlDoc.getElementsByTagName('Infos')[0].getAttribute("lastId");
+	 useDash=xmlDoc.getElementsByTagName('el')[0].getAttribute("showDash");
+	var timeDash=xmlDoc.getElementsByTagName('el')[0].getAttribute("timeDash");
+	if(NewlastID){
+	lastId=NewlastID;
+	}
+	var infos=xmlDoc.getElementsByTagName('INFO');
+	for(i=0;i<infos.length;i++)
+	{
+		var infoId=infos[i].getElementsByTagName('KEY')[0].firstChild.nodeValue;
+		var infoMessage=infos[i].getElementsByTagName('MESSAGE')[0].firstChild.nodeValue;
+	
+		var infoImage=infos[i].getElementsByTagName('IMAGE')[0].firstChild.nodeValue;
+		var infoTime=infos[i].getElementsByTagName('TIME')[0].firstChild.nodeValue;
+		var infoAction="";
+		try{
+			infoAction=infos[i].getElementsByTagName('ACTION')[0].firstChild.nodeValue;
+		}catch(e){
+			infoAction="";
+			}
+		var infoText= "<div id='"+infoId+"' style='cursor:pointer' onclick=\"changeStyle("+infoId+");"
+		if(infoAction){infoText=infoText+infoAction}
+		infoText=infoText+"\"><img src=\""+infoImage+"\"> "+infoTime+" - "+infoMessage+"<div>"
+		
+		if(useDash=="true"){		
+			   parent.Ext.dashBoard.show("",infoText,parseFloat(timeDash));		
+		}
+		addRow(createRow(infoText))
+		
+		
+	}
+	
+removeExtraRows();
+
+
+}
+
+
+function buildChatDashBoardDiv(spaceid,spaceName,sessionid,sessionName,creDate){
+	var div="<div  onClick='changeStyle(this)' style='cursor:pointer;'>"
+	div+="<img src='apps/everlinked/images/cog_edit.png'/>";
+	div+="${tr.newChatMessageAlert} <b>"+sessionName+"</b>";
+
+    div+="(<i>"+creDate+"</i>)";
+    div+="</div>";
+	return div;
+}
+
+function openChatSession(id,sessionName){
+ if(parent.openChatSession){
+	 	parent.openChatSession(id,sessionName);
+	 }
+}
+
+
+function addRow(infoTD,action){
+
+var r=document.getElementById("tbody").insertRow(0);
+r.appendChild(infoTD)
+
+}
+function createRow(info){	
+	var col=document.createElement("td");
+	col.innerHTML=info;
+	return col;
+}
+
+function ELopen(module,spaceid,spacename,objid,action,objectName){
+	if(parent.ELopen){
+		parent.ELopen(module,spaceid,spacename,objid,action,objectName);
+	}
+}
+function viewRecord(DBName,TableName,Code){
+if(parent.viewRecord){
+		parent.viewRecord(DBName,TableName,Code);
+	}
+}
+
+ function SendXmlHttp(sURL,sData, bAsync) //it works with FIREFOX and IE
+	{
+	
+		var rtVal = "";
+		if (bAsync == null) 
+						bAsync = false;
+		var xmlHttp = XmlHttp.create();
+		xmlHttp.open("POST", sURL, bAsync);
+		var LikeNetScape = /Netscape/i;
+		if (LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) 
+		{
+			xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); // Netscape Browser
+			xmlHttp.setRequestHeader('charset','UTF8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send(sData);
+		}  
+		else
+		{
+			xmlHttp.setRequestHeader('charset', 'UTF-8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send();
+		}                              
+		if (!bAsync) 
+			rtVal = xmlHttp.responseText;
+		return rtVal;
+	}
+
+function changeStyle(obj){
+	obj=$(obj);
+	if(obj){
+	obj.style.textDecoration = "line-through"
+	saveCookie(obj);
+    checkRead();
+	}
+}
+function removeExtraRows(){
+	var tbody=document.getElementById("tbody");
+	if(tbody){	
+	var i=tbody.rows.length;
+	if(i>maximumInfo)
+	for(j=maximumInfo;j<i;j++){
+		try{
+			tbody.deleteRow(j);
+		}catch(w){
+		}
+	}
+	
+	
+	
+	
+	}
+}
+function saveCookie(obj){
+  var zInfo = obj.style.textDecoration;
+  var zId = obj.id;
+  if (zInfo == "line-through"){
+    setCookie(zId, 'read', '1');
+  }
+}
+
+function setCookie(nom,valeur,jours) {
+  var expDate = new Date()
+  expDate.setTime(expDate.getTime() + (jours * 24 * 3600 * 1000))
+  document.cookie = nom + "=" + escape(valeur)
+      + ";expires=" + expDate.toGMTString()
+}
+  
+function readCookie(name) {
+    var nameEQ = name + "=";
+    var ca = document.cookie.split(';');
+    for(var i=0;i < ca.length;i++) {
+        var c = ca[i];
+        while (c.charAt(0)==' ') c = c.substring(1,c.length);
+        if (c.indexOf(nameEQ) == 0) return c.substring(nameEQ.length,c.length);
+    }
+    return null;
+}
+
+function checkRead(){
+  var zDiv = document.getElementsByTagName('div');
+ 
+  for ( i=0 ; i < zDiv.length ; i++ ){
+    if ( readCookie(zDiv[i].id) == "read" ) {
+      document.getElementById(zDiv[i].id).style.textDecoration = "line-through";
+    }
+  }
+  
+}
+
+
+</script>
+
+</head>
+<body onload="init();checkRead()">
+
+<div><div id="toolbar"></div></div>
+<table id="tbody"  cellpadding="2" cellspacing="2">
+	<list fmroot.el.Infos.INFO as info>
+	<tr><td><div id="${info.KEY._text}" style="cursor:pointer;" onclick="changeStyle(this.id);${info.ACTION._text}"><img src="${info.IMAGE._text}"> ${info.TIME._text} - ${info.MESSAGE._plaintext}</div></td></tr>
+	</list>
+</table>
+</body>
+</html>

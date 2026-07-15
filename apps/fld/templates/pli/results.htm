@@ -1,0 +1,202 @@
+<html>
+  <head>
+    <!-- Version : $Revision$ -->
+    <!-- Template : ${Template}      -->
+    <title>${tr.EverSuite} - ${tr.Result}</title>
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <if "${sd.AppCSS}" != "">
+    <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+    </if>
+    <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></script>
+    <script type="text/javascript" src="scripts/assistants/link/results.js"></script>
+    <script type="text/javascript" src="scripts/Records/RecordSet.js"></script>
+    <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+    <script type="text/javascript" src="scripts/assistants/Assistants.js"></script>
+  </head>
+<script language= "javascript">
+function addRecord(id){
+	var code = document.getElementById('RecordSet.RS1.R'+id).getAttribute('csCode');
+	//remove quotes from code
+	code = code.replace(/'/g, "");
+	if(code.match(/^[-]?\d*\.?\d*$/)){ //check if code is number
+		window.opener.setCode(code);
+		window.close();	
+	}else{
+		alert("${tr.TheUniqueKeyOfThisRecordShouldBeANumber}");
+	}
+}
+</script>
+<!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <Where>${Where}</Where>
+    <Keys>${se.keys}</Keys>
+    <OrderBy>${OrderBy}</OrderBy>
+    <rs>records</rs>
+    <mode>query</mode>
+    <generic>yes</generic>
+    <FieldList>min</FieldList>
+    <Count>yes</Count>
+    <OccDBName>${OccDBName}</OccDBName>
+    <OccTableName>${OccTableName}</OccTableName>
+    <OccFieldName>${OccFieldName}</OccFieldName>
+    <MaxRows>100</MaxRows>
+    <FieldDescType>FieldDesc2</FieldDescType>
+    <LinkType>both</LinkType>
+    <ProfileURI>${decode(ContextParams, R.ProfileURI)}</ProfileURI>
+    <ProfileContext>${decode(ContextParams, R.ProfileContext)}</ProfileContext>
+  
+  </param>
+</params>
+
+-->
+
+<body >
+  <form>
+    <if records>
+      <table border="0" width="100%">
+        <tr>
+          <td align="center">
+            ${tr.Pages}
+            &nbsp;
+            <if records_CurrentPage == "1"> 
+              <img src="images/Records/gIdent_prevPage_off.gif">
+            <else>
+              <img src="images/Records/gIdent_prevPage_on.gif" style="cursor:pointer;" onClick="showPrevPage()">
+            </if>  
+            &nbsp;              
+            <foreach page in records_Pages>
+              <assign lastPage = page.PageNbr>
+              <if records_CurrentPage == page.PageNbr >
+                <assign LastRecCurrentPage = page.LastRecNbr>
+                <strong>${page.PageNbr}&nbsp;</strong>
+              <else>
+                <a href="javascript:showPage(${page.LastRecNbr});"/>${page.PageNbr}</a>&nbsp;
+              </if>
+              <if (records_CurrentPage?number)-1 == page.PageNbr?number>
+                <assign prevLastRecIndex=page.LastRecNbr>
+              </if>
+              <if (records_CurrentPage?number) + 1 == page.PageNbr?number>
+                <assign nextLastRecIndex=page.LastRecNbr>
+              </if>
+            </foreach>
+            &nbsp;
+            <if records_CurrentPage == lastPage> 
+              <img src="images/Records/gIdent_nextPage_off.gif">
+            <else>
+              <img src="images/Records/gIdent_nextPage_on.gif" style="cursor:pointer;" onClick="showNextPage()">
+            </if>               
+            <input id="prevLastRecIndex" type="hidden" value="${prevLastRecIndex}">
+            <input id="nextLastRecIndex" type="hidden" value="${nextLastRecIndex}">
+          </td>  
+        </tr>
+      </table>
+  
+      <table id="RecordSet.RS1" width="100%" border="0" cellspacing="0" cellpadding="0" 
+        csDBName="${DBName}" csDBTable="${records_DBTable}"
+        csTableName="${TableName}" csCount="${records_RecordCount}">
+        <if records>
+          <thead>
+      	  <tr>
+            <if Occurences == "true" && records[0].UniqueKeyValue_Occ && records[0].UniqueKeyValue_Occ?number !=-1>
+              <th width=20>${tr.Count_Abbr}</th>
+            </if>
+            <compress>
+            <foreach field in records[0].fields>
+              <if field.min>
+                <th>${field.desc}</th>
+              </if>
+            </foreach>
+            </compress>
+          <tr>
+          <tbody>
+            <foreach record in records>
+            
+              <tr id="RecordSet.RS1.R${record_index+1}" csIndex="${record.csRow}" csCode="${record.UniqueKeyValue}"
+               style="cursor: pointer" onmouseover="bgColor='#F2DACE';" onmouseout="bgColor='';"
+               onclick="addRecord('${record_index+1}');">
+                <if Occurences == "true" && records[0].UniqueKeyValue_Occ && record.UniqueKeyValue_Occ?number !=-1>
+                  <td align="left">${record.UniqueKeyValue_Occ}</td>
+                </if>
+                <list record.fields as field>
+                    <compress>  
+                    <assign style="">      
+                    <if !field.min>
+                      <assign style="display:none">      
+                    </if>
+                    <td style="${style}" align="left" id="RecordSet.RS1.R${record_index+1}.F${field_index+1}" csName="${field.name}" 
+                     onmouseover="bgColor='#F2DACE';" onmouseout="bgColor='';" >                                                                                                       
+                     <if field.links && !Version>
+               		  <foreach lnk in field.links>
+               		  <div id="${field.name}_lbl">
+                      ${lnk.VisibleValue}
+                      </div>
+                      <div style="display:none" id="${field.name}">${lnk.RealValue}</div>
+                      <br/>
+               		  </foreach>                  
+                     <elseif field.control && field.control?length&gt;3 && field.control[0..3] == "url:">
+                     <div style="display:none" id="${field.name}">${field.value}</div>
+                     <a class="ctrlUrl" csName="${field.name}" href="${field.value}" target="_blank">${field.value}</a>
+                     <else>
+                      <div id="${field.name}"  csName="${field.name}">${field.value}</div>
+                     </if>                             	                                                                                        
+                    </td>
+                    </compress> 
+                </list>
+              </tr>
+              
+            </foreach>
+          </tbody>
+        </if>
+      </table>
+    <else>
+      <div align="center" class="fontred">${tr.EmptyResultSet}</div>
+    </if>    
+  </form>
+  
+  
+  <form id="selection" name="selection" action="GetRecords" target="frmAssistantLink_selection" method="POST">
+      <input name="DBName" type="hidden" value="${DBName}" />
+      <input name="TableName" type="hidden" value="${TableName}"/>
+      <input name="Template" type="hidden" value="assistants/link_simple/selection.xsl" />
+      <input name="FieldLabel" type="hidden" value="${FieldLabel}"/>
+      <input name="ReturnField" type="hidden" value="${ReturnField}"/>
+      
+      <input name="Where" type="hidden" value=""/>
+      <input name="RealValue" type="hidden" value=""/>
+      <input name="Separator" type="hidden" value=""/>
+  </form>
+  
+  
+  <form id="send" method="POST" action="GetRecords">
+      <input type="hidden" name="Template" value="${Template}" />
+      <input type="hidden" name="DBName" value="${DBName}" />            
+      <input type="hidden" name="TableName" value="${TableName}" />
+      <input type="hidden" name="Action" value="this" />
+      <input type="hidden" name="LastRec" value="${LastRec}" />
+      <input type="hidden" name="OrderBy" value="${OrderBy}" />
+      <input type="hidden" name="MaxRows" value="${MaxRows}" />
+      <input type="hidden" name="SortType" value="${SortType}" />
+      <input type="hidden" name="Keys" value="${Keys}" />
+      <input type="hidden" name="Where" value="${Where}" />
+      <input type="hidden" name="OccDBName" value="${OccDBName}" />
+      <input type="hidden" name="OccTableName" value="${OccTableName}" />
+      <input type="hidden" name="OccFieldName" value="${OccFieldName}" />
+      <input type="hidden" name="ContextParams" value="${ContextParams}"/>
+      
+      <input name="FieldLabel" type="hidden" value="${FieldLabel}"/>
+      <input type="hidden" name="QueryMode" value="${QueryMode}" />
+      <input name="Occurences" type="hidden" value="${Occurences}"/>
+  </form>        
+
+  <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+  <SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+  <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+  </body>
+</html>
+
+

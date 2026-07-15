@@ -1,0 +1,111 @@
+<assign sNodeID = "${decode(ContextParams, HDS.NodeID)}">
+<assign sModeDupliq = "${decode(ContextParams, HDS.ModeDupliq)}">
+
+<if sNodeID != "" && sModeDupliq == "yes">
+<script type="text/javascript" src=".${sd.hdsPrfPath}/scripts/frm.js"></script>
+<script type="text/javascript" src=".${sd.hdsPrfPath}/scripts/mngUri.js"></script>
+<script type="text/javascript" src=".${sd.hdsPrfPath}/scripts/HdsTpl.js"></script>
+<script>
+
+     var _AllowDisplayDoc = "${decode(ContextParams, HDS.AllowDisplayDoc)}";
+     var _ModeDupliq = "${decode(ContextParams, HDS.ModeDupliq)}";
+     var _IndiceNodeTab = "${decode(ContextParams, HDS.IndiceNodeTab)}";
+     var _NodeID = "${decode(ContextParams, HDS.NodeID)}";
+     
+     function getProfileURI() {
+       return "${decode(ContextParams, R.ProfileURI)}";
+     }
+function dupliqDoc() {
+  if (_sOldDKEY != "") {
+    var sObjectURI  = getObjectURI(RECORD.getDBName(), RECORD.getTableName(), RECORD.getKey());
+    var sDocFromURI  = getObjectURI(RECORD.getDBName(), RECORD.getTableName(), _sOldDKEY);
+    var vURlDuplicDoc = "HDSUtilities?HDSService=HDSData&Command=dupplicateDoc"
+                      + "&DefaultDBName="+RECORD.getDBName()
+                      + "&ObjectURI="+sObjectURI
+                      + "&DocFromURI="+sDocFromURI
+                      + "&DocFromPrfURI="+RECORD.getProfileURI()
+                      + "&NodeID="+_NodeID;
+    var tmpXMLDoc = OpenXmlHttpSync(vURlDuplicDoc);
+    _sOldDKEY = "";
+  }
+}
+
+function beforeDupliq() {
+  RECORD.setMode(Record.MODE_INSERT);
+  RECORD.setKey("");
+  // faire ensorte que les champs soient modifies
+  var fields = RECORD.getAllFields();
+  var field;
+  for (var i=0; i<fields.length; i++) {
+    field =  fields[i];
+    field.initialValue = "";
+  }
+}
+function afterDupliq() {
+ if (RECORD.getKey() != null && RECORD.getKey() != "") {
+    dupliqDoc();
+    var vURL = "GetRecords?Template=${sd.hdsPrfPath}/templates/AddObjToNode.htm"
+             + "&IndiceNodeTab="+_IndiceNodeTab
+             + "&DBName="+ RECORD.getDBName()
+             + "&TableName=" + RECORD.getTableName()
+             + "&PrfURI="+RECORD.getProfileURI()
+             + "&NodeID="+_NodeID
+             + "&Code=" + RECORD.getKey();
+   window.open(vURL,"FolderObjs");
+ }
+}
+
+/////////////////////////////////////////////////////////////////////////////////////////////////
+
+    function hideObj(obj) {
+      if (obj) {
+        obj.style.display = "none";
+      }
+    }
+    //overwrite this method to hide Record.R1.TB2
+  function displayDocumentButtons(record) {
+  }
+    function doOnLoadhdsupdate() {
+      hideObj(document.getElementById('Record.R1.TB1'));
+      hideObj(document.getElementById('Record.R1.TB2'));
+      hideObj(document.getElementById('Record.R1.TB3'));
+      hideObj(document.getElementById('Record.R1.TB4'));
+      hideObj(document.getElementById('Record.R1.TB5'));
+      hideObj(document.getElementById('Record.R1.TB6'));
+      hideObj(document.getElementById('Record.R1.TB7'));
+      hideObj(document.getElementById('Record.R1.TB8'));
+      hideObj(document.getElementById('Record.R1.TB9'));
+      hideObj(document.getElementById('Record.R1.TB10'));
+      hideObj(document.getElementById('Record.R1.TB11'));
+    }
+    var _sOldDKEY = "";
+    function sendAndConfirmOK() {
+      try {
+        _sOldDKEY = RECORD.getKey();
+        beforeDupliq();
+        RECORD.insert(afterDupliq, viewError);
+      }
+      catch(e) {
+        alert(e);
+      }
+	}
+</script>
+
+<li class="active has-sub"><a href='#'><span>${tr.TreeView}</span></a>
+    <ul>
+        <li class='last'><a href="javascript:sendAndConfirmOKhds();"><span>${tr.Submit}</span></a></li>
+        <if "${hasRight(RECORD.INSERT.RESET,ihm,user,${se.usercode})}" == "yes" >
+            <li class='last'><a href="javascript:resetRecord();"><span>${tr.Reset}</span></a></li>
+        </if>
+    </ul>
+</li>
+
+<else>
+
+<script>
+    function confirmOK (record) {
+        record.show();
+    }
+</script>
+
+</if>

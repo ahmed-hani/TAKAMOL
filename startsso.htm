@@ -1,0 +1,135 @@
+<html>
+  <head>
+    <!-- version : $Revision: 1.12 $  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+    
+    <title>AppletGetLoginCredentials</title>
+    <SCRIPT LANGUAGE="JavaScript">
+
+    var APPLETSTATE_NOTREADY = 0;
+    var APPLETSTATE_READY = 2;
+    var APPLETSTATE_ERROR = 3;
+    
+
+    function fAppletError( message )
+    {
+        document.body.style.cursor = '';
+        document.getElementById( "image_loader" ).src = "";
+        alert( message );
+    }
+    
+    
+    function fOnLoad()
+    {
+        registerAppletStateHandler();
+    }
+    
+    
+    function registerAppletStateHandler()
+    {
+        if (AppletGetLoginCredentials.status < APPLETSTATE_READY)
+            {
+            // Register onLoad handler if applet has not loaded yet
+            AppletGetLoginCredentials.onLoad = onLoadHandler;
+            }
+        else if (AppletGetLoginCredentials.status > APPLETSTATE_READY)
+            {
+            // Applet has already loaded or there was an error
+            fAppletError( "Applet event handler not registered because applet status is: " + AppletGetLoginCredentials.status );
+            }
+        else{
+            // AppletGetLoginCredentials.status == APPLETSTATE_READY
+            onLoadHandler();
+            }
+    }
+
+    // Event handler for ready state
+    function onLoadHandler()
+    {
+        try {
+            if (AppletGetLoginCredentials.getState() == APPLETSTATE_NOTREADY)
+                {
+                fAppletError( "Applet cannot be ready" );
+                }
+            else if (AppletGetLoginCredentials.getState() == APPLETSTATE_READY)
+                {
+                var subject = AppletGetLoginCredentials.getSubject();
+                if (subject)
+                    {
+                    document.body.style.cursor = '';
+                    document.FormLogin.krb_tgt.value = subject;
+                    document.FormLogin.submit();
+                    }
+                else{
+                    fAppletError( "Could not retreive credentials" );
+                    }
+                }
+            else if (AppletGetLoginCredentials.getState() == APPLETSTATE_ERROR)
+                {
+                fAppletError( "Applet error : " + AppletGetLoginCredentials.getErrorMessage() );
+                }
+            }
+        catch (e)
+            {
+            fAppletError( e.name + " - " + e.message );
+            }
+    }
+    
+    </SCRIPT>
+  </head>
+  <body style="cursor:wait" onload="fOnLoad()">
+
+      <TABLE style="background-color:#FFFFFF" WIDTH="100%" height="100%" border="0" cellpadding="0" cellspacing="0">
+          <TR>
+            <TD>&nbsp;<TD> 
+          </TR>
+          <TR>
+            <TD align="center">
+              <A HREF="start">
+                <img id="image_loader" src="images/loader_big.gif" border="0">
+              </A>
+            </TD>
+          </TR>
+          <TR>
+            <TD>&nbsp;</TD>
+          </TR>
+      </TABLE>
+
+      <form id="FormLogin" name="FormLogin" method="POST" action="login" target="_self">
+          <input type="hidden" id="user_name" name="user_name" value="" />
+          <input type="hidden" id="krb_tgt" name="krb_tgt" value="" />
+      </form>
+      
+      <div>
+        <script type="text/javascript" src="scripts/DeployJava.js"></script>
+        <script>
+        
+            var attributes = {
+                    title:      'ES login with credentials of windows user',
+                    name:       'AppletGetLoginCredentials',
+                    id:         'AppletGetLoginCredentials',
+                    codebase:   'applets/',
+                    archive:    'GetLoginCredentials.jar',
+                    code:       'es.applet.login.GetLoginCredentials.class',
+                    width:      '1px',
+                    height:     '1px',
+                    mayscript:  'true', 
+                    scriptable: 'true'
+            };
+            
+            var parameters = {
+                    SessionId: '${ca.JSESSIONID}',
+                    CSRFId:    '${se.CSRFId}',
+                    java_status_events: 'true',
+                    permissions: 'all-permissions'
+            };
+            
+            deployJava.runApplet( attributes, parameters, '1.7' );
+            
+        </script>
+        <noscript>A browser with JavaScript enabled is required for this page to operate properly.</noscript>
+      </div>
+    
+  </body>
+</html>

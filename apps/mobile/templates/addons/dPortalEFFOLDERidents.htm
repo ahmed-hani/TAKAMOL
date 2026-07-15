@@ -1,0 +1,147 @@
+<script type="text/javascript" src="scripts/xmlextras.js"></script> 
+<script language = "javascript">	
+	function hideObj(obj) {
+    	if (obj) {
+      		obj.style.display = "none";
+   		 }
+ 	 }
+	function hideModifButtons() {
+	    // Gestion de l'affichage des boutons generiques genUpdate
+	   // hideObj(document.getElementById('TB1'));
+	    hideObj(document.getElementById('TB2'));
+	    hideObj(document.getElementById('TB3'));
+	   // hideObj(document.getElementById('TB4'));
+	    hideObj(document.getElementById('TB5'));
+	    hideObj(document.getElementById('TB6'));
+        hideObj(document.getElementById('TB7'));
+	
+	   // hideObj(document.getElementById('btnAdd'));
+	  //  hideObj(document.getElementById('btnDelete'));
+	    hideObj(document.getElementById('btnUpdateMultiple'));
+	    hideObj(document.getElementById('btnView'));
+	    hideObj(document.getElementById('btnCopy'));
+	    hideObj(document.getElementById('btnPublish'));
+	    hideObj(document.getElementById('btnMail'));
+	    hideObj(document.getElementById('imgOrder'));
+	    hideObj(document.getElementById('btnPaste'));
+	    hideObj(document.getElementById('tdUpload'));
+	    hideObj(document.getElementById('tdScan'));
+	    hideObj(document.getElementById('tdAnnot'));
+	
+  }
+ 
+ function hideFrames(){ 
+    if(parent.parent.parent.document.getElementById("frmSearchAndRecords_tlb")){
+     var divDesc ="";
+        var frmSearchAndRec = parent.parent.parent.document.getElementById("frmSearchAndRecords_tlb");
+        if(frmSearchAndRec.contentWindow.document.getElementById("desc")){
+             divDesc = frmSearchAndRec.contentWindow.document.getElementById("desc");
+        }else if(frmSearchAndRec.contentDocument.getElementById("desc")){
+             divDesc = frmSearchAndRec.contentDocument.getElementById("desc");
+        }
+        if(divDesc!=""){
+          divDesc.style.display = "none";
+        }
+    }
+ }
+
+  hideModifButtons();
+  hideFrames();
+  
+	function addRecord(){
+		document.forms["addRcd"].submit();
+	
+	}
+    function deleteRecords(){
+        RS = getRecordSet();
+        var keys = "";
+        keys = RS.getSelectedKeys();
+        
+        if(keys!=""){
+	        var url = "EFUtilities?action=deletefolderlinks&bGetFolders=true&mtngID=${decode(ContextParams,mtngID, "")}&fldID="+keys;
+            var retemp =SendXmlHttp(url);  
+            var xmlDoc = XmlDocument.create();
+			 try{
+	                xmlDoc.loadXML(retemp);
+	                var flds = xmlDoc.getElementsByTagName('Folder');
+	                var ids="";
+	                var where ="<CRITERIA><CRITERIA><INTEROPERATOR>OR</INTEROPERATOR>";
+	                    for(var c = 0; c < flds.length; c++){
+	                         var fldID=flds[c].getAttribute("Id");
+	                         where += "<CRITERION><FIELD>DKEY</FIELD><OPERATOR>EQ</OPERATOR><VALUE>"+fldID+"</VALUE></CRITERION>";
+	                         if(ids.length>0){
+	                             ids += ",";
+	                         }
+	                          ids += fldID;
+	                       }
+	                     where += "</CRITERIA></CRITERIA>"; 
+	                    
+                     var folderTbName="";
+                        var tables = xmlDoc.getElementsByTagName('table');
+                        for(var c = 0; c < tables.length; c++){
+                             var tbType=tables[c].getAttribute("type");
+                             if(tbType=="Folder"){
+                                   folderTbName=tables[c].getAttribute("name");
+                             }
+                        }
+                        document.forms.dltRecords.TableName.value=folderTbName;
+                        document.forms.dltRecords.ContextParams.value="R.LIST.Where="+where+";R.ServicesList=mobile;mtngID=${decode(ContextParams,mtngID, "")}";
+                        document.forms.dltRecords.submit();
+                    			                
+	            }catch(e){
+	                alert("${tr.Error} \""+e+"\"");    
+	            }
+        
+        }
+        else{
+         alert("${tr.YouMustSelectAtLeastOneRecord}");
+        }
+    }
+    function listAllFolders(){
+            var left = (screen.width/2)-(1000/2);
+            var top = (screen.height/2)-(400/2);
+            var url = "EFUtilities?action=getfolders";
+            var retemp =SendXmlHttp(url);  
+            var xmlDoc = XmlDocument.create();
+             try{
+                    xmlDoc.loadXML(retemp);
+                    var folderTbName="";
+                    var tables = xmlDoc.getElementsByTagName('table');
+                        for(var c = 0; c < tables.length; c++){
+                             var tbType=tables[c].getAttribute("type");
+                             if(tbType=="Folder"){
+                                   folderTbName=tables[c].getAttribute("name");
+                             }
+                        }
+                        
+            var url="ShowPage?Template=Search/frmSearchAndRecords.htm&UseFM=yes&TableName="+folderTbName+"&DBName=${sd.MOBILE_DBNAME}&ContextParams=R.LIST_TLB.ADDON=ShowPage?Template=apps/mobile/templates/addons/addon_mobile_list_folder.htm;mtngID=${decode(ContextParams,mtngID, "")}";
+            window.open(url, "mywindow","location=no,height=400px,width=1000px,top="+top+",left="+left+",status=0,scrollbars=1");
+			}catch(e){
+	         alert("${tr.Error} \""+e+"\"");    
+	        }
+	}
+	</script>	
+	<div class="toolbar_left"></div>
+    <div class="toolbar_center">
+     <if "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes">
+           <img style="cursor:pointer;" class="out" onMouseOver="this.className='over';" onMouseOut="this.className='out';" src="apps/mobile/images/tlbView_List.gif" title="${tr.ListFolders}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';" onclick="listAllFolders()"/>
+    </if>
+    </div>
+    <div class="toolbar_right"></div>
+      
+          
+	 <form name="addRcd" id="addRcd" method="POST" action="ShowPage" target="main">
+		<input type="hidden" name="mtngID" value="${decode(ContextParams,mtngID, "")}" />
+		<input type="hidden" name="mtngSubject" value="${decode(ContextParams,mtngSubject, "")}" />
+        <input type="hidden" name="Template" value="apps/mobile/templates/addFolder.htm" />
+    </form>
+     <form name="dltRecords" method="POST" action="ShowPage" target="main">
+        <input type="hidden" name="Mode" value="list" />
+        <input type="hidden" name="UseFM" value="yes" />
+        <input type="hidden" name="Template" value="Search/frmSearchAndRecords.htm" />
+        <input type="hidden" name="TableName" value="" />
+        <input type="hidden" name="DBName" value="${sd.MOBILE_DBNAME}" />
+        <input type="hidden" name="ContextParams" value=""/>
+        <input type="hidden" name="mtngID" value="${decode(ContextParams,mtngID, "")}" />
+    </form>
+    

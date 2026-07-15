@@ -1,0 +1,259 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<title>${tr.Import}</title>
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+<script type="text/javascript" src="scripts/xmlextras.js"></script> 
+<script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="apps/everlinked/scripts/tools.js"></script> 
+
+ <style>
+ html, body {
+        font:normal 12px verdana;
+        margin:0;
+        padding:0;
+        border:0 none;
+       
+        height:100%;
+    }
+.tr{
+ background-color:#E6E6E6
+}
+.icon_import {
+		background-image: url(apps/everlinked/images/import.png) !important;
+	}
+	   input{
+    border-width: 1px;
+    border-style: solid;
+    border-color: #666666;
+    font-family: Arial,Helvetica, sans-serif;
+    FONT-SIZE: 11px;;
+    background-color: #FFFFFF;   
+  }
+  select{
+    border-width: 1px;
+    border-style: solid;
+    border-color: #666666;
+    font-family: Arial,Helvetica, sans-serif;
+    FONT-SIZE: 11px;
+  } 
+</style>
+<script>
+function init(){
+ var tb = new Ext.Toolbar("toolbar");	
+ 	tb.addButton({text: "${tr.ImportSpace}", iconCls :'icon_import',handler:checkSpaceExist});
+}
+
+function impModules(){
+	if(confirm("${tr.AreYouSureYouWantToImportTheSelectedModules?}")){
+		var chktab=document.getElementById('tab');
+		var val;
+		var chks=document.getElementsByTagName('input');
+		for(i=0;i<chks.length;i++){
+			if(chks[i].type=="checkbox"){
+				document.getElementById('V_'+chks[i].name).value=chks[i].checked;
+			}
+		}
+		document.forms.work.SpaceId.value=$('selectSpace').value;
+		document.forms.work.Name.value=$('SPACE_NAME').value;
+		document.forms.work.Override.value=$('rd1').checked;  
+		if($('duplicate').checked==true){
+			document.forms.work.duplicationCase.value='duplicate';
+		}else if($('override').checked==true){
+			document.forms.work.duplicationCase.value='override';
+		}else{
+			document.forms.work.duplicationCase.value='stop';
+		}
+		if($('selectSpace').value=-1&&$('SPACE_NAME').value==""){
+			alert("${tr.YouMustFillTheSpaceName}");
+			$('SPACE_NAME').focus();
+			return;
+		}
+		showLoading("${tr.PleaseWaitWhileImportingTheSpace} \"<b>"+ESdecode("${fmroot.el.SpaceImpl.SpaceName.@jsValue._text}")+"\"</b>");
+		document.forms.work.submit();
+	}
+}
+
+function SendXmlHttp(sURL,sData, bAsync) //it works with FIREFOX and IE
+	{
+		var rtVal = "";
+		if (bAsync == null) 
+						bAsync = false;
+		var xmlHttp = XmlHttp.create();
+		xmlHttp.open("POST", sURL, bAsync);
+		var LikeNetScape = /Netscape/i;
+		if (LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) 
+		{
+			xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); // Netscape Browser
+			xmlHttp.setRequestHeader('charset','UTF8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send(sData);
+		}  
+		else
+		{
+			xmlHttp.setRequestHeader('charset', 'UTF-8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send();
+		}                              
+		if (!bAsync) 
+			rtVal = xmlHttp.responseText;
+		return rtVal;
+	}
+
+function checkSpaceExist(){
+	if($('selectSpace').value==-1){
+		var spaceName = $('SPACE_NAME').value;
+		var url = "ELUtilities?Service=gen&action=checkSpaceName&spaceName="+spaceName;
+		var retemp = SendXmlHttp(url);
+		var xmlDoc = XmlDocument.create();
+		
+		try{
+			xmlDoc.loadXML(retemp);
+			var root=xmlDoc.getElementsByTagName('el')[0]
+			var error=root.getAttribute("error");
+			if(error==""&&error.length<1){
+				impModules();
+			}else{
+				alert("space name already exists");
+				$('SPACE_NAME').style.backgroundColor = "#dd0000";
+			}
+		}catch(e){
+			alert("error"); 
+		}
+	}else{
+			impModules();
+		}
+}
+
+function switchMode(val){
+	if(val==-1){//import into a new Space
+		$('space-name').style.visibility="visible";
+		$("rd1").disabled="true";
+		$("rd2").disabled="true";
+		$("rd2").checked=true;
+		$('duplicate').disabled="true";
+		$('stop').disabled="true";
+		$('override').disabled="true";
+	}else{
+		$('space-name').style.visibility="hidden";
+		$("rd1").disabled="";
+		$("rd2").disabled="";
+		$('duplicate').disabled="";
+		$('stop').disabled="";
+		$('override').disabled="";
+	}
+}
+</script>
+</head>
+<body onload="init()">
+<div><div id="toolbar"></div></div>
+<table id='tab' width="100%" cellpadding="5" cellspacing="5">
+	<div><b>1-${tr.PleaseChooseTheModulesYouWantToImport}:</b></div>
+	<div><hr></div>
+	<if fmroot.el.SpaceImpl.@includeBlog._text=="true">
+		<div><input name="chk_USE_BLOG" type="checkbox" checked/> 
+			  <img src="icons/icon16/rssIcon.png"/> ${tr.Blog}
+		</div>
+    </if>
+	<if fmroot.el.SpaceImpl.@includeChat._text=="true">
+		<div><input name="chk_USE_CHAT" type="checkbox" checked /> 
+			<img src="apps/everlinked/images/user_comment.png"/> ${tr.Chat}
+		</div>
+	</if>
+	<if fmroot.el.SpaceImpl.@includeDatabase._text=="true">
+		<div><input name="chk_USE_DB" type="checkbox" checked /> 
+			<img src="icons/icon16/cab.gif"/> ${tr.Database}
+		</div>
+	</if>
+	<if fmroot.el.SpaceImpl.@includeDocuments._text=="true">
+		<div><input name="chk_USE_DOCS" type="checkbox" checked /> 
+			<img src="icons/icon16/doc_view.gif"/> ${tr.Documents}
+		</div>
+	</if>
+	<if fmroot.el.SpaceImpl.@includeEvents._text=="true">
+		<div><input name="chk_USE_EVENTS" type="checkbox" checked /> 
+			<img src="apps/everlinked/images/calendar.gif"/> ${tr.Events}
+		</div>
+	</if>
+	<if fmroot.el.SpaceImpl.@includeTasks._text=="true">
+		<div><input name="chk_USE_TASKS" type="checkbox" checked/> 
+			<img src="apps/everlinked/images/list-items.gif"/> ${tr.Tasks}
+		</div>
+	</if>
+	<if fmroot.el.SpaceImpl.@includeWiki._text=="true">
+		<div><input name="chk_USE_WIKI" type="checkbox"  checked/> 
+			<img src="icons/icon16/doc_write.gif"/> ${tr.Wiki}
+		</div>
+	</if>
+	<br>
+	<div><b>2-${tr.PleaseSelectTheSpaceYouWantToImportTo}:</b></div>
+	<div><hr></div>
+	<div>
+		${tr.Space}:
+		<select id ="selectSpace" name="selectSpace" onchange="switchMode(this.value)">
+			<option value="-1">${tr.NewSpace}</option>
+			<optgroup label="- - - - - - - - - -" align="center"></optgroup>
+			<list fmroot.el.SpaceImpl.Spaces.SpaceImpl as space>
+			<if space.@right._text=="1">
+			<option value="${space.id._text}">${space.SpaceName._text}</option>
+			</if>
+			</list>
+		</select> 
+	</div>
+	<br>
+	<div id="space-name" style="display:block">
+		${tr.Name}: <input type="text" id="SPACE_NAME" name="SPACE_NAME" value="${fmroot.el.SpaceImpl.SpaceName._text}">
+	</div>
+	</div>
+	<br>
+	<div><b>3-${tr.PleaseSelectTheImportType}:</b></div>
+	<div><hr></div>
+	<div>
+		<input type="radio" id="rd1" name="override" value="true" disabled>${tr.OverwriteSpace}			 
+	</div>
+	<div>
+		<input type="radio" id="rd2" name="override" value="false" checked disabled >${tr.addToSpace}			 
+	</div>
+	<br>
+	<div><b>4-${tr.InCaseOfDuplication}:</b></div>
+	<div><hr></div>
+	<div>
+		<input type="radio" id="duplicate" name="import" checked disabled >&nbsp;${tr.Duplicate}			 
+	</div>
+	<div>
+		<input type="radio" id="override" name="import" disabled >&nbsp;${tr.OverWrite}			 
+	</div>
+	<div>
+		<input type="radio" id="stop" name="import" disabled >&nbsp;${tr.StopImport}			 
+	</div>
+</table>
+
+<form name="work" action="ELUtilities" method="post">
+   
+	<input type="hidden" id="V_chk_USE_BLOG"   name="USE_BLOG" value=""/>
+	<input type="hidden" id="V_chk_USE_CHAT"   name="USE_CHAT" value=""/>
+	<input type="hidden" id="V_chk_USE_DB"     name="USE_DB" value=""/>
+	<input type="hidden" id="V_chk_USE_DOCS"   name="USE_DOCS" value=""/>
+	<input type="hidden" id="V_chk_USE_EVENTS" name="USE_EVENTS" value=""/>
+	<input type="hidden" id="V_chk_USE_TASKS"  name="USE_TASKS" value=""/>
+	<input type="hidden" id="V_chk_USE_WIKI"   name="USE_WIKI" value=""/>
+	<input type="hidden" name="Service" value="gen"/>
+	<input type="hidden" name="action" value="doImport"/>	
+	<input type="hidden" name="SpaceId" value=""/>
+	<input type="hidden" name="Override" value=""/>
+	<input type="hidden" name="duplicationCase" value=""/>
+	<input type="hidden" name="Name" value=""/>
+	<input type="hidden" name="workDir" value="${fmroot.el.SpaceImpl.@workDir._text}"/>
+	
+	<input type="hidden" name="Template" value="apps/everlinked/templates/spaces/importResult.htm"/>
+</form>
+
+</body>
+</html>

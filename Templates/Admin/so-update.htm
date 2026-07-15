@@ -1,0 +1,198 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.15 $ -->
+<!-- Template : ${Template} -->
+<title>${tr.EverSuite} - ${tr.RecordUpdate}</title>
+<META http-equiv="PRAGMA" content="NO-CACHE">
+
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<script>
+
+var vFirstName = '';
+
+function fLoader() {
+  try {
+    vCurrent = 'update';
+
+    <if "${sd.UseTabs}" != "no">
+      var vCount = 0;
+      var vFirst = true;
+      var vTabs = document.getElementsByTagName('TBODY');
+      for (var i = 0; i < vTabs.length; i++) {
+        if (vTabs[i].getAttribute('csGroup') == 'yes') {
+            var vNew = document.createElement('td');
+            var vText = document.createTextNode(vTabs[i].id);
+            vNew.appendChild(vText);
+            vNew.setAttribute('csName', vTabs[i].id);
+            vNew.id = 'tab_' + vTabs[i].id;
+            if (i == 1) vFirstName = vTabs[i].id;
+            vCount++;
+            if (vFirst) {
+              vFirst = false;
+            } else {
+              vTabs[i].style.display = 'none';
+            }
+            document.getElementById('rowtabs').appendChild(vNew);
+        }
+      }
+      if (vCount == 0) {
+        document.getElementById('tabs').style.display = 'none';
+      } else {
+        if (vFirstName != '') {
+          fSelectTab(vFirstName);
+        }
+      }
+      </if>
+
+  }
+  catch (e) {
+    alert('genUpdate: (fLoader) --> ' +  e.description);
+  }
+}
+
+function fSelectTab(vName) {
+  var vCells = document.getElementById('rowtabs').getElementsByTagName('TD');
+  for (var i = 0; i < vCells.length; i++) {
+    vCells[i].className = '';
+  }
+
+  var vTabs = document.getElementsByTagName('TBODY');
+  for (var i = 0; i < vTabs.length; i++) {
+    if (vTabs[i].getAttribute('csGroup') == 'yes') {
+      if (vName == 'allfields') {
+        vTabs[i].style.display = '';
+      } else {
+        vTabs[i].style.display = 'none';
+      }
+    }
+  }
+
+  document.getElementById('tab_' + vName).className = 'seltab';
+  if (vName != 'allfields') {
+    document.getElementById(vName).style.display = '';
+  }
+}
+
+function fInitUpdate() {
+  fLoader();
+  fInitFields();
+  fOnLoad();
+  ${sd.AppInitScript}
+}
+
+function modAndExit() {
+    var vWork = document.forms.work;
+    var vSend = document.forms.send;
+    vWork.DataFlow.value = 'sysobj/ModAndExit.dfl';
+    vWork.Template.value = 'Admin/so-list';
+    for (var i = 0; i < vWork.elements.length; i++) {
+      if (vWork.elements[i].type == 'hidden' || vWork.elements[i].getAttribute('csChanged') == 'true') {
+        var vElt = document.createElement('INPUT');
+        vElt.type = 'hidden';
+        vElt.name = vWork.elements[i].name;
+        vElt.value = vWork.elements[i].value;
+        vSend.appendChild(vElt);
+      }
+      // alert(vElt.name + ' - ' + vElt.value);
+    }
+    vSend.action = 'Exec';
+    vSend.submit();
+}
+
+</script>
+</head>
+<!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <Mode>update</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <rs>records</rs>
+    <Keys>'${Code}'</Keys>
+    <LinkType>both</LinkType>
+  </param>
+</params>
+-->
+
+  <body class="update" csTableName="${TableName}" csDBName="${DBName}"
+     onLoad="fInitUpdate();" csTemplate="${Template}"
+     csCallMode="update" csKeyCode="${sHelpKey}" csTermCount="10">
+
+    <form id="work" name="work" method="POST" action="Exec">
+      <!-- hidden parameters -->
+      <input type="hidden" name="DataFlow" value="sysobj/ModAndExit.dfl" />
+      <input type="hidden" name="ObjType" value="${ObjType}" />
+      <input type="hidden" name="rs" value="${ObjType}" />
+      <input type="hidden" name="Template" value="Admin/so-list" />
+      <input type="hidden" name="Prefix" value="${Prefix}" />
+      <!-- hidden parameters end -->
+
+      <assign vCtr = 0>
+      <if "${sd.UseTabs}" != "no">
+        <table id="tabs" style="cursor: pointer; border-collapse: collapse;" border="1" cellpadding="6">
+          <tr id="rowtabs" onclick="vSrc = (event.srcElement)?event.srcElement:event.target; if (vSrc.tagName == 'TD') fSelectTab(vSrc.getAttribute('csName'))">
+            <td id="tab_allfields" csName="allfields" class="seltab">**</td>
+          </tr>
+        </table>
+      </if>
+      <div style="border: 1 solid">
+      <foreach record in records>
+        <input id="csUKValue" name="csUKValue" type="hidden" csUKValue="${record.UniqueKeyValue}" value="${record.UniqueKeyValue}" />
+        <input type="hidden" name="#ukvalue#" value="${record.UniqueKeyValue}" />
+        <table class="TableDefault" id="tblwork" border="0" width="100%">
+          <caption><b>${records_TableDesc}</b></caption>
+          <assign ref = field.group>
+          <foreach field in record.fields>
+            <if field.group != ref>
+              <if (vCtr > 0) && "${sd.UseTabs}" != "no"></tbody></if>
+              <if "${sd.UseTabs}" != "no">
+                <tbody id="${field.group}" style="display:" csGroup="<if field.group != "">yes</if>">
+              </if>
+              <assign vCtr = vCtr + 1>
+              <td colspan="2" class="seltab"><b>${field.group}</b></td>
+              <assign ref = field.group>
+            </if>
+            <tr>
+              <td width="30%">${field.desc}</td>
+              <td width="70%">${field.htmlElement}</td>
+            </tr>
+          </foreach>
+          <if (vCtr > 0) && "${sd.UseTabs}" != "no"></tbody></if>
+        </table>
+      </foreach>
+      </div>
+
+      <p align="center" >
+			${tr.Records}&nbsp;:
+      <img src="icons/icon16/doc_go.gif" class="ImgButton" title="${tr.Submit}" name="submit" onclick="modAndExit();">&nbsp;&nbsp;
+      <img src="icons/icon16/cancel.gif" class="ImgButton" title="${tr.Reset}" name="resetCmd" onclick="document.forms.work.reset();" />
+
+      </p>
+    </form>
+    <div id="MsgDiv"></div>
+
+    <form id="send" name="send" method="post" action="Exec">
+      <input id="ObjCode" name ="ObjCode" type="hidden" value="${ObjCode}" />
+    </form>
+
+    <form id="save" name="save" method="post" action="SetAttribute" target="hframe">
+      <input id="Template" name="Template" type="hidden" value="AutoClose" />
+      <input id="AttName" name="Name" type="hidden" value="" />
+      <input id="AttValue" name="Value" type="hidden" value="" />
+    </form>
+
+    <form id="control" name="control" method="post" action="" target="_blank">
+    </form>
+
+  <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+  <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+  </body>
+</html>
+

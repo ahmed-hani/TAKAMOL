@@ -1,0 +1,368 @@
+<script type="text/javascript">
+var CAN_EDIT = false;
+var CAN_DELETE = false;
+<if !Parent || Parent == "">
+    <if DBTable == "VERSEMENT">
+        <if "${se.VERSEMENT_ASSOC_STATE_PREF}" != "">
+        <assign f1 = "${se.VERSEMENT_ASSOC_STATE_PREF}">
+        </if>
+        <if "${se.VERSEMENT_ASSOC_FILTER_PREF}" != "">
+        <assign f2 = "${se.VERSEMENT_ASSOC_FILTER_PREF}">
+        </if>
+        <elseif DBTable == "BOITE">
+        <if "${se.BOITE_ASSOC_STATE_PREF}" != "">
+        <assign f1 = "${se.BOITE_ASSOC_STATE_PREF}">
+        </if>
+        <if "${se.BOITE_ASSOC_FILTER_PREF}" != "">
+        <assign f2 = "${se.BOITE_ASSOC_FILTER_PREF}">
+        </if>
+    <elseif DBTable == "DOCUMENT">
+        <if "${se.DOCUMENT_ASSOC_STATE_PREF}" != "">
+        <assign f1 = "${se.DOCUMENT_ASSOC_STATE_PREF}">
+        </if>
+        <if "${se.DOCUMENT_ASSOC_FILTER_PREF}" != "">
+        <assign f2 = "${se.DOCUMENT_ASSOC_FILTER_PREF}">
+        </if>
+    </if>
+    <if f1 == "">
+        <assign f1 = "UNVAL">
+    </if>
+    <if f2 == "">
+        <assign f2 = "USER">
+    </if>
+<else>
+    <assign f1 = "_">
+    <assign f2 = "_">
+</if>
+function updatePref1(elt) {
+    var state = elt.value;
+    var sec1 = "${DBTable}" + '${DBTable}';
+    window.open("SetAttribute?Template=apps/ARCHIVES/Templates/core_ui/blank&Name="+"${DBTable}"+"_ASSOC_STATE_PREF&Value="+ state, "hframe");
+}
+function updatePref2(elt) {
+    var state = elt.value;
+    var sec1 = "${DBTable}" + '${DBTable}';
+    window.open("SetAttribute?Template=apps/ARCHIVES/Templates/core_ui/blank&Name="+"${DBTable}"+"_ASSOC_FILTER_PREF&Value="+ state, "hframe");
+}
+var searchWord = "";
+var searchQuery = "";
+var whereCond = "";
+var OrderCond = "";
+<if DBTable == "VERSEMENT">
+    var colSearch = ["VE_LIBELLE"];
+<elseif DBTable == "BOITE">
+    var colSearch = ["BT_CODE","BT_LIBELLE"];
+<elseif TableName == "DOSSIER">
+    var colSearch = ["DC_CODE","DC_LIBELLE"];
+<elseif TableName == "DOCUMENT">
+    var colSearch = ["DC_CODE","DC_LIBELLE"];
+<else>
+    var colSearch = [];
+</if>
+function manageFilter(){
+    var myFilters = document.getElementById("FilterToolbarContainer");
+    if($('#FilterToolbarContainer').css("display") == "none") {
+        $('#FilterToolbarContainer').fadeIn();
+        $('#arrowToggle').css('background-image','url(icons/icon16/icon_filteractive.png)');
+        
+    } else {
+        $('#FilterToolbarContainer').fadeOut();
+        $('#arrowToggle').css('background-image','url(icons/icon16/icon_filter.png)');
+    }
+}
+function filterKeyPressed(key) {
+    if(key && key =='13'){
+        filterSearch();
+        initLazy();
+    }
+}
+function filterSearch() {
+    searchWord = "";
+    searchQuery = "";
+    var elem = document.getElementById("filtertext");
+    if (elem) {
+        var txt = elem.value;
+        if (txt != "${emptySearchWord}") {
+            searchWord = txt;
+            buildQuery();
+        }
+        changed();
+    }
+}
+function buildQuery() {
+    searchQuery = "";
+    if ((colSearch.length > 0) && (searchWord != "")) {
+        searchQuery = "<criteria oper=\"OR\" >";
+        for(var i = 0; i < colSearch.length; i++) {
+            searchQuery += "<criterion field=\""+colSearch[i]+"\" oper=\"LIKE\" >"+escape("%"+searchWord+"%")+"</criterion>";
+        }
+        searchQuery += "</criteria>";
+    }
+}
+function changed( ) {
+    var status = document.getElementById ('stateflt').value;
+    var creator = document.getElementById ('creatflt').value;
+    OrderCond = "";
+    whereCond = "";
+    <if DBTable == "VERSEMENT">
+        OrderCond = "VE_KEY desc";
+    </if>
+    <if DBTable == "BOITE">
+        OrderCond = "BT_KEY desc";
+    </if>
+    <if DBTable == "DOCUMENT">
+        OrderCond = "DC_KEY desc";
+    </if>
+    <if DBTable == "BOITE">
+        <if Multi == "no">
+            whereCond = "<criteria oper=\"AND\" ><criterion field=\"BT_KEY\" oper=\"GT\" >0</criterion></criteria>";
+        <else>
+        <if Parent && Parent != "">
+            whereCond = "<criteria oper=\"AND\" ><criterion field=\"VE_KEY\" oper=\"EQ\" >${Parent}</criterion></criteria>";
+        <else>
+            whereCond = "<criteria oper=\"AND\" ><criterion field=\"VE_KEY\" oper=\"ISNULL\" /></criteria>";
+        </if>
+        </if>
+    </if>
+    <if TableName == "DOSSIER">
+        <if Parent && Parent != "">
+            whereCond = "<criteria oper=\"AND\" ><criterion field=\"BT_KEY\" oper=\"EQ\" >${Parent}</criterion></criteria>";
+        <else>
+        whereCond = "<criteria oper=\"AND\" ><criterion field=\"BT_KEY\" oper=\"ISNULL\" /><criterion field=\"VE_KEY\" oper=\"ISNULL\" /></criteria>";
+        </if>
+    </if>
+    <if TableName == "DOCUMENT">
+        <if Parent && Parent != "">
+            whereCond = "<criteria oper=\"AND\" ><criterion field=\"DOC_DC_KEY\" oper=\"EQ\" >${Parent}</criterion></criteria>";
+        <else>
+            whereCond = "<criteria oper=\"AND\" ><criterion field=\"DOC_DC_KEY\" oper=\"ISNULL\" /></criteria>";
+        </if>
+    </if>
+    <if DBTable == "VERSEMENT">
+        whereCond = "<criteria oper=\"AND\" ><criterion field=\"VE_KEY\" oper=\"ISNOTNULL\" /></criteria>";
+    </if>
+    if (status == "PREVAL") {
+        <if DBTable == "VERSEMENT">
+            whereCond = "<criteria oper=\"AND\" >"+whereCond+"<criterion field=\"VE_STATUS\" oper=\"EQ\" >5</criterion></criteria>";
+        </if>
+        <if DBTable == "BOITE">
+            whereCond = "<criteria oper=\"AND\" >"+whereCond+"<criterion field=\"BT_STATUS\" oper=\"EQ\" >5</criterion></criteria>";
+        </if>
+        <if DBTable == "DOCUMENT">
+            whereCond = "<criteria oper=\"AND\" >"+whereCond+"<criterion field=\"DC_STATUS\" oper=\"EQ\" >5</criterion></criteria>";
+        </if>
+    }
+    if (status == "UNVAL") {
+        <if DBTable == "VERSEMENT">
+            whereCond = "<criteria oper=\"AND\" >"+whereCond+"<criterion field=\"VE_STATUS\" oper=\"EQ\" >0</criterion></criteria>";
+        </if>
+    <if DBTable == "BOITE">
+        whereCond = "<criteria oper=\"AND\" >"+whereCond+"<criterion field=\"BT_STATUS\" oper=\"EQ\" >0</criterion></criteria>";
+    </if>
+    <if DBTable == "DOCUMENT">
+        whereCond = "<criteria oper=\"AND\" >"+whereCond+"<criterion field=\"DC_STATUS\" oper=\"EQ\" >0</criterion></criteria>";
+    </if>
+    }
+    if (creator == "SERVICE") {
+        whereCond = "<criteria oper=\"AND\" >" + whereCond + 
+                        "<criterion field=\"SER_KEY\" oper=\"EQ\" >${se.ARCH_ENV_USER_ALT_SERVICE;-1}</criterion>" +
+                    "</criteria>";
+    }
+    if (creator == "USER") {
+        <if DBTable == "VERSEMENT">
+        whereCond = "<criteria oper=\"AND\" >" + whereCond + 
+                        "<criteria oper=\"OR\" >"+
+                            "<criterion field=\"VE_CREUSER\" oper=\"EQ\" >${se.ARCH_ENV_USER_ALT_USERCODE}</criterion>" +
+                            "<criterion field=\"VE_MODUSER\" oper=\"EQ\" >${se.ARCH_ENV_USER_ALT_USERCODE}</criterion>"+
+                        "</criteria>"+
+                    "</criteria>";
+        </if>
+        <if DBTable == "BOITE">
+        whereCond = "<criteria oper=\"AND\" >" + whereCond + 
+                        "<criteria oper=\"OR\" >"+
+                            "<criterion field=\"BT_CREUSER\" oper=\"EQ\" >${se.ARCH_ENV_USER_ALT_USERCODE}</criterion>" +
+                            "<criterion field=\"BT_MODUSER\" oper=\"EQ\" >${se.ARCH_ENV_USER_ALT_USERCODE}</criterion>"+
+                        "</criteria>"+
+                    "</criteria>";
+        </if>
+        <if DBTable == "DOCUMENT" >
+            whereCond = "<criteria oper=\"AND\" >" + whereCond + 
+                            "<criteria oper=\"OR\" >"+
+                                "<criterion field=\"DC_CREUSER\" oper=\"EQ\" >${se.ARCH_ENV_USER_ALT_USERCODE}</criterion>" +
+                                "<criterion field=\"DC_MODUSER\" oper=\"EQ\" >${se.ARCH_ENV_USER_ALT_USERCODE}</criterion>"+
+                            "</criteria>"+
+                        "</criteria>";
+        </if>
+    }
+    if ((whereCond != "") || (searchQuery != "")) {
+        whereCond = "<criteria oper=\"AND\" >" + whereCond +searchQuery +  "</criteria>";
+    }
+}
+function enableToolbar( selcount, selkeys, clbk) {
+    var canUpdateAfterValid = false;
+    var canDeleteAfterValid = false;
+    <if ((DBTable=="VERSEMENT" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESVALID.VERSEMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes") ||
+        (DBTable=="BOITE" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESVALID.BOITE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes") ||
+        (TableName=="DOSSIER" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESVALID.DOSSIER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes") ||
+        (TableName=="DOCUMENT" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESVALID.DOCUMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes")) >
+        canUpdateAfterValid = true;
+    </if>
+    <if ((DBTable=="VERSEMENT" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.SUPPRESSIONAPRESVALID.VERSEMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes") ||
+        (DBTable=="BOITE" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.SUPPRESSIONAPRESVALID.BOITE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes") ||
+        (TableName=="DOSSIER" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.SUPPRESSIONAPRESVALID.DOSSIER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes") ||
+        (TableName=="DOCUMENT" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.SUPPRESSIONAPRESVALID.DOCUMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes")) >
+        canDeleteAfterValid = true;
+    </if>
+    document.getElementById('iprint').style.display = (selcount >= 1) ? "block" : "none";
+    document.getElementById('iprintoff').style.display = (selcount < 1) ? "block" : "none";
+    CAN_EDIT = canUpdateAfterValid;
+    CAN_DELETE = canDeleteAfterValid;
+    if ((canDeleteAfterValid && canUpdateAfterValid) || (selcount < 1)) {
+        document.getElementById('iedit').style.display = (selcount == 1) ? "block" : "none";
+        document.getElementById('ieditoff').style.display = (selcount != 1) ? "block" : "none";
+        document.getElementById('idelete').style.display = (selcount >= 1) ? "block" : "none";
+        document.getElementById('ideleteoff').style.display = (selcount < 1) ? "block" : "none";
+        if (clbk) {
+            clbk();
+        }
+    }
+    else {
+        var vUrl = "";
+        <if DBTable=="VERSEMENT">
+            vUrl = "ShowPage?Template=apps/ARCHIVES/Templates/core_ui/association/inc_getVal&TableName=VERSEMENT&cmd=select count(*) from VERSEMENT where VE_STATUS != 0 and VE_KEY in ("+selkeys+")";
+        <else><if DBTable=="BOITE">
+            vUrl = "ShowPage?Template=apps/ARCHIVES/Templates/core_ui/association/inc_getVal&TableName=BOITE&cmd=select count(*) from BOITE where BT_STATUS != 0 and BT_KEY in ("+selkeys+")";
+        <else><if DBTable=="DOCUMENT">
+            vUrl = "ShowPage?Template=apps/ARCHIVES/Templates/core_ui/association/inc_getVal&TableName=DOCUMENT&cmd=select count(*) from DOCUMENT where DC_STATUS != 0 and DC_KEY in ("+selkeys+")";
+        </if></if></if>
+        $.ajax( {
+            type : 'POST',
+            url : vUrl,
+            success : function(result) {
+                var bedit = ((selcount == 1) && (canUpdateAfterValid || (result == 0)));
+                var bdelete = ((selcount >= 1) && (canDeleteAfterValid || (result == 0)));
+                CAN_EDIT = bedit;
+                CAN_DELETE = bdelete;
+                document.getElementById('iedit').style.display = bedit ? "block" : "none";
+                document.getElementById('ieditoff').style.display = (!bedit) ? "block" : "none";
+                document.getElementById('idelete').style.display = bdelete ? "block" : "none";
+                document.getElementById('ideleteoff').style.display = (!bdelete) ? "block" : "none";
+                if (clbk) {
+                    clbk();
+                }
+            },
+            dataType : "html"
+        });
+    }
+}
+function add(){
+    var vurl = "GetRecords?Template=Records/frmOneRecord.htm&DBName=${DBName}&TableName=${TableName}&IsUKFieldAlpha=&EditTools=yes" +
+               "&ContextParams=A.Archive_Obj=${DBTable};A.Archive_cb_frame=<if Multi == yes>listElem<else>listCont</if>;R.ServicesList=ARCHIVES";
+    window.parent.showEditionFrame(vurl);
+}
+function edit(){
+    var mode = "&Mode=VIEW";
+    if (CAN_EDIT) {
+        mode = ""; //update
+    }
+    var vurl = "GetRecords?Template=Records/frmOneRecord.htm&DBName=${DBName}&TableName=${TableName}&Code="+getLazySelectedKeys()+mode+"&IsUKFieldAlpha=&EditTools=yes" +
+               "&ContextParams=A.Archive_Obj=${DBTable};A.Archive_cb_frame=<if Multi == yes>listElem<else>listCont</if>;R.ServicesList=ARCHIVES";
+    window.parent.showEditionFrame(vurl);
+}
+function del(){
+    window.parent.hideEditionFrame();
+    if (CAN_DELETE) {
+        <if Multi == "no">
+        if (rightFrameFilteredOnParent) {
+            setParent();
+        }
+        </if>
+        document.forms.delet.submit();
+    }
+}
+function printn(){
+    <if DBTable == "VERSEMENT">
+        var vurl = "GetRecords?DBName=${DBName}&TableName=${DBTable}&Template=/apps/ARCHIVES/Templates/core_ui/impression/BordereauVersement.xsl";
+        vurl += "&veKey=" + getLazySelectedKeys();
+    <else>
+        var vurl = "GetRecords?DBName=${DBName}&TableName=${DBTable}&Template=Publish/VerticalDocsFO.xsl";
+        vurl += "&Keys=" + getLazySelectedKeys();
+    </if>
+    window.parent.showEditionFrame( vurl);
+}
+</script>
+<div id="MainToolbarContainer" style="width:100%;">
+    <div style="width:100%;margin:0px;">
+        <div style="width:300px;">
+            <table cellpadding="0" cellspacing="0" height="32px"  style="width:100%;">
+                <tr>
+                <if Parent != "">
+                    <td width="200px">${TableName} : <span id="ttl">X</span>
+                    <if DBTable == "BOITE">
+                        ${tr.arch_LinkedToAccession}
+                    </td>
+                    <elseif DBTable == "DOCUMENT">
+                        ${tr.arch_LinkedToBox}</td>
+                    </if>
+                <else>
+                    <td width="200px">${tr.${TableName}} : <span id="ttl">X</span>  ${tr.arch_available_s}</td>
+                </if>
+                    <td>
+                        <img id="iplus" src="icons/icon16/icon_plus.png" class="icon click" onclick="add();">
+                        <img id="iedit" src="icons/icon16/icon_pencil.png" class="icon click" onclick="edit();" style="display:none">
+                        <img id="ieditoff" src="icons/icon16/icon_pencil.png" class="icon noclick" style="display:block;">
+                        <img id="idelete" src="icons/icon16/icon_bin.png" class="icon click" onclick="del();" style="display:none">
+                        <img id="ideleteoff" src="icons/icon16/icon_bin.png" class="icon noclick" style="display:block">
+                        <img id="iprint" src="icons/icon16/icon_printer.png" class="icon click" onclick="printn();" style="display:none">
+                        <img id="iprintoff" src="icons/icon16/icon_printer.png" class="icon noclick" style="display:block">
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+</div>
+<div id="FilterToolbarContainer">
+    <div id="FilterToolbarInnerContainer">
+        <if TableName == "VERSEMENT">
+            <img src="icons/icon16/icon_download.png" title="${tr.Versements}"/>
+        </if>
+        <if TableName == "BOITE">
+            <img src="icons/icon16/icon_box.png" title="${tr.Boxes}"/>
+        </if>
+        <if TableName == "DOSSIER">
+            <img src="icons/icon16/icon_folder.png" title="${tr.Folders}"/>
+        </if>
+        <select id="stateflt" name="stateflt" onchange="updatePref1(this);initLazy()">
+            <option value="_" <if f1 == "_" >selected="selected"</if>>${tr.All}</option>
+            <if TableName == "VERSEMENT">
+            <option value="PREVAL" <if f1 == "PREVAL" >selected="selected"</if>>${tr.PreValidatedOnly}</option>
+            </if>
+            <option value="UNVAL" <if f1 == "UNVAL" >selected="selected"</if>>${tr.UnvalidatedOnly}</option>
+        </select>
+        <br/>
+        <img src="icons/icon16/icon_users.png" title="${tr.Department}" style="vertical-align:middle"/>
+        <select id="creatflt" name="creatflt" onchange="updatePref2(this);initLazy()" style="margin-top:5px;">
+            <option value="_" <if f2 == "_" >selected="selected"</if>>${tr.All}</option>
+            <option value="SERVICE" <if f2 == "SERVICE" >selected="selected"</if>>${tr.Department}</option>
+            <option value="USER" <if f2 == "USER" >selected="selected"</if>>${tr.User}</option>
+        </select>
+        <br/>
+        <div style="display:block" id="dynsearchmenu">
+            <input type="text" onfocus="this.value='';" value="${emptySearchWord}" onkeypress="filterKeyPressed(event.keyCode)" id="filtertext" style="float:left;">
+            <img title="Search" onclick="initLazy()" style="position:relative;left:-23px;top:5px;" src="icons/icon16/icon_search.png">
+        </div>
+        <center>
+            <input type="button" onclick="initLazy()" value="${tr.Search}">
+            <input type="button" style="background:#99999a;" onclick="manageFilter();" value="${tr.Close}">
+        </center>
+    </div>
+</div>
+<div id="arrowToggle" onclick="manageFilter();"></div>
+
+<div id="debug" style="display:none">
+    <br/>
+    ...<div id="debugWhere"></div>
+    <br/>
+    ...<div id="debugOrder"></div>
+    <br/>
+</div>

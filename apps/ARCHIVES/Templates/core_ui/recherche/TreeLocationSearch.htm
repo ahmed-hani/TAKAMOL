@@ -1,0 +1,361 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html <if "${se.language}"=="AR">  dir="rtl" <else> dir="ltr" </if>>
+<head>
+    <META HTTP-EQUIV="PRAGMA" CONTENT="NO-CACHE"/>
+    
+   <!-- version : $Revision$ -->
+   <!-- Template : ${Template} --> 
+    <LINK REL="stylesheet" TYPE="text/css" HREF="css/${se.stylesheet}"/>
+   <script type="text/javascript" language="JavaScript" src="scripts/TTFunctions.js"></script>
+   <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=/apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+   <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=/apps/ARCHIVES/scripts/es_archive_tree.js&ObjType=Radio&withLink=yes"></script>
+   <SCRIPT type="text/javascript" language="JavaScript" src="scripts/xmlextras.js"></SCRIPT>
+   <script language="JavaScript" type="text/javascript">
+/*
+<function indent(rec)>
+	<assign cpt = 0 >
+	<assign levels = [0..100]>
+	<foreach level in levels>
+		<assign cpt = cpt+1>
+		<if cpt?string == rec.LOC_LEVEL>
+			<break>
+		<else>
+			${cpt}
+		</if>
+	</foreach>	
+</function>
+*/
+ 
+ var l0 = null;
+ var curSelected = null;
+
+ function NoLOCSelected() {
+    curSelected = null;
+ }
+
+ function getSelected() {
+    return curSelected;
+ }
+
+	 
+ function getSelectedCode() {
+    var ret = null;
+    if (curSelected != null ) {
+       ret = curSelected.code;
+    }
+    return ret;
+ }
+
+ function getSelectedLOCPath() {
+    var ret = null;
+    if (curSelected != null ) {
+       ret = curSelected.path;
+    }
+    return ret;
+ }
+
+ function getSelectedKey() {
+    var ret = null;
+    return ret;
+    if (curSelected != null ) {
+       ret = curSelected.dkey;
+    }
+    return ret;
+ }
+
+ 
+  function fnodeSelect(node) {
+    curSelected = l.getSelected();
+    document.getElementById("input" + curSelected.dkey).checked = true;
+    
+ }
+
+ function fSelectOpt(Obj){
+    var nob = document.getElementById(Obj.id + "-icon");
+    webFXTreeHandler.select(Obj);
+    document.getElementById("input" + Obj.dkey).checked = true;
+    curSelected = Obj;
+ }  
+ 
+
+   
+   
+      // DISPLAY ONELEVEL //
+ function displayOneLevel(elmtToDisplay,vNodeCur) {
+    if (elmtToDisplay != null) {	
+        if (vNodeCur.childNodes != null) {
+            while (vNodeCur.childNodes.length > 0) {
+                vNodeCur.childNodes[0]._remove();
+            }
+        }
+        vNodeCur.EraseTextHTML();
+        for(var i=0; i < elmtToDisplay.childNodes.length; i++) {
+            if (elmtToDisplay.childNodes[i].nodeName == "record") {
+                var cur = elmtToDisplay.childNodes[i];
+                var slnbr = "";
+                var dkey = "";
+                var code = "";
+                var path = "";
+                var pathrank = "";
+                var level = "";
+                var tablette = "";
+
+                for(var j=0; j < cur.childNodes.length; j++) {
+                    var cur2 = cur.childNodes[j];
+                    if (cur2.nodeName == "LOC_KEY") {
+                        if ( cur2.firstChild) {
+                            dkey = cur2.firstChild.nodeValue;
+                        }   
+                        continue;
+                    }
+                    if (cur2.nodeName == "LOC_CODE") {
+                        if ( cur2.firstChild) {
+                            code = cur2.firstChild.nodeValue;
+                        }   
+                        continue;
+                    }
+                    if (cur2.nodeName == "LOC_PATH") {
+                        if ( cur2.firstChild) {
+                            path = cur2.firstChild.nodeValue;
+                        }   
+                        continue;
+                    }
+                    if (cur2.nodeName == "LOC_PATHRANK") {
+                        if ( cur2.firstChild) {
+                            pathrank = cur2.firstChild.nodeValue;
+                        }   
+                        continue;
+                    }
+                    if (cur2.nodeName == "LOC_LEVEL") {
+                        if ( cur2.firstChild) {
+                            level = cur2.firstChild.nodeValue;
+                        }   
+                        continue;
+                    }
+                    if (cur2.nodeName == "LOC_SLNBR") {
+                        if ( cur2.firstChild) {
+                            slnbr = cur2.firstChild.nodeValue;
+                        }   
+                        continue;
+                    }
+                    if (cur2.nodeName == "LOC_IS_TABL") {
+                        if ( cur2.firstChild) {
+                           tablette = cur2.firstChild.nodeValue;
+                        }   
+                    }
+                }
+                var label = code;
+                var icon1 = webFXTreeConfig.folderIcon;
+                var icon2 = webFXTreeConfig.openFolderIcon;
+                var bPlus = true;
+                if (tablette == "1") {
+                    label = code + " (" + slnbr + " ${"${tr.Emplacements}"?lower_case}) ";
+                    icon1 = webFXTreeConfig.fileIcon;
+                    icon2 = webFXTreeConfig.fileIcon;
+                    bPlus = false;
+                }
+
+                var newnode = new WebFXTreeItem(label, "javascript:fnodeSelect()",vNodeCur, icon1, icon2, bPlus);
+                newnode.dkey=dkey;
+                newnode.code=code;
+                newnode.path=path;
+                newnode.pathrank=pathrank;
+                newnode.level=level;
+                newnode.tablette=tablette;
+        
+            }
+        }
+        vNodeCur.insertHTMLBeforeEnd();
+    }
+    return;
+ }
+
+
+      // LOAD CHILDS NODES AND OBJECTS //
+function getNodeChilds(vNodeCur) {
+			
+	var vUrl = "GetRecords?DBName=${sd.ArchiveDatabase}&TableName=STLOCATION&command=select LOC_KEY, LOC_CODE, LOC_PATH, LOC_PATHRANK, LOC_LEVEL, LOC_SLNBR , LOC_IS_TABL from STLOCATION where LOC_PARENT="+ vNodeCur.dkey + "  order by LOC_CODE";
+    var tmpXMLDoc = OpenXmlHttpSync(vUrl);
+
+        if (tmpXMLDoc.documentElement != null) {
+          displayOneLevel(tmpXMLDoc.documentElement,vNodeCur);
+        }
+}
+
+
+      
+function refreshNodeChilds(vNodeCur) {
+	/*
+		RELOAD CHILDS NODES AND OBJECTS
+		mise a jour  de sous elements d'un arbre
+	*/
+	getNodeChilds(vNodeCur);
+}
+
+
+  ///////////////////////
+ //     XMLHTTP       //
+///////////////////////
+      // EXECUTE URL IN THE SAME FRAME (RETURN A XMLDocument) //
+      function OpenXmlHttpSync(urlToOpen) {
+        var xmlHttp = XmlHttp.create();
+        var async = false;
+        xmlHttp.open("POST", urlToOpen, async);
+        xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xmlHttp.setRequestHeader('charset', 'UTF-8');
+        xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+        xmlHttp.send(null);
+        var fctXMLDoc = XmlDocument.create();
+        fctXMLDoc.async=false;
+        fctXMLDoc.loadXML(xmlHttp.responseText);
+
+        return fctXMLDoc;
+      }
+      // EXECUTE URL IN THE SAME FRAME (RETURN A text) //
+      function OpenXmlHttpSyncText(urlToOpen) {
+        var xmlHttp = XmlHttp.create();
+        var async = false;
+        xmlHttp.open("POST", urlToOpen, async);
+        xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xmlHttp.setRequestHeader('charset', 'UTF-8');
+        xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+        xmlHttp.send(null);
+        return xmlHttp.responseText;
+
+        return fctXMLDoc;
+      }
+      function OpenXmlHttpRpcSync(vServlet,vParam) {
+        var xmlHttp = XmlHttp.create();
+        var async = false;
+        xmlHttp.open("POST", vServlet, async);
+        xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xmlHttp.setRequestHeader('charset', 'UTF-8');
+        xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+
+        xmlHttp.send(vParam);
+        var fctXMLDoc = XmlDocument.create();
+        fctXMLDoc.async=false;
+        fctXMLDoc.loadXML(xmlHttp.responseText);
+
+        return fctXMLDoc;
+      }
+
+	 
+      // TOGGLE //
+	function beforeToggleOpen(vNodeCur) {
+		refreshNodeChilds(vNodeCur);
+	}
+
+	function beforeToggleClose(vNodeCur) {
+	}
+
+	function afterToggleOpen(vNodeCur) {
+	}
+
+	function afterToggleClose(vNodeCur) {
+	}
+
+	// BEFORE TOOGLE //
+	function doBeforeToggle(vNodeCur) {          
+      vNodeCur.select();
+      vNodeCur.focus();
+          if (!vNodeCur.open) {
+            beforeToggleOpen(vNodeCur);
+          }
+          else {
+            beforeToggleClose(vNodeCur);
+          }
+      }
+
+  // AFTER TOGGLE //
+  function doAfterToggle(vNodeCur) {
+      if (vNodeCur.open) {
+        afterToggleOpen(vNodeCur);
+      }
+      else {
+        afterToggleClose(vNodeCur);
+      }
+      fnodeSelect();
+  }
+
+	 
+   </script>
+
+<!--  
+<params>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>STLOCATION</TableName>
+    <rs>ROOTS</rs>
+    <FieldList>all</FieldList>
+    <MaxRows>50000</MaxRows>
+    <command><![CDATA[select * from STLOCATION where LOC_LEVEL <= 1 order by LOC_LEVEL,LOC_CODE]]></command>
+  </param>
+</params>
+-->
+
+
+  <style>
+    A:link {color:#4E4E4E;font-family: verdana;font-size:12px;font-weight:normal;text-decoration: none;}
+    A:visited {color:#4E4E4E;font-family:verdana;font-size:12px;font-weight:normal;text-decoration: none;}
+    A:hover {color:#818181;font-family:verdana;font-size:12px;font-weight:normal;text-decoration:underline overline;}
+    A:active {color: #748FB5;font-family:verdana;font-size:12px;font-weight:normal;text-decoration:underline overline;}	  
+	</style>
+</head>
+<body style="background-color:#DFE9F8"  >
+<p align="left">
+<input id="input-1" type="Radio" name="OptSelect" csAction="select" class="fontAdjust"  value="-1" onclick="NoLOCSelected();" checked />Indiff&eacute;rente<br/>
+<script language="JavaScript" type="text/javascript">
+   var cnt = 0;
+   var l0 = null;
+   var l1 = null;
+   var l2 = null;
+   var l3 = null;
+   var l4 = null;
+   var l5 = null;
+   var l6 = null;
+   var l7 = null;
+   var label = "";
+
+	  l = new WebFXTree('archive');
+    l.code='archive';
+    l.dkey = 0;
+    l.path = 0;
+    l.action="javascript:fnodeSelect();";
+   	l.tablette='';
+
+    l.setBehavior('classic');
+
+   <assign prevKey = "0">
+   <foreach record in ROOTS>
+			<if record.LOC_IS_TABL == "1">
+            label = '${record.LOC_CODE + "  (" + record.LOC_SLNBR + " ${tr.Emplacements}"}';
+  		<else>
+            label = '${record.LOC_CODE}';
+			</if>
+    	var d${record.LOC_KEY} = new WebFXTreeItem(label, "javascript:fnodeSelect()",<if record.LOC_PARENT != "">d${record.LOC_PARENT}<else>l</if>, webFXTreeConfig.folderIcon, webFXTreeConfig.openFolderIcon, true);
+  
+    	d${record.LOC_KEY}.dkey='${record.LOC_KEY}';
+    	d${record.LOC_KEY}.code='${record.LOC_CODE}';
+    	d${record.LOC_KEY}.path='${record.LOC_PATH}';
+    	d${record.LOC_KEY}.pathrank='${record.LOC_PATHRANK}';
+    	d${record.LOC_KEY}.level='${record.LOC_LEVEL}';
+    	d${record.LOC_KEY}.tablette='${record.LOC_IS_TABL}';
+        
+   </foreach>
+
+
+  webFXTreeHandler.onSelect = fnodeSelect;	 
+
+  document.write(l);
+  l.insertHTMLBeforeEnd();
+
+	l.expandAll();
+
+  document.getElementById("input0").style.display = "none";
+  
+    
+</script>
+</p>
+</body>
+</html>

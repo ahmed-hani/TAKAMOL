@@ -1,0 +1,210 @@
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.2 $ -->
+<assign root=esportlet.elblogs>
+<assign espath=esportlet.elblogs.contextinfos.contextpath._text>
+<assign id=esportlet.elblogs.contextinfos.portletidname._text>
+<assign actions=esportlet.elblogs.actionurl>
+
+<script type="text/javascript" src="${espath}scripts/FCKeditor/fckeditor.js"></script>
+<link type="text/css" rel="stylesheet" href="${espath}apps/plt/css/style1.css" />
+<link type="text/css" rel="stylesheet" href="${espath}apps/plt/css/style2.css" />
+<link type="text/css" rel="stylesheet" href="${espath}apps/plt/css/style3.css" />
+
+<script>
+
+function ${id}editBlogPost(){
+	var title = document.getElementById('${id}txt_subject').value;
+	var oEditor = FCKeditorAPI.GetInstance('${id}txt_Message','','100%') ;
+	var plainContent = oEditor.GetHTML( true );
+	if(title.replace(/^\s+|\s+$/g, '') == "" || plainContent.replace(/\<br>/g, '').replace(/\<P>/g, '').replace(/\<\/P>/g, '').replace(/\&nbsp;/g, '').replace(/^\s+|\s+$/g, '') == ""){
+		alert("${tr.AllFieldsAreMandatory}")
+		return;
+	}
+   var catIds = "";
+	
+	var Categories = document.getElementById('cat_body').getElementsByTagName('INPUT');
+	for (var i = 0 ; i < Categories.length ; i++){
+		var catInput = Categories[i];
+		if(catInput.checked == true){
+			catIds +=catInput.id +"/";
+		}
+	}
+	
+	if(catIds.length == 0){
+		alert("${tr.PleaseChooseACategory}")
+		return;
+	}
+	var frm=document.forms['${id}editBlog'];
+	frm.catID.value=catIds;
+	frm.title.value=title;
+	frm.type.value=${id}getMessageType();
+	frm.plainContent.value=plainContent;
+	frm.tagedContent.value=plainContent;
+	frm.submit();
+}
+
+function ${id}getMessageType(){
+	var radios=document.getElementById("${id}tr_radios").getElementsByTagName("INPUT");
+	for(var i=0;i<radios.length;i++){
+		if(radios[i].type=="radio"){
+			if(radios[i].checked){
+				return radios[i].value;
+			}
+		}
+	}
+}
+
+function ${id}CancelMsg(){
+	document.forms['${id}refresh'].submit();
+}
+function ${id}ESencode(text){
+		return escape(text);
+	}
+	
+function ${id}ESdecode(text){
+//alert(text)
+	return decodeURIComponent(text);
+}
+function ${id}removeDoc(id){
+	var aid="doc_"+id;
+	${id}getTableBody().removeChild(document.getElementById(aid));	
+}
+
+function ${id}getTableBody(){
+	var table=document.getElementById("${id}documents");
+	if(table){
+		var body=table.getElementsByTagName("tr")[0];
+		if(body){
+			return body;
+		}
+	}
+}
+</script>
+
+<table width="100%" cellspacing="0" cellpadding="2" border="0">
+<tr valign="top" id="${id}tr_radios">
+	<td nowrap="nowrap" class="SmallText">${tr.MessageType}:</td>
+	<td colspan="2" class="SmallText">
+	<span id="span_MessageTypeList">
+		<input type="radio" checked="checked" value="general" name="radio_type" id="radio_general" <if root.BlogPostImpls.BlogPostImpl.type._text == "general">checked</if>/>
+		<label for="label_general"><img align="top" src="${espath}apps/plt/images/elblog/msg_general.gif" alt="General"/>${tr.General} </label>
+		<input type="radio" value="news" name="radio_type" id="radio_news" <if root.BlogPostImpls.BlogPostImpl.type._text == "news">checked</if>/>
+		<label for="label_news"><img align="top" src="${espath}apps/plt/images/elblog/msg_news.gif" alt="News"/>${tr.News} </label>
+		<input type="radio" value="question" name="radio_type" id="radio_Question" <if root.BlogPostImpls.BlogPostImpl.type._text == "question">checked</if>/>
+		<label for="label_Question"><img align="top" src="${espath}apps/plt/images/elblog/msg_question.gif" alt="Question"/>${tr.Question} </label>
+		<input type="radio" value="answer" name="radio_type" id="radio_answer" <if root.BlogPostImpls.BlogPostImpl.type._text == "answer">checked</if>/>
+		<label for="label_answer"><img align="top" src="${espath}apps/plt/images/elblog/msg_answer.gif" alt="Answer"/>${tr.Answer} </label>
+		<input type="radio" value="joke" name="radio_type" id="radio_joke" <if root.BlogPostImpls.BlogPostImpl.type._text == "joke">checked</if>/>
+		<label for="label_joke"><img align="top" src="${espath}apps/plt/images/elblog/msg_joke.gif" alt="Joke"/>${tr.Joke} </label>
+	</span>
+	</td>
+</tr>
+
+<tr valign="top">
+	<td class="SmallText">${tr.Subject}:</td>
+	<td colspan="2">
+		<input type="text" style="width: 100%;" id="${id}txt_subject" name="txt_subject" value=""/>
+		<script>
+			document.getElementById("${id}txt_subject").value= ${id}ESdecode('${root.BlogPostImpls.BlogPostImpl.title._text}');
+		</script>
+	</td>
+</tr>
+<tr>
+<td width="10%" class="SmallText" align="left">${tr.Attachements}:</td>
+<td colspan="2">
+	<div id="${id}div_documents" style=" width: 100%; height: 32px;  overflow: auto;">
+		<table>
+			<tr>
+				<td>&nbsp;</td>
+				<td>
+					<table id="${id}documents">
+						<tr>
+						<list root.BlogPostImpls.BlogPostImpl.Documents.DocumentImpl as doc>
+						<td id="doc_${doc.id._text}">
+							<input type="image" src="${espath}apps/everlinked/images/cross.gif" title="${tr.removeDocument}" onclick="${id}removeDoc('${doc.id._text}')"/>
+							${doc.name._text}
+						</td>
+						</list>	
+						</tr>	
+					</table>
+				</td>	
+			</tr>
+		</table>							
+	</div>
+</td>
+
+</tr>
+<tr valign="top">
+	<td class="SmallText">${tr.Text}:</td>
+	<td width="100%" colspan="2">
+		<textarea style="width: 100%; height: 100%;" cols="60" rows="50" id="${id}txt_Message" name="txt_Message"></textarea>
+		<script>
+			oFCKeditor = new FCKeditor('${id}txt_Message','625px','400px','CWSBlogDefault') ;
+			oFCKeditor.BasePath = "${espath}scripts/FCKeditor/" ;
+			oFCKeditor.ReplaceTextarea() ;
+			document.getElementById('${id}txt_Message').value=${id}ESdecode('${root.BlogPostImpls.BlogPostImpl.tagedContent._text}');
+		</script>
+
+	</td>
+</tr>
+<tr>
+<td></td>
+	<td valign="top" >
+		<table <if isComment>style="display:none;" width="100%"</if>>
+			<tr class="alphbar">
+				<td>
+				&nbsp;&nbsp;<img src="${espath}apps/everlinked/images/folder_wrench.png"><b>${tr.Categories}</b>
+				</td>
+			</tr>
+			<tbody class="alternation" id = "cat_body">
+				<list root.BlogPostImpls.BlogPostImpl.TAGS.TAGGED.TAG as tag>
+					<if tag.SYSTEM._text == "">
+						<tr>
+							<td>
+								&nbsp;&nbsp;<input checked id="${tag.DKEY._text}" type="checkbox" name="categories" value="${tag.DKEY._text}">${tag.LABEL._text}</input>
+							
+							</td>
+						</tr>
+					</if>
+				</list>
+				<list root.BlogPostImpls.BlogPostImpl.TAGS.UNTAGGED.TAG as tag>
+					<if tag.SYSTEM._text == "">
+						<tr>
+							<td>
+								&nbsp;&nbsp;<input id="${tag.DKEY._text}" type="checkbox" name="categories" value="${tag.DKEY._text}">${tag.LABEL._text}</input>
+							
+							</td>
+						</tr>
+					</if>
+				</list>
+			</tbody>
+		</table>
+	</td>
+	<td></td>
+</tr>
+
+<tr>
+	<td></td>
+	<td valign="top" align="left" colspan="2">
+	<input type="button" class="portlet-form-button" id="" onclick="${id}editBlogPost()" value="${tr.Save}"/>
+	
+	<input type="button" class="portlet-form-button" onclick="${id}CancelMsg();" value="Cancel" name="Cancel" />
+	</td>
+</tr>
+
+<form name="${id}refresh" action="${actions.listurl._text}" method="post">
+	<input type="hidden" id="spaceID" name="spaceID" value="1">
+	<input type="hidden" id="catID" name="catID" value="">
+</form>
+
+<form id="${id}editBlog" name="${id}editBlog" action="${actions.editurl._text}" method="post">
+	<input type="hidden" id="spaceID" name="spaceID" value="${root.BlogPostImpls.@spaceID._text}">
+	<input type="hidden" id="blogID" name="blogID" value="${root.BlogPostImpls.@blogID._text}">
+	<input type="hidden" id="catID" name="catID" value="">
+	<input type="hidden" id="title" name="title" value="">
+	<input type="hidden" id="type" name="type" value="">
+	<input type="hidden" id="plainContent" name="plainContent" value="">
+	<input type="hidden" id="tagedContent" name="tagedContent" value="">
+</form>
+
+</table>

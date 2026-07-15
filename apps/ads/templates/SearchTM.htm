@@ -1,0 +1,183 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<!-- Template : ${Template} -->
+
+<HTML>
+<head>
+<!-- Version : $Revision$ -->
+<title>${tr.EverSuite} - ${tr.TopicMapSearch}</title>
+<META http-equiv=Content-Language content=fr>
+<LINK id=csslink href="css/default.css" type="text/css" rel="stylesheet">
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+
+<script language="JavaScript" type="text/javascript">
+
+function sendSpec() {
+  var t = document.forms.work.crit.value;
+  if (t != ""){
+  	var re = /'/g;
+  	t = t.replace(re, "\'\'");
+  	
+  	if ("${sd.useFT}" == "NO" ){
+  	//******************** Recherche SQL ********************//
+  		if(t.indexOf('%') == -1){
+  			t += '%';
+  		}
+      
+      //Filtre MicroTM
+      vHeader = window.parent['part0'];
+      if( vHeader != null){
+        var vMtm = vHeader.document.getElementById('MICROTM').value;
+//debug     	  vMtm = vMtm.replace(/'/, "''"); // cas contenant des apostrophes
+        document.forms.work.MicroTM.value = vMtm;
+      }
+      
+  		document.forms.work.terme.value = t;
+  		document.forms.work.Query.value = document.forms.work.crit.value;
+   		document.forms.work.submit();	 
+  	}else{
+  	//******************** Recherche FullText ********************//
+  		var f = document.forms.work.crit.value;
+  		if(f == "*" || (f.indexOf('*') == 0 && f.length > 1)){
+          alert("${tr.InvalidQuerySyntax}");
+  		}else{
+  		document.forms.work.terme.value = f;
+  		document.forms.work.UserQuery.value = f;
+  		if ("${DBName}" == ""){
+  			vDB = "${sd.dPortalDBName}";
+  		}else{
+  			vDB = "${DBName}";
+  		}
+  		var vQuery = "(" + f +")"; 
+//  		  		var vQuery = "(T${se.language1}:" + f +")"; 
+  		re = /"/g;
+  		vQuery = vQuery.replace(re, ';');
+  
+      //Filtre MicroTM
+      vHeader = window.parent['part0'];
+      if( vHeader != null){
+        var vMtm = vHeader.document.getElementById('MICROTM').value;
+        document.forms.work.MicroTM.value = vMtm;
+        if(vMtm != ""){
+            if(vMtm == "null"){//hCL200401
+              vQuery += " AND NOT (MICROTM:(0* OR 1* OR 2* OR 3* OR 4* OR 5* OR 6* OR 7* OR 8* OR 9*))";
+            }else{
+//       	  vMtm = vMtm.replace(/'/, "''"); // cas contenant des apostrophes
+          vQuery += " AND (MICROTM:" + vMtm + ")";
+        }
+      }
+        }
+//alert(vQuery);
+  		document.forms.work.Query.value  = vQuery;
+   		document.forms.work.submit();	 
+      }
+  	}//if
+  }//if
+}//function
+
+
+function testKeySubmit(e){
+    var ret = true;    
+    var message = "";
+    var keycode;
+    if (window.event) keycode = window.event.keyCode;
+    else if (e) keycode = e.which;
+
+    if (keycode == 47){
+        message = "${tr.NonAuthorizedCharater}";
+        ret = false;
+    }
+    else if (keycode == 13){
+		if (document.forms.work.crit.value != ""){
+		   sendSpec();
+		}
+	}
+    document.getElementById("crit_message").innerHTML = message;
+    return ret;
+}
+
+// ------------------------------ //
+//   fonction texte clignotant
+// ------------------------------ //
+window.onerror = null
+/* var bName = navigator.appName
+var bVer = parseInt(navigator.appVersion)
+var NS4 = (bName == "Netscape" && bVer >= 4)
+var IE4 = (bName == "Microsoft Internet Explorer" && bVer >= 4)
+var NS3 = (bName == "Netscape" && bVer < 4)
+var IE3 = (bName == "Microsoft Internet Explorer" && bVer < 4)
+ */
+ var i = 0;
+
+</script>
+</head>
+   
+<body onload="document.forms.work.crit.focus();"  leftmargin="5">
+
+
+
+<if "${sd.useFT}" != "NO"> <!-- FT syntax -->
+	<form id="work" action="FTSearch" target="part5" method="POST" onsubmit="sendSpec();" >
+	<input name="Template" type="hidden" value="apps/ads/templates/SearchResulTMft" />
+<!--	<input name="SortField" type="hidden" value="T${se.language1}"/>
+	<input name="SortType" type="hidden" value="asc"/> -->
+	<input name="TableName" type="hidden" value="CSTM_T"/>
+	<input name="UserQuery" type="hidden" value=""/>
+	<input name="Lang" type="Hidden" id="Lang" value="${se.language1}"/>
+	<input name="TargetTemplate" type="Hidden" id="TargetTemplate" value="apps/ads/templates/SearchResulTMft"/>
+	<input name="DBTable" id="DBTable" type="hidden" value="CSTM_T"/>
+<!-- MaxRows a ete ajoute ici car FTSearch ne prends pas en compte celui de la declaration dans CSTABLES -->
+<!-- cette ligne est a supprimer si l'on veut utilise le parametrage par defaut -->
+	<input name="MaxRows" id="MaxRows" type="hidden" value="100"/>
+<!-- /MaxRows -->
+
+<script type="text/javascript" language="JavaScript">
+		if ("${DBName}" == ""){
+			document.write("<input name='DBName' type='hidden' value='${sd.dPortalDBName}'/>");
+		}else{
+			document.write("<input name='DBName' type='hidden' value='${DBName}'/>");
+		}
+</script>
+
+<else><!-- SQL syntax -->
+	<form id="work" method="POST" action="GetRecords" target="part5" onsubmit="sendSpec();" >
+	<input name="Template" type="hidden" value="apps/ads/templates/SearchResulTMsql" />
+</if>	
+
+<table>
+<tr><td><span id="divBlink" style=""display:inline;position:relative;visibility:block" class="prem_hint">${tr.SearchTerms_}</span>
+
+<input id="crit" size="25" value="" name="crit"   onkeypress="return testKeySubmit(event);"/> 
+
+<a href="javascript:sendSpec();">
+<img src="icons/icon16/icon_search.png" border="0" title="${tr.Search}" />
+</a>
+
+</td>
+<td>
+<div  id="crit_message" style="color:#FF0000" ></div>
+</td>
+</tr>
+
+
+
+</table>
+	<input name="Query" id="Query" type="hidden" value="" />
+	<input name="SearchType" type="hidden" value="qbe" />
+	<input name="FieldList" type="hidden" value="all"/>
+	<input name="Multi" type="hidden" value="${Multi}"/>
+	<input name="language" id="language" type="hidden" value="${se.language1}"/> 
+	<input name="csSep" id="csSep" type="hidden" value="${csSep}"/> 
+	<input name="LinkKeys" type="hidden" value="${LinkKeys}"/>
+	<input name="lan" type="hidden" value="${se.language1}"/>
+	<input name="terme" id="terme" type="hidden" value=""/>
+	<input name="MicroTM" id="MicroTM" type="hidden" value="${MicroTM}"/>
+	<input name="T_RM" id="T_RM" type="hidden" value="${T_RM}"/>
+<div style="display:none">
+	<input name="DebugIE" id="DebugIE" type="text" value=""/>
+</div>
+
+</form>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+</body>
+</html>

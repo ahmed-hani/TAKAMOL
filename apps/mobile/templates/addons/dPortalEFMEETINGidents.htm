@@ -1,0 +1,197 @@
+<script type="text/javascript" src="scripts/xmlextras.js"></script> 
+<script language = "javascript">	
+	function hideObj(obj) {
+    	if (obj) {
+      		obj.style.display = "none";
+   		 }
+ 	 }
+	function hideModifButtons() {
+	    // Gestion de l'affichage des boutons generiques genUpdate
+	    //hideObj(document.getElementById('TB1'));
+	    hideObj(document.getElementById('TB2'));
+	    hideObj(document.getElementById('TB3'));
+	    hideObj(document.getElementById('TB4'));
+	    hideObj(document.getElementById('TB5'));
+	    hideObj(document.getElementById('TB6'));
+        hideObj(document.getElementById('TB7'));
+        hideObj(document.getElementById('TB8'));
+        hideObj(document.getElementById('TB9'));
+
+	   // hideObj(document.getElementById('btnAdd'));
+	    hideObj(document.getElementById('btnDelete'));
+	    hideObj(document.getElementById('btnUpdateMultiple'));
+	    hideObj(document.getElementById('btnView'));
+	    hideObj(document.getElementById('btnCopy'));
+	    hideObj(document.getElementById('btnPaste'));
+	    hideObj(document.getElementById('tdUpload'));
+	    hideObj(document.getElementById('tdScan'));
+	    hideObj(document.getElementById('tdAnnot'));
+	
+  }
+ 
+ function hideFrames(){ 
+    if(parent.parent.parent.document.getElementById("frmSearchAndRecords_tlb")){
+     var divDesc ="";
+        var frmSearchAndRec = parent.parent.parent.document.getElementById("frmSearchAndRecords_tlb");
+        if(frmSearchAndRec.contentWindow.document.getElementById("desc")){
+             divDesc = frmSearchAndRec.contentWindow.document.getElementById("desc");
+        }else if(frmSearchAndRec.contentDocument.getElementById("desc")){
+             divDesc = frmSearchAndRec.contentDocument.getElementById("desc");
+        }
+        if(divDesc!=""){
+          divDesc.style.display = "none";
+        }
+    }
+ }
+
+  hideModifButtons();
+  hideFrames();
+  
+	function addRecord(){
+	        var url = "EFUtilities?action=getfolders";
+            var retemp =SendXmlHttp(url);  
+            var xmlDoc = XmlDocument.create();
+            var meetingTbName="";
+             try{
+                    xmlDoc.loadXML(retemp);
+                  
+                    var tables = xmlDoc.getElementsByTagName('table');
+                        for(var c = 0; c < tables.length; c++){
+                             var tbType=tables[c].getAttribute("type");
+                             if(tbType=="Meeting"){
+                                   meetingTbName=tables[c].getAttribute("name");
+                             }
+                       }      
+		          document.forms["addMeeting"].mtngTableName.value= meetingTbName;             
+				  document.forms["addMeeting"].submit();
+	    
+            }catch(e){
+                alert("${tr.Error} \""+e+"\"");    
+            }
+	}
+	function deleteRec(){
+	    RS = getRecordSet();
+        var keys = "";
+        keys = RS.getSelectedKeys();
+	    
+	    if(keys!=null){
+		    RS.deleteRecords();
+		    var form=document.forms["deleteMtng"];
+		    form.mtngID.value=keys;
+		    form.submit();
+	       
+	  }
+	  else{
+        alert("${tr.YouMustSelectAtLeastOneRecord}");
+     }
+	}
+	function editFolder(){
+		RS = getRecordSet();
+	    var keys = "";
+	    keys = RS.getSelectedKeys();
+	    var size=keys.length;
+	    if(size != 0 && size <= 2){
+		    var url = "EFUtilities?action=getmeetingfolders&mtngID="+keys;
+			var retemp =SendXmlHttp(url);  
+			var xmlDoc = XmlDocument.create();
+			try{
+			    xmlDoc.loadXML(retemp);
+			    var flds = xmlDoc.getElementsByTagName('Folder');
+			     var ids="";
+			     var where ="<CRITERIA><CRITERIA><INTEROPERATOR>OR</INTEROPERATOR>";
+			        for(var c = 0; c < flds.length; c++){
+			             var fldID=flds[c].getAttribute("Id");
+			             where += "<CRITERION><FIELD>DKEY</FIELD><OPERATOR>EQ</OPERATOR><VALUE>"+fldID+"</VALUE></CRITERION>";
+			             if(ids.length>0){
+                             ids += ",";
+                         }
+                          ids += fldID;
+                    }
+
+                        where += "</CRITERIA></CRITERIA>";
+                        var folderTbName="";
+                        var tables = xmlDoc.getElementsByTagName('table');
+                        for(var c = 0; c < tables.length; c++){
+	                         var tbType=tables[c].getAttribute("type");
+	                         if(tbType=="Folder"){
+	                               folderTbName=tables[c].getAttribute("name");
+	                         }
+                        }
+                        document.forms.editFld.TableName.value=folderTbName;
+                        document.forms.editFld.ContextParams.value="R.LIST.Where="+where+";R.ServicesList=mobile;mtngID="+keys;
+                        document.forms.editFld.submit(); 
+			}catch(e){
+			    alert("${tr.Error} \""+e+"\"");    
+			}
+		}
+	    else{
+	        alert("${tr.YouMustSelectOneRecord}");
+	    }
+    }
+     
+	function showRecord(RS , rowIndex) {
+	    var record = RS.getRecord(rowIndex);
+	    if (record) {
+	      RS.setCurrentRecord(record);
+	      show(record , null ,null);
+	    }
+	    return record;
+	  }
+  
+
+	function show(record,mode, target) {
+	    try {
+	      record_show(record, mode, target);
+	    }
+	    catch (e) {}
+	  }
+	function record_show(record, mode, target) {
+		if (record) {
+		    record.setMode(mode);
+		    var url = 'ShowPage?UseFM=yes&DBName=' + record.getDBName() + '&TableName=' + record.getTableName();
+		    url += '&Code=' + record.getKey() + '&Template='+getTemplate(record);
+		    url += '&IsUKFieldAlpha=' + record.isUkFieldAlpha();
+		    var recordSet = record.getRecordSet();
+		    if (recordSet) {
+		      url += '&BasketType=' + recordSet.getAttribute("BasketType", true);
+		    }
+		    var context = record.getContext();
+		    if (context) {
+		      url += '&ContextParams=' + escape(context.getAllParamsString());
+		    }
+		    if (target) {
+		      target.location=url;
+		    }
+		    else {
+		      window.open(url, 'recordView');
+		    }
+		  }
+	}
+
+	</script>	
+	             <div class="toolbar_left"></div>
+                    <div class="toolbar_center">
+			    <if "${hasRight(DO_DELETEPERM,core,user,${se.usercode},${DBName},${TableName})}"=="yes">
+			         <img id="btnDelete" class="out" onclick="deleteRec();" onmouseout="this.className='out';" onmouseover="this.className='over';" title="${tr.Delete}" src="icons/icon22/cancel.gif" style="cursor:pointer;">
+			    </if>       
+		        <if "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes">
+		             <img style="cursor:pointer;" class="out" onMouseOver="this.className='over';" onMouseOut="this.className='out';" src="apps/mobile/images/tlb_modifpli.gif" title="${tr.EditMeetingFolders}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';" onclick="editFolder()"/>
+		        </if>    
+		          </div>
+                 <div class="toolbar_right"></div>
+     
+	 <form name="addMeeting" method="POST" action="ShowPage" target="main">
+	    <input type="hidden" name="mtngTableName" value="" />
+		<input type="hidden" name="UseFM" value="yes" />
+        <input type="hidden" name="Template" value="apps/mobile/templates/meetingEditor.htm" />
+    </form>
+
+    <form name="editFld" method="POST" action="ShowPage" target="main">
+        <input type="hidden" name="Mode" value="list" />
+        <input type="hidden" name="UseFM" value="yes" />
+        <input type="hidden" name="Template" value="Search/frmSearchAndRecords.htm" />
+        <input type="hidden" name="TableName" value="" />
+        <input type="hidden" name="DBName" value="${sd.MOBILE_DBNAME}" />
+        <input type="hidden" name="ContextParams" value=""/>
+        <input type="hidden" name="mtngID" value="" />
+    </form>

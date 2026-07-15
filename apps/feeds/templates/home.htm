@@ -1,0 +1,318 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html>
+<head>
+<title>${tr.FeedServerHome}</title>
+<link rel="stylesheet" type="text/css" href="apps/feeds/css/default.css" />
+<link rel="stylesheet" type="text/css" href="apps/feeds/css/home.css" />
+<if "${sd.feeds-app-css}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.feeds-app-css}">
+</if>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+  <script>
+      var curDCharset = '${se.dcharset}';
+      if (curDCharset == '') {
+        curDCharset = 'UTF-8';
+      }
+      var xmlHttpHdsTpl = XmlHttp.create();
+      var asyncHdsTpl = false;
+      var xmlResponseText;
+      var fctXMLDoc = XmlDocument.create();
+      fctXMLDoc.async=false;
+      // EXECUTE URL IN THE SAME FRAME (RETURN A XMLDocument) //
+      function OpenXmlHttpSync(urlToOpen) {
+        xmlHttpHdsTpl.open("POST", urlToOpen, asyncHdsTpl);
+        xmlHttpHdsTpl.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xmlHttpHdsTpl.setRequestHeader('charset', curDCharset);
+        xmlHttpHdsTpl.setRequestHeader('RequestType', 'XmlHttpStream');
+        xmlHttpHdsTpl.send(null);
+        fctXMLDoc.loadXML(xmlHttpHdsTpl.responseText);
+        xmlResponseText = xmlHttpHdsTpl.responseText;
+
+        // Tester le retour
+        var resReturn = null;
+        if (fctXMLDoc.documentElement != null) {
+            resReturn = fctXMLDoc.documentElement;
+        }
+        return resReturn;
+      }
+
+
+    function showHide(elt) {
+      var status = elt.getAttribute('csStatus');
+      var target = "divItems_" + elt.id.substr(4);
+      var objDiv = document.getElementById(target);
+
+      if (status == null || status == undefined || status == 'minus') {
+        objDiv.style.display = 'none';
+        elt.setAttribute('csStatus', 'plus');
+        elt.src = './images/other/plus.gif';
+      } else {
+        objDiv.style.display = '';
+        elt.setAttribute('csStatus', 'minus');
+        elt.src = './images/other/minus.gif';
+      }
+    }
+
+    function onStarClick(obj) {
+      addInterest(obj);
+    }
+    function onItemClick(obj) {
+      markAsRead(obj);
+    }
+    function addInterest(obj) {
+      var sURL = "Feeds?FeedsService=ServiceChannels&action=incInterest&ItemKey="+obj.getAttribute("itemKey");
+      var resReturn = OpenXmlHttpSync(sURL);
+	  var tabERROR = resReturn.getElementsByTagName('ERROR');
+	  if (tabERROR.length > 0) {
+        showInfo(tabERROR[0].firstChild.nodeValue,10000);
+	  }
+	  var tabInterest = resReturn.getElementsByTagName('interest');
+	  if (tabInterest.length > 0) {
+	    var sInfo = "${tr.ItemMarked} : "
+        showInfo(sInfo+tabInterest[0].firstChild.nodeValue,2000);
+	  }
+    }
+
+    function showInfo(sInfos,timeOut) {
+      var objInfo = document.getElementById("info");
+      objInfo.style.left = (Xpos + 10) + 'px';
+      objInfo.style.top  = (Ypos + 10) + 'px';
+
+      objInfo.style.display = "block";
+      objInfo.innerHTML = sInfos;
+      window.setTimeout("hideInfo()", timeOut);
+    }
+
+    function hideInfo() {
+      var objInfo = document.getElementById("info");
+      objInfo.style.display = "none";
+      objInfo.style.left = '-200px';
+      objInfo.style.top  = '-60px';
+
+      objInfo.innerHTML = "";
+    }
+
+    function markAsRead(obj) {
+      obj.className = "read1";
+      var sURL = "Feeds?FeedsService=ServiceChannels&action=markAsRead&ItemKey="+obj.getAttribute("itemKey");
+      var resReturn = OpenXmlHttpSync(sURL);
+	  var tabERROR = resReturn.getElementsByTagName('ERROR');
+	  if (tabERROR.length > 0) {
+        showInfo(tabERROR[0].firstChild.nodeValue,10000);
+	  }
+    }
+
+
+  Xpos = 0;
+  Ypos = 0;
+  function MoveHandler(e) {
+    Xpos = e.pageX;
+    Ypos = e.pageY;
+    return true;
+  }
+  function MoveHandlerIE() {
+    try {
+    Xpos = window.event.x + document.body.scrollLeft;
+    Ypos = window.event.y + document.body.scrollTop;
+    } catch (e) { }
+  }
+  var vIE = true;
+  var LikeNetScape = /Netscape/i;
+  if (LikeNetScape.exec (navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) {
+    vIE = false; // Netscape Browser
+  } else {
+    vIE = true;
+  }
+  if (!vIE) {
+    document.captureEvents(Event.MOUSEMOVE);
+    document.onMouseMove = MoveHandler;
+  } else {
+    document.onmousemove = MoveHandlerIE;
+  }
+    function refresh() {
+      window.location.href = window.location;
+    }
+  </script>
+</head>
+<!--
+<?xml version="1.0" encoding="UTF-8" ?>
+<FeedsAPI>
+  <MyHome>
+    <channels>
+      <channel>
+        <id></id>
+        <link></link>
+        <url></url>
+        <type></type>
+        <title></title>
+        <desc></desc>
+        <procRate></procRate>
+        <creDate></creDate>
+        <modDate></modDate>
+        <user />
+        <lastProcDate></lastProcDate>
+        <tags />
+        <lang></lang>
+        <conserv></conserv>
+        <template />
+        <items>
+          <item>
+            <key></key>
+            <title></title>
+            <link></link>
+            <content></content>
+            <channel></channel>
+            <useritem>
+              <userId></userId>
+              <userChannelId></userChannelId>
+              <read></read>
+              <mailed></mailed>
+            </useritem>
+          </item>
+        </items>
+      </channel>
+    </channels>
+    <NewItems>
+      <items>
+        <item>
+          <key></key>
+          <title></title>
+          <link></link>
+          <content></content>
+          <channel></channel>
+          <useritem>
+            <userId></userId>
+            <userChannelId></userChannelId>
+            <read></read>
+            <mailed></mailed>
+          </useritem>
+        </item>
+      </items>
+    </NewItems>
+    <InterestingItems>
+      <items>
+        <item>
+          <key></key>
+          <title></title>
+          <link></link>
+          <content></content>
+          <channel></channel>
+          <useritem>
+            <userId></userId>
+            <userChannelId></userChannelId>
+            <read></read>
+            <mailed></mailed>
+          </useritem>
+        </item>
+      </items>
+    </InterestingItems>
+    <Info>
+      <Command>getMyChannels</Command>
+      <Return>true</Return>
+    </Info>
+  </MyHome>
+</FeedsAPI>
+-->
+
+<!--<body onload="init();" onclick="doClick(event);">-->
+<body>
+
+<h2>${tr.FeedServerHome}</h2>
+
+<p></p>
+
+<div class="channel" style="display: block; width: 445px;">
+	<div class="channel-header"><img id="img-links" src="./images/other/minus.gif" class="mp" onclick="showHide(this);" />&nbsp;${tr.Links}</div>
+	<div id="links">
+		<div><a href="ShowPage?Template=/apps/feeds/templates/channelSearch.htm">${tr.Channel Search}</a></div>
+		<div><a href="ShowPage?Template=/apps/feeds/templates/itemSearch.htm">${tr.Item Search}</a></div>
+	</div>
+</div>
+<div class="channel" style="display: block; width: 445px;">
+	<div class="channel-header"><img id="img-bookmarklets" src="./images/other/minus.gif" class="mp" onclick="showHide(this);" />&nbsp;${tr.Bookmarklets}</div>
+	<div id="bookmarklets">
+		<div><a href="javascript:location.href='${sd.feeds-host-name}${sd.ContextName}/Feeds?FeedsService=Site&action=FeedsSite&Template=/apps/feeds/templates/choose-link.htm&url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title)">${tr.Discover}</a></div>
+<!--		<div><a href="javascript:location.href='${sd.feeds-host-name}/${sd.ContextName}/Feeds?FeedsService=Site&action=FeedsSite&Template=/apps/feeds/templates/choose-link.htm&url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title)">${tr.Discover}</a></div>-->
+		<div><a href="./apps/feeds/pages/">${tr.Vote+}</a></div>
+	</div>
+</div>
+
+<div class="channel" style="display: block; width: 910px;">
+	<div class="channel-header"><img id="img-newItems" src="./images/other/minus.gif" class="mp" onclick="showHide(this);" />&nbsp;${tr.New Items}</div>
+	<div id="divItems_newItems">
+          <list fmroot.FeedsAPI.MyHome.NewItems.items.item as objItem>
+            <div>
+	          <img src="./apps/feeds/images/star.png" class="star" itemKey="${objItem.key._text}" onclick="onStarClick(this);"/>
+<!--	          <span class="interest">(${objItem.interest._text})</span>-->
+	          &nbsp;&nbsp;&nbsp;
+              <a href="${objItem.link._text}" target="_blank" itemKey="${objItem.key._text}" class="read${objItem.useritem.read._text} mailed${objItem.useritem.mailed._text}" onclick="onItemClick(this);">
+	            <if objItem.title._text != "">
+                  <assign sDisp = ""+objItem.title._text>
+	            <else>
+                  <assign sDisp = ""+objItem.link._text>
+	            </if>
+                ${sDisp}
+	          </a>
+	        </div>
+          </list>
+	</div>
+</div>
+
+<div class="channel" style="display: block; width: 910px;">
+	<div class="channel-header"><img id="img-intItems" src="./images/other/minus.gif" class="mp" onclick="showHide(this);" />&nbsp;${tr.Interesting Items}</div>
+	<div id="divItems_intItems">
+          <list fmroot.FeedsAPI.MyHome.InterestingItems.items.item as objItem>
+            <div>
+	          <img src="./apps/feeds/images/star.png" class="star" itemKey="${objItem.key._text}" onclick="onStarClick(this);"/>
+	          <span class="interest">(${objItem.interest._text})</span>
+	          &nbsp;&nbsp;&nbsp;
+              <a href="${objItem.link._text}" target="_blank" itemKey="${objItem.key._text}" class="read${objItem.useritem.read._text} mailed${objItem.useritem.mailed._text}" onclick="onItemClick(this);">
+	            <if objItem.title._text != "">
+                  <assign sDisp = ""+objItem.title._text>
+	            <else>
+                  <assign sDisp = ""+objItem.link._text>
+	            </if>
+                ${sDisp}
+	          </a>
+	        </div>
+          </list>
+	</div>
+</div>
+
+<div id="channels">
+  <list fmroot.FeedsAPI.MyHome.channels.channel as objChannel>
+    <span class="channel" channelId="${objChannel.id._text}">
+      <div class="channel-header">
+        <img id="img-${objChannel.id._text}" src="./images/other/minus.gif" class="mp" onclick="showHide(this);" />
+        &nbsp;
+        <a href="${objChannel.url._text}" target="_blank">
+          <if objChannel.title._text != "">${objChannel.title._text}<else>${objChannel.url._text}</if>
+        </a>
+      </div>
+        <div id="divItems_${objChannel.id._text}">
+          <list objChannel.items.item as objItem>
+            <div>
+	          <img src="./apps/feeds/images/star.png" class="star" itemKey="${objItem.key._text}" onclick="onStarClick(this);"/>
+<!--	          <span class="interest">(${objItem.interest._text})</span>-->
+	          &nbsp;&nbsp;&nbsp;
+              <a href="${objItem.link._text}" target="_blank" itemKey="${objItem.key._text}" class="read${objItem.useritem.read._text} mailed${objItem.useritem.mailed._text}" onclick="onItemClick(this);">
+	            <if objItem.title._text != "">
+                  <assign sDisp = ""+objItem.title._text>
+	            <else>
+                  <assign sDisp = ""+objItem.link._text>
+	            </if>
+	            <if sDisp?length &gt; 40>
+                  ${sDisp[0..40]}...
+                <else>
+                  ${sDisp}
+                </if>
+	          </a>
+	        </div>
+          </list>
+        </div>
+    </span>
+  </list>
+</div>
+<div id="info" class="info" />
+</body>
+</html>

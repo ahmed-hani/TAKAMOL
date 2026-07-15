@@ -1,0 +1,151 @@
+<html>
+  <head>
+    <!-- Version : $Revision: 1.10 $ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Messages}</title>
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+    </if>
+    <if "${sd.AppScript}" != "">
+      <script type="text/javascript" src="${sd.AppScript}"></script>
+    </if>
+    
+    <script>
+      function showAndHide(img, serviceName) {
+        var tbody = document.getElementById('tb-' + serviceName);
+        if (tbody.style.display == 'none') {
+          tbody.style.display = '';
+      	  img.src = 'images/other/minus.gif';
+        } 
+        else {
+          tbody.style.display = 'none';
+      	  img.src = 'images/other/plus.gif';
+        }
+      }
+      
+      
+      function setViewUpdate(img, code) {
+        var attOpen = img.getAttribute("csOpen");
+        var table = document.getElementById("table_"+code);
+        var rows = table.rows;
+        for (var i=0; i<rows.length; i++) {
+          if (attOpen == "true") {
+            rows[i].style.display=rows[i].getAttribute("csStyleDisplay");
+            rows[i].cells[1].style.display="";
+            rows[i].cells[2].style.display="none";
+            document.getElementById("valid_" + code).style.display="none";
+            
+            img.setAttribute("csOpen", "false");
+          }
+          else {
+            rows[i].setAttribute("csStyleDisplay", rows[i].style.display);
+            rows[i].style.display = ""; 
+            rows[i].cells[1].style.display="none";
+            rows[i].cells[2].style.display="";
+            document.getElementById("valid_" + code).style.display="";
+            img.setAttribute("csOpen", "true");
+          }
+        }
+        
+      }
+      
+      
+      function update(code) {
+    	  var cf = confirm("${tr.WarningSynchronizationDuration}");
+    	  if (cf == true){ 
+	        var form = document.forms["form_" + code];
+	        form.submit();
+    	  }
+      }
+      
+      
+    </script>
+    
+  </head>
+
+
+  <body class="insert">
+  
+      <table id="messagesList" border="0" width="100%" style="border-collapse: collapse; border-color:white;">
+        <caption>${tr.Messages}</caption>
+          <tr>
+            <th>&nbsp;</th>
+            <th>${tr.Code}</th>
+        	  <th>${tr.Localisation}</th>
+          </tr>
+          <foreach service in fmroot.services.service>
+            <if service.localized_messages.localized_message>
+              <tr>
+                <td>
+                  <img src="images/other/minus.gif" title="${tr.Expand}" 
+                    onclick="showAndHide(this, '${service.@name._text}');" />
+                </td>
+                <td colspan="2"><b>${service.@name._text}</b></td>
+              </tr>
+              <tbody id="tb-${service.@name._text}" >
+                <foreach localized_message in service.localized_messages.localized_message>
+                  
+                  <tr>
+                    <td width=20 class="GridContentCenter">
+                        <img src="images/dbdiff.gif" style="cursor:pointer" onclick="setViewUpdate(this, '${localized_message.code._text}')" title="${tr.DiffUpdateDBase}"/>
+                    </td>
+                    <td class="GridContentLeft">${localized_message.code._text}</td>
+                    
+                    <a name="${localized_message.code._text}"></a>
+                    <td class="GridContentLeft">
+                      <table>
+                      <tr style="display:none" id="valid_${localized_message.code._text}">
+                        <td>
+                          <img  src="icons/icon32/icon_acceptDB.png" style="cursor:pointer" onclick="update('${localized_message.code._text}')" title="${tr.MsgSynchronized}"/>
+                        </td>
+                      </tr>
+                      <tr>
+                        
+                        <td>
+                          <form name="form_${localized_message.code._text}"  method="post" action="ServiceManager" target="_self">
+                            <table id="table_${localized_message.code._text}">
+                            
+                                <list localized_message.messages.object as message>
+                                  <assign style="display:none">
+                                  <if message.values.MSGTEXT._text != "">
+                                    <assign style="">
+                                  </if>
+                                  
+                                  <tr style="${style}">
+                                    <td><img src="images/flags/drap_${message.values.LANG._plaintext?lower_case}.gif" title="${message.values.LANG._text}"/></td>
+                                    <td>${message.values.MSGTEXT._text}</td>
+                                    
+                                    
+                                    <input type="hidden" name="message${message_index}_id" value="${message.id._text}"/>
+                                    <td style="display:none"><textarea name="message${message_index}_text"  cols="80"  rows="2" >${message.values.MSGTEXT._text}</textarea></td>
+                                  </tr>
+                                </list>
+                                <input name="action" type="hidden" value="updatemessage"/>
+                                <input name="servicename" type="hidden" value="${service.@name._text}"/>
+                                <input name="redirect" type="hidden" value="ServiceManager?action=getmessages&Template=apps/core/templates/service/messagelist.htm"/>
+                            
+                            </table>
+                          </form>
+                        </td>
+                        
+                      </tr>
+                      </table>
+                    </td>  
+                  </tr>
+                  
+                </foreach>
+              </tbody>
+            </if>
+          </foreach>
+      </table>
+      <p align="center">
+			 <a class="button" style="margin-left:45%;margin-bottom:50px;" border="0" href="javascript:update()"><span><img src="icons/icon16/valid.gif" border="0" class="icon">${tr.UpdateAll}</span></a>
+      </p>
+  </body>
+</html>
+
+
+

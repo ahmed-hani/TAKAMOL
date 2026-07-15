@@ -1,0 +1,174 @@
+<html>
+<head>
+<!-- Version  : $Revision: 1.7 $ -->
+<!-- Template : ${Template} -->
+<title>${tr.EverSuite} - ${tr.Results}</title>
+
+<meta http-equiv="pragma" content="no-cache">
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script>
+    var SORTS_TABLE;
+
+    function initSorts() {
+        SORTS_TABLE = document.getElementById("Sorts");
+    }
+
+    function addSort() {
+        var firstRow = SORTS_TABLE.rows[0];
+        var newRow = firstRow.cloneNode(true);
+        changeSortIds(newRow, SORTS_TABLE.rows.length + 1);
+        SORTS_TABLE.tBodies[0].appendChild(newRow);
+    }
+
+    function changeSortIds(obj, sortIndex) {
+        if (obj.id) {
+            obj.id = obj.id.replace("Sorts.S1", "Sorts.S" + sortIndex);
+        }
+        var child = obj.firstChild;
+        while (child) {
+            changeSortIds(child, sortIndex);
+            child = child.nextSibling;
+        }
+    }
+
+    function removeSort(obj) {
+        if (SORTS_TABLE.rows.length > 1) {
+            var row = obj.parentNode.parentNode;
+            SORTS_TABLE.tBodies[0].removeChild(row);
+        }
+    }
+
+    function changeSortType(obj, ascTitle, descTitle) {
+        if (isAscending(obj)) {
+            obj.src = "icons/icon16/icon_arrowBottom.png";
+            obj.title = descTitle;
+        } else {
+            obj.src = "icons/icon16/icon_arrowTop.png";
+            obj.title = ascTitle;
+        }
+    }
+
+    function sortRS() {
+        try {
+            var rsSorts = new RSSorts();
+            var fieldsSort = document.getElementsByTagName("SELECT");
+
+            for (var i = 0; i < SORTS_TABLE.rows.length; i++) {
+                var row = SORTS_TABLE.rows[i];
+                var fiedName = row.getElementsByTagName("select")[0].value;
+                var imgSortType = row.getElementsByTagName("img")[1];
+
+                var sortType = isAscending(imgSortType) ? "asc" : "desc"
+                var oneSort = new RSSort(fiedName, sortType);
+                rsSorts.addSort(oneSort);
+            }
+            var orderBy = rsSorts.toString();
+
+            var opener = this.dialogArguments;
+            if (!opener) {
+                opener = window.opener;
+            }
+            window.close();
+            var recordSet = opener.getRecordSet();
+            recordSet.sort(orderBy);
+        } catch (e) {
+            alert(e);
+        }
+    }
+
+    function isAscending(obj) {
+        return obj.src.lastIndexOf("icon_arrowTop.png") > -1;
+    }
+
+    function RSSorts() {
+        this.sorts = new Array();
+    }
+
+    RSSorts.prototype.getSorts = function() {
+        return this.sorts;
+    }
+
+    RSSorts.prototype.addSort = function(oneSort) {
+        this.sorts.push(oneSort);
+    }
+
+    RSSorts.prototype.check = function() {
+        var fieldsName = new Array();
+        for (var i = 0; i < this.sorts.length; i++) {
+            var oneSort = this.sorts[i];
+            if (fieldsName[oneSort.getFieldName()]) {
+                throw "${tr.MultiSortForField}" + " : " + oneSort.getFieldName();
+            }
+            fieldsName[oneSort.getFieldName()] = oneSort.getFieldName();
+        }
+    }
+
+    RSSorts.prototype.toString = function() {
+        var orderBy = "";
+        this.check();
+        for (var i = 0; i < this.sorts.length; i++) {
+            var oneSort = this.sorts[i];
+            if (orderBy.length > 0) {
+                orderBy += ", ";
+            }
+            orderBy += oneSort.getFieldName() + " " + oneSort.getSortType();
+        }
+        return orderBy;
+    }
+
+    function RSSort(fieldName, sortType) {
+        this.fieldName = fieldName;
+        this.sortType = sortType;
+    }
+
+    RSSort.prototype.getFieldName = function() {
+        return this.fieldName;
+    }
+
+    RSSort.prototype.getSortType = function() {
+        return this.sortType;
+    }
+</script>
+</head>
+
+<!--
+  <params>
+    <param>
+      <DBName>${DBName}</DBName>
+      <TableName>${TableName}</TableName>
+      <Mode>query</Mode>
+      <Keys>${Code}</Keys>
+      <FieldList>min</FieldList>
+      <generic>yes</generic>
+      <FieldDescType>FieldDesc2</FieldDescType>
+    </param>
+  </params>
+  -->
+
+<body onload="initSorts()">
+    <center>
+        <form>
+            <input type="button" onclick="addSort();" value="${tr.AddOneRow}" />
+            <input type="button" onclick="sortRS();" value="${tr.Sort}" />
+            <br />
+            <table id="Sorts">
+                <tr>
+                    <td>
+                        <img id="RemoveCriteria" src="icons/icon16/icon_bin.png" class="cursorPointer" onclick="removeSort(this)" />
+                    </td>
+                    <td>
+                        <select id="Sorts.S1.FieldName" size="1">
+                            <foreach field in FieldDesc2>
+                            <option value="${field.Name}">${field.Description}</option>
+                            </foreach>
+                        </select>
+                    </td>
+                    <td>
+                        <img id="Sorts.S1.SortType" src="icons/icon16/icon_arrowTop.png" title="${tr.AscendingOrder}" class="cursorPointer" onclick="changeSortType(this, '${tr.AscendingOrder}', '${tr.DescendingOrder}');" />
+                    </td>
+                </tr>
+            </table>
+        </form>
+    </center>
+</body>
+</html>

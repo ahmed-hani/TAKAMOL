@@ -1,0 +1,206 @@
+<html>
+<head>
+    <!-- Version  : $Revision: 1.7 $ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>  
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+    <style>
+    .selectedDiv{
+      color:#000000;
+      font-family : Arial, sans serif;
+      font-size : 11px;
+    }
+    .unSelectedDiv{
+      color:#666666;
+      font-family : Arial, sans serif;
+      font-style:italic;
+      font-size : 11px;
+    }
+    </style>
+    <script>
+      function showTableAndProfile(obj){
+        var table = document.getElementById("div_table");
+        var profile = document.getElementById("div_profile");
+        if(obj == "table"){
+          table.style.display = "block";
+          profile.style.display = "none";
+        }else{
+          table.style.display = "none";
+          profile.style.display = "block";        
+        }
+      }
+      function showTables(obj){
+        var selectList = document.getElementsByTagName('select');
+        for(var i=0 ; i<selectList.length ; i++){
+          if(selectList[i].id.indexOf('select_table') != -1){
+            selectList[i].style.display = "none";
+          }
+        }
+        document.getElementById('select_table'+obj.value).style.display = "block";
+      }
+      
+      function showUrl(){
+        var rdTable = document.getElementById('radio_table').checked;
+        var div = document.getElementById('div_urls');
+        var divContent = "";
+        if(rdTable == true){
+          var dbname = document.getElementById('select_base').value;
+          var tablename = document.getElementById('select_table'+dbname).value;
+          var searchtype = document.getElementById('searchtype').value;
+          divContent = "<br /><br /><b>${tr.Input}</b><br />";
+          divContent += "ShowPage?Template=Records/frmRecordsInsert.htm&DBName="+dbname+"&DBTable="+tablename+"&TableName="+tablename+"&Category=&UseFM=yes&TableAction=INSERT&ServiceName=CORE";
+          divContent += "<br /><br /><b>${tr.List}</b><br />";
+          divContent += "ShowPage?Template=Search/frmSearchAndRecords.htm&UseFM=yes&DBName="+dbname+"&DBTable="+tablename+"&TableName="+tablename+"&TableAction=LIST&ServiceName=CORE";
+          divContent += "<br /><br /><b>${tr.helpESSearchMulti}</b><br />";
+          divContent += "ShowPage?UseFM=yes&Template=Search/frmSearchAndRecords&Mode=searchMulti&ServiceName=CORE";
+          divContent += "<br /><br /><b>${tr.Search}</b><br />";
+          divContent += "ShowPage?Template=Search/frmSearchAndRecords.htm&UseFM=yes&Mode=search&DBName="+dbname+"&TableName="+tablename+"&TableAction=SEARCH&SearchType="+searchtype+"&ServiceName=CORE&ContextParams=R.ProfileURI=;R.ProfileContext=;R.SERVICENAME=;"
+        }else{
+          var zSelect = document.getElementById('select_profile');
+          var dbname = zSelect.options[zSelect.options.selectedIndex].getAttribute('csDBase');
+          var tablename = zSelect.options[zSelect.options.selectedIndex].getAttribute('csDTable');
+          var profile = zSelect.value;
+          var servicename = document.getElementById('select_services').value;
+          var profilecontext = document.getElementById('input_ProfileContext').value;
+          var searchtype = document.getElementById('searchtype').value;
+          var cfstasks = document.getElementById("input_cfsTask").checked;
+          var servicecontext = "";
+          if(cfstasks == true){
+            profilecontext = profilecontext + ";R.GetXmlHTTPPrfUri=true"
+            servicecontext = servicename;
+          }
+          if(zSelect.value != ""){
+            divContent = "<br /><br /><b>${tr.Input}</b><br />";
+            divContent += "ShowPage?Template=Records/frmRecordsInsert.htm&DBName="+dbname+"&DBTable="+tablename+"&TableName="+tablename+"&Category=&ServiceName="+servicename+"&UseFM=yes&TableAction=INSERT&ContextParams=R.ProfileURI="+profile+";R.ProfileContext="+servicecontext+profilecontext+";R.SERVICENAME="+servicename+";"; 
+            divContent += "<br /><br /><b>${tr.List}</b><br />";
+            divContent += "ShowPage?Template=Search/frmSearchAndRecords.htm&UseFM=yes&DBName="+dbname+"&DBTable="+tablename+"&TableName="+tablename+"&TableAction=LIST&ServiceName="+servicename+"&ContextParams=R.ProfileURI="+profile+";R.ProfileContext=;R.SERVICENAME="+servicename+";";
+            divContent += "<br /><br /><b>${tr.helpESSearchMulti}</b><br />";
+            divContent += "ShowPage?UseFM=yes&Template=Search/frmSearchAndRecords&Mode=searchMulti&ServiceName="+servicename+"&ContextParams=R.UsePRF=no;R.SERVICENAME="+servicename+";";
+            divContent += "<br /><br /><b>${tr.Search}</b><br />";
+            divContent += "ShowPage?Template=Search/frmSearchAndRecords.htm&UseFM=yes&Mode=search&DBName="+dbname+"&TableName="+tablename+"&TableAction=SEARCH&SearchType="+searchtype+"&ServiceName="+servicename+"&ContextParams=R.ProfileURI="+profile+";R.ProfileContext=;R.SERVICENAME="+servicename+";";
+          }else{
+            alert("${tr.Error} : ${tr.SelectProfile}");
+          }
+        }
+        if(divContent != ""){
+          div.innerHTML = divContent;
+        }
+      }
+      
+      function checkValues(){
+          var profilename = document.getElementById('select_profile').value;
+          var servicename = document.getElementById('select_services').value;
+          if(profilename != "" && servicename == "CFS"){
+            document.getElementById("div_cfsTask").style.display = "block";
+          }else{
+            document.getElementById("div_cfsTask").style.display = "none";
+          }
+      }
+    </script>
+</head>
+<body>
+<center>
+<table border="0" cellpadding="5" style="background-color:#f9f9f9;margin-top:30px;" width="50%">
+  <tr>
+    <th>${tr.MenuExamples}</th>
+  </tr>
+  <tr>
+    <td>
+      <input type="radio" name="chooseTbPr" id="radio_table" checked="checked" onClick="showTableAndProfile('table')">&nbsp;${tr.ChooseADataBaseAndATable}
+    </td>
+  </tr>
+  <tr>
+    <td>&nbsp;
+      <div id="div_table" style="display:block;">
+        <table>
+          <tr>
+            <td>
+              <select id="select_base" onChange="showTables(this)">
+                <option>${tr.SelectADataBase}</option>
+                <list ESADOM.DataBases.DataBase as dbname>
+                  <option value="${dbname.DBName._text}">${dbname.DBName._text}</option>
+                </list>
+              </select>
+            </td>
+            <td>
+              <list ESADOM.DataBases.DataBase as dbname>
+                <select id="select_table${dbname.DBName._text}" style="display:none;"> 
+                  <list dbname.Tables.Table as table>
+                    <option value="${table.TableName._text}">${table.TableName._text}</option>
+                  </list>  
+                </select> 
+              </list>
+            </td>
+          </tr>
+        </table>
+      </div>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <input type="radio" name="chooseTbPr" id="radio_profile" onClick="showTableAndProfile('profile')">&nbsp;${tr.ChooseAProfile}
+    </td>
+  </tr>
+  <tr>
+    <td>&nbsp;
+      <div id="div_profile" style="display:none;">
+        <select id="select_profile" onChange="checkValues();">
+          <option value="">${tr.SelectProfile}</option>
+          <list ESADOM.DataBases.DataBase.Tables.Table as table>
+            <if table.Profiles.Profile>
+              <option csDBase="${table.Profiles.Profile.ProfileDBName._text}" csDTable="${table.Profiles.Profile.ProfileDBTable._text}" value="${table.Profiles.Profile.ProfileURI._text}">${table.Profiles.Profile.ProfileCode._text}</option>
+            </if>
+          </list>
+        </select>
+        <br /><br />
+        ${tr.AddAProfileContext}
+        &nbsp;
+        ${inc#PRFMngProfiles?PRFService=PRF;Command=Services;Template=apps/core/templates/conf/incServices.htm;#}
+        &nbsp;
+        <input type="text" size="35" value="" id="input_ProfileContext">
+        <br /><br />
+        <div id="div_cfsTask" style="display:none">
+          <input type="checkbox" id="input_cfsTask">&nbsp;${tr.AddACFSTask}
+        </div>
+      </div>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      ${tr.MenuExamplesChooseSearchType}
+      <select id="searchtype">
+        <option value="SIMPLE_SQL" selected="selected">${tr.search_simple_sql}</option>
+        <option value="QBE_SQL">${tr.search_qbe_sql}</option>
+        <option value="EXPERT_SQL">${tr.search_expert_sql}</option>
+        <option value="SIMPLE_FT">${tr.search_simple_ft}</option>
+        <option value="QBE_FT">${tr.search_qbe_ft}</option>
+        <option value="EXPERT_SQL">${tr.search_expert_ft}</option>
+        <option value="EXPERT_GROUP_FT">${tr.search_expertgroup_ft}</option>
+      </select> 
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <input type="button" value="    ${tr.GenerateMenus}    " onClick="showUrl();">
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <div id="div_urls">
+      </div>
+    </td>
+  </tr>
+</table>
+<span>
+  <br />
+  <if MenuConceptor == "yes">
+    <assign display = "display:none">
+  </if>
+  <div style="${display}">
+  <a href="ShowPage?Template=apps/core/templates/security/adminConsole/adminConsole.htm&UseFM=yes" target="_self">${tr.BackToAdminConsole}
+  </div>
+</span>
+</center>
+</body>
+</html>

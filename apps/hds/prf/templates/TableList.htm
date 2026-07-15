@@ -1,0 +1,102 @@
+<html>
+  <head>
+    <!-- Version : $Revision$ -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+    <title>${tr.hdsTableList}</title>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+    <script>
+      function fSelect(obj,vDBName,vDBTable,vTableName) {
+        var vNode = obj;
+        for (var i = 0; i < 5; i++) {
+          vNode = vNode.parentNode;
+          if (vNode == null) return;
+          if (vNode.nodeType != 1) continue;
+          if (vNode.tagName == 'TR') break;
+        }
+        vNode.getElementsByTagName('INPUT')[0].checked = true;
+        window.open("DataObject.dfl?Template=Fields&HDS=yes&DBName="+vDBName+"&TblName="+vTableName+"&Mode=&TemplateError=ExceptionMessage","_self");
+      }
+      function fAssistant(p_sDb,p_sTab,p_sDkey) {
+        if(window.opener.fRapatriate) {
+          window.opener.fRapatriate('${Id}', p_sDb,p_sTab,p_sDkey);
+          window.close();
+        }
+      }
+    </script>
+  </head>
+<!--
+<params>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <TableName>CSTABLES</TableName>
+    <command>
+      SELECT DBNAME, DBTABLE, TABLENAME, UNIQUEKEYFIELD, DESCRIPTION, FULLTEXTINDEX
+      FROM CSTABLES
+      <if HDSDBName>
+        WHERE DBNAME = '${HDSDBName}'
+      </if>
+      ORDER BY DBNAME, TABLENAME
+    </command>
+    <rs>CSTABLES</rs>
+    <MaxRows>500</MaxRows>
+  </param>
+</params>
+-->
+
+<body class="insert" csTableName="CSTABLES" csDBName="">
+  <form name="work" id="work" method="POST" action="">
+    <table width="100%" border="0" cellspacing="2" cellpadding="1">
+      <tr>
+        <td align="center">
+          <br/>
+          <table border="0" width="100%" style="border-collapse: collapse">
+            <caption>${tr.DeclaredDataObjects} : </caption>
+            <tr>
+              <if ExecMode == "assistant" || ExecMode == "HDS">
+                <th>&nbsp;</th>
+              <else>
+                <th>&nbsp;</th>
+                <th>${tr.Repeat}</th>
+              </if>
+              <th>${tr.DataBase}</th>
+              <th>${tr.Table}</th>
+              <th>${tr.DataObject}</th>
+              <th>${tr.Description}</th>
+            </tr>
+            <assign cnnt = 0>
+            <foreach record in CSTABLES>
+              <assign isgood = "1">
+              <if record.TABLENAME?length &gt; 1><assign t2 = record.TABLENAME[0..1]><else><assign t2 = record.TABLENAME></if>
+              <if record.TABLENAME?length &gt; 2><assign t3 = record.TABLENAME[0..2]><else><assign t3 = record.TABLENAME></if>
+              <if t2 == "CS" || t3 == "HDS" || t3 == "OSS" || t3 == "SCN" || t3 == "CLD" || t3 == "MMS"><assign isgood = "0"></if>
+              <if record.TABLENAME == "Z3950_PARAMS" || record.TABLENAME == "XMLCONTENT" || record.TABLENAME == "THESAURUS"><assign isgood = "0"></if>
+              <if record.DBNAME != "${inc#GetRecords?Template=${sd.hdsPrfPath}/templates/incDBName.htm&DbgTemplateName=no#}"><assign isgood = "0"></if>
+
+              <if isgood == "1">
+                <assign cnnt = cnnt + 1>
+                <tr <if cnnt%2==0> class="alternation" </if>>
+                  <if ExecMode == "assistant">
+                    <td align="center"><img src="./icons/icon16/doc_view.gif" onclick="fAssistant('${record.DBNAME}','${record.TABLENAME}','${record.UNIQUEKEYFIELD}');"></td>
+                  <else>
+                    <td width=20 class="GridContentCenter"><input type="radio" value="${record.DBNAME}" csTableName="${record.TABLENAME}" csDBTable="${record.DBTABLE}" cskey="${record.UniqueKeyValue}" csFT="${record.FULLTEXTINDEX}" name="bouton" csAction="select" /></td>
+                    <td align="center"><img src="./apps/hds/images/End.gif" style="cursor:pointer;" onclick="fSelect(this,'${record.DBNAME}','${record.DBTABLE}','${record.TABLENAME}');"></td>
+                  </if>
+                  <td class="GridContentLeft">${record.DBNAME}</td>
+                  <td class="GridContentLeft">${record.DBTABLE}</td>
+                  <td class="GridContentCenter">${record.TABLENAME}</td>
+                  <td class="GridContentLeft">${record.DESCRIPTION}</td>
+                </tr>
+              </if>
+            </foreach>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </form>
+  <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+  <SCRIPT language="JavaScript" src="scripts/XMLFunctions.js"></SCRIPT>
+</body>
+</html>
+
+
+

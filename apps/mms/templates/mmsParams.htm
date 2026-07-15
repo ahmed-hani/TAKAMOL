@@ -1,0 +1,270 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision: 1.10 $  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    
+    <title>${tr.mmsParams}</title>
+
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+    <else>
+      <link rel="stylesheet" type="text/css" href="apps/mms/css/esmail.css">
+    </if>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+  </head>
+
+<!--
+<params>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <TableName>CSDATABASES</TableName>
+    <command>SELECT DBNAME FROM CSDATABASES</command>
+    <rs>dbnames</rs>
+  </param>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <TableName>CSPARAMS</TableName>
+    <command>SELECT DKEY,PARAMSEQ,CONTENT,DESCRIPTION FROM CSPARAMS WHERE (PARAMSEQ LIKE 'mms%' OR PARAMSEQ LIKE 'MMS%') AND PARAMCODE = 'PARAM' ORDER BY PARAMSEQ</command>
+    <rs>records</rs>
+  </param>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <TableName>MMSREPOSITORY</TableName>
+    <command>SELECT DKEY FROM MMSREPOSITORY</command>
+    <rs>repository</rs>
+  </param>
+</params>
+-->
+
+  <body class="insert" onload="javascript:doOnLoad();" style="background-color:#FFFFFF;">
+  <table width="100%" border="0" cellpadding="0" cellspacing="0">
+    <tr>
+      <td align="center">
+<br/><br/>
+  <table border="0" cellpadding="0" cellspacing="0">
+    <tr>
+      <td  class="TreeRootHeader">
+        <font font-size="11px;">&nbsp;&nbsp;&nbsp;${tr.Parametrage MMS}</font>
+      </td>
+    </tr>
+    <tr>
+      <td>
+      
+    <table id="paramTable" style="border-width:1px;border-style:solid;border-color:#31782B;" border="0">
+      <tbody id="paramTBody">
+        <assign altern = 0>
+        <foreach record in records>
+          <assign altern = altern  + 1>
+          <tr <if (record.csRow?number)%2==0> bgcolor="#F2F2F2" </if> id="${record.PARAMSEQ}">
+            <td>
+              <a id="href${record.PARAMSEQ}" href="javascript:dispParam('${record.PARAMSEQ}');" target="_self">${record.PARAMSEQ}</a>
+            </td>
+            <td>${record.CONTENT}</td>
+            <td>${record.DESCRIPTION}</td>
+          </tr>
+        </foreach>
+      </tbody>
+    </table>
+    
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+      <br/>
+      <DIV id="DivReload" style="">
+        <a href="javascript:reloadParams();" target="_self"><img src="icons/icon16/refresh.gif" style="border:0px;" title="${tr.reloadParams}"></a>
+      </DIV>
+     </td>
+   </tr>
+   <tr>
+     <td>
+     
+    <form id="send" method="post" action="Modify">
+      <input id="redirect" name ="redirect" type="hidden" value="" />
+      <input id="xmldata" name="xmlrpc" type="hidden" value="" />
+    </form>
+    
+    <div id="MsgDiv" style="display: none"></div>
+          </td>
+        </tr>
+      </table>
+      </td>
+    </tr>
+  </table>
+  </body>
+  <script>
+    <!--
+    function reloadParams() {
+      var vDivReload = document.getElementById('DivReload');
+      vDivReload.style.display = "none";
+      document.body.style.cursor = 'wait';
+      //var vURL = "Reload?Object=all";
+      var vURL = "Reload?Object=Params";
+      _xmlHttp.open("POST", vURL, true);
+      _xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+      _xmlHttp.setRequestHeader('charset', 'UTF-8');
+      _xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+      _xmlHttp.onreadystatechange=function() {
+        if (_xmlHttp.readyState==4) {
+          //alert(_xmlHttp.responseText);
+          document.body.style.cursor = '';
+          vDivReload.style.display = "";
+        }
+      }
+      _xmlHttp.send(null);
+    }
+
+    var _cptAltern = "${altern}";
+    var _xmlHttp = XmlHttp.create();
+    function getValues(sParamName) {
+      var sValues = "";
+      if (sParamName == "MMS_CACHE_URL") {
+        sValues = "";
+      }
+      if (sParamName == "MMS_DEFAULT_SERVER") {
+        sValues = "esmms://repository esmms://drafts <foreach serv in repository> esmms://${serv.DKEY}</foreach>";
+      }
+      if (sParamName == "MMS_SERVER_URL") {
+        sValues = "";
+      }
+      if (sParamName == "mmsPath") {
+        sValues = "";
+      }
+      else if (sParamName == "mmsDBName") {
+        sValues = "<foreach dtb in dbnames> ${dtb.DBNAME}</foreach>";
+      }
+
+      return sValues;
+    }
+    function dispParam(paramName) {
+      var vURL = "GetRecords?Template=/apps/mms/templates/mmsViewParam.htm"
+               + "&ParamName="+paramName
+               + "&Values="+getValues(paramName);
+      window.open(vURL,"_self");
+    }
+    function sendParamXmlHttp() {
+      var bAsync = false;
+      var vMsgDiv = document.getElementById('MsgDiv');
+      vMsgDiv.innerHTML = '';
+      vMsgDiv.style.display = 'none';
+
+      _xmlHttp.open('POST', 'Modify?DBName=${sd.dPortalDBName}&Mode=insert&TableName=CSPARAMS', bAsync);
+      //_xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+      _xmlHttp.setRequestHeader('charset', 'UTF-8');
+      _xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+      _xmlHttp.send(document.forms.send.xmldata.value);
+      var vStr = _xmlHttp.responseText;
+
+      if (vStr.substr(0, 2) == 'OK' || vStr.substr(0, 6) == 'NewKey') {
+        vChangesSaved = true;
+        var vRedir = document.forms.send.redirect.value;
+        if (vStr.substr(0, 6) == 'NewKey') {
+          var vNewKey = vStr.substr(7);
+          vRedir = vRedir.replace(/#ukvalue#/g, vNewKey);
+        }
+        window.open(vRedir, '_self');
+      } else {
+        alert("Enable to modify CSPARAMS");
+      }
+    }
+    
+    function createParam(sparamName,sparamValue,sparamComent) {
+      var xmlData;
+      var vParam = "param";
+      xmlData = '<?xml version="1.0"?>\n';
+      xmlData += '<methodCall>\n';
+      xmlData += '  <methodName>InsertData</methodName>\n';
+      xmlData += '  <'+vParam+'s>\n';
+      xmlData += '    <'+vParam+'>\n';
+      xmlData += '      <value>\n';
+      xmlData += '        <struct>\n';
+      xmlData += '          <member>\n';
+      xmlData += '            <name>Data</name>\n';
+      xmlData += '            <value>\n';
+      xmlData += '              <string><![CDATA[\n';
+      xmlData += '                <CSPARAMS>\n';
+      xmlData += '                  <record UniqueKeyValue="">\n';
+      xmlData += '                    <USERCODE>all</USERCODE>\n';
+      xmlData += '                    <PARAMCODE>PARAM</PARAMCODE>\n';
+      xmlData += '                    <PARAMSEQ>'+sparamName+'</PARAMSEQ>\n';
+      xmlData += '                    <DESCRIPTION>'+sparamComent+'</DESCRIPTION>\n';
+      xmlData += '                    <CONTENT>[[[[[['+sparamValue+']]]]]]</CONTENT>\n';
+      xmlData += '                  </record>\n';
+      xmlData += '                </CSPARAMS>\n';
+      xmlData += '              ]]></string>\n';
+      xmlData += '            </value>\n';
+      xmlData += '          </member>\n';
+      xmlData += '          <member>\n';
+      xmlData += '            <name>TableName</name>\n';
+      xmlData += '            <value><string>CSPARAMS</string></value>\n';
+      xmlData += '          </member>\n';
+      xmlData += '          <member>\n';
+      xmlData += '            <name>DBName</name>\n';
+      xmlData += '            <value><string>${sd.dPortalDBName}</string></value>\n';
+      xmlData += '          </member>\n';
+      xmlData += '        </struct>\n';
+      xmlData += '      </value>\n';
+      xmlData += '    </'+vParam+'>\n';
+      xmlData += '  </'+vParam+'s>\n';
+      xmlData += '</methodCall>\n';
+
+      document.forms.send.xmldata.value = xmlData;
+      document.forms.send.redirect.value = "GetRecords?Template=/apps/mms/templates/mmsViewParam.htm"
+                                         + "&ParamName="+sparamName+ "&Values="+getValues(sparamName);
+
+      sendParamXmlHttp();
+
+    }
+    function addParam(trObj,sParamName,sParamValue,sComent) {
+      if (trObj == null) {
+        _cptAltern++;
+        var vTableBody = document.getElementById('paramTBody');
+        var trParam=document.createElement("tr");
+        var aParam=document.createElement("a");
+        var tdParamName=document.createElement("td");
+        var tdParamValue=document.createElement("td");
+        var tdParamComent=document.createElement("td");
+        var textParamName=document.createTextNode(sParamName);
+        var textParamValue=document.createTextNode('.     .');
+        //var textParamValue=document.createTextNode(sParamValue);
+        var textParamComent=document.createTextNode(sComent);
+
+        trParam.setAttribute("id",sParamName);
+        if(_cptAltern%2 == 0) {
+          trParam.setAttribute("bgcolor","#F2F2F2",0);
+        }
+        aParam.setAttribute("href","javascript:createParam('"+sParamName+"','"+sParamValue+"','"+sComent+"');",0);
+        aParam.setAttribute("target","_self",0);
+        aParam.setAttribute("id","href"+sParamName,0);
+
+        aParam.appendChild(textParamName);
+        tdParamName.appendChild(aParam);
+        tdParamValue.appendChild(textParamValue);
+        tdParamComent.appendChild(textParamComent);
+        trParam.appendChild(tdParamName);
+        trParam.appendChild(tdParamValue);
+        trParam.appendChild(tdParamComent);
+        vTableBody.appendChild(trParam);
+
+      }
+    }
+    function doOnLoad() {
+      var vMMS_CACHE_URL      = document.getElementById('MMS_CACHE_URL');
+      var vMMS_DEFAULT_SERVER = document.getElementById('MMS_DEFAULT_SERVER');
+      var vMMS_SERVER_URL     = document.getElementById('MMS_SERVER_URL');
+      //var vmmsPathTemplates   = document.getElementById('mmsPathTemplates');
+      var vmmsPath            = document.getElementById('mmsPath');
+
+      addParam(vMMS_CACHE_URL,      'MMS_CACHE_URL',      '/mms/cache',                       "${tr.ParamMMS_CACHE_URL}");
+      addParam(vMMS_DEFAULT_SERVER, 'MMS_DEFAULT_SERVER', 'esmms://repository',               "${tr.ParamMMS_DEFAULT_SERVER}");
+      addParam(vMMS_SERVER_URL,     'MMS_SERVER_URL',     'http://localhost:8080/EverSuite',  "${tr.ParamMMS_SERVER_URL}");
+      //addParam(vmmsPathTemplates,   'mmsPathTemplates',   '',                                 "${tr.ParammmsPathTemplates}");
+      addParam(vmmsPath,            'mmsPath',            '/apps/mms',                        "${tr.ParammmsPathTemplates}");
+    }
+    -->
+  </script>
+
+</html>
+

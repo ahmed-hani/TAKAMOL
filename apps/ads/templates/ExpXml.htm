@@ -1,0 +1,120 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.3 $ -->
+<!-- Template : ${Template} -->
+<title>${tr.EverSuite} - ${tr.XMLExport}</title>
+<meta http-equiv="Content-Type" content="text/html;"/>
+<meta http-equiv="pragma" content="no-cache">
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<script>
+
+function showDir() {
+  var vUrl = 'ShowPage?Template=FileSel&UseFM=yes&Path=export&Filter=*.xml&View=list&AccessMode=open&OpenerField=FileField';
+  window.open(vUrl, '_blank', "toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=700, height=500, left=100, top= 100");
+}
+
+</script>
+<!--
+<params>
+	<param>
+		<DBName>${DBName}</DBName>
+		<TableName>CSTM_M</TableName>
+		<command>SELECT * FROM CSTM_M </command>
+		<rs>MCTM</rs>
+	</param>
+
+	<param>
+		<DBName>${DBName}</DBName>
+		<TableName>CSTM_M</TableName>
+		<command>SELECT * FROM CSTM_M </command>
+		<rs>MCTM</rs>
+	</param>
+
+  <param>
+    <command>SELECT LISTITEMS FROM CSLISTS WHERE LISTNAME='LanguageCode'</command>
+    <rs>LISTLANG</rs>
+    <DBName>dPortal</DBName>
+    <TableName>CSLISTS</TableName>
+  </param>
+
+</params>
+-->
+
+${inc#ShowPage?Template=apps/ads/templates/inc_fm.htm#}
+
+<!-- Langs --> <compress>
+<list LISTLANG as record>
+  <assign STR_LANGS = record.LISTITEMS?upper_case >
+  <assign dest = "">
+  <call replace(STR_LANGS, "/", " ") >
+  <assign LANGS = dest?word_list >
+</list>
+</compress>
+
+</head>
+
+<body>
+  <h1>${tr.ThesaurusXMLExport}</h1>
+  <form id="work" method="POST" action="apps/ads/flows/ExpThes.dfl">
+    <p>
+      ${tr.FileName} :
+      <input type="text" id="FileField" name="File" value="export/thesaurus.xml" />
+      <img src="images/tree01.gif" title="${tr.SelectFile}" onclick="showDir();" />
+    </p>
+    <p>
+      ${tr.Encoding} :
+      <select name="Encoding">
+        <option value="UTF-8">UTF-8</option>
+        <option value="ISO-8859-1" selected>ISO-8859-1</option>
+      </select>
+    </p>
+
+		<p>${tr.ExportFromMicroThesaurus_}
+		<select size="1" id="MicroThesaurus" name="MicroThesaurus">
+				<option value="">${tr.All_MicroThesaurus}</option>
+	  		<option value="null">${tr.Empty_MicroThesaurus}</option>
+			<list MCTM as record>
+
+        <assign MICROTM = record["M${se.language1}"]>
+        <compress>
+        <assign TERM_COMP = ""><!-- DEBUG:${MICROTM}:"M${se.language1}:: -->
+        <if MICROTM == ""><!-- suite -->
+          <assign FieldTranslated = "">
+          <assign LangTranslated  = "">
+          <call getFirstTranslateM(record, LANGS, "${se.language1}") >
+          <if FieldTranslated != "">
+            <assign MICROTM = FieldTranslated >
+            <assign TR_LANG = LangTranslated >
+          </if>
+          <assign TERM_COMP = TR_TERM + "&nbsp;${tr.Translations} [" + TR_LANG + "]" >
+        </if>
+        </compress>
+
+			  <if record.MICROTM != "">
+          <if "${sd.TM_MicroTM}" == record.DKEY>
+				<option value="${record.DKEY}" selected>${MICROTM}${TERM_COMP}</option>
+            <assign TM_MicroTM_lbl = MICROTM>
+	        <else>
+  			<option value="${record.DKEY}">${MICROTM}${TERM_COMP}</option>
+          </if>
+        </if>
+			</list>
+			</select>
+		<br/>
+		<if "${sd.TM_MicroTM}" != "">
+		<font size="-2">${tr.Default} &nbsp;(${TM_MicroTM_lbl})</font></p>
+		</if>
+		</p>
+
+    <p/>
+    <p>
+      <input type="submit" class="commandButton" value="${tr.Submit}" />
+      <input type="reset" class="commandButton" value="${tr.Reset}" />
+    </p>
+  </form>
+<script type="text/javascript" language="JavaScript" src="${sd.AppScript}"></script>
+</body>
+</html>

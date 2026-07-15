@@ -1,0 +1,303 @@
+<assign id = esportlet.eldatastructure.contextinfos.portletidname._plaintext>
+<assign right = esportlet.eldatastructure.right._text>
+<assign url = esportlet.eldatastructure.contextinfos.contextpath._text>
+<assign spaceID =  esportlet.eldatastructure.@spaceID._text>
+<if id?length &gt; 2>
+	<assign id = id[1..(id?length-1)]>
+<else>
+	<assign id = "">
+</if>
+<style>
+	.${id}showUpdate{
+		width:34px;
+		height:35px;
+		background-image:url('${url}apps/core/images/frameset/menu/default/icn_archiveRule.gif');
+		background-repeat:no-repeat;
+	}
+	
+	.${id}showSummary{
+		width:34px;
+		height:35px;
+		background-image:url('${url}apps/core/images/frameset/menu/default/icn_classify.gif');
+		background-repeat:no-repeat;
+	}
+	
+	.${id}add{
+		width:34px;
+		height:35px;
+		background-image:url('${url}apps/core/images/frameset/menu/default/icn_add.gif');
+		background-repeat:no-repeat;
+	}
+	
+	.${id}background{
+		height:35px;
+		background-image:url('${url}apps/core/images/frameset/menu/default/center.gif');
+		background-repeat:repeat-x; 
+		color:#505050;
+		font-weight : bold; 
+	}
+	
+	.${id}corner{
+		width:15px;
+		height:35px;
+		background-image:url('${url}apps/core/images/frameset/menu/default/right_off.gif');
+		background-repeat:no-repeat;      
+	}
+	
+	.${id}seltab_rollover {
+		background-color:#297BC7;
+		border-width:0;
+		color:#FFFFFF;
+		font-family:Arial,Helvetica,sans-serif;
+		font-size:13px;
+		font-weight:bold;
+	}
+	
+	.${id}inputdd {
+		border-color:#FF0000 
+	}
+	
+	.${id}red {
+		border-color: red;
+	}
+</style>
+
+<script>
+	function ${id}showTableRecords(){
+		var form = document.forms["${id}frmShowTableRecords"];
+		form.submit();
+	}
+	
+	function ${id}ShowSpaceTables(){
+		var form = document.forms["${id}frmShowSpaceTables"];
+		form.submit();
+	}  
+	
+	function ${id}rollOver(tabIndex){
+		var tab = document.getElementById('${id}tab_'+tabIndex);
+		oldClass = tab.className;
+		//save old class
+		tab.setAttribute('csOldClass', oldClass);
+		tab.className = 'seltab_rollover';
+	}
+	
+	function ${id}rollOut(tabIndex){
+		var tab = document.getElementById('${id}tab_'+tabIndex);
+		oldClass = tab.getAttribute('csOldClass');
+		tab.className = oldClass;
+	}
+	
+	function ${id}isNumberKey(evt)
+	{
+		var charCode = (evt.which) ? evt.which : event.keyCode
+		if (charCode > 31 && (charCode < 48 || charCode > 57))
+			return false;
+		
+		return true;
+	}
+	
+	function ${id}ChangeSpace(){
+		var form = document.forms.${id}showaddRecordfrm;
+		form.spaceId.value = document.getElementById("${id}SpaceName").value;
+		form.submit();
+	}  
+	
+	function ${id}checkYear(obj){
+		if(obj.value.length != 4){
+			alert("${tr.InvalidYear}");
+		}
+	}
+	
+	function ${id}AddRecord(){
+		var obj  = document.getElementById('${id}TBField');
+		var fieldType , fieldName ,  counter , div , day , month , year , mandatory , value , sizeMin;
+		var FieldsXml = "";
+		FieldsXml += "<record>\n";
+		if(obj){
+			var divs = obj.getElementsByTagName('DIV');
+			for(var i= 0 ; i < divs.length ; i++){
+				div = divs[i];
+				fieldType = div.getAttribute('csFieldType');
+				fieldName = div.getAttribute('csFieldName');
+				counter   = div.getAttribute('csCounter');
+				mandatory = div.getAttribute('csMandatory');
+				if(fieldType == "DATE"){
+					day   = document.getElementById('${id}_dd'+counter).value;
+					month = document.getElementById('${id}_MM'+counter).value;
+					year  = document.getElementById('${id}_year'+counter).value;
+					
+					if(mandatory == "true" &&(day.length == 0 || month.length == 0 || year.length == 0)){
+						alert("${tr.PleaseInsertAllMandatoryFields}");
+						return;
+					}
+					
+					if(day.length != 0 || month.length != 0 || year.length != 0){
+						if(day.length == 0 || month.length == 0 || year.length != 4){
+							alert("${tr.WrongDateValue}");
+							return;
+						}else{
+							FieldsXml += '<'+fieldName+'><![CDATA['+day+"/"+month+"/"+year+']]></'+fieldName+'>\n';
+						}
+					} else {
+						FieldsXml += '<'+fieldName+'><![CDATA[]]></'+fieldName+'>\n';
+					}
+				}else if(fieldType == "NUMERIC" ){
+					value   = document.getElementById('${id}'+fieldName).value;
+					sizeMin = div.getAttribute('csSizeMin');
+	
+					if(mandatory == "true" && value.length == 0){
+						alert("${tr.PleaseInsertAllMandatoryFields}");
+						return;
+					}
+					
+					if(value.length < sizeMin){
+						alert("${tr.TheMinSizeForTheField} "+fieldName+" ${tr.Is} "+sizeMin);
+						return;
+					}
+					
+					FieldsXml += '<'+fieldName+'><![CDATA['+value+']]></'+fieldName+'>\n';
+				
+				}else if(fieldType == "ALPHANUMERIC"){
+					value   = document.getElementById('${id}'+fieldName).value;
+					sizeMin = div.getAttribute('csSizeMin');
+
+					if(mandatory == "true" && value.length == 0){
+						alert("${tr.PleaseInsertAllMandatoryFields}");
+						return;
+					}
+
+					if(value.length < sizeMin){
+						alert("${tr.TheMinSizeForTheField} "+fieldName+" ${tr.Is} "+sizeMin);
+						return;
+					}
+					
+					FieldsXml += '<'+fieldName+'><![CDATA['+value+']]></'+fieldName+'>\n';
+				}
+			}
+		}
+		FieldsXml += "</record>\n";
+		var form = document.forms.${id}frmaddRecord;
+		form.recordXml.value = FieldsXml;
+		form.spaceId.value = '${spaceID}';
+		form.submit();
+	}
+</script>
+
+
+<center>
+	<!--toolbar start-->
+	<div class="toolbar_left"></div>
+	<div class="toolbar_center">
+	<table border="0" cellpadding="0" cellspacing="0" height="30px" width="100%" style="margin-left:0px;margin-right:5px;">
+		<tr>
+			<td align="left" width="155px" > 
+				<table border="0" cellspacing="0" cellpadding="0" width="150px" height="35px" style="cursor:pointer" onClick="${id}ShowSpaceTables();">
+					<tr>
+						<td id="${id}Icon" class="${id}showSummary">&nbsp;</td>
+						<td id="${id}Center" class="${id}background" >${tr.SpaceTables}</td>
+						<td id="${id}Corner" class="${id}corner">&nbsp;</td>
+					</tr>
+				</table>
+			</td>
+			<td align="left" width="155px" > 	
+				<table border="0" cellspacing="0" cellpadding="0" width="150px" height="35px" style="cursor:pointer" onClick="${id}showTableRecords();">
+					<tr>
+						<td id="${id}Icon" class="${id}showUpdate">&nbsp;</td>
+						<td id="${id}Center" class="${id}background" >${tr.AllRecords}</td>
+						<td id="${id}Corner" class="${id}corner">&nbsp;</td>
+					</tr>
+				</table>
+			</td>
+			<list esportlet.eldatastructure.Spaces.Space as space>
+				<if space.@selected._text> <assign spaceName = space._text></if>
+			</list>
+			<td align="right" width="150px" ><b>${tr.Space}:</b>&nbsp;${spaceName}&nbsp;&nbsp;&nbsp;</td>
+			<td align="right"><b>${tr.Table}:</b>&nbsp; ${esportlet.eldatastructure.@selectedTable._text}</td>
+		</tr>
+	</table>
+	</div>
+	<div class="toolbar_right"></div>
+	<!--toolbar end-->
+	<br/>
+	
+	<table id="${id}TBField" width="100%" cellpadding="0" cellspacing="1">
+		<tr height="20px">
+			<td colspan="2" id="${id}tab_0" class="${id}seltab_rollover" align="center" >**</td>
+		</tr>
+		<assign counter = 0 >
+		<list esportlet.eldatastructure.fields.field as field>
+			<tr>
+				<td width="20%">
+					<b>${field.fieldName._text}</b>&nbsp;:&nbsp;
+				</td>
+				<td width="*">
+					<div csFieldType="${field.fieldType._text}" csFieldName="${field.fieldName._text}" csCounter="${counter}" csMandatory="${field.mandatory._text}" csSizeMin="${field.sizeMin._text}" >
+						<if field.fieldType._text == "DATE">
+							<select id="${id}_dd${counter}" <if field.mandatory._text == "true"> class="${id}red" </if>>
+								<option value=""></option>
+								<list 1..31 as day>
+									<if day&lt;10> <assign val="0"+day ><else> <assign val=""+day ></if>
+									<option value="${val}">${val}</option>
+								</list>
+							</select>
+							/
+							<select id="${id}_MM${counter}" <if field.mandatory._text == "true"> class="${id}red" </if> >
+								<option value=""></option>
+								<list 1..12 as mon>
+									<if mon&lt;10> <assign val="0"+mon ><else> <assign val=""+mon ></if>
+									<option value="${val}">${val}</option>
+								</list>
+							</select>
+							/ 
+							<input id="${id}_year${counter}"type="text" size="4" maxlength="4" onblur="${id}checkYear(this);" onkeypress="return ${id}isNumberKey(event)" <if field.mandatory._text == "true"> class="${id}red" </if> >
+						<elseif field.fieldType._text == "NUMERIC">
+							<input type="text" id="${id}${field.fieldName._text}" maxlength="${field.sizeMax._text}" csFieldName="${field.fieldName._text}" onkeypress="return ${id}isNumberKey(event)"
+							csSizeMax="${field.sizeMax._text}" csSizeMin="${field.sizeMin._text}" csmandatory="${field.mandatory._text}" 
+							<if field.mandatory._text == "true"> class="${id}red" </if>>
+						<elseif field.fieldType._text == "ALPHANUMERIC">
+							<if field.sizeMax._plaintext?number &gt; 79 >
+								<textarea id="${id}${field.fieldName._text}" maxlength="${field.sizeMax._text}" csFieldName="${field.fieldName._text}" csSizeMax="${field.sizeMax._text}" csSizeMin="${field.sizeMin._text}" csmandatory="${field.mandatory._text}" 
+								<if field.mandatory._text == "true"> class="${id}red" </if>></textarea>
+							<else>
+								<input type="text" id="${id}${field.fieldName._text}" maxlength="${field.sizeMax._text}" csFieldName="${field.fieldName._text}" 
+								csSizeMax="${field.sizeMax._text}" csSizeMin="${field.sizeMin._text}" csmandatory="${field.mandatory._text}" 
+								<if field.mandatory._text == "true"> class="${id}red" </if>>
+							</if>
+						</if>
+					</div>		
+				</td>
+			</tr>
+			<assign counter = counter + 1 >
+		</list>
+	</table>
+	<br/>
+	<if right == "2" || right == "1">
+		<table border="0" cellspacing="0" cellpadding="0"  height="35px"style="cursor:pointer"  >
+			<tr>
+				<td  class="${id}add" onclick="${id}AddRecord();">&nbsp;</td>
+				<td  class="${id}background"  onclick="${id}AddRecord();">${tr.Add}</td>
+				<td  class="${id}corner" onclick="${id}AddRecord();">&nbsp;</td>
+			</tr>
+		</table>
+	</if>
+	
+	<form id="${id}frmShowTableRecords" name="${id}frmShowTableRecords" method="POST" action="${esportlet.eldatastructure.urls.ShowRecords._text}">
+		<input type = "hidden" name="xmlTableName" value="${esportlet.eldatastructure.@selectedTable._text}"/>
+		<input type = "hidden" name="spaceId" value="${spaceID}"/>
+	</form>
+	
+	<form id="${id}showaddRecordfrm" name="${id}showaddRecordfrm" method="POST" action="${esportlet.eldatastructure.urls.PrepareToAdd._text}">
+		<input type = "hidden" name="spaceId" value="${spaceID}"/>
+	</form>
+	
+	<form id="${id}frmaddRecord" name="${id}frmaddRecord" method="POST" action="${esportlet.eldatastructure.urls.AddRecord._text}">
+		<input type = "hidden" name="spaceId" value="${spaceID}"/>
+		<input type = "hidden" name="xmlTableName" value="${esportlet.eldatastructure.@selectedTable._text}"/>
+		<input type = "hidden" name="recordXml" value=""/>
+	</form>
+	
+	<form id="${id}frmShowSpaceTables" name="${id}frmShowSpaceTables" method="POST" action="${esportlet.eldatastructure.urls.ShowSpaceTables._text}">
+		<input type = "hidden" name="spaceId" value="${spaceID}"/>
+	</form>
+
+</center>

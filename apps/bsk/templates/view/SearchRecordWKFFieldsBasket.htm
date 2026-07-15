@@ -1,0 +1,212 @@
+  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+  <script type="text/javascript" src="scripts/Search/expert.js"></script>
+  <script type="text/javascript" src="scripts/Records/RecordSet.js"></script>
+  <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+  <script type="text/javascript" src="scripts/Records/Context.js"></script>
+  <script type="text/javascript" src="scripts/assistants/showHelp.js"></script>
+
+  <script type="text/javascript" src="scripts/Records/recordSetUtils.js"></script>
+  <script type="text/javascript" src="scripts/date.js"></script>
+  <script type="text/javascript" src="scripts/Search/utils.js"></script>
+  <if "${sd.AppScript}" != "">
+    <script type="text/javascript" src="${sd.AppScript}"></script>
+  </if>
+
+  <script>
+  function doOnload() {
+  RECORD_R1 = new Record();
+  RECORD_R2 = new Record();
+  RECORDSETS['RS1'] = new RecordSet('RS1');
+  RECORDSETS['RS2'] = new RecordSet('RS2');
+  RECORD_R1.init("R1");
+  RECORD_R2.init("R2");
+
+  addCriteria();
+
+  }
+
+  function addCriteria() {
+    var lastRecordIndex = RECORDSETS['RS1'].getLastRecordIndex(true)+1;
+    var criteria = RECORD_R1.getObj().cloneNode(true);
+	
+    changeCriteriaIds(criteria, lastRecordIndex);
+    var criteriaContainer = document.getElementById(RECORDSETS['RS1'].getId() + ".Container");
+	
+    criteriaContainer.appendChild(criteria);
+    var record = RECORDSETS['RS1'].getRecord(lastRecordIndex);
+    changeFieldFromRecord(record);
+    var prevRecord = RECORDSETS['RS1'].getPrevRecordFromStartRecord(record, false);
+    if (prevRecord) {
+      var interOperatorObj = document.getElementById(prevRecord.getId()+".InterOperator");
+      interOperatorObj.disabled = false;
+    }
+
+    var nextRecord = RECORDSETS['RS1'].getNextRecordFromStartRecord(record, false);
+    if (!prevRecord && !nextRecord) {
+      RECORDSETS['RS1'].setFirstRecordIndex(record.getIndex());
+    }
+    else {
+    }
+    return record;
+  }
+
+  function getFilterXML() {
+    var filterXML = "";
+  	var record = RECORDSETS['RS1'].getNextRecordFromStartRecord(null, false);
+    while (record) {
+    var fieldsContainerId = record.getId() + ".FieldsContainer";
+    var fieldName = document.getElementById(fieldsContainerId).value;
+    var field = record.getField(fieldName);
+    var fieldTo = getFieldTo(record, fieldName);
+    var fieldOperatorId = record.getId() + ".Operator";
+    var operator = document.getElementById(fieldOperatorId).value;
+
+   
+    filterXML += getFilterCriterion(operator,  field, fieldTo);
+    record = RECORDSETS['RS1'].getNextRecordFromStartRecord(record, false);
+  	}
+
+  	return filterXML;
+  }
+
+  function getFilterCriterion(operator,  field, fieldTo) {
+    var filter = "";
+
+    var realValue = field.getRealValue();
+    if (realValue) {
+      if (field.getType() == "Date") {
+        if (realValue.indexOf("/") == 2 && realValue.length == 10) {
+          realValue = realValue.substr(6,4)+realValue.substr(3,2)+realValue.substr(0,2);
+        }
+      }
+      filter = "<FILTER><FIELD_NAME>" + field.getName();
+      filter += "</FIELD_NAME><OPERATOR>LIKE</OPERATOR><VALUE>";
+      filter += realValue + "</VALUE></FILTER>";
+    }
+	
+    return filter;
+  }
+
+  </script>
+
+
+   <table width="100%" align="center" id="RecordSet.RS1" csDBName="${DBName}" csTableName="${TableName}"
+       csDBTable="${DBTable}"
+       csInternalDateFormat="${sd.InternalDateFormat}"  csVisibleDateFormat="${sd.VisibleDateFormat}"
+       csParams = "${ContextParams}" cellpadding="0" cellspacing="0"  border="0">
+       <thead></thead>
+       <tbody >
+       <tr id="RecordSet.RS1.Container">
+       </tr>
+       </tbody>
+     </table>
+
+      <div id="RecordSet.RS2" csDBName="${DBName}" csTableName="${TableName}" csDBTable="${DBTable}"
+      csInternalDateFormat="${sd.InternalDateFormat}"  csVisibleDateFormat="${sd.VisibleDateFormat}"></div>
+
+     <div style="display:none">
+         <!--CRITERIA CONTAINER-->
+        <table border="0" cellpadding="0" cellspacing="0">
+
+          <tr>
+          <td id="Record.R1" csAttribute_GlobalUpdateOperation="Update">
+          <table border="0" cellpadding="0" cellspacing="0">
+
+          <tr>
+
+            <td >
+              <select id="Record.R1.FieldsContainer" size="1"
+               onchange="changeField(this)">
+
+                
+				<list BSKDOM.BskAPI.INPUT.REQUIRED_ATTRIBUTES._children as field>
+				  
+				  <option value="${field._name}">${field._name}</option>
+				  </list>
+              </select>
+            </td>
+
+
+
+            <td style="display:none">
+              <select id="Record.R1.Operator"  size="1" onchange="changeOperator(this)" >
+
+                <option selected value=":">:</option>
+                <option value="[]">[]</option>
+
+              </select>
+            </td>
+
+            <td>
+              <table cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td>
+                    <list BSKDOM.BskAPI.INPUT.REQUIRED_ATTRIBUTES._children as field>
+                      <div style="display:none"
+                       id="Record.R1.F${field_index+1}"
+                       csDesc="${field.desc}"
+                       csName="${field._name}"
+                       csGroup="${field.group}"
+                       csControl="${field.control}"
+                       csType="${field.type}"
+                       csSqlType="${field.sqlType}"
+                       csMulti="${field.multi}"
+                       csSep="${field.separ}"
+                       csMandatory="${field.mandatory}">
+                        <input id="${field._name}" size="40">
+                      
+                      </div>
+                    </list>
+                  </td>
+                </tr>
+                <tr>
+                  <td id="Record.R2">
+                    <list BSKDOM.BskAPI.INPUT.REQUIRED_ATTRIBUTES._children as field>
+                      <div style="display:none"
+                       id="Record.R2.F${field_index+1}"
+                       csDesc="${field.desc}"
+                       csName="${field._name}"
+                       csGroup="${field.group}"
+                       csControl="${field.control}"
+                       csType="${field.type}"
+                       csSqlType="${field.sqlType}"
+                       csMulti="${field.multi}"
+                       csSep="${field.separ}"
+                       csMandatory="${field.mandatory}">
+                    
+                        <input id="${field._name}" size="60">
+                    
+                      </div>
+                    </list>
+                  </td>
+                </tr>
+              </table>
+            </td>
+
+			      <td style="display:none">
+              <select id="Record.R1.InterOperator" disabled size="1"
+               onchange="">
+                <option value="AND" selected   >AND    </option>
+                <option value="OR"     >OR     </option>
+                <option value="AND NOT">AND NOT</option>
+                <option value="OR NOT" >OR NOT </option>
+              </select>
+            </td>
+
+            <td width="10px">
+              <img id="Record.R1.RemoveCriteria" src="icons/icon16/delete.gif"
+                 style="cursor:pointer;margin-left:5px;" title="${tr.DeleteRow}" onclick="removeCriteria(this)" />
+            </td>
+            <td>&nbsp;&nbsp;&nbsp;&nbsp;</td>
+          </tr>
+        </table>
+
+        </td>
+        </tr>
+        </table>
+
+
+      </div>
+
+
+      <script>doOnload()</script>

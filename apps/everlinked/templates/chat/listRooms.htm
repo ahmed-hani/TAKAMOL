@@ -1,0 +1,413 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html >
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/tools.js"></script> 
+
+ <style>
+ html, body {
+        font:normal 12px verdana;
+        margin:0;
+        padding:0;
+        border:0 none;       
+        height:100%;
+      scrollbar-face-color: #73A1E0;
+	scrollbar-shadow-color: #D3E1F1;
+	scrollbar-highlight-color: #D3E1F1;
+	scrollbar-3dlight-color: #D3E1F1;
+	scrollbar-darkshadow-color: #D3E1F1;
+	scrollbar-track-color: #D3E1F1;
+	scrollbar-arrow-color: #D3E1F1;}
+    }
+.user_room{
+ background-color:#E6E6E6
+}
+.task_Late{
+ background-color:#FF6666
+}
+.task_Running{
+ background-color:#66CC00
+}
+.icon_add {
+    background-image:url(apps/everlinked/images/add.gif) !important;
+	}
+.icon_users {
+    background-image:url(apps/everlinked/images/user_edit.png) !important;
+	}
+	.icon_admin {
+    background-image:url(apps/everlinked/images/cog_edit.png) !important;
+	}
+	${inc#ShowPage?Template=apps/everlinked/css/icons.htm#}
+</style>
+<script>
+if ((typeof Range !== 'undefined') && !Range.prototype.createContextualFragment) {
+    Range.prototype.createContextualFragment = function(html) {
+        var frag = document.createDocumentFragment(); 
+        var div = document.createElement('div');
+        frag.appendChild(div);
+        div.outerHTML = html;
+        return frag;
+    };
+}
+var right="${fmroot.el.Rooms.@right._text}";
+function showButtons(id){
+  $(id).style.display="";
+}
+function hideButtons(id){
+  $(id).style.display="none";
+}
+
+var SPACE_ID='${fmroot.el.Rooms.@spaceId._text}';
+function init(){
+  	var tb = new Ext.Toolbar("toolbar"); 
+  	if(right=="1"||right=="2"){
+  	tb.addButton({text: "${tr.Add}", icon: "apps/everlinked/images/add.gif", cls: "x-btn-text-icon",handler:addRoom});
+  	}
+    tb.addButton({text: "${tr.Refresh}", icon: "apps/everlinked/images/table_refresh.png", cls: "x-btn-text-icon",handler:function(){document.location.reload();}});
+
+
+}
+
+function addRoom(){
+	openDocumentEditor('${sd.EverLinked_DBNAME}','CSCHAT_ROOM',-1,null,doSaveRoom,400,300,'${tr.AddRoom}')
+
+	//openNewWindow('${tr.AddRoom}',"ELUtilities?Service=gen&action=showInsertForm&object=RoomImpl&Template=apps/everlinked/templates/frm_insert.htm",false,'icon_add',400,290);
+}
+function doSaveRoom(rec,xml){		
+		
+		document.forms.send.fields.value=xml;
+		document.forms.send.submit()
+	}
+function deleteRoom(id,name){
+var newName=ESdecode(name);
+ if(confirm("${tr.AreYouSureYouWantToDelete} \""+newName+"\" ?")){
+		document.forms.work.Service.value='gen'; 
+		document.forms.work.id.value=id;
+		document.forms.work.action.value='delete';
+		document.forms.work.object.value='RoomImpl';
+		document.forms.work.submit();
+	}
+}
+
+function deleteRoomContainer(id,name){
+var newName=ESdecode(name);
+ if(confirm("${tr.AreYouSureYouWantToDelete} \""+newName+"\" ?")){
+		document.forms.work.Service.value='Chat'; 
+		document.forms.work.id.value=id;
+		document.forms.work.action.value='deleteRoom';
+		document.forms.work.submit();
+	}
+}
+
+function addSession(roomId){
+	openNewWindow('${tr.AddSession}',"ELUtilities?Service=Chat&action=getRoomUsers&reaction=AddSession&RoomId="+roomId+"&SpaceId="+SPACE_ID+"&Template=apps/everlinked/templates/chat/addSession.htm",false,'icon_add',500,290);
+}
+
+function ViewSession(roomId){
+	parent.openNewTab('${tr.SessionsList}',"ELUtilities?Service=Chat&action=getRoomSessions&RoomId="+roomId+"&Template=apps/everlinked/templates/chat/listSessions.htm");
+}
+
+
+function editUsers(roomId){
+	openNewWindow('${tr.RoomUsers}',"ELUtilities?Service=Chat&action=getRoomUsers&RoomId="+roomId+"&Template=apps/everlinked/templates/chat/roomUsers.htm",false,'icon_users');
+
+}
+function updateRoom(roomid){
+	openDocumentEditor('${sd.EverLinked_DBNAME}','CSCHAT_ROOM',roomid,null,doSaveRoom,400,300,'${tr.ModifyRoom}')
+
+}
+function filter(user){
+if(user!=document.forms.work.filter.value){
+	document.forms.work.filter.value=user;
+	document.forms.work.submit();
+}
+
+}
+
+</script>
+</head>
+<body onload="init()" scroll="true">
+<div><div id="toolbar"></div></div>
+<img id="openImg" src="apps/everlinked/images/minus.gif"<if fmroot.el.Rooms.UserRoom.@count._text != "0"> onClick="showHideDiv(this,'userRoom')" style="cursor:pointer"</if>><b <if fmroot.el.Rooms.UserRoom.@count._text != "0">onClick="showHideDiv('openImg','userRoom')" style="cursor:pointer"</if>>${tr.UserRoom}</b>(${fmroot.el.Rooms.UserRoom.@count._text})
+<hr>
+<div id="userRoom"> 
+<table  id='tab' width="100%" cellpadding="0" cellspacing="0" border=0>
+
+
+<list fmroot.el.Rooms.UserRoom.RoomImpl as room>
+		<tr class="user_room"  height='20px'>
+			<td width="60"><img id="img_${room.id._text}" src="apps/everlinked/images/plus.gif" onClick="showHideDiv(this,'tr_${room.id._text}')" style="cursor:pointer"> 
+						   <img src="apps/everlinked/images/chat.gif"/> 
+						  
+			
+			</td>
+		
+			<td width="200" align="left" align="right" onClick="showHideDiv('img_${room.id._text}','tr_${room.id._text}')" style="cursor:pointer"> 
+				<b>${room.title._text}</b> (${room.visibility._text})
+			</td>
+			
+			
+			<td width="" align="left">
+			
+				<div id="div_btn_${room.id._text}">
+					
+					<img src="apps/everlinked/images/user_edit.png" style="cursor:pointer" title="${tr.Users}"
+						onClick="editUsers('${room.id._text}')"
+					/>
+					
+					<img src="apps/everlinked/images/cog_edit.png" style="cursor:pointer" title="${tr.Modify}"
+						onClick="updateRoom('${room.id._text}')"
+					/>
+					
+					<img src="apps/everlinked/images/delete.gif" style="cursor:pointer" title="${tr.Delete}"
+						onClick="deleteRoomContainer('${room.id._text}','${room.title.@jsValue._text}')"/>
+					&nbsp;&nbsp;&nbsp;	
+					<img src="apps/everlinked/images/add.gif" style="cursor:pointer" title="${tr.AddSession}"
+						onClick="addSession('${room.id._text}')"/>
+					<img src="apps/everlinked/images/application_view_list.png" style="cursor:pointer" title="${tr.ViewSessions}"
+						onClick="ViewSession('${room.id._text}')"/>
+				</div>
+			</td>
+			<td width="*">&nbsp;</td>
+		</tr>
+		<tr style="display:none" id="tr_${room.id._text}">
+			<td>	
+			&nbsp;&nbsp;
+			</td>
+			<td colspan="4" >
+				<li>${tr.Name}:<i> ${room.title._text}</i><br>
+											<li>${tr.CreatedBy}:<i> ${room.userCode._text}, ${room.creDate._text}<if room.modDate._text!="">  ${tr.AndModified} ${room.modDate._text} </if></i><br>
+											
+				
+			</td>
+		</tr>
+		<tr height="5"><td colspan="5"></td></tr>
+</list>
+</table>
+</div>
+
+
+
+
+<img id="closedimg"src="apps/everlinked/images/plus.gif" <if fmroot.el.Rooms.UserParticipantRoom.@count._text != "0">onClick="showHideDiv(this,'participantRoom')" style="cursor:pointer"</if>><b <if fmroot.el.Rooms.UserParticipantRoom.@count._text != "0">onClick="showHideDiv('closedimg','participantRoom')"  style="cursor:pointer"</if>>${tr.UserParticipantRooms}</b>(${ fmroot.el.Rooms.UserParticipantRoom.@count._text})
+<hr>
+<div id="participantRoom" style="display:none">
+
+<table id='tab2' width="100%" cellpadding="0" cellspacing="0">
+
+<list fmroot.el.Rooms.UserParticipantRoom.RoomImpl as room>
+		<tr class="user_room"  height='20px'>
+			
+			<td width="60"><img id="img_${room.id._text}" src="apps/everlinked/images/plus.gif" onClick="showHideDiv(this,'tr_${room.id._text}')" style="cursor:pointer"> 
+						   <img src="apps/everlinked/images/chat.gif"/> 
+						  
+			
+			</td>
+		
+			<td width="200" align="left" align="right" onClick="showHideDiv('img_${room.id._text}','tr_${room.id._text}')" style="cursor:pointer"> 
+				<b>${room.title._text}</b> (${room.visibility._text})
+			</td>
+			
+			
+			<td width="" align="left">
+			
+				<div id="div_btn_${room.id._text}">
+					<if fmroot.el.Rooms.@right._text =="1" ||fmroot.el.Rooms.@right._text =="2">
+					<img src="apps/everlinked/images/user_edit.png" style="cursor:pointer" title="${tr.Users}"
+						onClick="editUsers('${room.id._text}')"
+					/>
+					
+					<img src="apps/everlinked/images/cog_edit.png" style="cursor:pointer" title="${tr.Modify}"
+						onClick="updateRoom('${room.id._text}')"
+					/>
+					
+					<img src="apps/everlinked/images/delete.gif" style="cursor:pointer" title="${tr.Delete}"
+						onClick="deleteRoomContainer('${room.id._text}','${room.title.@jsValue._text}')"/>
+					&nbsp;&nbsp;&nbsp;	
+					<img src="apps/everlinked/images/add.gif" style="cursor:pointer" title="${tr.AddSession}"
+						onClick="addSession('${room.id._text}')"/>
+					</if>	
+					<img src="apps/everlinked/images/application_view_list.png" style="cursor:pointer" title="${tr.ViewSessions}"
+						onClick="ViewSession('${room.id._text}')"/>
+				</div>
+			</td>
+			<td width="*">&nbsp;</td>
+		</tr>
+		<tr style="display:none" id="tr_${room.id._text}">
+		   <td>	
+			&nbsp;&nbsp;
+			</td>
+			<td colspan="4" >
+				<li>${tr.Name}:<i> ${room.title._text}</i><br>
+											<li>${tr.CreatedBy}:<i> ${room.userCode._text}, ${room.creDate._text}<if room.modDate._text!="">  ${tr.AndModified} ${room.modDate._text} </if></i><br>
+											
+				
+			</td>
+		</tr>
+		<tr height="5"><td colspan="5"></td></tr>
+</list>
+</table>
+</div>
+
+
+
+
+
+
+<img id="closedimg"src="apps/everlinked/images/plus.gif" <if fmroot.el.Rooms.UserParticipantSession.@count._text != "0">onClick="showHideDiv(this,'participantsess')" style="cursor:pointer"</if>><b <if fmroot.el.Rooms.UserParticipantSession.@count._text != "0">onClick="showHideDiv('closedimg','participantsess')"  style="cursor:pointer"</if>>${tr.UserParticipantSession}</b>(${ fmroot.el.Rooms.UserParticipantSession.@count._text})
+<hr>
+<div id="participantsess" style="display:none">
+
+<table id='tab2' width="100%" cellpadding="0" cellspacing="0">
+
+<list fmroot.el.Rooms.UserParticipantSession.RoomImpl as room>
+		<tr class="user_room"  height='20px'>
+			
+			<td width="60"><img id="img_${room.id._text}" src="apps/everlinked/images/plus.gif" onClick="showHideDiv(this,'tr_${room.id._text}')" style="cursor:pointer"> 
+						   <img src="apps/everlinked/images/chat.gif"/> 
+						  
+			
+			</td>
+		
+			<td width="200" align="left" align="right" onClick="showHideDiv('img_${room.id._text}','tr_${room.id._text}')" style="cursor:pointer"> 
+				<b>${room.title._text}</b> (${room.visibility._text})
+			</td>
+			
+			
+			<td width="" align="left">
+			
+				<div id="div_btn_${room.id._text}">
+					<if fmroot.el.Rooms.@right._text =="1" ||fmroot.el.Rooms.@right._text =="2">
+					<img src="apps/everlinked/images/user_edit.png" style="cursor:pointer" title="${tr.Users}"
+						onClick="editUsers('${room.id._text}')"
+					/>
+					
+					<img src="apps/everlinked/images/cog_edit.png" style="cursor:pointer" title="${tr.Modify}"
+						onClick="updateRoom('${room.id._text}')"
+					/>
+					
+					<img src="apps/everlinked/images/delete.gif" style="cursor:pointer" title="${tr.Delete}"
+						onClick="deleteRoomContainer('${room.id._text}','${room.title.@jsValue._text}')"/>
+					&nbsp;&nbsp;&nbsp;	
+					<img src="apps/everlinked/images/add.gif" style="cursor:pointer" title="${tr.AddSession}"
+						onClick="addSession('${room.id._text}')"/>
+					</if>	
+					<img src="apps/everlinked/images/application_view_list.png" style="cursor:pointer" title="${tr.ViewSessions}"
+						onClick="ViewSession('${room.id._text}')"/>
+				</div>
+			</td>
+			<td width="*">&nbsp;</td>
+		</tr>
+		<tr style="display:none" id="tr_${room.id._text}">
+		   <td>	
+			&nbsp;&nbsp;
+			</td>
+			<td colspan="4" >
+				<li>${tr.Name}:<i> ${room.title._text}</i><br>
+											<li>${tr.CreatedBy}:<i> ${room.userCode._text}, ${room.creDate._text}<if room.modDate._text!="">  ${tr.AndModified} ${room.modDate._text} </if></i><br>
+											
+				
+			</td>
+		</tr>
+		<tr height="5"><td colspan="5"></td></tr>
+</list>
+</table>
+</div>
+
+
+<img id="closedimg"src="apps/everlinked/images/plus.gif" <if fmroot.el.Rooms.PublicRooms.@count._text != "0">onClick="showHideDiv(this,'publicroom')" style="cursor:pointer"</if>><b <if fmroot.el.Rooms.PublicRooms.@count._text != "0">onClick="showHideDiv('closedimg','publicroom')"  style="cursor:pointer"</if>>${tr.PublicRooms}</b>(${ fmroot.el.Rooms.PublicRooms.@count._text})
+<hr>
+<div id="publicroom" style="display:none">
+
+<table id='tab2' width="100%" cellpadding="0" cellspacing="0">
+
+<list fmroot.el.Rooms.PublicRooms.RoomImpl as room>
+		<tr class="user_room"  height='20px'>
+			
+			<td width="60"><img id="img_${room.id._text}" src="apps/everlinked/images/plus.gif" onClick="showHideDiv(this,'tr_${room.id._text}')" style="cursor:pointer"> 
+						   <img src="apps/everlinked/images/chat.gif"/> 
+						  
+			
+			</td>
+		
+			<td width="200" align="left" align="right" onClick="showHideDiv('img_${room.id._text}','tr_${room.id._text}')" style="cursor:pointer"> 
+				<b>${room.title._text}</b> (${room.visibility._text})
+			</td>
+			
+			
+			<td width="" align="left">
+			
+				<div id="div_btn_${room.id._text}">
+					<if fmroot.el.Rooms.@right._text =="1" ||fmroot.el.Rooms.@right._text =="2">
+					<img src="apps/everlinked/images/user_edit.png" style="cursor:pointer" title="${tr.Users}"
+						onClick="editUsers('${room.id._text}')"
+					/>
+					
+					<img src="apps/everlinked/images/cog_edit.png" style="cursor:pointer" title="${tr.Modify}"
+						onClick="updateRoom('${room.id._text}')"
+					/>
+					
+					<img src="apps/everlinked/images/delete.gif" style="cursor:pointer" title="${tr.Delete}"
+						onClick="deleteRoomContainer('${room.id._text}','${room.title.@jsValue._text}')"/>
+					&nbsp;&nbsp;&nbsp;	
+					<img src="apps/everlinked/images/add.gif" style="cursor:pointer" title="${tr.AddSession}"
+						onClick="addSession('${room.id._text}')"/>
+					</if>	
+					<img src="apps/everlinked/images/application_view_list.png" style="cursor:pointer" title="${tr.ViewSessions}"
+						onClick="ViewSession('${room.id._text}')"/>
+				</div>
+			</td>
+			<td width="*">&nbsp;</td>
+		</tr>
+		<tr style="display:none" id="tr_${room.id._text}">
+		   <td>	
+			&nbsp;&nbsp;
+			</td>
+			<td colspan="4" >
+				<li>${tr.Name}:<i> ${room.title._text}</i><br>
+											<li>${tr.CreatedBy}:<i> ${room.userCode._text}, ${room.creDate._text}<if room.modDate._text!="">  ${tr.AndModified} ${room.modDate._text} </if></i><br>
+											
+				
+			</td>
+		</tr>
+		<tr height="5"><td colspan="5"></td></tr>
+</list>
+</table>
+</div>
+
+<form name="work" action="ELUtilities" method="post">
+   
+	<input type="hidden" name="Service" value="Chat"/>
+	<input type="hidden" name="action" value="${fmroot.el.@type._text}"/>
+	<input type="hidden" name="type" value="${fmroot.el.@type._text}"/>
+	<input type="hidden" name="cip" value="${fmroot.el.@cip._text}"/>	
+	<input type="hidden" name="SpaceId" value="${fmroot.el.Rooms.@spaceId._text}"/>
+	<input type="hidden" name="id" value=""/>
+	<input type="hidden" name="object" value=""/>
+	<input type="hidden" name="filter" value="${fmroot.el.@filter._text}"/>
+	<input type="hidden" name="Template" value=""/>
+	<input type="hidden" name="redirect" value="ELUtilities?Service=Chat;action=RoomList;SpaceId=${fmroot.el.Rooms.@spaceId._text};Template=apps/everlinked/templates/chat/listRooms.htm"/>
+	
+</form>
+<form name="send" action="ELUtilities" method="post">
+	<input type="hidden" name="Service" value="gen"/>
+	<input type="hidden" name="action" value="save"/>
+	<input type="hidden" name="SpaceId" value="${fmroot.el.Rooms.@spaceId._text}"/>
+	<input type="hidden" name="fields" value=""/>
+	<input type="hidden" name="object" value="RoomImpl"/>
+	<input type="hidden" name="redirect" value="ELUtilities?Service=Chat;action=RoomList;SpaceId=${fmroot.el.Rooms.@spaceId._text};Template=apps/everlinked/templates/chat/listRooms.htm"/>
+	
+</form>
+
+</body>
+</html>

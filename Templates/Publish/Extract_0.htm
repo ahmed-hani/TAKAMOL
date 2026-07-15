@@ -1,0 +1,202 @@
+<html>
+<!-- template gRecord.htm -->
+<head>
+<!-- Version : $Revision: 1.18 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.RecordDisplay}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<script>
+function fLoader() {
+  if ((parent != undefined) && (parent.header != undefined)
+      && (parent.header.document.forms.work != undefined)
+      && (parent.header.document.forms.work.uploadform != undefined))
+    parent.header.document.forms.work.uploadform.style.display='';
+}
+
+
+function fVisu(sDBName, sTableName, sTableKey, sRelTableKey) {
+  var vForm = document.forms.keys;
+  var vRed="";
+  var vKeys="";
+
+  vRed+= "GetRecords?Template=Records/frmIdents&DBName=" + sDBName + "&TableName=" + sTableName;
+  document.forms.send.redirect.value=vRed;
+
+
+  for (i = 0; i < vForm.elements.length; i++) {
+    var vElt =  vForm.elements[i];
+    if (vElt.tagName == 'INPUT')
+    {
+      var vTableKey=vElt.getAttribute('TableKey');
+      if (vTableKey == sTableKey)
+      {
+        var vRecordKey=vElt.getAttribute('RecordKey');
+        if (vKeys == "")
+          vKeys+=vRecordKey;
+        else
+          vKeys+=","+vRecordKey;
+      }
+    }
+  }
+  document.forms.send.Value.value=vKeys;
+  document.forms.send.submit();
+}
+
+
+</script>
+</head>
+
+
+
+<!--
+<params>
+  <assign TableKey = "${sd.${DBName}-${TableName}-Key}">
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <Mode>show</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <rs>records</rs>
+    <Keys>${Code}</Keys>
+    <CharSet></CharSet>
+    <LinkType>both</LinkType>
+    <ProcessLF>yes</ProcessLF>
+    <VersionNbr>${Version}</VersionNbr>
+  </param>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <TableName>CSLINKS</TableName>
+    <Mode>show</Mode>
+    <generic>yes</generic>
+    <command>select L.TableKey, L.RelTableKey, T.TableName, T.DBName, count(*) as NBCOUNT from CSLINKS L,
+      CSTABLES T where L.relrecordkey = ${Code}
+      and L.reltablekey = ${TableKey}
+      And L.Tablekey=T.DKEY group by L.TableKey, L.RelTableKey, T.TableName, T.DBName
+    </command>
+    <OrderBy></OrderBy>
+    <rs>TLINKS</rs>
+  </param>
+    <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <TableName>CSDOCS</TableName>
+    <command>select * from CSDOCS where tablename in (select tablename from CSTABLES where dbtable in (select dbtable from CSTABLES where tablename='${TableName}')) and  dbname='${DBName}' and recordkey in (${Code})</command>
+    <rs>CSDOCS</rs>
+    <OrderBy></OrderBy>
+  </param>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <TableName>CSLINKS</TableName>
+    <Mode>show</Mode>
+    <generic>yes</generic>
+    <command>select TableKey, RecordKey from CSLINKS where RelRecordKey = ${Code}
+      and RelTableKey = ${TableKey}
+    </command>
+    <rs>KLINKS</rs>
+    <OrderBy></OrderBy>
+  </param>
+</params>
+
+<assign sShow="">
+<if Version>
+  <if ""!=Version>
+    <assign sShow="all">
+  </if>
+</if>
+-->
+
+
+
+<body class="record" csTableName="${TableName}" csDBName="${DBName}" onload="fLoader();">
+<form id="work" method="POST" action="">
+  <foreach record in records>
+  <table class="TableDefault" border="1" style="border-collapse: collapse" csUKValue="${record.UniqueKeyValue}">
+    <caption><b>${records_TableDesc}</b></caption>
+    <assign ref = field.group>
+    <foreach field in record.fields>
+      <if field.value || ("all"==sShow ) >
+        <if field.group != ref>
+        <tr>
+          <td colspan="2" style="background-color: #008080; color:#FFFFFF"><b>${field.group}</b></td>
+          <assign ref = field.group>
+        </tr>
+        </if>
+        <tr <if field.csDiff>class="${field.csDiff}"</if> >
+          <td <if field.csDiff>class="${field.csDiff}"</if> width="25%" ><b>${field.desc}</b></td>
+          <td <if field.csDiff>class="${field.csDiff}"</if> >
+          <if field.links>
+            <foreach lnk in field.links>
+              <a href="GetRecords?Template=Records/frmRecord&DBName=${lnk.DBName}&TableName=${lnk.TableName}&Code=${lnk.RealValue}&dtlb=display:none" target="_self">
+                ${lnk.VisibleValue}
+              </a>
+              <br/>
+            </foreach>
+          <else>
+            ${field.value}
+          </if>
+        </td>
+      </tr>
+      </if>
+    </foreach>
+  </table>
+  </foreach>
+</form>
+
+<if TLINKS>
+<if TLINKS[0].NBCOUNT!="0">
+  <form id="link" method="POST" action="">
+  <table class="TableDefault" border="1" style="border-collapse: collapse" csUKValue="">
+    <caption><b>${tr.Links}</b></caption>
+    <tr>
+      <td colspan="2">
+        <b>${tr.LinkNbr}</b>
+      </td>
+      <td colspan="2">
+        <b>${tr.LinkedTable}</b>
+      </td>
+    </tr>
+    <foreach Link in TLINKS>
+      <tr>
+        <td colspan="2">
+          ${Link.NBCOUNT}
+        </td>
+        <td colspan="2">
+          <a href="javascript: fVisu('${Link.DBNAME}', '${Link.TABLENAME}', '${Link.TABLEKEY}', '${Link.RELTABLEKEY}');" target="_self">${Link.TABLENAME}</a>
+        </td>
+      </tr>
+    </foreach>
+  </form>
+
+  <form id="keys" method="POST" action="">
+    <foreach kLink in KLINKS>
+      <input id="Link${kLink.csRow}" name="Link${kLink.csRow}" type="hidden" TableKey="${kLink.TABLEKEY}" RecordKey="${kLink.RECORDKEY}" />
+    </foreach>
+  </form>
+</if>
+</if>
+
+<if CSDOCS>
+  <hr>
+  <p>
+  <foreach csdoc in CSDOCS>
+  <if csdoc.DOCPATH><a href="GetDoc?UniqueKeyValue=${csdoc.DKEY}">${csdoc.DOCNAME}</a><else><i>${tr.NoDescription}</i></if><br/>
+  </foreach>
+  </p>
+</if>
+
+<form id="send" method="POST" action="SetAttribute">
+<input type="hidden" id="Template" name="Template" value="AutoClose">
+<input type="hidden" id="redirect" name="redirect" value="">
+<input id="Name" name="Name" type="hidden" value="keys" />
+<input id="Value" name="Value" type="hidden" value="" />
+</form>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+</body>
+</html>
+

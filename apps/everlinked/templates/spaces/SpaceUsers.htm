@@ -1,0 +1,282 @@
+<html>
+	<head>
+		<!-- version : $Revision$  -->
+		<!-- Template : ${Template} -->
+
+		<title>${tr.CreateAndModify}</title>
+		<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />		
+		<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script>
+	 	<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script> 
+	 	<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/tools.js"></script>
+	 	<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></script>
+		<link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+		<script>
+		if ((typeof Range !== 'undefined') && !Range.prototype.createContextualFragment) {
+		    Range.prototype.createContextualFragment = function(html) {
+		        var frag = document.createDocumentFragment(); 
+		        var div = document.createElement('div');
+		        frag.appendChild(div);
+		        div.outerHTML = html;
+		        return frag;
+		    };
+		}
+			var store1,sm,grid,Field,usersWin;
+			var ContactsPerPage = 20;
+			var storeUrl = "";
+			var trFirst ="${tr.First}";
+			var trLast ="${tr.Last}";
+			var trNext="${tr.Next}";
+			var trPrevious ="${tr.Previous}";
+			var trRefresh ="${tr.Refresh}";  
+			var trOf  ="${tr.Of}"; 
+			var trPage ="${tr.Page}";
+			var trContactsPerPage = "${tr.ContactsPerPage}"; 
+			var trNoContactsToDisplay = "${tr.NoContactsToDisplay}";
+			var trContacts = "${tr.Contacts}";
+			
+			
+			Ext.namespace('Ext.ux');
+
+			Ext.ux.PageSizePlugin = function(itemsPerPageText) {
+				this.itemsPerPageText = itemsPerPageText || "items per page";
+				Ext.ux.PageSizePlugin.superclass.constructor.call(this, {
+					store: new Ext.data.SimpleStore({
+						fields: ['text', 'value'],
+						data:  [['10', 10], ['20', 20], ['30', 30], ['50', 50], ['100', 100],['200', 200]]
+					}),
+					mode: 'local',
+					displayField: 'text',
+					valueField: 'value',
+					editable: false,
+					allowBlank: false,
+					triggerAction: 'all',
+					width: 50
+				});
+			};
+			
+			Ext.extend(Ext.ux.PageSizePlugin, Ext.form.ComboBox, {
+				init: function(paging) {
+					paging.on('render', this.onInitView, this);
+				},
+				
+				onInitView: function(paging) {
+					paging.add('-',this.itemsPerPageText,this);
+					this.setValue(paging.pageSize);
+					this.on('select', this.onPageSizeChanged, paging);
+				},
+				
+				onPageSizeChanged: function(combo) {
+					this.pageSize = parseInt(combo.getValue());
+					ContactsPerPage = combo.getValue();
+					var sUrl = getUrlStore();
+					loadGrid(sUrl);
+				}
+			});
+			Ext.onReady(function(){
+				Ext.QuickTips.init();
+				var xg = Ext.grid;
+				Field = Ext.data.Record.create([
+					{name: 'dkey', type: 'string'},
+					{name: 'usercode', type: 'string'},          
+					{name: 'fullName', type: 'string'},
+					{name: 'permission', type: 'string'}
+				]);
+				 
+				 
+				storeUrl = 'ELUtilities?Service=Space&action=getUsers&SpaceId=${SpaceId}&MaxRows='+ContactsPerPage;;  
+				store1 = new Ext.data.Store({
+					proxy: new Ext.data.HttpProxy({url:storeUrl}),
+					reader: new Ext.data.XmlReader({ record: 'user', id: 'dkey', totalRecords:'UserCount'}, Field)
+				});
+				store1.load();
+				
+				
+	
+				sm = new xg.CheckboxSelectionModel();
+				var cm = new xg.ColumnModel([
+					sm,
+					{
+						header: "${tr.UserCode}", 
+						width: '32%', 
+						dataIndex: 'usercode', 
+						sortable: true,
+						fixed:false
+					},
+					{
+						header: "${tr.fullName}", 
+						width: '32%', 
+						dataIndex: 'fullName', 
+						sortable: true,
+						fixed:false
+					},
+					{
+						header: "${tr.Permission}", 
+						width: '32%', 
+						dataIndex: 'permission', 
+						sortable: true,
+						fixed:false
+					}
+				]);
+				
+				paging= new Ext.PagingToolbar({
+			            pageSize: ContactsPerPage,
+			            store: store1,
+			            displayInfo: true,
+			           	plugins: [new Ext.ux.PageSizePlugin(trContactsPerPage)],
+			           	displayMsg: trContacts + " {0} - {1} "+ trOf+" {2}",
+			            emptyMsg: trNoContactsToDisplay,
+			            onClick: function(which){
+						    if(which == 'refresh'){
+						      var strUrl = getUrlStore();
+						      loadGrid(strUrl);
+						      return;
+						    }
+						    this.constructor.prototype.onClick.apply(this, arguments);
+					    }          
+			        });
+			
+			     paging.firstText= trFirst;
+			     paging.lastText = trLast;
+			     paging.nextText = trNext;
+			     paging.prevText = trPrevious;
+			     paging.refreshText = trRefresh;  
+			     paging.afterPageText = trOf +" {0}"; 
+			     paging.beforePageText = trPage; 
+				
+				
+				grid = new xg.GridPanel({
+					id:'xmlTablesGrid',
+					region:'center',
+					autoScroll:true,
+					store: store1,
+					cm: cm,
+					bbar:paging,
+					sm: sm,
+					viewConfig: {
+				            forceFit: true
+				    }	 
+				});
+			 
+				var toolbar= new Ext.Toolbar({
+					id:'tbr',
+					region:'north',                   
+					items:[
+						{text:'${tr.AddNewRow}', id:'btn_Add',	iconCls: 'icon_add', handler:addUserToSpace},
+						{text:'${tr.DeleteRow}', id:'btn_Delete', iconCls: 'icon_delete', handler:deleteSpaceUsers}
+					]
+				});
+				
+				
+				viewport = new Ext.Viewport({layout:'border', items:[toolbar,grid]});
+			});
+			
+			function getUrlStore(){
+				var url = "";
+				if(storeUrl!=""){		
+				    if(storeUrl.indexOf("&MaxRows=")!=-1){
+						storeUrl = storeUrl.substring(0,storeUrl.indexOf("&MaxRows="));
+					}
+					url = storeUrl +'&MaxRows='+ContactsPerPage;
+				}
+				return url;
+			}
+
+			function loadGrid(url){
+				if(url && url!=""){
+					url = unescape(url);
+					storeUrl = url;
+					store1.proxy.conn.url = url;
+				}
+				store1.reload();
+			}
+			
+			function addUserToSpace(){
+				var win_name = "${tr.AddSpaceUsers}";
+				var extId=Ext.id();
+				var toolbar= new Ext.Toolbar({
+					id:'tbr',
+					region:'north',                   
+					items:[
+						{text:'${tr.Add}', id:'btn_Add',iconCls: 'icon_add',
+								 handler:function(){
+					      			var doc=window.frames[extId];		
+					      			doc.checkUsers(doclose);
+					      			}},
+						{text:'${tr.CheckName}', id:'btn_CheckName', iconCls: 'icon_checkName',
+						 handler:function(){
+					      			var doc=window.frames[extId];		
+					      			doc.checkName();
+					      			}},
+						{text:'${tr.AddressBook}', id:'btn_AddressBook', iconCls: 'icon_addressBook',
+							handler:function(){
+								var doc=window.frames[extId];
+								doc.openUsersSearch();
+							}}
+					]
+				})
+				usersWin = openNewUsersWindow(win_name,'ShowPage?SpaceId=${SpaceId}&Template=apps/everlinked/templates/spaces/addSpaceUsers.htm',false,850,460,false,toolbar,extId);
+			}
+			
+			function deleteSpaceUsers(){
+				if(confirm("${tr.AreYouSureYouWantToDeleteTheFollowingUsers?}")){
+					var ids="";
+					var recs=sm.getSelections();
+					if(sm.getCount()>0){
+						var ids="";
+						for(var i=0;i<recs.length;i++){
+							if(ids!=""){
+								ids+=","+recs[i].id;
+							}else{
+								ids+=recs[i].id;
+							}
+						}
+					}
+					var url="ELUtilities?Service=Space&action=deleteUsers&users="+ids+"&spaceId=${SpaceId}";
+					var retemp = SendXmlHttp(url);
+					var xmlDoc = XmlDocument.create();
+					try{
+						xmlDoc.loadXML(retemp);
+					}catch(e){
+						alert(e.message); 
+					}
+				}
+				store1.reload();
+			}
+			
+			
+			function doclose(){
+				usersWin.close();
+				store1.reload();
+			}		
+ 
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+			
+			
+		</script>
+		
+		<style>
+			.icon_add {
+				background-image:url(apps/everlinked/images/add.gif) !important;
+			}
+			.icon_submit {
+				background-image:url(apps/everlinked/images/Done.gif) !important;
+			}
+			.icon_delete {
+				background-image:url(apps/everlinked/images/delete.gif) !important;
+			}
+			.icon_refresh {
+				background-image:url(apps/everlinked/images/table_refresh.png)!important;
+			}
+			.icon_addressBook {
+				background-image:url(apps/everlinked/images/Running.gif)!important;
+			}
+			.icon_checkName {
+				background-image:url(apps/everlinked/images/Check.gif)!important;
+			}
+		</style>
+	</head>
+	
+	<body>
+		
+	</body>
+</html>

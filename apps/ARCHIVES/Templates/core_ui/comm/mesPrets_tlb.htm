@@ -1,0 +1,154 @@
+<html
+<if "${se.language}"=="AR"> dir="rtl" <else> dir="ltr" </if>
+>
+<head>
+<!-- Version  : $Revision: 1.17.2.5 $ -->
+<!-- Template : ${Template} -->
+<title>${tr.EverSuite} - ${tr.Results}</title>
+<meta http-equiv="pragma" content="no-cache">
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+<script src="scripts/jquery-ui/js/jquery-1.6.2.min.js" type="text/javascript"></script>
+<style>
+    img {
+        position:relative;
+        top:1px;
+        margin-left:10px;
+    }
+    a {
+        font-size:.8em;
+    }
+</style>
+<script language="JavaScript" type="text/javascript">
+    var CUR_PRET;
+    function montreElems(keypret) {
+        var vurl = "GetRecords?DBName=${sd.ArchiveDatabase}&TableName=PRET_ELEM";
+        //var whereCond = "PRE_KEY = " + keypret;
+        var whereCond = '<criteria oper="AND" ><criterion field="PRE_KEY" oper="EQ" >'
+                + keypret + '</criterion></criteria>';
+        var OrderCond = "PEL_ELEM_CODE";
+        vurl += "&Where=" + whereCond + "&ContextParams=R.LIST.OrderBy="
+                + OrderCond;
+        <if mesPretsEtat == "10">
+        vurl += ";R.LIST_NO_CHECK=yes";
+        <else>
+        vurl += ";R.SPECIALCOL=PEL_ETAT;R.SPECIALCOLSCRIPT=apps/ARCHIVES/Templates/core_ui/comm/btn_pretElem.js";
+        </if>
+
+        vurl += ";R.LIST.MaxRows=50;R.ONCLICK_TARGET=mprets_tlb;R.ONCLICK_SRC=elems&Template=apps/ARCHIVES/Templates/core_ui/Records/gIdents";
+        window.open(vurl, 'elems');
+    }
+
+    function localdeletePretElems() {
+        var frmp = findFrame("elems");
+        if (frmp != undefined) {
+            var docp = frmp.document;
+            var tt = getSelectedKeys(docp);
+            deletePretElem(tt);
+        }
+    }
+
+    function deletePretElem(key) {
+        var frm = document.forms.deleteelem;
+        if (key.length > 0) {
+            frm.PretCle.value = CUR_PRET;
+            frm.ElemsCles.value = key;
+            frm.submit();
+        }
+    }
+
+    function clickedOnRecord(srcFrame, key) {
+        if (srcFrame == "elems") {
+        }
+        if (srcFrame == "prets") {
+            CUR_PRET = key;
+            if (key != "") {
+                montreElems(key);
+            } else {
+                window.open("ShowPage?Template=/apps/ARCHIVES/Templates/blank&UseFM=yes","elems");
+            }
+        }
+    }
+
+    function onLoad() {
+        var vurl = "GetRecords?DBName=${sd.ArchiveDatabase}&TableName=PRET";
+        var whereCond = "<CRITERIA><INTEROPERATOR>AND</INTEROPERATOR><CRITERION><FIELD>PRE_ETAT</FIELD><OPERATOR>EQ</OPERATOR><VALUE>"
+                + "${mesPretsEtat}"
+                + "</VALUE><CASESENSITIVE>true</CASESENSITIVE></CRITERION><CRITERION><FIELD>PRE_CREUSER</FIELD><OPERATOR>EQ</OPERATOR><VALUE>"
+                + "${se.ARCH_ENV_USER_USERCODE}"
+                + "</VALUE><CASESENSITIVE>true</CASESENSITIVE></CRITERION></CRITERIA>";
+        var OrderCond = "PRE_CREDATE";
+
+        vurl += "&ContextParams=R.LIST.Where=" + whereCond + ";R.LIST.OrderBy=" + OrderCond;
+        <if mesPretsEtat == "10">
+        vurl += ";R.LIST_NO_CHECK=yes";
+        </if>
+        vurl += ";R.LIST.MaxRows=50;R.ONCLICK_TARGET=mprets_tlb;R.ONCLICK_SRC=prets&Template=apps/ARCHIVES/Templates/core_ui/Records/gIdents";
+        window.open(vurl, 'prets');
+    }
+
+    /* Actions from toolbar */
+
+    function valideSaisie() {
+        var frameprets = findFrame("prets");
+        var doc = frameprets.document;
+        var tt = getSelectedKeys(doc);
+        var frm = document.forms.pretvalidesaisie;
+        if (tt.length > 0) {
+            frm.PretsCles.value = tt;
+            frm.submit();
+        }
+    }
+
+    function annuleDemande() {
+        var doc = findFrame('prets').document;
+        var tt = getSelectedKeys(doc);
+        var frm = document.forms.pretannuledemande;
+        if (tt.length > 0) {
+            frm.PretsCles.value = tt;
+            frm.submit();
+        }
+    }
+</script>
+</head>
+
+<foreach cstables in CSTABLES>
+    <assign DBTable=cstables.DBTABLE>
+</foreach>
+
+<body onLoad="onLoad();">
+    <form id="work" method="POST" action="">
+        <if mesPretsEtat=="0">
+            <a href="#" onclick="valideSaisie();" title="${tr.Confirm}"><span><img src="icons/icon16/icon_check.png"/></span></a>&nbsp;
+        </if>
+        <if mesPretsEtat== "0" || mesPretsEtat=="5">
+            <a href="#" onclick="annuleDemande(findFrame('prets').document)" title="${tr.Delete}"><span><img src="icons/icon16/icon_cancel.png"/></span></a>&nbsp;
+        </if>
+        <a href="#" onclick="localdeletePretElems()" title="${tr.Remove}" <if mesPretsEtat=="10">style="display:none"</if> id="divL5"><span><img src="icons/icon16/icon_bin.png"/></span></a>
+    </form>
+
+    <form id="pretannuledemande" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" value="CommPretsSupprime" />
+        <input name="redirect" id="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=prets;frm2Clear=elems;UseFM=yes" type="Hidden" />
+        <input type="hidden" id="PretsCles" name="PretsCles" value="" />
+    </form>
+
+    <form id="pretvalidesaisie" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" value="CommPretsValideSaisie" />
+        <input name="redirect" id="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=prets;frm2Clear=elems;UseFM=yes" type="Hidden" />
+        <input type="hidden" id="PretsCles" name="PretsCles" value="" />
+    </form>
+
+    <form id="deleteelem" method="POST" action="Archives" target="hframe">
+        <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+        <input type="hidden" id="Action" name="Action" size="50" value="CommPretEnleveElements" />
+        <input type="hidden" id="ElemsCles" name="ElemsCles" value="" />
+        <input type="hidden" id="PretCle" name="PretCle" value="" />
+        <input name="redirect" id="redirect" value="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/refreshGIdent;frmName=elems;frmName2=prets;UseFM=yes" type="Hidden" />
+    </form>
+
+</body>
+</html>

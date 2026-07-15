@@ -1,0 +1,122 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.31 $ -->
+<!-- Template : ${Template} -->
+<title>${tr.EverSuite} - ${tr.YourApplications}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script language="JavaScript" type="text/javascript"  src="scripts/xmlextras.js"></script>
+<style>
+  font{
+    font-family:Tahoma, Arial, Sans-Serif;
+    color:#707070;
+    font-size:15px;
+  }
+</style>
+<script>
+
+    var bDebug = 0;
+    //var curDCharset = 'UTF-8';
+    var curDCharset = '${se.dcharset}';
+    if (curDCharset == '') {
+        curDCharset = 'UTF-8';
+    }
+    var xmlHttpRpcCharset = curDCharset;
+    xmlHttpRpcCharset = "UTF-8";
+
+    var xmlHttpHdsTpl = XmlHttp.create();
+    var asyncHdsTpl = false;
+    var xmlResponseText;
+    var fctXMLDoc = XmlDocument.create();
+    fctXMLDoc.async = false;
+    // EXECUTE URL IN THE SAME FRAME (RETURN A XMLDocument) //
+    function sendURL(urlToOpen) {
+        xmlHttpHdsTpl.open("POST", urlToOpen, asyncHdsTpl);
+        //xmlHttpHdsTpl.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xmlHttpHdsTpl.setRequestHeader('charset', xmlHttpRpcCharset);
+        xmlHttpHdsTpl.setRequestHeader('RequestType', 'XmlHttpStream');
+        xmlHttpHdsTpl.send('');
+        xmlResponseText = xmlHttpHdsTpl.responseText;
+        if (bDebug) {
+            alert(xmlResponseText);
+        }
+        return xmlResponseText;
+    }
+
+    function loadXmlResponseText(xmlResponseText) {
+        // Tester le retour
+        var resReturn = null;
+        fctXMLDoc.loadXML(xmlResponseText);
+        if (fctXMLDoc.documentElement != null) {
+            resReturn = fctXMLDoc.documentElement;
+        }
+        return resReturn;
+    }
+
+    function openAppMenu(obj, target) {
+        var vInd = obj.indexOf('url:');
+        if (vInd == -1) {
+            var vURL = obj;
+        }
+        else {
+            var vURL = obj.substring(4);
+        }
+        window.open(vURL, target);
+    }
+
+    function initMenuApp(vAppMenu) {
+        var sAction = "url:ShowPage?Template=blank.htm";
+        var sTarget = "main";
+        var where = "<CRITERIA><CRITERION><FIELD>NAME</FIELD><OPERATOR>EQ</OPERATOR><VALUE>"
+                + vAppMenu + "</VALUE></CRITERION></CRITERIA>";
+        var xmlResponseText = sendURL("GetRecords?DBName=${sd.dPortalDBName}&TableName=CSMENU&Indicator=FieldList&FieldList=*&Where="
+                + where)
+
+        var domRootDoc = loadXmlResponseText(xmlResponseText);
+        if (domRootDoc != null) {
+            var actions = domRootDoc.getElementsByTagName("ACTION");
+            if (actions.length > 0) {
+                if (actions[0].firstChild.nodeValue
+                        && actions[0].firstChild.nodeValue != null) {
+                    sAction = actions[0].firstChild.nodeValue;
+                }
+            }
+            var targets = domRootDoc.getElementsByTagName("TARGET");
+            if (targets.length > 0) {
+                if (targets[0].firstChild.nodeValue
+                        && targets[0].firstChild.nodeValue != null) {
+                    sTarget = targets[0].firstChild.nodeValue;
+                }
+            }
+        }
+        openAppMenu(sAction, sTarget);
+    }
+</script>
+</head>
+<body>
+<table cellpadding="15" cellspacing="0" border="0" style="border:2px solid #F4F4F4">
+<list Core.Applications.Application as app>
+  <tr onClick="initMenuApp('${app.APPMENUNAME._text}');" onMouseOver="this.style.backgroundColor='#F4F4F4';" onMouseOut="this.style.backgroundColor='#FFFFFF';" style="cursor:pointer;">
+    <td>
+    <if app.APPICON._text != "">
+        <img src="images/logo/${app.APPICON._text}" title="${app.APPDESC._text}">&nbsp;
+    <else>
+        <img src="images/logo/app_general.gif" style="position:relative;left:5px;" title="${app.APPDESC._text}">
+    </if>
+    </td>
+    <td>
+      <font>
+        <b>${app.APPTITLE._text}</b>
+        <br />
+        <i>${app.APPDESC._text}</i>
+      </font>
+    </td>    
+  </tr>
+</list>
+</table>
+
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+</body>
+</html>
+

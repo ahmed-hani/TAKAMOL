@@ -1,0 +1,230 @@
+<html <if "${se.language}"=="AR">  dir="rtl" <else> dir="ltr" </if>>
+  <head>
+  <!-- Version : $Revision$ -->
+  <!-- Template : ${Template} -->
+  <title>${tr.EverSuite} - ${tr.RecordAdd}</title>
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+  
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+  <if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+  </if>
+  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+  <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+  <script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+
+  <script type="text/javascript" src="scripts/Search/qbe.js"></script>
+  <script type="text/javascript" src="scripts/Records/tabs.js"></script>
+  <script type="text/javascript" src="scripts/date.js"></script>
+  <script type="text/javascript" src="scripts/Search/utils.js"></script>
+  <if "${sd.AppScript}" != "">
+    <script type="text/javascript" src="${sd.AppScript}"></script>
+  </if>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+  <script type="text/javascript" >
+
+
+  var query = null;
+
+/** copié depuis Search/utils.js  */
+function genericSend() {
+  try {
+    query = getSearchQuery();
+    sendQuery(query);
+  }
+  catch (e) {
+    alert(e);
+  }
+}
+
+/** copié depuis Search/qbe.js  */
+function sendQuery(query) {
+  var form  = document.forms.send;
+  form.setAttribute( "target", "content");
+  form.Template.value = "apps/ARCHIVES/Templates/core_ui/Records/frmRecords";
+
+  if (RECORD.getMode() == Record.MODE_SEARCH_FT){
+    form.Query.value = query;
+  }
+  else {
+    form.Where.value = query;
+  }
+  form.submit();
+}
+
+
+
+
+  </script>
+  </head>
+<!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <Mode>search</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+  </param>
+</params>
+-->
+
+  <body id="Record.R1" csQueryMode="FullText" csTableName="${TableName}"
+    csDBName="${DataBase}" csDBTable="${DBTable}" onload="doOnload('${QueryMode}', '${QueryKey}');"
+    csInternalDateFormat="${sd.InternalDateFormat}"  csVisibleDateFormat="${sd.VisibleDateFormat}"
+    onkeyup="doOnkeyUp(event)" onmouseup="closeDiv();">
+
+    ${inc#ShowPage?UseFM=yes;Template=webcomp/inc_assistants.htm;#}
+
+    <form id="work" onsubmit="return false">
+
+      <table width="100%" cellpadding="0" cellspacing="0">
+        <tr align="right">
+          <td >
+            <table>
+              <tr>
+                <td>
+                    ${tr.IntraFieldOperMultiValue}
+                </td>
+                <td>
+                  <select id="IntraOperator">
+                    <option value="AND"> ${tr.AND} </option>
+                    <option value="OR" selected> ${tr.OR} </option>
+                  </select>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  ${tr.InterOperator}
+                </td>
+                <td>
+                  <select id="InterOperator">
+                    <option value="AND" selected> ${tr.AND} </option>
+                    <option value="OR"> ${tr.OR} </option>
+                  </select>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <!-- tabulations display -->
+            <if "${sd.UseTabs}" != "no">
+              <table id="tabs" style="cursor: pointer; border-collapse: collapse;" cellpadding="5" cellspacing="2" width="100%">
+                <tr id="rowtabs">
+                  <assign count =0>
+                  <td id="tab_${count}" class="seltab" onclick="selectFieldsGroup('${count}');"
+                    onMouseOver="rollOver('${count}');" onMouseOut="rollOut('${count}');"
+                    align="center">**</td>
+                  <assign count=count+1>
+                  <assign group = "">
+                    <list fields as field>
+                        <if field.group != group>
+                          <td id="tab_${count}" class="unseltab" onclick="selectFieldsGroup('${count}');"
+                           onMouseOver="rollOver('${count}');" onMouseOut="rollOut('${count}');">${field.group}</td>
+                          <assign group = field.group>
+                          <assign count = count+1>
+                        </if>
+                    </list>
+                </tr>
+              </table>
+            </if>
+
+
+            <table id="fieldsTable" style="border-collapse: collapse;" cellpadding="1" cellspacing="2" width="100%">
+              <assign group = "">
+              <assign count =1>
+              <list fields as field>
+                <if field.group != group>
+                  <if count &gt; 1></tbody></if>
+                  <tbody id="fieldsGroup_${count}">
+                  <th colspan="2"  class="grecord" align="right"><b>${field.group}</b></th>
+
+                  <assign group = field.group>
+                  <assign count = count+1>
+                </if>
+                <tr>
+                  <td width="30%" class="tdgrey">${field.desc}</td>
+                  <td width="70%"
+                     id="Record.R1.F${field_index+1}"
+                     csDesc="${field.desc}"
+                     csName="${field.name}"
+                     csGroup="${field.group}"
+                     csControl="${field.control}"
+                     csType="${field.type}"
+                     csSqlType="${field.sqlType}"
+                     csMulti="${field.multi}"
+                     csSep="${field.separ}"
+                     csMandatory="${field.mandatory}">
+                     ${field.htmlElement}
+                  </td>
+                </tr>
+              </list>
+              <if QueryMode == "FT">
+              <tr><td>&nbsp;</td></tr>
+              <tr>
+                <th>${tr.SearchOnDocuments}</th>
+                <td>
+                  <input id="DocsSearch" size="50" value="" />
+                </td>
+              </tr>
+              </if>
+
+            </table>
+          </td>
+        </tr>
+      </table>
+
+      <br/>
+      <br/>
+      <div id="CurrentQuery.Div" style="display:none">
+      <table border="0" width="100%">
+        <tr>
+          <td>
+            <b>${tr.CurrentRequest}</b>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <textarea id="CurrentQuery" cols="80"  rows="5" ></textarea>
+          <td>
+        </tr>
+      </table>
+      </div>
+
+
+    </form>
+
+
+    <form name="send" action="ShowPage" target="frmSearchAndRecords_Records" method="POST">
+      <input name="UseFM" type="hidden" value="yes" />
+      <input name="DBName" type="hidden" value="${DBName}" />
+      <input name="TableName" type="hidden" value="${TableName}"/>
+      <input name="Template" type="hidden" value="Records/frmRecords.htm" />
+      <input name="Where" type="hidden" value="" />
+      <input name="Query" type="hidden" value="" />
+      <input name="BasketType" type="hidden" value="${BasketType}" />
+      <input name="ContextParams" type="hidden" value="${ContextParams}" />
+    </form>
+
+
+
+    <div id="div_queries" style="display:none;position:absolute;z-index:25;top:0px;left:0px;" >
+      <iframe src=""
+       style="background-color:#F4F4F4;border-style:solid;border-color:#9D9DA1;border-width:1px;"
+       frameborder="0" marginheight="0" marginwidth="0" height="200px" width="310px">
+      </iframe>
+    </div>
+
+    <div id="div_saveQueries" style="display:none;position:absolute;z-index:30;top:0px;left:100px;width:200px">
+      <iframe src="GetRecords?Template=Search/saveAs.htm"
+       style="background-color:#F4F4F4;border-style:solid;border-color:#9D9DA1;border-width:1px;"
+       frameborder="0" marginheight="0" marginwidth="0" height="40px" width="310px">
+      </iframe>
+    </div>
+  </body>
+</html>
+
+

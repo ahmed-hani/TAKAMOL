@@ -1,0 +1,269 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<title>${tr.EverSuite} - Administration - Navigateur par Apps</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script language="JavaScript"   src="scripts/xmlextras.js"></script>
+<SCRIPT LANGUAGE="JavaScript" SRC="apps/ads/scripts/estreeTM.js"></SCRIPT>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=apps/ads/scripts/tm.js"></SCRIPT>
+
+<script type="text/javascript" language="JavaScript">
+function fVerif(){
+  if (tree.getSelected()) {
+	var vKey = document.forms[0].elements[0].value;
+//	alert(vKey);
+	window.open('GetRecords?Template=apps/ads/templates/NoticeUpdate&key=' + vKey + '&DBName=${DBName}&T_RM=${T_RM}&lan=${lan}','part1');
+
+	var vWhere = window.parent.frames[0].document.forms[0].RELATIONS.value;
+	window.open('GetRecords?Template=apps/ads/templates/RelTM&relation=' + vKey + '&DBName=${DBName}&lan=${lan}' + '&Where=' + vWhere + '&Multi=${Multi}&ReturnField=${ReturnField}&OpenerField=${OpenerField}&SrcFields=${SrcFields}&DestFields=${DestFields}&LinkKeys=${LinkKeys}&csSep=${csSep}','part3');
+
+  }else if(document.forms[0].elements[0].value != ""){
+	var vKey = document.forms[0].elements[0].value;
+	window.open('GetRecords?Template=apps/ads/templates/NoticeUpdate&key=' + vKey + '&DBName=${DBName}&T_RM=${T_RM}&lan=${lan}','part1');
+	var vWhere = window.parent.frames[0].document.forms[0].RELATIONS.value;
+	window.open('GetRecords?Template=apps/ads/templates/RelTM&relation=' + vKey + '&DBName=${DBName}&lan=${lan}' + '&Where=' + vWhere + '&Multi=${Multi}&ReturnField=${ReturnField}&OpenerField=${OpenerField}&SrcFields=${SrcFields}&DestFields=${DestFields}&LinkKeys=${LinkKeys}&csSep=${csSep}','part3');
+  }
+}
+
+
+function ViewNode(dKey){
+  var vKey = dKey;
+  if (vKey == '' ) {
+	vKey = document.forms[0].elements[0].value;
+  }
+  document.forms[0].elements[0].value = vKey ;
+  var vWhere = window.parent.frames[0].document.forms[0].RELATIONS.value;
+  window.open('GetRecords?Template=apps/ads/templates/RelTM&relation=' + vKey + '&DBName=${DBName}&lan=${lan}' + '&Where=' + vWhere + '&csSep=${csSep}','part3');
+
+// HCL 12-12-2002
+window.parent.frames['part4'].document.forms[0].T_RM.value = vKey
+
+}
+
+function ViewTree(dKey){
+  if (dKey != "" ) {
+    window.open("GetRecords?Template=apps/ads/templates/treeViewTM&key=" + dKey + "&lan=${lan}", "part1");
+    ViewNode(dKey);
+  }
+}
+
+function fSelectRoot(adkey){
+  if (tree.getSelected()) {
+	document.forms[0].elements[0].value = adkey;
+  }
+}
+
+function fKeyUp() {
+  if (event.keyCode == 119) {
+    clipboardData.setData('Text', document.body.innerHTML);
+    alert("${tr.PasteIntoNotepad}");
+  }
+}
+</script>
+
+<script type="text/javascript" language="JavaScript" >
+function toggle(elt) {
+  if (elt.className != 'webfx-tree-item' && elt.parentElement.className != 'webfx-tree-item') return;
+  if (elt.className != 'webfx-tree-item') elt = elt.parentElement;
+  
+  var vCol = elt.getElementsByTagName('DIV');
+  if (vCol.length == 0) { 
+    if (elt.csType == 'emptyNode') {
+      alert("{tr.ViewProperties}");
+    } else { 
+      // mettre ici le code de chargement
+      alert("${tr.CheckForLowerLevels}");
+      // si aucune valeur trouv&eacute;e, faire csType = 'emptyNode'
+      elt.setAttribute('csType', 'emptyNode');
+    }
+    return;    
+  }
+  
+  if (vCol[0].style.display == 'none') {
+    vCol[0].style.display = 'block';
+    elt.childNodes[0].src = 'images/Tminus.png';
+  } else {
+    vCol[0].style.display = 'none';
+    elt.childNodes[0].src = 'images/Tplus.png';
+  }
+}
+
+function doBeforeToggle(obj) {
+//ok  alert("Before : " + obj.id);
+}
+
+function doAfterToggle(obj) {
+//ok  alert("AFTER : " + obj.id);
+  window.status ="Loading ...";
+  if ((obj.folder >= 1) && ( obj.open == true)) {
+//nom fonction ok    getNodeChilds(obj.csNodeID);
+	SearchChildsNode(obj);
+  }
+  window.status ="";
+}
+
+function doDragStart(obj) {
+  window.status = obj.id;
+  var vText = obj.id;
+  event.dataTransfer.setData("Text", vText);
+//	alert("dragStart");               
+//ok	alert(obj.id);               
+}
+
+function doDragEnter(obj) {
+//  alert("dragenter " +obj.id);
+}
+
+function doDragOver(obj) {
+//  alert("dragenter " +obj.id);
+}
+
+function doDrop(obj) {
+    var tmp = event.dataTransfer.getData("Text");
+}
+
+function fKeyUp() {
+  if (event.keyCode == 119) {
+    clipboardData.setData('Text', document.body.innerHTML);
+//    alert('coller dans notepad');
+  }
+}
+
+</script>
+
+<!--
+<params>
+    <param>
+        <mode>query</mode>
+<if MicroTM>
+
+  <if MicroTM == "null">
+        <command>SELECT * FROM CSTM_T WHERE  MICROTM = '0' AND TYPE_='DESC'
+           AND DKEY NOT IN ( SELECT DISTINCT(T.DKEY) FROM CSTM_T T, CSTM_RT R WHERE 
+           T.DKEY=R.T1 
+           AND R.R_DKEY IN (SELECT DKEY FROM CSTM_R WHERE REL_CODE ='TG') 
+           AND T.MICROTM = '0')
+        </command>
+  <else>
+        <command>SELECT * FROM CSTM_T WHERE  MICROTM ='${MicroTM}' AND TYPE_='DESC'
+           AND DKEY NOT IN ( SELECT DISTINCT(T.DKEY) FROM CSTM_T T, CSTM_RT R WHERE 
+           T.DKEY=R.T1 
+           AND R.R_DKEY IN (SELECT DKEY FROM CSTM_R WHERE REL_CODE ='TG') 
+           AND T.MICROTM ='${MicroTM}' )
+        </command>
+  </if>
+  
+<else>
+        <command>SELECT * FROM CSTM_T WHERE TYPE_='DESC'
+           AND DKEY NOT IN ( SELECT DISTINCT(T.DKEY) FROM CSTM_T T, CSTM_RT R WHERE 
+           T.DKEY=R.T1 
+           AND R.R_DKEY IN (SELECT DKEY FROM CSTM_R WHERE REL_CODE ='TG') )
+        </command>
+</if>
+        <OrderBy>T${lan}</OrderBy>
+        <TableName>CSTM_T</TableName>
+        <DBName>${DBName}</DBName>
+        <rs>CSTM_RT</rs>
+    </param>
+
+<if MicroTM && MicroTM != "null">
+	<param>
+		<DBName>${DBName}</DBName>
+		<TableName>CSTM_M</TableName>
+		<command>SELECT M.DKEY, M.M${se.language1} AS MICROTM FROM CSTM_M M WHERE M.DKEY = ${MicroTM} </command>
+		<rs>MCTM</rs>
+	</param> 
+</if>
+
+</params>
+-->
+
+</head>
+
+<body background-repeat:"repeat"  topmargin="6" leftmargin="6" onkeyup="fKeyUp();" >
+<table width="100%">
+  <tr align="center" style="background-color:#f2f2f2">
+    <td width="50%"  bgcolor="#FFFFFF"><p align="left"><font size="-1" ><a href="#" onclick="fVerif();"><strong>${tr.Record}</strong></a></font></p></td>
+    <td width="50%" ><font size="-1" ><strong>${tr.TreeView}</strong></font></td>
+  </tr>
+  <tr align="center" style="background-color:#f2f2f2">
+    <td></td>
+    <td></td>
+  </tr>
+</table>
+
+
+<form name="frmKey" id="frmKey">
+	<input type="Hidden" value="${key}" />
+</form>
+<script type="text/javascript" language="JavaScript">
+
+<if MicroTM>
+
+  <if MicroTM == "null">
+    var vMicroTM = "${MicroTM}"
+    var tree = new  WebFXTree("${tr.MasterDescOfNullMicroTM}");
+  <else>
+    <list MCTM as record>
+      <assign MICROTM_LIB = record.MICROTM >
+      <if MICROTM_LIB == "">   <assign MICROTM_LIB = "[" + record.DKEY + "]">  </if>
+      var vMicroTM = "${MICROTM_LIB}"
+    </list>
+    vMicroTM = vMicroTM.replace("''","'"); // cas contenant des apostrophes
+    var tree = new  WebFXTree("${tr.MasterDescOf} " + vMicroTM); //Descripteur(s) Maitre(s) de 
+  </if>
+
+<else>
+  var tree = new  WebFXTree("${tr.AllMasterDescs}");
+</if>
+
+tree.action = "javascript: void(0);";
+tree.csId = "0" ;
+tree.csLoaded = true;
+//tree.action = "javascript: document.location = document.location;";
+
+
+tree.setBehavior("classic");
+
+tree.EraseTextHTML ();
+
+<list CSTM_RT as record>
+	<assign adkey = record.DKEY>
+  <assign TERM = record["T${se.language1}"] >
+  <if TERM == "">   <assign TERM = "[" + record["DKEY"] + "]">  </if>
+
+	var a${adkey} = new WebFXTreeItem("${TERM}");
+    a${adkey}.action="javascript:ViewNode('${adkey}');" ;
+    a${adkey}.csId = "${adkey}" ;
+	a${adkey}.csLoaded = false;
+	tree.add(a${adkey}); //ajouter &agrave; la racine
+	
+	var ta${adkey} = new WebFXTreeItem("Loading.... (wait)");
+	ta${adkey}.action="javascript:DeleteLoading(ta${adkey});";
+	a${adkey}.add(ta${adkey}); //ajouter au terme principal
+
+</list>
+document.write(tree);
+
+tree.insertHTMLBeforeEnd ();
+
+//</script>
+
+</script>
+
+<script type="text/javascript" language="JavaScript">
+
+function DeleteLoading(niv){
+	if (tree.getSelected()) {
+		tree.getSelected().parentNode.collapse();
+		eval(tree.getSelected().action);
+	}
+}
+
+
+</script>
+</body>
+</html>
+

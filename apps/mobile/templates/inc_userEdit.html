@@ -1,0 +1,171 @@
+<script>
+    function sendForm(){
+        if(checkValue()){
+            $.ajax( {
+                type : 'POST',
+                url : $('#editUser').attr('Action'),
+                data : $('#editUser').serialize(),
+                success : function(result) {
+                    var usercode = $(result).find('USERCODE').text();
+                    var error = $(result).find('ERROR').text();
+                    if(error.length == 0){
+                        $.ajax( {
+                            type : 'POST',
+                            url : "CoreMng?Category=User&Action=AffectRole&UserCode="+usercode+"&RoleName=${sd.MOBILE_STANDARDROLE}",
+                            success : function(result) {
+                                if(usercode == "${se.usercode}" && $("#UserLanguage").val() != "${se.language}"){
+                                    var langConfirm = confirm("${tr.LanguageChangedRestartToApply}");
+                                    if(langConfirm == true){
+                                        $.ajax( {
+                                            type : 'POST',
+                                            url : "Reload",
+                                            success : function(result) {
+                                                openmodal();
+                                                window.open("start","_self");
+                                            },
+                                            dataType : "html"
+                                        });
+                                    }
+                                }else{
+                                	openmodal();
+                                    openUser();
+                                }
+                            },
+                            dataType : "xml"
+                        });
+                    }else{
+                        alert(error);
+                    }
+                },
+                dataType : "xml"
+            });
+        }
+    }
+    function changePassword(){
+        $.ajax( {
+            type : 'POST',
+            url : "ShowPage?Template=apps/mobile/templates/inc_userPassword.html",
+            success : function(result){
+            	$(".section-creation").html(result);
+            },
+            dataType : "html"
+        });
+    }
+    function blockUser(uaction){
+        var usercode = document.getElementById("UserCode").value;
+        if(uaction == 'DISABLED'){
+            var bConfirm = confirm("${tr.WarningBlockingUser}");
+        }else{
+            var bConfirm = confirm("${tr.WarningUnblockUser}");
+        }
+        if(bConfirm){
+            var bURL = "CoreMng?"; 
+            bURL += "Action=Update";
+            bURL += "&Category=User";
+            bURL += "&UserStatus="+uaction;
+            bURL += "&UserCode="+usercode;
+            $.ajax( {
+                type : 'POST',
+                url : bURL,
+                success : function(result){
+                    alert("${tr.Succeeded}");
+                },
+                dataType : "html"
+            });
+        }
+    }
+</script>
+<table cellpadding="10" cellspacing="10" style="width: 100%;">
+    <tr>
+        <td colspan="2">
+            <span>${tr.EditUser}</span>
+        </td> 
+    </tr>
+    <tr>
+        <td colspan="2">
+            <span id="userdisabled" style="display:none;color:#F7323F;">${tr.ThisUserIsBlocked}</span>
+        </td>
+    </tr>
+    <tr>
+        <td width="20%" align="center">
+            <img src="" id="user_avatar" style="max-width:128px;max-height:128px;"><br/>
+            <input type="button" value="${tr.AddUserAvatar}" id="button-useravatar-add" onclick="openModalAttachAvatar();">
+        </td>
+        <td>
+            <table width="100%">
+                <tr>
+                    <td align="right" width="40%">${tr.UserCode}:</td>
+                    <td>
+                        <input name="UserCode" type="text" style="width:350px;" class="isdisabled" id="UserCode" readonly="readonly" autocomplete="off"/>
+                    </td>
+                </tr>
+                <tr>
+                    <td align="right">${tr.FirstName}*:</td>
+                    <td>
+                        <input name="UserFirstName" type="text" style="width:350px;" id="UserFirstName"/>
+                    </td>
+                </tr>
+                <tr>
+                    <td align="right" width="40%">${tr.LastName}*:</td>
+                    <td>
+                        <input name="UserLastName" type="text" style="width:350px;" id="UserLastName" autocomplete="off"/>
+                    </td>
+                </tr>
+                <tr>
+                    <td align="right">
+                        ${tr.Language}*:
+                    </td>
+                    <td>
+                        <select name="UserLanguage" id="UserLanguage">
+                            <option value="FR">${tr.French}</option>
+                            <option value="EN">${tr.English}</option>
+                        </select>
+                    </td>
+                </tr>
+                <tr>
+                    <td align="right">${tr.Mobile}*:</td>
+                    <td>
+                        <img src="apps/mobile/images/user_cellular.png" style="padding-right:15px;padding-left:20px;"/>
+                        <input name="UserMobile" type="text" style="width:295px;" id="UserMobile"/>&nbsp;<img src="apps/mobile/images/icn-light.png" title="${tr.MobilePhoneFormatTips}">
+                    </td>
+                </tr>
+                <tr>
+                    <td align="right">${tr.PhoneNumber} :</td>
+                    <td>
+                        <img src="apps/mobile/images/user_phone.png" style="padding-right:15px;padding-left:20px;"/>
+                        <input name="UserPhoneNbr" type="text" style="width:295px;" id="UserPhoneNbr"/>
+                    </td>
+                </tr>
+                <tr>
+                    <td align="right">${tr.Email}*:</td>
+                    <td>
+                        <img src="apps/mobile/images/user_mail.png" style="padding-right:15px;padding-left:20px;"/>
+                        <input name="UserEMail" type="text" style="width:295px;" id="UserEMail"/>
+                    </td>
+                </tr>
+                <tr>
+                    <td align="right" width="40%">${tr.Biography}:</td>
+                    <td>
+                        <textarea name="UserBiography" style="width:350px;height:120px;" id="UserBiography"></textarea>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+    <tr>
+        <td colspan="2" align="center">
+            <input type="button" value="${tr.Save}" id="buttonsave" onclick="sendForm();">
+            <input type="button" onclick="changePassword();" value="${tr.ChangePassword}"/>
+            <input type="button" value="${tr.Delete}" id="buttondelete" onclick="deleteUser();">
+            <input type="button" value="${tr.Cancel}" id="buttoncancel" onclick="openUser();" style="background-color:#99999a;">
+            <input type="button" value="${tr.BlockUser}" id="buttonblock" onclick="blockUser('DISABLED');" style="background-color:#F7323F;display:none;">
+            <input type="button" value="${tr.UnblockUser}" id="unbuttonblock" onclick="blockUser('');" style="background-color:#00ae8d;display:none;">
+        </td>
+    </tr>
+</table>
+<input type="hidden" name="UserDKey" id="UserDKey" value="">
+<input type="hidden" name="Category" value="User">
+<input type="hidden" name="Action" id="Action" value="Update">
+<input type="hidden" name="UserDCharset" id="UserDCharset" value="UTF-8" />
+<input type="hidden" name="UserFirstMenu" id="UserFirstMenu" value="" />
+<div class="section-password"></div>

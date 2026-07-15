@@ -1,0 +1,159 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html<if "${se.language}"=="AR"> dir="rtl" <else> dir="ltr" </if>>
+<head>
+<!-- Version : $Revision$ -->
+<title>${tr.EverSuite} - ${tr.LibererEmplacements}</title>
+<META http-equiv="PRAGMA" content="NO-CACHE">
+
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<!--
+<params>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>STLOCATION</TableName>
+		<rs>totals</rs>
+    <Count>yes</Count>
+		<MaxRows>100000</MaxRows>
+    <command>select count(*) as NB, sum(LOC_SIZE) as SZE, LOC_SERVICE from STLOCATION
+               where LOC_IS_EMPL = 1
+                     and LOC_PATH like '${curPath},%'
+                     and LOC_SERVICE > 0
+               group by LOC_SERVICE
+    </command>
+  </param>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>STLOCATION</TableName>
+		<rs>liberables</rs>
+    <Count>yes</Count>
+		<MaxRows>100000</MaxRows>
+    <command>select count(*) as NB, sum(LOC_SIZE) as SZE, LOC_SERVICE from STLOCATION
+               where LOC_IS_EMPL = 1 and LOC_IS_FULL = 0
+                     and LOC_PATH like '${curPath},%'
+                     and ( LOC_CNTNBR = 0 or LOC_CNTNBR is null )
+                     and LOC_SERVICE > 0
+               group by LOC_SERVICE
+    </command>
+  </param>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>SERVICE</TableName>
+		<rs>services</rs>
+    <Count>yes</Count>
+		<MaxRows>100000</MaxRows>
+    <command>select SER_KEY, SER_CODE, SER_LIBELLE from SERVICE where SER_SER_KEY is not null order by SER_CODE
+    </command>
+  </param>
+</params>
+-->
+
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+<script>
+/*
+<function toCentimeters( val)>
+#{(val/100); m2}
+</function>
+
+*/
+
+function sendXmlHttp( vUrl) {
+  var xmlHttp = XmlHttp.create();
+  var bAsync = false;
+
+ 	xmlHttp.open('POST', vUrl, bAsync);
+ 	xmlHttp.send(null);
+
+  return xmlHttp.responseText;
+}
+
+
+
+function libere( serv ) {
+
+     var vUrl = "Archives?DBName=${sd.ArchiveDatabase}&Action=LocalisationLibere";
+     vUrl += "&LocContenantCle=${curKey}";
+     vUrl += "&LocDebutCle=${curKey}";
+     vUrl += "&ServiceCle=" + serv;
+     var cnt = sendXmlHttp( vUrl);
+
+     alert(cnt + " ${tr.ReleasedPositions}");
+
+     if (cnt > 0) {
+       parent.refresh();
+     }
+}
+
+
+</script>
+</head>
+
+<body >
+<center class="fontAdjust">
+
+
+<if !liberables>
+    <h3><br/>${tr.NoReleasablePosition}</h3>
+<else>
+    <h3><br/>${tr.ReleasePositions}</h3>
+    <br />
+
+  <table width="95%" border="0" cellpadding="2" cellspacing="1" class="fontAdjust"
+     style="background-color:#FFFFFF;border-width:1px;border-style:solid;border-color:#000000;"   >
+     <tr >
+         <th class="TH" align="left" colspan="2">${tr.Sum} ${tr.Emplacements}</th>
+         <th class="TH" align="left" colspan="2" style="border-width:1;">${tr.Department}</th>
+         <th class="TH" align="left" colspan="2">${tr.ReleasableLocations}</th>
+         <th class="TH" rowspan="2" align="center" style="vertical-align:middle;background-color:#FFFFFF;">
+             <img id="imder"
+                  title="${tr.freeAllUnusedLocations}"
+                  onclick="libere('0');"
+                  align="center" style="vertical-align:middle;"
+                  src="icons/icon16/icon_check.png">
+         </th>
+     </tr>
+     <tr >
+         <th class="TH_Lighter">${tr.NumberAbrev}</th>
+         <th class="TH_Lighter">${tr.LinearMeterAbrev}</th>
+         <th class="TH_Lighter">${tr.Code}</th>
+         <th class="TH_Lighter">${tr.Label}</th>
+         <th class="TH_Lighter">${tr.NumberAbrev}</th>
+         <th class="TH_Lighter">${tr.LinearMeterAbrev}</th>
+     </tr>
+
+
+    <foreach rec in totals>
+     <tr >
+                    <foreach record in services>
+                           <if record.SER_KEY == rec.LOC_SERVICE>
+         <td align="right">${rec.NB}&nbsp;&nbsp;</td>
+         <td align="right"><call toCentimeters( rec.SZE?number)>&nbsp;&nbsp;</td>
+         <td>${record.SER_CODE}</td>
+         <td>${record.SER_LIBELLE}</td>
+
+        <foreach recccc in liberables>
+            <if record.SER_KEY == recccc.LOC_SERVICE>
+             <td align="right"><b>${recccc.NB}&nbsp;&nbsp;</b></td>
+             <td align="right"><b><call toCentimeters( recccc.SZE?number)>&nbsp;&nbsp;</b></td>
+            </if>
+        </foreach>
+
+         <td align="center" style="vertical-align:middle;">
+             <img id="imder${record.SER_KEY}"
+                  title="${tr.freeUnusedLocations}"
+                  src="icons/icon16/icon_check.png"
+                  onclick="libere('${record.SER_KEY}');">
+         </td>
+                            </if>
+                    </foreach>
+     </tr>
+    </foreach>
+
+
+</if>
+
+ </center>
+</body>
+</html>

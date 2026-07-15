@@ -1,0 +1,244 @@
+<html>
+  <head>
+    <!-- Version  : $Revision: 1.5 $ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>
+    
+    <meta http-equiv="pragma" content="no-cache">    
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">    
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}"> 
+    </if>    
+    <script>
+      var TABLES;
+      
+      
+      function init() {
+         TABLES = document.getElementById("Tables");
+         var rows = TABLES.tBodies[0].rows;
+         for (var i=0;i<rows.length; i++) {
+             setProfile(rows[i], rows[i].getAttribute("csProfileURI"));
+             setDatabase(rows[i], rows[i].getAttribute("csDBName"));
+             setTableName(rows[i], rows[i].getAttribute("csTableName"));
+         }
+      }
+
+      function showTableList(obj) {
+          TABLES.style.display = obj.checked?"none":"";
+      }
+      
+     
+      function addTable() {
+        var firstRow = TABLES.tBodies[0].rows[0];
+        var newRow = firstRow.cloneNode(true);
+        TABLES.tBodies[0].appendChild(newRow);
+        
+        var ckeckbox = row.getElementsByTagName("checkbox")[0];
+        ckeckbox.checked = false;
+      }
+      
+     
+      
+      function reset(obj) {
+        if (obj.value) {
+          if (obj.type && obj.type=="checkbox") {
+            obj.checked = false;
+          }
+          obj.value ="";
+        }
+        var child = obj.firstChild;
+        while (child) {
+          reset(child);
+          child = child.nextSibling;
+        }      
+      }
+      
+      
+      function removeTable(obj) {
+        var row = obj.parentNode.parentNode;
+        if (TABLES.tBodies[0].rows.length ==1) {
+          reset(row);
+        }
+        else {
+          TABLES.tBodies[0].removeChild(row);
+        }
+      }
+      
+            
+      
+      function changeTable(obj) {
+          var objProfile = getSelect(obj, 0);
+          var optionProfile = objProfile.options[objProfile.selectedIndex];
+          var dbtableProfile = optionProfile.getAttribute("csDBTable");
+
+          var option = obj.options[obj.selectedIndex];
+          var dbtable = option.getAttribute("csDBTable");
+
+          if (dbtableProfile != dbtable) {
+            setProfile(obj, "");
+          }
+      }
+        
+      function changeDBName(obj) {
+          setProfile(obj, "");
+          filterTableName(obj, obj.value);
+      }
+      
+      function changeProfile(obj) {
+          if (obj.value) {
+              var option = obj.options[obj.selectedIndex];
+              var dbname = option.getAttribute("csDBName");
+              var dbtable = option.getAttribute("csDBTable");
+              
+              setDatabase(obj, dbname);
+              setTableName(obj, dbtable);
+          }
+      }
+      
+
+      function setDatabase(obj, dbname) {
+          var objdb = getSelect(obj, 1);
+          objdb.value = dbname;
+          filterTableName(obj, dbname);
+      }
+
+      function filterTableName(obj, dbname) {
+          var objTableName = getSelect(obj, 2);
+          for (var i=0; i<objTableName.options.length; i++) {
+              var option = objTableName.options[i];
+              
+              if (dbname == option.getAttribute("csDBName")) {
+                  option.style.display="";
+              }
+              else {
+                  option.style.display="none";
+              }
+          }  
+      }
+
+      function setTableName(obj, dbtable) {
+          var objtablename = getSelect(obj, 2);
+          objtablename.value = dbtable;
+      }
+
+      function setProfile(obj, profile) {
+          var objprf = getSelect(obj, 0);
+          objprf.value = profile;
+      }
+
+      function getSelect(obj, index) {
+          if (obj.tagName == "SELECT") {
+             obj = obj.parentNode.parentNode;
+          }
+          return getSelectFromRow(obj, index);
+      }
+
+      function getSelectFromRow(row, index) {
+          return row.getElementsByTagName("select")[index];
+      }
+
+      function setDBtable(obj) {
+          var isDbtableObj = obj.parentNode.getElementsByTagName("input")[0];
+          isDbtableObj.value = "" + obj.checked;
+        }
+
+    </script>
+  </head>
+
+  
+  <function addOneTable(profileURI, dbName, tbName, isDBtable)>
+      <tr csProfileURI="${profileURI}" csDBName="${dbName}" csTableName="${tbName}" >
+      <td>
+        <img src="icons/icon16/delete.gif" 
+         class="cursorPointer" onclick="removeTable(this)" />
+      </td>
+      
+      <td>
+        ${inc#ESAUtilities?Command=enumProfils;ESAService=Profiles;Template=apps/oms/templates/admin/include/profiles.htm;name=Profile.URI#}
+      </td>
+      
+      <td>
+        ${inc#ESAUtilities?Command=getDBsTablesPrfs;ESAService=Profiles;SearchProfiles=false;DBTables=false;ApplyTableNameFilter=false;Template=apps/oms/templates/admin/include/dbnames.htm;name=Table.DB.Name;value=${dbname}#}
+        
+      </td>
+      
+      <td>
+          ${inc#ESAUtilities?Command=getDBsTablesPrfs;ESAService=Profiles;SearchProfiles=false;DBTables=false;ApplyTableNameFilter=false;Template=apps/oms/templates/admin/include/tablenames.htm;name=Table.Name#}
+      </td>
+     
+      <assign checked = "">
+      <if isDBtable == "true">
+        <assign checked = "checked">
+      </if>
+      
+      <td align="center" >
+        <input type="hidden" name="Table.isDBtable" value="${isDBtable}" />
+        <input type="checkbox" ${checked} onclick="setDBtable(this)"/>
+      </td>
+      
+    </tr>
+  </function>
+  
+  
+  <body>  
+    <body  onload="init()">
+    <form name="work" action="omsManager" target='_self'>
+      <input type="hidden" name="Action" value="SetMapTables" />
+      <input type="hidden" name="MappingID" value="${MappingID}" />
+      <input type="hidden" name="redirect" value="omsManager?Action=GetMapTables&Template=apps/oms/templates/mapTables.htm&MappingID=${MappingID}" />
+      <if root.OMSMapTables.Map.isGeneric._text == "true">
+        <assign isGeneric = "checked">
+        <assign tableStyle = "display:none">
+      </if>
+      
+      <table border="0" style="border-collapse: collapse;" width="100%">
+        <tr>
+          <th>
+            ${tr.GenericMapping}
+          </th>
+
+          <th>
+            <input name="IsGeneric"  type="checkbox"  ${isGeneric} value="true" onclick="showTableList(this)" />
+          </th>
+        </tr>
+      </table>
+     
+      <table id="Tables"  border="0" style="${tableStyle};border-collapse:collapse;border-color:white;" width="100%">
+        <thead>
+          <tr>
+            <td>
+             <img src="icons/icon16/insertLine.gif" onclick="addTable()" 
+              class="cursorPointer" title="${tr.AddOneRow}"/> 
+            </td>
+          </tr>
+          <tr>
+            <th>&nbsp;</th>
+            <th>${tr.Profile}</th>
+            <th>${tr.DBName}</th>
+            <th>${tr.TableName}</th>
+            <th>${tr.isDBTable}</th>
+            <th>&nbsp;</th>
+          </tr>
+        </thead>
+        
+        <tbody>
+          <if !root.OMSMapTables.Map.tables.table>
+            <call addOneTable("", "", "", "")>
+          <else>
+            <list root.OMSMapTables.Map.tables.table as tablemap>
+            
+            <call addOneTable(tablemap.profile.uri._text, tablemap.database.name._text, tablemap.name._text, tablemap.isDBtable._text)>
+            </list>
+          </if>
+        </tbody>
+      </table>
+    </form>
+    <p align="center">
+      <img src="icons/icon16/valid.gif" title="${tr.Submit}" onclick="document.forms.work.submit()"  />
+      <img src="icons/icon16/undo.gif" title="${tr.Reset}" onclick="location=location" />
+    </p>
+          
+  </body>
+</html>
+
+

@@ -1,0 +1,227 @@
+<form method="get">
+	<div class="row">
+		<div class="col-md-2 form-group">
+			<label for="reportTypeRadio" class="required_mark">${tr.ReportType}</label>
+			<br>
+			<input type="radio" name="reportTypeRadio" class="ml-1 mr-3" id="withdrawalsReportRadio"
+				value="withdrawals">${tr.Withdrawn_Correspondences}</input>
+			<!-- <label for="reportTypeRadio">Withdrawals</label> -->
+			<br>
+			<input type="radio" name="reportTypeRadio" class="ml-1 mr-3" id="rejectionsReportRadio"
+				value="rejections">${tr.Rejected_Correspondences}</input>
+			<!-- <label for="reportTypeRadio">Rejections</label> -->
+		</div>
+		<div class="col-md-2 form-group" id="reportTargetDiv" style="display: none;">
+			<label for="reportTargetRadio" class="required_mark" id="reportTargetRadio">${tr.SearchScope}</label>
+			<br>
+			<input type="radio" name="reportTargetRadio" class="ml-1 mr-3" id="userReportRadio"
+				value="user">${tr.User}</input>
+			<!-- <label for="reportTargetRadio">User</label> -->
+			<br>
+			<input type="radio" name="reportTargetRadio" class="ml-1 mr-3" id="deptReportRadio"
+				value="department">${tr.DEPARTMENT}</input>
+			<!-- <label for="reportTargetRadio">Department</label> -->
+		</div>
+		<div class="col-md-3 form-group" id="usersListDiv" style="display: none;">
+			<label for="usersList" class="required_mark">${tr.User}</label>
+			<select id="usersList" name="usersList" class="select2_normal form-control">
+			</select>
+		</div>
+	</div>
+	<div class="row">
+		<div class="col-md-2 form-group">
+			<label class="required_mark">${tr.YEAR}</label>
+			<input id="yearInput" name="yearInput" type='text' class="form-control" placeholder="${tr.YEAR}" />
+		</div>
+		<div class="col-md-5 form-group">
+			<label class="required_mark">${tr.fromDate}</label>
+			<div class="input-group">
+				<input id="fromDate" name="fromDate" type='text' class="form-control hijri-date"
+					placeholder="${tr.fromDate}" autocomplete="off" />
+				<span class="input-group-addon"><i class="fa fa-calendar"></i></span>
+			</div>
+		</div>
+		<div class="col-md-5 form-group">
+			<label class="required_mark">${tr.toDate}</label>
+			<div class="input-group">
+				<input id="toDate" name="toDate" type='text' class="form-control hijri-date" placeholder="${tr.toDate}"
+					autocomplete="off" />
+				<span class="input-group-addon"><i class="fa fa-calendar"></i></span>
+			</div>
+		</div>
+	</div>
+	<div class="row">
+		<div class="col-md-12 form-group">
+			<a class="btn btn-sm btn-primary btn-block" onclick="GenerateReport()">${tr.GenerateReport}</a>
+		</div>
+	</div>
+</form>
+
+<script>
+	var today;
+	var todayHijri;
+	$(document).ready(function () {
+		getUsers();
+
+		var d = new Date();
+		var day = d.getDate();
+		var month = d.getMonth() + 1;
+		var year = d.getFullYear();
+		today = year + "-" + pad(month) + "-" + pad(day);
+		todayHijri = gregorianHijriConvert(day, month, year);
+		todayHijri = todayHijri.year + "-" + pad(todayHijri.month) + "-" + pad(todayHijri.day);
+
+		$("#yearInput").val(gregorianHijriConvert(day, month, year).year);
+		$(".hijri-date").hijriDatePicker({
+			locale: "ar-sa",
+			allowInputToggle: true,
+			isRTL: true,
+			keepOpen: false,
+			useCurrent: false,
+			hijri: true,
+			showClear: false,
+			showTodayButton: false,
+			showClose: false,
+			showSwitcher: false,
+			icons: {
+				previous: '<i class="fa fa-angle-double-right"></i>',
+				next: '<i class="fa fa-angle-double-left"></i>',
+				today: del_today,
+				clear: del_delete,
+				close: del_close
+			}
+		});
+
+		$(window).keypress(function (e) {
+			if (e.which == 13) {
+				e.preventDefault();
+				GenerateReport();
+			}
+		});
+	});
+
+	$('input[type=radio][name=reportTypeRadio]').change(function () {
+		$('#usersList').prop('disabled', true);
+		$('#usersListDiv').hide(200);
+		$('#reportTargetDiv').show(200);
+		if (this.value == 'withdrawals') {
+			$('#userReportRadio').prop('disabled', false);
+			$('input[name=reportTargetRadio').prop('checked', false);
+		}
+		else if (this.value == 'rejections') {
+			$('#userReportRadio').prop('disabled', true);
+			$('input[name=reportTargetRadio').prop('checked', false);
+		};
+	});
+
+	$('input[type=radio][name=reportTargetRadio]').change(function () {
+		if (this.value == 'user') {
+			$('#usersListDiv').show(200);
+			$('#usersList').prop('disabled', false);
+		}
+		else if (this.value == 'department') {
+			$('#usersListDiv').hide(200);
+			$('#usersList').prop('disabled', true);
+		};
+	});
+
+	function GenerateReport() {
+		var reportTarget = $('input[name=reportTargetRadio]:checked').val();
+		var reportType = $('input[name=reportTypeRadio]:checked').val();
+
+		var selectedUser = $("#usersList").val();
+
+		if (reportTarget == '' || reportType == '' ||
+			reportTarget == undefined || reportType == undefined ||
+			reportTarget == 'user' && (selectedUser == null || selectedUser == '')) {
+			Swal.fire({
+				title: new_corr_warning,
+				text: resources_fill_required_fields,
+				showCloseButton: true,
+				confirmButtonText: new_corr_ok,
+				icon: 'warning'
+			});
+			return;
+		}
+
+		var inputs = ["yearInput", "fromDate", "toDate"];
+		if (validateRequiredFields(inputs)) {
+			var fromDate = $('#fromDate').val();
+			var toDate = $('#toDate').val();
+			if (compareDate(fromDate, toDate)) {
+				var selectedYear = $('#yearInput').val();
+				var toDept = $("#ToDeptList").val();
+				var user = $("#usersList").val();
+				var users = "1";
+				if (user == null || user == "") {
+					user = "0";
+					users = "0";
+				} else {
+					user = "'" + user.toString().replace(/,/g, "','") + "'";
+				}
+
+				// Set the proper report name based on user inputw
+				var reportName;
+				if (reportType == 'rejections') {
+					reportName = 'DepartmentRejectionsReport';
+				} else if (reportType == 'withdrawals' && reportTarget == 'department') {
+					reportName = 'DepartmentWithdrawalsReport';
+				} else if (reportType == 'withdrawals' && reportTarget == 'user') {
+					reportName = 'EmployeeWithdrawalsReport';
+				}
+
+				var fromDateGreg = hijriGregorianConvert(fromDate.split("-")[2], fromDate.split("-")[1], fromDate.split("-")[0]);
+				fromDateGreg = fromDateGreg.day + "/" + fromDateGreg.month + "/" + fromDateGreg.year;
+				var toDateGreg = hijriGregorianConvert(toDate.split("-")[2], toDate.split("-")[1], toDate.split("-")[0]);
+				toDateGreg = toDateGreg.day + "/" + toDateGreg.month + "/" + toDateGreg.year;
+				var paramNames = "year,fromDate,toDate,fromDateGreg,toDateGreg,dept,userId,users,target,type";
+				var paramValues = selectedYear + "~~" + fromDate + "~~" + toDate + "~~" + fromDateGreg + "~~" + toDateGreg + "~~" + "SE_ctsDepartmentID~~" + user + "~~" + users + "~~" + reportType + "~~" + reportTarget;
+				var url = "CTSC?C=showreportparam&UseFM=yes&output=PDF&SignatureInfo=false&UserInfo=false&ImagePath=false&code=" + reportName + "&language=false&paramNames=" + paramNames + "&paramValues=" + paramValues;
+				window.open(url);
+			}
+		}
+	}
+
+	function getUsers() {
+		$('#usersList').select2({
+			theme: 'bootstrap4',
+			language: 'ar',
+			minimumInputLength: 1,
+			multiple: false,
+			ajax: {
+				url: "OrganizationServlet?C=getusersbyroleid",
+				params: {
+					contentType: 'application/json; charset=utf-8'
+				},
+				dataType: 'json',
+				type: 'POST',
+				delay: 250,
+				data: function (params) {
+					var query = {
+						search: params.term,
+						page: params.page || 1
+					}
+					return query;
+				},
+				processResults: function (result) {
+					users = [];
+					users.push({
+						id: '0',
+						text: " ",
+						selected: true
+					});
+					for (var i = 0; i < result.length; i++) {
+						users.push({
+							id: result[i].dkey,
+							text: result[i].firstName + " " + result[i].lastName + '(' + result[i].userCode + ')',
+							value: true
+						});
+					}
+					return {
+						results: users
+					};
+				}
+			}
+		});
+	}
+</script>

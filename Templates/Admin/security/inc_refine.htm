@@ -1,0 +1,193 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<assign root=fmroot.service>
+<html>
+
+<head>
+<!-- Version  : $Revision: 1.8 $ -->
+<!-- Template : ${Template} -->
+
+<meta http-equiv="pragma" content="no-cache"/>
+
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"  ></link>
+<style>
+  .info-div {
+        margin:30px 10px 10px 10px;
+        padding:2px 2px;
+        border:1px solid #bbbbbb;
+        vertical-align:top;
+        border-width:1px ;
+        background-color:rgb(255,255,209);
+        }
+          body{
+        
+        padding:0px;
+        }
+        
+</style>
+<script>
+
+    var dbs;
+
+    function $(id){return document.getElementById(id);}
+    
+    function getTableName(dbname){
+        onvalueChanged()
+        var dbase=$("div_"+dbname);
+        var tbcmb=$("tbselect");
+        tbcmb.options.length=1;
+        if(dbname==""){
+            tbcmb.disabled=true;
+        }else{
+            tbcmb.disabled=false;
+            for (var db in dbs) {
+               if(db == dbname){
+                   var tables = {};
+                   tables = dbs[db];
+                   for (var tb in tables) {
+                        var tbname=tb;
+                        var tblabel=tables[tb];
+                        if (tb != tables[tb]) {
+                              tblabel = tb + " - " + tables[tb];
+                        }
+                        tbcmb.options[tbcmb.options.length] = new Option(tblabel,tbname);
+                   }
+               }
+                
+            }
+        }
+    }
+    function reset(){
+        if($("DBSelect")){
+            $("DBSelect").value="";}
+        if($("tbselect")){
+            $("tbselect").value="";}
+        if($("RecordKey")){
+            $("RecordKey").value="";}
+        if($("SuppId")){
+            $("SuppId").value="";}      
+    }
+     function onvalueChanged(){
+     if(parent){
+            parent.onvalueChanged()
+         }
+     }
+    function getDBName(){
+        var val="";
+        if($("DBSelect")){
+            val=$("DBSelect").value;
+        }
+        return val
+    }
+    function getTBName(){
+        var val="";
+        if($("tbselect")){
+            val=$("tbselect").value;
+        }
+        return val
+    }
+    function getRecordId(){
+        var val="";
+        if($("RecordKey")){
+            val=$("RecordKey").value;
+        }
+        return val
+    }
+    function getSuppId(){
+        var val="";
+        if($("SuppId")){
+            val=$("SuppId").value;
+        }
+        return val
+    }
+     
+    
+    function loadValues(){
+     dbs= new Object();    
+     <list root.DBNames.DBName as dbname>        
+        var tbs = new Object();        
+        <list dbname.TBNames.TBName as tb>
+             tbs["${tb._text}"] = "${tb.@label._text}"; 
+        </list>
+        dbs["${dbname.@dbname._text}"] = tbs;
+    </list>
+    
+    }
+</script>
+</head>
+<body onload="loadValues();">
+   
+<if fmroot.message.error.@text._text!="">
+    <div class="info-div" >
+        <img src="icons/icon16/alert.gif"> ${fmroot.message.error.@text._text}
+    </div>
+<else>  
+    <table width="100%"  >  
+    <if root.DBNames.@viewmode._text=="combo">
+         <tr>         
+           <td width="100px"><b>${root.DBNames.@label._text}</b></td>
+           <td>
+            <select id="DBSelect" name="DBSelect"  onChange="getTableName(this.value)">
+                <option value="" >< ${tr.select} ></option>
+                <list root.DBNames.DBName as dbname>
+                    <option value="${dbname.@dbname._text}">${dbname.@dbname._text}</option>
+                </list>
+            </select>
+            </td>
+         </tr>   
+         <tr>
+           <td width="100px"><b>${root.DBNames.DBName[0].TBNames.@label._text}</b></td>
+           <td>
+            <select disabled id="tbselect" onchange="onvalueChanged()">
+                    <option value="" >< ${tr.select} ></option>
+            </select>
+        
+           </td>
+         </tr>
+         <tr>
+           <td width="100px"><b>${tr.RecordKey}</b></td>
+           <td><input type="text" id="RecordKey"   onchange="onvalueChanged()" value="" /></td>
+         </tr>         
+    </if>
+    <if root.DBNames.@viewmode._text=="combo" &&  root.suppids.@viewmode._text!="none">
+     <tr><td colspan="2"><hr></td></tr>
+    </if>
+   
+    <if root.suppids.@viewmode._text=="input">
+        <tr>
+           <td width="100px">${root.suppids.@label._text}</td>
+           <td><input type="text" id="SuppId"   onchange="onvalueChanged()"    value="" /></td>
+         </tr>
+    <elseif root.suppids.@viewmode._text=="combo">
+        <tr>
+           <td width="100px"><b>${root.suppids.@label._text}</b></td>
+           <td>
+            <select  id="SuppId" onchange="onvalueChanged()">
+                <option value="" >< ${tr.select} ></option>
+                <list root.suppids.suppid as sup>
+                    <option value="${sup._text}">${sup.@label._text}</option>
+                </list>
+            </select>
+           
+           </td>
+         </tr>
+    <elseif root.suppids.@viewmode._text=="Empty">
+        <tr>
+            <td colspan="2">
+                <div class="info-div" >
+                    <img src="icons/icon16/documentinfo.gif"> ${tr.EmptyResult}(<i>${root.suppids.@label._text}</i>)
+                </div>
+            </td>
+        </tr>
+  <elseif root.suppids.@viewmode._text=="none">
+        <tr>
+            <td colspan="2">
+                <div class="info-div" >
+                    <img src="icons/icon16/documentinfo.gif"> ${tr.NoRefineConfigurationNeededForThisService}</i>
+                </div>
+            </td>
+        </tr>
+    </if>
+</table>
+</if>
+</body>
+</html>

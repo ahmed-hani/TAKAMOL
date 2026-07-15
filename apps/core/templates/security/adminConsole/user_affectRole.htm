@@ -1,0 +1,122 @@
+<html>
+  <!-- template ${Template} -->
+  <head>
+  <!-- Version : $Revision: 1.20 $ -->
+  <title>${tr.EverSuite}</title>
+  <meta http-equiv="pragma" content="no-cache"/>
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/>
+  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+  <script language=JavaScript src="apps/core/scripts/frameset/adminconsole.js"></script>
+   <script>
+    var xmlHttpTmp = XmlHttp.create();
+    function sendURL(sURL,data) {
+      xmlHttpTmp.open('POST', sURL , false);
+      xmlHttpTmp.setRequestHeader('charset', 'UTF-8');
+      xmlHttpTmp.setRequestHeader('RequestType', 'XmlHttpStream');
+      if (data) {
+        xmlHttpTmp.send(data);
+      } else {
+        xmlHttpTmp.send('');
+      }
+      var responseText = xmlHttpTmp.responseText;
+      if(responseText.indexOf('yes') == -1 ){
+        /*Error Case*/
+        alert(responseText);
+      }
+      return responseText;
+    }
+
+     function removeRole(){
+       var ifrUserRole = window.frames['ifr_userroles'];
+       var ifrUserRoleList = ifrUserRole.document.getElementsByTagName('input');
+       var zUrl = "CoreMng?Category=User&Action=RemoveRole&UserCode=${UserCode}";
+       for( var i = 0 ; i < ifrUserRoleList.length ; i++ ) {
+         if(ifrUserRoleList[i].checked == true && ifrUserRoleList[i].getAttribute("name") != "checkAll"){
+           var zVal = ifrUserRoleList[i].getAttribute('csValue');
+           var xmlURL = zUrl+"&RoleName="+zVal;
+           sendURL(xmlURL, '');
+         }
+       }
+       document.location = document.location.href;
+     }
+     
+     function addRole(){
+       var ifrAllRole = window.frames['ifr_allroles'];     
+       var ifrAllRoleList = ifrAllRole.document.getElementsByTagName('input');
+       var zUrl = "CoreMng?Category=User&Action=AffectRole&UserCode=${UserCode}";
+       for( var i = 0 ; i < ifrAllRoleList.length ; i++ ) {
+         if(ifrAllRoleList[i].checked == true && ifrAllRoleList[i].getAttribute("name") != "checkAll"){
+           var zVal = ifrAllRoleList[i].getAttribute('csValue');
+           var xmlURL = zUrl+"&RoleName="+zVal;
+           sendURL(xmlURL, '');
+         }
+       }  
+       document.location = document.location.href;
+     }  
+     
+     function hideAffectedRoles(){
+      var userRoleList = window.frames['ifr_userroles'].document.getElementsByTagName('input');
+      var allRoleList = window.frames['ifr_allroles'].document.getElementsByTagName('input');   
+
+        for(var i = 0 ; i < userRoleList.length ; i++){
+           var zValue = userRoleList[i].getAttribute('csValue');
+           if(zValue){
+	            for(var j = 0 ; j < allRoleList.length ; j++){
+	              if(allRoleList[j].getAttribute('csValue') == zValue){
+	                var wnd = window.frames['ifr_allroles'].document.getElementById("div_"+zValue).style.display = "none";
+	              }   
+	            }
+           }
+        }
+      } 
+
+   </script>
+</head>
+
+<body onLoad="hideAffectedRoles();resizeIframe('ifr_userroles','130',true);resizeIframe('ifr_allroles','130',true);loaderManage();" onResize="resizeIframe('ifr_userroles','130',true);resizeIframe('ifr_allroles','130',true);">
+<center>
+
+<div id="container_loading" style="display:block;">
+  <img src="images/loadingbar.gif" style="margin-top:15%">
+</div>
+
+<div id="container_loaded" style="display:none;">
+  <table width="95%" border="0" cellpadding="0" cellspacing="0" style="border:1px solid #CACACA">
+    <tr>
+      <th>
+        <img src="icons/icon32/user.png" style="float:left"><div class="frametitle">${UserCode}&nbsp;:&nbsp;${tr.AddRoles}</div>
+      </th>
+    </tr>
+    <tr>
+      <td>
+        <table width="100%" border="0" cellpadding="0" cellspacing="0"> 
+          <tr style="vertical-align:top;">
+            <td>
+              <h3>${tr.UserRole}</h3>
+              <iframe src="CoreMng?Template=apps/core/templates/security/adminConsole/user_ifr_userrole.htm&Category=User&Action=GetRoles&UseFM=yes&UserCode=${UserCode}" width="100%" target="_self" frameborder="0" id="ifr_userroles" name="ifr_userroles"></iframe>         
+            </td>
+            <td>
+              <div style="position:relative;top:1px;" id="iconPos">
+                <img src="icons/icon16/vector_arrowRight.png" onClick="removeRole();" style="cursor:pointer" title="${tr.RemoveRoles}"><br /><br /><br />
+                <img src="icons/icon16/vector_arrowLeft.png" onClick="addRole();" style="cursor:pointer" title="${tr.AddRoles}">
+              </div>
+            </td>
+            <td>
+              <h3>${tr.OtherRole}</h3>
+              <iframe src="CoreMng?Category=Role&Action=List&Template=apps/core/templates/security/adminConsole/user_ifr_allrole.htm" target="_self" width="100%" frameborder="0" id="ifr_allroles" name="ifr_allroles"></iframe>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+			  <a class="button" border="0" href="#" onclick="window.open('ShowPage?Template=apps/core/templates/security/adminConsole/adminConsole.htm&UseFM=yes&AppName='+'${AppName}'+'&AppKey='+'${AppKey}'+'&RoleName='+'${RoleName}'+'&RoleKey='+'${RoleKey}'+'&UserCode='+'${UserCode}'+'&MaxSize='+'${MaxSize}','_self');" csTarget="_self"><span><img src="icons/icon16/arrow_left.gif" border="0" class="icon">${tr.Back}</span></a>
+      </td>
+    </tr>
+  </table>
+  </div>
+</center>
+</body>
+
+</html>

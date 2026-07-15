@@ -1,0 +1,106 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+<head>
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.SAEApplication}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<style>
+    td {
+        text-align:center;
+    }
+</style>
+<script type="text/javascript" language="JavaScript">
+    function deploy() {
+        var dbname = document.getElementById("DBName").value;
+        var vUrl = "SAEManager?Action=AdmToolDeployement&DBName=" + dbname;
+        vUrl += "&redirect=GlobalMenu?Template=apps/ihm/templates/frameset.htm;AppName=ES-SAE";
+        window.open(vUrl, '_top');
+    }
+
+    var fromX, fromY, toX, toY;
+    var iter = 50, iCur = 0;
+    var divundeploy;
+    var divundeployContent;
+    var wait = 7;
+    var dspl;
+    function openInfo() {
+        if (iCur == 0) {
+            fromX = 50;
+            fromY = 50;
+            toX = 400;
+            toY = 80;
+            dspl = "block";
+            divundeploy = document.getElementById("undeploy");
+            divundeployContent = document.getElementById("undeployContent");
+            changeSize();
+        }
+    }
+
+    function changeSize() {
+        if (iCur < iter) {
+            iCur++;
+            var varia = (1 + Math.sin((Math.PI * iCur / iter) - (Math.PI / 2))) / 2;
+
+            var curX = fromX + (toX - fromX) * varia;
+            var curY = fromY + (toY - fromY) * varia;
+            divundeploy.style.width = curX + "px";
+            divundeploy.style.height = curY + "px";
+            setTimeout(changeSize, wait);
+        } else {
+            divundeployContent.style.display = "block";
+        }
+
+    }
+</script>
+</head>
+<body>
+    <if !SAE.SAEManager.DATABASE.CURRENT> <!-- on teste si ES-SAE est déployé -->
+    <script>
+        /* ES-SAE n'est pas déployée, on cache les menus de la toolbar */
+        var iconTable = window.parent.document.getElementById("menuTable");
+        iconTable.style.display = "none";
+    </script>
+
+    <table width="100%" border="0" cellpadding="35px">
+        <tr>
+            <td>
+                <h2>${tr.1PleaseChooseDataBase}</h2>
+            </td>
+        </tr>
+        <tr>
+            <td>
+                <select id="DBName">
+                    <list SAE.SAEManager.DATABASE.POSSIBLE.NAME as dbd>
+                    <option value="${dbd._text}" <if dbd._text="${sd.SAEDatabase}">selected="selected"</if> >${dbd._text}</option>
+                    </list>
+                </select>
+            </td>
+        </tr>
+        <tr>
+            <td>
+                <h2>${tr.2ClickToInstallSAE}</h2>
+            </td>
+        </tr>
+        <tr>
+            <td>
+                <input type="button"  onclick="deploy();" value="${tr.Install}">
+            </td>
+        </tr>
+    </table>
+    <else>
+    <!-- ES-SAE est déployé, on affiche la page d'accueil standard, dont on peut créer des rubriques en utilisant ES-SAE_START comme ParentMenu -->
+    ${inc#GlobalMenu?Template=apps/sae/Templates/incAccueil.htm;ParentMenu=ES-SAE_START#}
+    <if SAE.SAEManager.DATABASE.CURRENT.@hasData._text="false">
+    <div id="undeploy" style="background-image: url('icons/icon22/info.gif'); background-repeat: no-repeat; background-position: 4px 4px; border: 1px solid #7F7F7F; position: absolute; width: 30px; height: 30px; right: 0px; bottom: 0px; text-align: center; vertical-align: middle;" onmouseover="openInfo()">
+        <div id="undeployContent" style="display: none; position: relative; top: 15px; height: 65px">
+            ${tr.ComplianceIsDeployedButNotUsed}<br />
+            ${tr.clickHereIfYouWantToUninstallFromDatabase}
+            "${SAE.SAEManager.DATABASE.CURRENT._text}"<br />
+            <input type="button" onclick="window.open('SAEManager?Action=AdmToolUndeploy&DBName=${SAE.SAEManager.DATABASE.CURRENT._text}&redirect=SAEManager?Action=AdmToolSAEStatus;Template=apps/sae/Templates/home', '_self')" value="${tr.Uninstall}"/>
+        </div>
+    </div>
+    </if>
+    </if>
+</body>
+</html>

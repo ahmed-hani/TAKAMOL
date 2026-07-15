@@ -1,0 +1,135 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+<head>
+<title>EverSuite - Choose Table</title>
+
+<meta http-equiv="pragma" content="no-cache">
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script>
+  function selectTable(obj){
+    if(obj != ""){
+      window.parent.setTable(obj);
+    }
+  }
+  var selectedDB;
+  function selectDBName(dbname){
+    if(selectedDB){
+      document.getElementById("select_"+selectedDB).style.display = "none";
+    }
+    if(dbname){
+    document.getElementById("select_"+dbname).style.display = "block";
+    selectedDB = dbname;
+    getTables(dbname);
+    }
+    window.parent.dbasevalue = dbname;
+  }
+  
+  function checkExistingValues(){
+    var dbase = "${DataBase}";
+    var table = "${DBTable}";
+    if(dbase != ""){
+      selectDBName(dbase);
+    }
+    if(table != ""){
+      selectTable(table);
+      document.getElementById('select_'+dbase).value = table;
+      
+    } 
+  }
+  function getTables(dbname){
+      var retemp;
+      url = "WZDUtilities?doAction=getUserTables&DBName="+dbname;  
+      retemp = SendXmlHttp(url);   
+      var xmlDoc = XmlDocument.create();
+      xmlDoc.loadXML(retemp);
+      
+      var selectTb=document.getElementById("select_"+dbname);
+      var selectLength = selectTb.options.length;
+      if(selectLength>1){
+          for(j=0;j<selectLength;j++){
+              selectTb.remove(selectTb.options[j])
+          }
+         var newOption = document.createElement('option');
+         newOption.text = "${tr.ChooseTable}";
+         selectTb.appendChild(newOption);
+      }
+      for(i=0;i<xmlDoc.getElementsByTagName('Table').length;i++)
+        {
+          var tbn=xmlDoc.getElementsByTagName('Table')[i].getAttribute('name');
+           option = document.createElement('option');
+           option.setAttribute('value', tbn);
+           option.appendChild(document.createTextNode(tbn));
+           selectTb.appendChild(option); 
+        } 
+  }
+  
+  function SendXmlHttp(sURL,sData, bAsync) //it works with FIREFOX and IE
+  {
+
+       var rtVal = "";
+       if (bAsync == null) {
+           bAsync = false;
+       }
+       var xmlHttp = XmlHttp.create();
+       xmlHttp.open("POST", sURL, bAsync);
+       var LikeNetScape = /Netscape/i;
+       if (LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) 
+       {
+           xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); // Netscape Browser
+           xmlHttp.setRequestHeader('charset','UTF8');
+           xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+           xmlHttp.send(sData);
+       }  
+       else
+       {
+           xmlHttp.setRequestHeader('charset', 'UTF-8');
+           xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+           xmlHttp.send();
+       }                              
+       if (!bAsync) 
+           rtVal = xmlHttp.responseText;
+       return rtVal;
+}
+</script>
+</head>
+<assign dbCounter = 0>
+<list Core.Database as dbname>
+<assign dbCounter = dbCounter+1>
+</list>
+
+<body onLoad="checkExistingValues();">
+<table border="0" cellpadding="0" cellspacing="0">
+  <tr>
+    <td>
+      <a style="margin-left:40%;" class="button" border="0" href="javascript:window.open('ShowPage?Template=apps/core/templates/tableManagement/main.htm&UseFM=yes','main');"><span><img src="icons/icon16/arrow_left.gif" border="0" class="icon">${tr.BackToMainInterface}</span></a>
+    </td>
+    <td>
+    <if dbCounter == 1>
+       <list Core.Core.Database as dbname>
+      ${tr.DataBase} : <b>${dbname.DBName._text}</b>
+      <script>selectDBName('${dbname.DBName._text}');</script>
+      </list>
+    <else>
+      <select onchange="selectDBName(this.value);" id="select_database">
+        <option value="">${tr.ChooseDataBase}</option>
+          <list Core.Core.Database as dbname>
+            <option value="${dbname.DBName._text}" <if DataBase == dbname.DBName._text>selected="selected"</if> >${dbname.DBName._text}</option>       
+          </list>
+      </select>
+    </if>
+    </td>
+    <td>&nbsp;&nbsp;</td>
+    <td>
+      <list Core.Core.Database as dbname>
+      <select onchange="selectTable(this.value);" id="select_${dbname.DBName._text}" <if dbCounter == 1>style="display:block;"<else>style="display:none;"</if>>
+        <option value="">${tr.ChooseTable}</option>
+      </select>
+      </list>
+    </td>
+  </tr>
+</table>
+<if dbCounter == 1> <list Core.Core.Database as dbname><script>getTables('${dbname.DBName._text}}');</script> </list></if>
+</body>
+</html>

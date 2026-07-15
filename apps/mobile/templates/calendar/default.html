@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset='utf-8' />
+<link rel="SHORTCUT ICON" href="favicon.ico">
+<title>everteam.board</title>
+<link href='apps/mobile/css/fullcalendar.css' rel='stylesheet' />
+<link rel="stylesheet" type="text/css" href="apps/mobile/templates/webUI/css/webui-style.css" />
+<link rel="stylesheet" type="text/css" href="apps/mobile/css/tooltip.css" />
+<script src='apps/mobile/scripts/moment.min.js'></script>
+<script src='apps/mobile/scripts/jquery-1.10.2.js'></script>
+<script src='apps/mobile/scripts/jquery-ui.js'></script>
+<script src='apps/mobile/scripts/fullcalendar.js'></script>
+<assign lang = "${se.language}"?lower_case>
+<script src='apps/mobile/templates/calendar/lang/${lang}.js'></script>
+<script type="text/javascript" src="ShowPage?Template=apps/mobile/templates/webUI/js/main.js"></script>
+<script>
+    $(document).ready(function() {
+        var d_Day = new Date().getDate();
+        var d_Month = new Date().getMonth();
+        d_Month = (d_Month)*1 + 1; 
+        var d_Year = new Date().getFullYear();
+        var d_Date = d_Year+"/"+d_Month+"/"+d_Day;
+        d_Date = new Date(d_Date);
+
+        $('#calendar').fullCalendar({
+            <if "${se.language}" == "FR">
+                lang:'fr',
+            <else>
+                lang:'en',
+            </if>
+            header: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'month,agendaWeek,agendaDay'
+            },
+            <if "${se.language}" == "FR">
+                timeFormat: 'H:mm', //format de date en fonction de la langue utilisateur
+            </if>
+            defaultDate: d_Date, 
+            editable: false, // mettre true pour permettre le drag'n drop
+            eventLimit: true, // limite le nombre de s�ance affich�e et ajoute un lien pour voir les autres
+            <if Timeline != "">
+            defaultView: '${Timeline}',
+            </if>
+
+            events: [
+            <assign meetingTotalCount = 0> 
+            <assign meetingActualCount = 0>
+            <list IBDOM.Result.Meetings.Meeting as meeting>
+                <assign meetingTotalCount = meetingTotalCount+1>
+            </list>
+            <list IBDOM.Result.Meetings.Meeting as meeting>
+            <assign meetingActualCount = meetingActualCount+1>
+            {
+            <if ${se.language} == "EN">
+                title: "${meeting.LabelEN._text}",
+            <else>
+                title: "${meeting.LabelFR._text}",
+            </if>
+                start: '${meeting.DateT._text}',
+                end: '${meeting.DateT._text}',
+                url: 'IBUtilities?action=getspecificmeeting<if "${se.CSRFId}" != "">&CSRFId=${se.CSRFId}</if>&Template=apps/mobile/templates/webUI/meeting.html&meetingId=${meeting.Id._text}&UseFM=yes'
+            }<if meetingActualCount != meetingTotalCount>,</if>
+            </list>
+            ],
+            eventClick: function(event) {
+                if (event.url) {
+                    document.location = event.url;
+                    return false;
+                }
+            }
+        });
+        var search_icon = "<img src='apps/mobile/images/icn-search.png' id='icn-search' title='${tr.PerformASearch}' onclick='openmodal(\"globalsearch\",\"\")'>";
+        $(".fc-left .fc-button-group").append(search_icon);
+    });
+</script>
+</head>
+<body>
+    <div id="modal-window-frame"></div>
+    <div id="modal-window-bg" onclick="closemodal();"></div>
+    <header class="codrops-header" style="height:40px;">
+        <div class="logotypo">everteam.board</div>
+        <div class="icon-container">
+            <span><div id="webui-icn-meeting" onclick="goToMeeting();"><img src="apps/mobile/images/webui-icn-meeting.png" title="${tr.NextMeeting}"></div>
+            <span><div id="webui-icn-calendar" style="background-color:#ffab4b;"><img src="apps/mobile/images/webui-icn-calendar.png" title="${tr.MeetingCalendar}"></div>
+            <span><div id="webui-icn-organ" onclick="goToOrgans();"><img src="apps/mobile/images/webui-icn-organ.png" title="${tr.YourOrgans}"></div>
+        </div>
+        <div>
+            <img src="apps/mobile/images/webui-icn-params.png" onclick="openmodal('configuration');" title="${tr.Parameters}" id="webui-tools-params"/>
+            <img src="apps/mobile/images/webui-icn-disconnect.png" onclick="window.open('start','_self');" title="${tr.Disconnect}" id="webui-tools-disconnect"/>
+        </div>
+    </header>
+	<div id='calendar'></div>
+</body>
+</html>

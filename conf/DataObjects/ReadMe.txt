@@ -1,0 +1,1 @@
+This directory may contain standard ES table declarations in one or many XML files

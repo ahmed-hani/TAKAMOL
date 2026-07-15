@@ -1,0 +1,278 @@
+<html>
+  <head>
+    <!-- Version : $Revision: 1.4 $ -->
+    <title>${tr.hdsHideDoc}</title>
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+<link rel="stylesheet"  id="csslink" type="text/css" href="css/default.css" />
+
+    <script type="text/javascript" src="scripts/Records/DocSet.js"></script>
+<style>
+
+div.tabs_inactive a:link {
+    background: url("apps/core/images/tabs/default/chip.gif") no-repeat scroll 0 6px rgba(0, 0, 0, 0);
+    border: 0 none;
+    color: #424242;
+    font-size: 11px;
+    outline: medium none;
+    padding-left: 7px;
+}
+
+div.tabs_active a:link {
+    background: url("apps/core/images/tabs/default/chip_active.gif") no-repeat scroll 0 6px rgba(0, 0, 0, 0);
+    border: 0 none;
+    color: #ffffff;
+    font-size: 11px;
+    margin-top: 2px;
+    outline: medium none;
+    padding-left: 7px;
+}
+div.tabs_active {
+    background-color: #275fa4;
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+    color: #ffffff;
+    cursor: default;
+    float: left;
+    font-size: 11px;
+    height: 29px;
+    margin-left: 10px;
+    padding-left: 15px;
+    padding-right: 15px;
+    padding-top: 5px;
+    position: relative;
+}
+
+div.tabs_inactive {
+    background-color: #f0f0f0;
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+    color: #333333;
+    cursor: default;
+    float: left;
+    font-size: 11px;
+    height: 29px;
+    margin-left: 10px;
+    padding-left: 15px;
+    padding-right: 15px;
+    padding-top: 5px;
+    position: relative;
+}
+div.tab_container {
+    display: block;
+    height: 26px;
+    overflow: hidden;
+    width:100%;
+}
+</style>
+
+    <script>
+      function setCurDoc(doc) {
+        D1 = doc;
+      }
+      function getFilePath(doc) {
+        var sFilePath = "";
+        if (doc != null) {
+          sFilePath = doc.getAttribute('FilePath');
+        }
+        return sFilePath;
+      }
+      function setCurrentDocFilePath(filePath) {
+        var doc = getCurrentDoc();
+        setFilePath(doc,filePath);
+      }
+      function setDocFromIndexFilePath(idxDoc, filePath) {
+        if (idxDoc) {
+          var currentDoc = hdsupl_getDocFromIndex(idxDoc);
+          setFilePath(doc,filePath);
+        }
+      }
+      function setFilePath(doc,filePath) {
+        if (doc) {
+          doc.setAttribute('FilePath',filePath);
+          var sIndice = doc.getAttribute('Indice');
+          window.parent._tabDocpath[Number(sIndice)] = filePath;
+        }
+      }
+      function RDOCTaskDoc() {
+          var doc1 = getDocSet().getDoc(1);
+          var url = "Doc?Action=MergeFromRecord&DBName=" + doc1.getDBName();
+          url += "&TableName=" + doc1.getTableName();
+          url += "&Code=" + doc1.getCode();
+          url += "&Template=&DocInfo=insert";
+          url += "&WantAnnot=no";
+          url += "&NotPrintable=yes";
+          url += "#navpanes=0";
+        window.open(url,'hdsShowDoc');
+
+      }
+      function doOnLoad() {
+        <assign sAction = "document.forms.sendShowObj.submit();">
+          <if "${sd.hdsShowObjDoc}" == "Document">
+            <if Documents.Documents.Document?size &gt; 0>
+              <if Documents.Documents.Document[0].Revisions.Revision[0]>
+                <assign sAction = "hdsupl_displayDoc(1,'${Documents.Documents.Document[0].Revisions.Revision[0].File.Extension._text}');">
+              </if>
+            </if>
+          </if>
+          <if "${sd.hdsShowObjDoc}" == "DocumentPDF">
+            <if Documents.Documents.Document?size &gt; 0>
+              <if Documents.Documents.Document[0].Revisions.Revision[0]>
+                <assign sAction = "RDOCTaskDoc();">
+              </if>
+            </if>
+          </if>
+          ${sAction}
+      }
+      /**
+       * Obtenir le tableau des documents (DocSet)
+       * @return DS
+       * @see DocSet.js
+       */
+      function getDocSet() {
+        return DS;
+      }
+      /**
+       * Initialiser le tableau des Documents (DocSet
+       * @see DocSet.js
+       */
+      function createDocSet(docSetId) {
+        DS = new DocSet(docSetId);
+        DS.RIGHT_DELETE  = "DELETE";
+        DS.RIGHT_UPDATE  = "UPDATE";
+        DS.RIGHT_MANAGER = "GLOBALRIGHT.RIGHT";
+        DS.RIGHT_MERGE   = "GLOBALRIGHT.MERGE";
+      }
+      /**
+       * Obtenir le document en fonction de son indice
+       * @param idxDoc indice du document dans le DocSet
+       * @return Document
+       * @see DocSet.js
+       */
+      function hdsupl_getDocFromIndex(idxDoc) {
+        return getDocSet().getDoc(idxDoc);
+
+      }
+      /**
+       * Visualiser le document dans AIS
+       * @param idxDoc indice du document dans le DocSet
+       */
+      function hdsupl_displayDoc(idxDoc,sExt) {
+        var vURL = "";
+        var currentDoc = hdsupl_getDocFromIndex(idxDoc);
+        vURL = "ShowPage?UseFM=yes&Template=ais/frmAis"
+             + "&Location="+currentDoc.getURI();
+        if (sExt == "SVG") {
+          vURL += "&Format=application/pdf";
+        } else if (sExt == "TIF" || sExt == "TIFF") {
+          vURL += "&Format=image/png&Scale=40";
+        }
+        window.open(vURL,'hdsShowDoc');
+      }
+      function setrecordactive() {
+         document.getElementById('record').className = "tabs_active";
+    <if "${sd.hdsShowObjDoc}" == "DocumentPDF">
+      <if Documents.Documents.Document?size &gt; 0>
+         document.getElementById('document').className = "tabs_inactive";
+      </if>
+    </if>
+    <if "${sd.hdsShowObjDoc}" == "Document">
+      <if Documents.Documents.Document?size &gt; 0>
+        <list Documents.Documents.Document as Document>
+         document.getElementById('document${Document_index+1}').className = "tabs_inactive";
+        </list>
+      </if>
+    </if>
+         
+         window.parent.showrecord();
+      }
+      function setdocumentactive(docidx, fileext) {
+        <if "${sd.hdsShowObjDoc}" == "DocumentPDF">
+          <if Documents.Documents.Document?size &gt; 0>
+             document.getElementById('document').className = "tabs_active";
+          </if>
+        </if>
+        <if "${sd.hdsShowObjDoc}" == "Document">
+          <if Documents.Documents.Document?size &gt; 0>
+            <list Documents.Documents.Document as Document>
+              document.getElementById('document${Document_index+1}').className = "tabs_inactive";
+            </list>
+            document.getElementById('document'+docidx).className = "tabs_active";
+            hdsupl_displayDoc(docidx,fileext);
+          </if>
+        </if>
+         document.getElementById('record').className = "tabs_inactive";
+         window.parent.showdocument();
+      }
+    </script>
+  </head>
+
+  <body style="cursor:wait" onLoad="doOnLoad();">
+  <div class="tab_container">
+    <if "${sd.hdsShowObjDoc}" == "Document">
+      <if Documents.Documents.Document?size &gt; 0>
+        <list Documents.Documents.Document as Document>
+            <assign lastestRevision = Document.Revisions.Revision[0]>
+            <div  class="<if Document_index==0>tabs_active<else>tabs_inactive</if>" id="document${Document_index+1}">
+              <a href="javascript:setdocumentactive(${Document_index+1},'${Documents.Documents.Document[0].Revisions.Revision[0].File.Extension._text}');" title="${lastestRevision.File.Name._text}">
+                <if Documents.Documents.Document?size &gt; 5>
+                  <if lastestRevision.File.Name._text?length &gt; 6>
+                    ${lastestRevision.File.Name._text?substring(0, 6)}...
+                  <else>
+                    ${lastestRevision.File.Name._text}
+                  </if>
+                <else>
+                  ${lastestRevision.File.Name._text}
+                </if>
+              </a>
+            </div>
+        </list>
+      </if>
+    </if>
+    <if "${sd.hdsShowObjDoc}" == "DocumentPDF">
+      <if Documents.Documents.Document?size &gt; 0>
+        <div  class="tabs_active" id="document"><a href="javascript:setdocumentactive();">${tr.Document}</a></div>
+      </if>
+    </if>
+    <div  class="tabs_inactive" id="record"><a href="javascript:setrecordactive();">${tr.Record}</a></div>
+  </div>
+    <table id="DocSet.DS1" csDBName="${DBName}" csTableName="${TableName}" csCode="${Code}"
+           width="100%"  CELLSPACING="1" CELLPADDING="1">
+      <list Documents.Documents.Document as Document>
+        <assign lastestRevision = Document.Revisions.Revision[0]>
+        <tr id                      = "DocSet.DS1.D${Document_index+1}"
+            csDocsDBname            = "${DocsDBName}"
+            csURI                   = "${lastestRevision.URI._text}"
+            csKey                   = "${lastestRevision.ID._text}"
+            csRecordDBName          = "${lastestRevision.Record.DBName._text}"
+            csRecordTableName       = "${lastestRevision.Record.TableName._text}"
+            csRecordCode            = "${lastestRevision.Record.Code._text}"
+            csFileName              = "${lastestRevision.File.Name._text}"
+            csATTRIBUTE_FilePath    = ""
+            csATTRIBUTE_ModeUpdFile = "${ModeUpdFile}"
+            csRight_DELETE          = "${lastestRevision.Rights.Delete._text}"
+            csRight_UPDATE          = "${lastestRevision.Rights.Update._text}"
+            csATTRIBUTE_Indice      = "${Document_index}"
+            style="vertical-align:top;">
+          <td>${lastestRevision.File.Description._text}</td>
+          <td width="10px"></td>
+          <td id="FilePath${Document_index}"></td>
+        </tr>
+      </list>
+    </table>
+    <form id="sendShowObj" method="post" action="ShowPage" target="_parent">
+      <input id="Template"       name="Template"       type="hidden" value="${sd.hdsPath}/templates/std/frmOneRecord.htm" />
+      <input id="Code"           name="Code"           type="hidden" value="${Code}" />
+      <input id="Mode"           name="Mode"           type="hidden" value="${Mode}" />
+      <input id="IsUKFieldAlpha" name="IsUKFieldAlpha" type="hidden" value="${IsUKFieldAlpha}" />
+      <input id="DBName"         name="DBName"         type="hidden" value="${DBName}" />
+      <input id="TableName"      name="TableName"      type="hidden" value="${TableName}" />
+      <input id="DBTable"        name="DBTable"        type="hidden" value="${DBTable}" />
+      <input id="ContextParams"  name="ContextParams"  type="hidden" value="${ContextParams}" />
+      <input id="UseFM"          name="UseFM"          type="hidden" value="${UseFM}" />
+      
+      <input id="hdsShowObjDoc"      name="hdsShowObjDoc"      type="hidden" value="Object" />
+      <input id="hdsDisplayFirstDoc" name="hdsDisplayFirstDoc" type="hidden" value="false" />
+    </form>
+  </body>
+  <script>createDocSet("DS1");</script>
+</html>

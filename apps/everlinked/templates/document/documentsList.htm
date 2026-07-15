@@ -1,0 +1,391 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<!-- Version  : $Revision$ -->
+     <!-- Template : ${Template}           -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="apps/everlinked/scripts/tools.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/document/documentsList.js"></script>
+<title>${tr.DocumentsList}</title>
+ <style>
+ html, body {
+        font:normal 12px verdana;
+        margin:0;
+        padding:0;
+        border:0 none;       
+        height:100%;
+      scrollbar-face-color: #73A1E0;
+	scrollbar-shadow-color: #D3E1F1;
+	scrollbar-highlight-color: #D3E1F1;
+	scrollbar-3dlight-color: #D3E1F1;
+	scrollbar-darkshadow-color: #D3E1F1;
+	scrollbar-track-color: #D3E1F1;
+	scrollbar-arrow-color: #D3E1F1;}
+    }
+  .icon_add {
+    background-image:url(apps/everlinked/images/add.gif) !important;
+	}  
+ .header{
+ background-color:#E6E6E6
+}  
+ .clsmsg_warn{
+	background-color:#FFFFAE;
+
+   }   
+ .document{
+ background-color:#E6E6E6
+}  
+ </style>   
+<script>
+//document.forms.work.submit()
+
+
+Ext.onReady(function(){
+ cipWin = new Ext.Window({
+	            title: "CIP",
+	            closable:false,
+	            collapsible : true,
+	            resizable:false,
+	            maximizable  :false,	           
+	            width:200,
+	            height:300,
+	            border:false,
+	            plain:true, 
+	            contentEl :'cip'          
+	          
+	        }); 
+ 				cipWin.show();
+	  		  cipWin.hide();
+    });
+
+
+
+	function init(){
+  		var tb = new Ext.Toolbar({
+			renderTo: 'toolbar',
+ 			height: 25
+		});
+  	<if  fmroot.el.Documents.@right._text=="1"||fmroot.el.Documents.@right._text=="2">
+  	  tb.addButton({text: "${tr.Add}", icon: "apps/everlinked/images/add.gif", cls: "x-btn-text-icon",handler:addDocument});
+  	</if>
+ 	
+	  tb.addButton({
+		        text: '${tr.Filter}',
+		        icon: "icons/icon16/download.gif",
+		        cls: "x-btn-text-icon",
+		        enableToggle: true,
+		        toggleHandler: showCIP,
+		        pressed: false
+	  		  });
+	  		
+	  tb.addSeparator() ;
+	 
+
+ <if fmroot.el.Documents.PAGES.@page._plaintext?number &gt; 0>
+	  	tb.addButton({text:"${tr.Previous}",icon:'icons/icon16/previous.gif', cls: "x-btn-text-icon",handler:fsetPrevious});	  
+
+  </if>	  	
+  tb.addText('${tr.Pages} <if fmroot.el.Documents.PAGES.@page._plaintext>${fmroot.el.Documents.PAGES.@page._plaintext?number+1}<else>1</if> /<if fmroot.el.Documents.PAGES._plaintext != "0"> ${fmroot.el.Documents.PAGES._plaintext}<else>1</if>');
+   
+      <if fmroot.el.Documents.PAGES.@page._plaintext?number &lt; fmroot.el.Documents.PAGES._plaintext?number-1>
+      tb.addButton({text:"${tr.Next}",icon:'icons/icon16/next.gif', cls: "x-btn-text-icon",handler:fsetNext});
+       </if>
+   
+   	var text=new Ext.form.TextField({
+   				id: 'TPP',
+                value: '${fmroot.el.Documents.PAGES.@max._text}',
+                width: 30
+            });
+	tb.addField(text);
+	tb.addButton({text: "${tr.Reset}", icon: "apps/everlinked/images/table_refresh.png", cls: "x-btn-text-icon",handler:fRefresh});
+
+
+   
+}
+
+function showCIP(item, checked){
+		if(checked){
+			cipWin.show();
+		}else{
+			cipWin.hide();
+		}
+
+}
+
+function fsetPrevious(){
+fSetPage('${fmroot.el.Documents.PAGES.@page._plaintext?number-1}')
+}
+
+function fsetNext(){
+fSetPage('${fmroot.el.Documents.PAGES.@page._plaintext?number+1}')
+}
+
+function Lock(uri){
+document.forms.ManDoc.action.value="Lock";
+document.forms.ManDoc.URI.value=uri;
+document.forms.ManDoc.SpaceId.value='${fmroot.el.Documents.@SpaceId._text}';
+document.forms.ManDoc.submit();
+}
+
+function unLock(uri){
+document.forms.ManDoc.action.value="unLock";
+document.forms.ManDoc.URI.value=uri;
+document.forms.ManDoc.SpaceId.value='${fmroot.el.Documents.@SpaceId._text}';
+document.forms.ManDoc.submit();
+}
+
+function viewHistory(docURI){
+	openNewWindow('${tr.History}',"Doc?Action=GetDocHistory&Template=apps/everlinked/templates/document/documentHistory.htm&DocURI="+docURI,false,'',400,300);
+}
+
+function Delete(docId,docName,docExt,docUri ){
+ if(confirm("${tr.AreYouSureYouWantToDelete} \""+ESdecode(docName)+"\" ?")){
+ 
+	var keys="getUrlViewDoc('"+docExt+"','"+docUri
+	var url="ELUtilities?Service=gen&action=Search&type=Wiki&keys="+keys+"&searchType=SQL"
+	var retemp = SendXmlHttp(url);
+	var xmlDoc = XmlDocument.create();
+	xmlDoc.loadXML(retemp);
+	var wikiCount=xmlDoc.getElementsByTagName("SearchResult")[0].getAttribute("count_wiki")
+	if(wikiCount != "0"){
+		var wikiTitles="";
+		for(var j=0;j<xmlDoc.getElementsByTagName("WikiPagesImpl").length;j++){
+			if(wikiTitles == ""){
+				wikiTitles = ESdecode(xmlDoc.getElementsByTagName("WikiPagesImpl")[j].getElementsByTagName("title")[0].getAttribute("jsValue"));
+			}else{
+				wikiTitles += ","+ESdecode(xmlDoc.getElementsByTagName("WikiPagesImpl")[j].getElementsByTagName("title")[0].getAttribute("jsValue"));
+			}
+		}
+		alert("${tr.YouCannotDeleteTheSelectedDocumentItIsReferencedByTheWikiPage(s)} "+wikiTitles)
+	}else{
+		document.forms.ManDoc.action.value="DeleteDoc";
+		document.forms.ManDoc.URI.value=docUri;
+		document.forms.ManDoc.SpaceId.value='${fmroot.el.Documents.@SpaceId._text}';
+		document.forms.ManDoc.DocumentId.value=docId;		
+		document.forms.ManDoc.submit();
+	}
+}
+}
+function SendXmlHttp(sURL,sData, bAsync) //it works with FIREFOX and IE
+	{
+	
+		var rtVal = "";
+		if (bAsync == null) 
+						bAsync = false;
+		var xmlHttp = XmlHttp.create();
+		xmlHttp.open("POST", sURL, bAsync);
+		var LikeNetScape = /Netscape/i;
+		if (LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) 
+		{
+			xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); // Netscape Browser
+			xmlHttp.setRequestHeader('charset','UTF8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send(sData);
+		}  
+		else
+		{
+			xmlHttp.setRequestHeader('charset', 'UTF-8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send();
+		}                              
+		if (!bAsync) 
+			rtVal = xmlHttp.responseText;
+		return rtVal;
+	}		
+
+function addVersion(docId,docName){
+	var objTD = document.getElementById("td_"+docId);
+	
+	var docURI=objTD.getAttribute("_revisionURI")
+	var realDocName=objTD.getAttribute("_fileName")
+	var docDBName=objTD.getAttribute("_recDBName")
+	var docDBTable=objTD.getAttribute("_recDBTable")
+	var esFileId=objTD.getAttribute("_esFileId")
+	var fileExt=objTD.getAttribute("_fileExt")
+	var revisionID=objTD.getAttribute("_revisionId")
+	var docDescription=objTD.getAttribute("_docDesc")
+	
+	var sUrl="ShowPage?RealDocName="+realDocName
+			+"&DocDBName="+docDBName
+			+"&DocDBTable="+docDBTable
+			+"&DocURI="+docURI
+			+"&UseFM=yes"
+			+"&Service=gen"
+			+"&action=addVersion"
+			+"&DocumentId="+docId
+			+"&DocName="+docName
+			+"&esFileId="+esFileId
+			+"&FileExt="+fileExt
+			+"&RevisionID="+revisionID
+			+"&DocDescription="+docDescription
+			+"&Template=apps/everlinked/templates/document/documentVersion.htm"
+			+"&uploadMode=JApplet"
+	openNewWindow('${tr.AddVersion}',sUrl,false,'',600,350);
+}
+
+function editDocumnet(docId){
+	openNewWindow('${tr.EditDocument}',"ELUtilities?Service=gen&action=getDocuments&Template=apps/everlinked/templates/document/editDocument.htm&SpaceId=${fmroot.el.Documents.@SpaceId._text}&DocumentId="+docId,false,'',400,300);
+}
+
+function addDocument(){
+ openNewWindow("${tr.AddDocument}","ELUtilities?Service=Category&action=list&Template=apps/everlinked/templates/document/insertDocument.htm&SpaceId=${fmroot.el.Documents.@SpaceId._text}",false,'icon_add',400,300);
+}
+
+
+  function getUrlViewDoc(extension,docURI,dockey) {
+    var url = 'ShowPage?UseFM=yes&Template=Templates/ais/frmAis.htm&Location=' + docURI + '&Scale=FULLWIDTH';
+    var page = "1";
+    switch (extension) {
+      case "SVG" :
+        url += '&Format=application/pdf';
+      case "SVG" :
+      case "PDF" :
+      case "TIF" :
+    }
+    url += "&Page="+ page;
+
+
+    switch (extension) {
+      case "MOV" :
+      case "AVI" :
+      case "WMA" :
+        url = "GetVideo?UniqueKeyValue="+ docKey;
+      break;
+
+      }
+
+    openNewWindow("${tr.DocumentView}",url,false,'',800);  
+    return url;
+  }
+
+  function checkFilter(){
+	var radio = document.getElementById('cip').getElementsByTagName('INPUT');
+	for(var i = 0 ; i < radio.length ; i ++){
+		var radioId = radio[i].id;
+		if(radioId == '${fmroot.el.@filterId._text}'){
+			radio[i].checked = true;
+			break;
+		}
+	}
+   }
+</script>
+</head>
+<body onload="init();checkFilter()" scroll="true" csPage="${fmroot.el.Documents.PAGES.@page._plaintext}">
+
+<div><div id="toolbar"></div></div>
+<div id="documents">
+<table width="100%">
+<if fmroot.el.@filterLable._text>
+
+<tr class="clsmsg_warn"><td colspan="4">${tr.ShowingOnlyDocumentsOf:} ${fmroot.el.@filterLable._text}</td></tr>
+</if>
+<list fmroot.el.Documents.DocFile as document>
+<tr>
+<table border="0" width="100%" cellpadding="0" cellspacing="0">
+	<tr class="document">
+	<td width="20px">
+	 <if document.esFileId._text=="">
+			<img src="apps/everlinked/images/i_warn.gif" title="${tr.DocumentMightbeMissingFile}"/>
+	 <else>
+	<img src="icons/icon16/doc_view.gif" style="cursor: pointer;" onclick="getUrlViewDoc('${document.Document.Revisions.Revision.File.Extension._text}','${document.Document.Revisions.Revision.URI._text}','${document.Document.Revisions.Revision.ID._text}');"/>
+	</if>
+	</td>
+	<td align="left" width="90px">
+		<table>
+		<tr>
+		 
+			<if document.@userRight._text=="1" ||document.@userRight._text=="2">
+			<td><img style="cursor: pointer;" src=
+			<if document.Document.Revisions.Revision.Status._text=="ready">
+			"icons/icon16/lock.gif" title="${tr.Lock}" onclick="Lock( '${document.Document.Revisions.Revision.URI._text}');" /></td>
+			<else>
+			"icons/icon16/lock_open.gif" title="${tr.Unlock}" onclick="unLock('${document.Document.Revisions.Revision.URI._text}');" /></td>
+			
+			<if document.Document.Revisions.Revision.LockUser._text == "${se.usercode}">
+			
+			 <td id="td_${document.id._text}" 
+					_revisionURI="${document.Document.Revisions.Revision.URI._text}" _fileName="${document.Document.Revisions.Revision.File.Name._text}" 
+					_recDBName="${document.Document.Revisions.Revision.Record.DBName._text}" _recDBTable="${document.Document.Revisions.Revision.Record.DBTable._text}"
+					_esFileId="${document.Document.Revisions.Revision.ID._text}" _fileExt="${document.Document.Revisions.Revision.File.Extension._text}"
+					_revisionId="${document.Document.Revisions.Revision.ID._text}" _docDesc="${document.description.@jsValue._text}">
+				<img src="apps/everlinked/images/version.gif" title="${tr.NewVersion}" style="cursor: pointer;"/ onclick="addVersion('${document.id._text}','${document.name.@jsValue._text}')">
+			</td>
+			 <td><img src="icons/icon16/doc_write.gif" title="${tr.Edit}" style="cursor: pointer;"/ onclick="editDocumnet('${document.id._text}')"></td>
+			 <td><img src="apps/everlinked/images/history.gif" title="${tr.ViewHistory}" style="cursor: pointer;"/ onclick="viewHistory('${document.Document.Revisions.Revision.URI._text}')"></td>
+			 <td><img src="icons/icon16/doc_delete.gif" title="${tr.Delete}" style="cursor: pointer;" onclick="Delete('${document.id._text}','${document.name.@jsValue._text}','${document.Document.Revisions.Revision.File.Extension._text}','${document.Document.Revisions.Revision.URI._text}');"/></td>
+			</if>
+			
+			</if>
+			 
+			</if>
+		</tr>
+		</table>
+	</td>
+	<td colspan="2" ><B>${document.name._text}</B></td>
+	
+	</tr>
+	<tr>
+		<td></td>
+		<td><b>${tr.Description} </b></td>
+		<td>${document.description._text}</td>
+	</tr>
+	<tr>
+		<td></td>
+		<td><b>${tr.author} </b></td>
+		<td>${document.authorId._text}</td>
+	</tr>
+	<tr>
+		<td></td>
+		<td><b>${tr.Version} </b></td>
+		<td>${document.Document.Revisions.Revision.Version._text} ${document.Document.Revisions.Revision.creDate._text}</td>
+	</tr>
+</table>
+</tr>
+</list>
+</table>
+</div>
+
+<div id="cip" >
+<table width="100%">
+		<tr>
+			<td><input id='noCat' type="radio" value="" name="selectedUser" <if fmroot.el.@filterId._text=="">checked</if> onClick="filter(this.value)"></td>
+			<td onClick="javascript:$('noCat').checked=true;filter(document.getElementById('noCat').value)" style="cursor:pointer">
+		
+			${tr.AllCategory}
+			</td>
+		</tr>
+		<tr><td colspan="2"><hr></td></tr>
+		
+		${inc#ESAUtilities?ESAService=Documents;Command=getcategories;Template=apps/everlinked/templates/document/docCategories.htm;useFM=yes;#}
+     
+</table>
+</div>
+    <form id="send" method="POST" action="ELUtilities" target="_self">
+      <input type="hidden" name="Service" value="gen" />	
+      <input type="hidden" name="action" value="getDocuments" />
+      <input type="hidden" name="Template" value="apps/everlinked/templates/document/documentsList.htm" />
+      <input type="hidden" name="SpaceId" value="${fmroot.el.Documents.@SpaceId._text}" />
+      <input type="hidden" name="Category" value="${fmroot.el.@filter._text}" />
+	  <input type="hidden" name="CategoryLabel" value="" />
+      <input type="hidden" name="Page" value="" />
+      <input type="hidden" name="MaxPerPage" value="" />
+    </form>
+    
+    <form id="ManDoc" method="POST" action="ELUtilities" target="_self">
+      <input type="hidden" name="Service" value="gen" />	
+      <input type="hidden" name="action" value="" />
+      <input type="hidden" name="DocumentId" value="" />
+      <input type="hidden" name="DBName" value="" />
+      <input type="hidden" name="TBName" value="" />
+      <input type="hidden" name="SpaceId" value="" />
+      <input type="hidden" name="URI" value="" />
+      <input type="hidden" name="redirect" value="ELUtilities?Service=gen;action=getDocuments;Template=apps/everlinked/templates/document/documentsList.htm;SpaceId=${fmroot.el.Documents.@SpaceId._text};Category=${fmroot.el.Documents.Filter._text}" />
+    </form>
+</body>
+</html>

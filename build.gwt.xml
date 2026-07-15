@@ -1,0 +1,224 @@
+<project basedir="." default="compileui" name="gwt">
+
+
+    <!-- GWT call -->
+    <!-- no compilation task, eclipse assume it -->   
+        <condition property="GWT_HOME" value="/user/local/gwt">
+          <not>
+             <isset property="GWT_HOME" />
+          </not>
+        </condition>    
+       
+       <path id="project.class.path">
+         <!-- where to find *.gwt.xml -->   
+        <pathelement location="src"/>
+    
+
+        <dirset dir="../.."> <!-- eclipse -->
+           <include name="apps/**/src"/>
+        </dirset>
+        <pathelement location="../../../war/WEB-INF/classes"/>
+        <!--
+        <fileset dir="../war/WEB-INF/lib">
+            <include name="*.jar"/>       
+        </fileset> 
+        -->  
+        
+        <!-- command line -->   
+        
+        <dirset dir="apps" erroronmissingdir="no"> 
+           <include name="**/src"/>
+        </dirset>
+        
+	   	 <!-- usefull for ant command line build , i.e war creation -->
+	   	 <pathelement location="apps/${module}/src"/>
+
+
+	     <!-- must be first library in CLASSPATH -->
+	     <fileset dir="${GWT_HOME}">
+	         <include name="**/*.jar"/>
+	     </fileset>
+
+	     <fileset dir="../../../war/WEB-INF/lib" erroronmissingdir="false">
+	  	       <include name="**/gwt*.jar"/>
+	  	 </fileset>
+
+	   	 <fileset dir="WEB-INF/lib" erroronmissingdir="false">
+	        <include name="**/gwt*.jar"/>
+	     </fileset>
+
+
+	   	 <fileset dir="../../WEB-INF/lib" erroronmissingdir="false">
+	        <include name="**/gwt*.jar"/>
+	     </fileset>
+
+         <!--
+         <pathelement location="WEB-INF/classes"/>  
+         -->   
+         
+         <!-- apps --> 
+         <!--
+         <fileset dir="..">
+            <include name="*/lib/*.jar"/>
+         </fileset>
+         -->
+          
+         <!-- 
+         <fileset dir="../../private/lib">
+            <include name="**/*.jar"/>
+         </fileset>
+         -->
+        
+         <!-- apps -->
+         <!--
+         <pathelement location="../" />     
+         --> 
+          
+         <!--
+         <fileset dir="../../../WEB-INF/lib">
+             <include name="gwt-mosaic-0.4.0-rc4.jar"/>
+             <include name="gwt-dnd-3.0.0.jar"/>
+             <include name="gwtx-1.5.4-SNAPSHOT.jar"/>  
+             <include name="gwt-beans-binding-0.3.jar"/>     
+             <include name="gwt-crypto-2.3.0.jar"/>            
+         </fileset>  
+         -->   
+
+       </path>
+    
+       <target name="test_eclipse">
+           <condition property="eclipse">
+               <matches pattern="_dev" string="${module}"/>
+           </condition>
+       </target>
+        
+       <target name="init_eclipse" if="eclipse">
+           <echo message="compiling in eclipse" />
+           <property name="deploy_dir" value="../../../war" />
+           <property name="arg_optimize_value" value="0" /> 
+       </target>
+        
+       <target name="init_war" unless="eclipse">
+           <echo message="compiling for delivery" />
+           <property name="deploy_dir" value="." />
+           <property name="arg_optimize_value" value="9" />         
+       </target>
+
+       
+       <target name="compileui" depends="test_eclipse,init_war,init_eclipse">
+               <mkdir dir="${deploy_dir}/gwt" /> <!-- to avoid warning on linux ant build : Unable to create new cache log file  -->
+               <java failonerror="true" classname="com.google.gwt.dev.Compiler" fork="true">
+                  <arg value="-strict" />
+
+                  <!-- number of virtual cpu : useful for optimisation   -->
+                  <arg value="-localWorkers" />
+                  <arg value="4" />
+                  <arg value="-war" />
+                  <arg value="${deploy_dir}/gwt" /> <!-- /gwt -->
+                <!--            
+                  <arg value="-extra" /> 
+                  <arg value="${deploy_dir}/gwt/WEB-INF/deploy" />   
+                  -->                     
+                
+                  <arg value="-style" />
+                  <arg value="OBFUSCATED" />
+                  <arg value="-logLevel" />
+                  <arg value="INFO" />
+                
+                <!--
+                  <arg value="-treeLogger" />
+                  <arg value="-compileReport" />
+                -->
+                
+                  <arg value="-optimize" />
+                  <arg value="${arg_optimize_value}" />
+                    
+                  <arg value="es.gwt.${module}"/>
+                  <jvmarg value="-Xms256m" />
+	              <jvmarg value="-Xmx1024m" />
+	           	  <jvmarg value="-Xss128m" />
+                  <classpath>
+                     <path refid="project.class.path"/>
+                  </classpath>
+               </java>
+          </target>
+
+       
+       
+       
+       <!--
+       <target name="setmoduleglobal">      
+          <property name="module" value="global" />     
+       </target>   
+     
+       <target name="compileglobal" depends="setmoduleglobal,compileui"/>
+       -->
+    
+     <!--
+       <target name="admin ui debug">
+          <java failonerror="true" fork="true" classname="com.google.gwt.dev.DevMode">
+            <classpath>
+              <pathelement location="./"/>
+               <path refid="project.class.path"/>          
+            </classpath>
+            <jvmarg value="-Xmx256M"/>
+             <jvmarg value="-Xdebug" />
+             <jvmarg value="-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=localhost:1045" />
+             
+            <arg value="-startupUrl"/>       
+            <arg value="es/apps/planning/template/MainEntry.html"/>
+             <arg value="-noserver"/>
+             
+             <arg value="-port" />
+             <arg value="8080" />      
+            <arg value="planning"/>    
+          </java>
+        </target>
+        -->   
+       
+       <!-- command line args      
+       Google Web Toolkit 2.0.4
+         [java] DevMode [-noserver] [-port port-number | "auto"] [-whitelist whitelist-string] [-blacklist blacklist-string] [-logdir directory] [-logLevel level] [-gen dir] [-bindAddress host-name-or-address] [-codeServerPort port-number | "auto"] [-server servletContainerLauncher[:args]] [-startupUrl url] [-war dir] [-extra dir] [-workDir dir] module[s] 
+         [java] where 
+         [java]   -noserver        Prevents the embedded web server from running
+         [java]   -port            Specifies the TCP port for the embedded web server (defaults to 8888)
+         [java]   -whitelist       Allows the user to browse URLs that match the specified regexes (comma or space separated)
+         [java]   -blacklist       Prevents the user browsing URLs that match the specified regexes (comma or space separated)
+         [java]   -logdir          Logs to a file in the given directory, as well as graphically
+         [java]   -logLevel        The level of logging detail: ERROR, WARN, INFO, TRACE, DEBUG, SPAM, or ALL
+         [java]   -gen             Debugging: causes normally-transient generated types to be saved in the specified directory
+         [java]   -bindAddress     Specifies the bind address for the code server and web server (defaults to 127.0.0.1)
+         [java]   -codeServerPort  Specifies the TCP port for the code server (defaults to 9997)
+         [java]   -server          Specify a different embedded web server to run (must implement ServletContainerLauncher)
+         [java]   -startupUrl      Automatically launches the specified URL
+         [java]   -war             The directory into which deployable output files will be written (defaults to 'war')
+         [java]   -extra           The directory into which extra files, not intended for deployment, will be written
+         [java]   -workDir         The compiler's working directory for internal use (must be writeable; defaults to a system temp dir)
+         [java] and 
+         [java]   module[s]        Specifies the name(s) of the module(s) to host   
+       -->   
+       
+       <!-- JUnit possible 
+       <target name="test.dev" depends="javac.tests" description="Run development mode tests">
+          <mkdir dir="reports/htmlunit.dev" />
+          <junit fork="yes" printsummary="yes" haltonfailure="yes">
+            <jvmarg line="-Xmx256m" />
+            <sysproperty key="gwt.args" value="-logLevel WARN" />
+            <sysproperty key="java.awt.headless" value="true" />
+            <classpath>
+              <pathelement location="src" />
+              <pathelement location="test" />
+              <path refid="project.class.path" />
+              <pathelement location="C:\junit\junit-3.8.1.jar" />
+            </classpath>
+            <batchtest todir="reports/htmlunit.dev" >
+              <fileset dir="test" >
+                <include name="**/*Test.java" />
+              </fileset>
+            </batchtest>
+            <formatter type="plain" />
+            <formatter type="xml" />
+          </junit>
+    </target>
+    -->
+</project>

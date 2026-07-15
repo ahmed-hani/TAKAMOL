@@ -1,0 +1,209 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+
+<head>
+<!-- Version  : $Revision: 1.38 $  -->
+<!-- Template : ${Template} -->
+<meta http-equiv=Content-Language content=fr>
+<meta http-equiv="pragma" content="no-cache"/>
+<link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=apps/core/scripts/service/paramsupdate.js"></script>
+
+<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/assistants/Assistants.js"></script>
+<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/assistants/genUtils.js"></script>
+<script type="text/javascript" src="scripts/Records/Context.js"></script>
+<script type="text/javascript" src="scripts/Records/recordSetUtils.js"></script>
+
+<script language="JAVASCRIPT">
+   var RECORD;
+
+   function getRecord() {
+    return RECORD;
+   }
+
+   function init() {
+      RECORD = new Record();
+      RECORD.init('R1', Record.MODE_VIEW);
+   }
+     
+     function fOpenPreference(obj, selection){
+     var vURL = "GetRecords?DBName=dPortal&TableName=CSPARAMS&Template=apps/core/templates/service/preferenceupdateone&mode=add&servicename=${servicename}&paramseq=" + obj;
+       if(selection == "yes"){
+         var prefselected = document.getElementById('select_prefliste_' + obj).value;
+            vURL = vURL + "&selection=" + prefselected;
+       }     
+       window.open(vURL,"paramsupdatepreferences","width=650px, height=450px");
+     }
+</script>
+</head>
+
+<body onload="init()">
+  <if fmroot.message>
+    <list fmroot.message._children as value>
+      ==&gt; ${value._name} : <if value._name == "error">${value.@text._text}<else>${value._text}</if><br/>
+    </list>
+    <br/>
+    <p>
+      ${tr.ReturnToList}&nbsp;:&nbsp;
+      <img src="icons/icon32/accept.gif" style="cursor:pointer;" title="${tr.Return}" onclick="javascript:document.forms.ServicesList.submit();" />&nbsp;&nbsp;
+    </p>
+  <else>
+    <form id="UpdateParams" name="UpdateParams" method="POST" action="ServiceManager" target="_self">
+      <table width="100%" id="Record.R1" >
+        <thead>
+          <tr>
+            <th>${fmroot.service.@name._text}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <table width="100%" id="worktable" border="0" cellpadding="2" style="border-collapse: collapse">
+                <tbody>
+                  <if fmroot.service.objects.errormsg>
+                    <tr>
+                      <td></td>
+                      <td style="color:#FF0000">
+                        </br>
+                        ${fmroot.service.objects.errormsg._text}<br>
+                        </br>
+                      </td>
+                    </tr>
+                  </if>
+                  <list fmroot.service.objects.object as object>
+                    <tr <if object_index % 2 == 0> class="alternation" <else> style="background-color:#FFFFFF;" </if> >
+                      <td width=20 class="GridContentCenter" align="center">
+                        ${object_index+1}
+                      </td>
+                      <td>
+                        <table width="100%">
+                          <tbody>
+                            <tr>
+                              <td>
+                                <table width="100%">
+                                  <tbody>
+                                    <td width="1%">
+                                      <b>${object.id._text}</b>
+                                    </td>
+                                    <td>
+                                      <if object.values.DESCRIPTION._text != object.id._text>${object.values.DESCRIPTION._text}</if>
+                                    </td>
+                                  </tbody>
+                                </table>
+                              </td>
+                              <td width="200px" style="align:right;" rowspan="2">
+                                <if object.preferences>
+                                  <div style="padding:5px" >
+                                    <assign letext = "">
+                                    ${tr.definedAsPreferenceFor}<br/>
+                                    <table>
+                                      <tr>
+                                        <td>
+                                          <img src="icons/icon16/icon_pencil.png" style="cursor:pointer" title="${tr.Edit}" onclick="fOpenPreference('${object.id._text}','yes');"/>
+                                        </td>
+                                        <td>
+                                          <select style="margin-left:10px;width:200px" size="4" id="select_prefliste_${object.id._text}">
+                                            <optgroup label="${tr.Role}">
+                                              <list object.preferences.preference as pref>
+                                                <if pref.@usercode>
+                                                <else>
+                                                  <assign letext = pref.@rolename._text + " : " + pref._text >
+                                                  <option value="${pref.@rolename._text}">${letext}</option>
+                                                </if>
+                                              </list>
+                                            </optgroup>
+                                            <optgroup label="${tr.User}">
+                                              <list object.preferences.preference as pref>
+                                                <if pref.@usercode>
+                                                  <assign letext = pref.@usercode._text + " : " + pref._text >
+                                                  <option>${letext}</option>
+                                                </if>
+                                              </list>
+                                            </optgroup>
+                                          </select>
+                                        </td>
+                                      </tr>
+                                    </table>
+                                  </div>
+                                </if>
+                              </td>
+                            </tr>
+                            <tr>
+                            <td id="Record.R1.F${object_index}" csName="content${object_index}" csControl="${object.values.CONTROL._text}" style="white-space:nowrap;">
+                              <if object.referer._text == "2">
+                                <if object.values.CONTENT.@multilines._text == "true">
+                                  <textarea readonly="readonly" disabled="disabled" id="content${object_index}" cols="75" rows="4" maxlength="0" name="content">${object.values.CONTENT._plaintext?html}</textarea>
+                                <else>
+                                  <textarea readonly="readonly" disabled="disabled" id="content${object_index}" cols="75" rows="1" maxlength="0" name="content">${object.values.CONTENT._plaintext?html}</textarea>
+                                </if>
+                                <input id="paramcontent${object_index}" csObjectId="${object.id._text}" name="paramcontent" type="hidden"  />
+                              <else>
+                                &nbsp;&nbsp;&nbsp;
+                                <if object.values.CONTENT.@multilines._text == "true">
+                                  <textarea id="content${object_index}" cols="75" rows="4" name="content">${object.values.CONTENT._plaintext?html}</textarea>
+                                <else>
+                                  <input id="content${object_index}" size="100" class="tbmunchecked" name="content" value="${object.values.CONTENT._plaintext?html}"/>
+                                </if>
+                                <input id="paramcontent${object_index}" csObjectId="${object.id._text}" name="paramcontent" type="hidden"  />
+                                <if object.values.CONTROL._text != "">
+                                  <img onclick="executeControl(this);" src="icons/icon16/icon_folder.png" />
+                                </if>
+                                &nbsp;
+                                <if "${hasRight(RECORD.UPDATE.TAG,ihm,user,${se.usercode})}" == "yes" >
+                                  <img border=0 src="icons/icon16/icon_pencil.png" title="${tr.Tags}" onclick="javascript:getTags('${object.id._text}','${fmroot.service.@name._text}');" style="cursor:pointer;"/>
+                                </if>
+                                &nbsp;
+                                <if object.referer._text == "0"><img border=0 src="icons/icon16/icon_valid.png" title="${tr.CopyXmlParamToDB}" onclick="javascript:fCopyXmlParamToDB('${object.id._text}', '${fmroot.service.@name._text}');" style="cursor:pointer;"/></if>
+                                  <if object.values.CUSTOMISABLE._text != "">
+                                    <img src="icons/icon16/icon_param.png" title="${tr.addAPreference}" style="cursor:pointer" onclick="fOpenPreference('${object.id._text}','no')" />
+                                  </if>
+                                </if>
+                              </td>
+                            </tr>
+                            <list object.errormsg as errormsg>
+                              <tr>
+                                <td style="color:#FF0000">
+                                  ${errormsg._text}
+                                </td>
+                              </tr>
+                            </list>
+                          </tbody>
+                        </table>
+                      </td>
+                    </tr>
+                  </list>
+                </tbody>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td align="center">
+              <table border="0" cellpadding="10" cellspacing="0">
+                <tr>
+                  <td>
+                    <input type="button" onclick="fUpdateParams();" value="${tr.validate}" />
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <input id="action" name="action" type="hidden" value="setserviceparams" />
+      <input id="servicename" name="servicename" type="hidden" value="${fmroot.service.@name._text}" />
+      <input id="Template" name="Template" type="hidden" value="apps/core/templates/service/paramsupdate" />
+    </form>
+
+    <form id="ServicesList" name="ServicesList" method="POST" action="ServiceManager" target="_self">
+      <input id="action" name="action"  type="hidden" value="serviceslist" />
+      <input id="Template" name="Template" type="hidden" value="apps/core/templates/service/serviceslist" />
+    </form>
+  </if>
+
+<div id="assist_title" style="display:none"></div>
+
+</body>
+</html>

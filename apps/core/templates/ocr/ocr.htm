@@ -1,0 +1,140 @@
+<html>
+  <head>
+    <!-- Version : $Revision: 1.3.2.1 $ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.OCR}</title>
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    <link rel="stylesheet" id="csslink" type="text/css" href="css/${se.stylesheet}"/>
+    <script type="text/javascript" src="scripts/xmlextras.js"></script>
+
+<script type="text/javascript">
+   function submit_Ocr(){ 
+        document.getElementById('divBtn_valid').style.display = 'none';	
+        var language ='';
+        var selectLanguage = document.getElementById('language_id');
+        for(var i =0 ; i<selectLanguage.length ; i++){
+          if(selectLanguage[i].selected == true){
+            language = selectLanguage[i].value;
+          }
+        }
+	    var uri = '${URI}';
+	    var urlToOpen = "Doc?Action=doOcr&URI=" + uri +"&OCRLANG="+ language + "";
+	   	sendRequest(urlToOpen,true,onCompleteOcr);
+   }
+
+   function onCompleteOcr(strxml){
+		var xmlDoc = XmlDocument.create();		
+		xmlDoc.loadXML(strxml);
+		var eltResult=xmlDoc.getElementsByTagName('RESULT')[0];
+		var error=eltResult.getAttribute("ERROR");		
+    	if(error){    	  	
+    		showError(error);
+   	    }else{
+    		closeAndReloadParent();
+    	}
+   }
+
+	function closeAndReloadParent(){
+       window.close();
+       window.opener.location.reload(true);
+	}
+	
+	function showError(ex){
+	   document.getElementById('divBtn_valid').style.display = 'none';	 
+	   var loading = document.getElementById('loading_id');
+	   loading.style.color = "red";
+	   loading.innerHTML = "<td><img src='icons/icon48/alert.gif'></td>"; 
+	   loading.innerHTML+="<td>&nbsp;&nbsp;&nbsp;<h5>" + ex + "</h5></td>";
+	   loading.innerHTML+="<td>&nbsp;&nbsp;&nbsp;<a href='javascript:closeAndReloadParent();'>${tr.ClickHereToClose}</a></td>";
+	   loading.innerHTML+="</br></br>";
+	}
+
+	function hideLoading(){
+       document.getElementById('loading_id').style.display ="none";
+       document.getElementById('error_id').style.display ="block";
+	}
+
+	function showLoading(){
+	   document.getElementById('loading_id').style.display ="block";
+	}
+
+    function sendRequest(sURL,bAsync,callback) {	   
+		showLoading()
+		var rtVal;
+		if (bAsync == null){ 
+			bAsync = false;
+		}
+		var xmlHttp = XmlHttp.create();
+		xmlHttp.open("GET", sURL, bAsync);
+		if(bAsync){
+		
+			xmlHttp.onreadystatechange = function () {
+				if (xmlHttp.readyState == 4){
+					if(callback){												
+						try{
+							rtVal = xmlHttp.responseText;
+							callback(rtVal)
+						}catch(e){
+							showError('Could not do Ocr for this File');				
+						}
+					}				
+				}					
+			}
+		}
+		var LikeNetScape = /Netscape/i;
+		xmlHttp.setRequestHeader("Cache-Control", "no-cache");
+		xmlHttp.setRequestHeader("Pragma", "no-cache");
+		if (LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) {
+			xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); // Netscape Browser
+			xmlHttp.setRequestHeader('charset','UTF8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send(null);
+		}else{
+			xmlHttp.setRequestHeader("If-Modified-Since", "Sat, 1 Jan 2000 00:00:00 GMT");
+			xmlHttp.setRequestHeader('charset', 'UTF-8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send();
+		}                              
+		if (!bAsync){
+			rtVal = xmlHttp.responseText;		
+			hideLoading();
+			return rtVal;
+		}
+    }
+    </script>
+    
+  </head>
+
+   
+<body>
+    <center>
+    <table width="99%">
+        <tr><td><h1>${tr.OCRNameOfTheFile} ${filename}</h1></td></tr>
+    </table>  
+    <br>
+    <div id="lan_id">
+        <table>
+            <tr>
+                <th>${tr.SelectFileLanguage}</th>
+            </tr>
+            <tr>
+                <td>
+                    <select id="language_id">
+                        <option value="AUTO">${tr.OCRLanguage}</option>
+                        <option value="AR">${tr.Arabic}</option>
+                        <option value="FR">${tr.French}</option>
+                        <option value="EN">${tr.English}</option>
+                    </select> 
+                </td>
+            </tr>   
+        </table>
+    </div>
+    <input type="button" id="divBtn_valid" onclick="submit_Ocr();" value="${tr.doOcr}" />
+    <br><br>
+    <div id="loading_id" style="display:none ; text-align:center">
+        <img src="images/loader_big.gif" alt="loading"> 
+    </div>
+    <div id="error_id" style = "display:none"></div> 
+    </center>
+</body>
+</html>

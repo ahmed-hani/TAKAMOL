@@ -1,0 +1,180 @@
+<html>
+  <head>
+    <!-- version : $Revision: 1.3 $  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" /> 
+    <title>${tr.Duplicate}</title>
+    <link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+    <link rel="stylesheet"  id="csslink" type="text/css" href="apps/fld/css/separation.css" />
+    <script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+    <script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script> 
+    <script type="text/javascript" src="ShowPage?ContentType=text/javascript&Template=apps/fld/scripts/separation/tools.js&UseFM=yes"></script>
+    <script type="text/javascript" src="scripts/xmlextras.js"></script> 
+    <script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+    <script type="text/javascript" src="ShowPage?UseFM=yes&Template=apps/fld/scripts/separation/contextMenuTree.js"></script>
+    <script type="text/javascript" src="ShowPage?UseFM=yes&Template=apps/fld/scripts/separation/actions.js"></script>
+    <script type="text/javascript" src="apps/fld/scripts/separation/thumbnails.js"></script>
+    <script type="text/javascript" src="apps/fld/scripts/separation/DTChooser.js"></script>
+    <script type="text/javascript" src="apps/fld/scripts/separation/multiSelectTreePanel.js"></script>
+    <script type="text/javascript" src="ShowPage?ContentType=text/javascript&Template=apps/fld/scripts/separation/config.js&UseFM=yes"></script>
+    <script>
+    Ext.BLANK_IMAGE_URL = "apps/core/scripts/lib/ext-3.4.0/resources/images/default/s.gif";
+	/*var _ISMULTI=false;
+	var _LEFT_FLD_ID;
+	var _RIGHT_FLD_ID;*/
+	var Tree = Ext.tree;
+	//node TYPES
+	var TYPE_PLI=1;
+	var TYPE_DOC=2;
+	var TYPE_FILE=3;
+	var _DUPLICATE = true;
+	var _Origin = "${origin}";
+	
+	var l_tree, r_tree, l_pMetadata, l_toolbar, l_root, l_panel;
+	
+	var lcommit="";
+	
+	Ext.onReady(function(){
+	    Ext.QuickTips.init();
+	    var frm=document.forms.send;
+	    //var frm=document.forms.send;
+	    //if(frm.isMulti.value=="true"){
+	    //    _ISMULTI=true;
+	    //}   
+	    //_LEFT_FLD_ID=frm.folderIdLeft.value;
+	    //_RIGHT_FLD_ID=frm.folderIdRight.value;
+	    
+	    lcommit = new Ext.Toolbar.Button({ 
+	                            id:'btn_commit',
+	                            text:t("Commit"),                            
+	                            iconCls:'icon_save',                           
+	                            tooltip: {text:t("Commit"), autoHide:true}, 
+	                            handler: onButtonClick                     
+	    });
+	    
+	    //define toolbar
+	    l_toolbar=new Ext.Toolbar({ 
+	                id:'tbr',
+	                region:'north',
+	                height : 25,
+	                items:[lcommit]
+	    });
+	   
+	    //end toolbar
+	    
+	    l_tree=new Ext.ux.MultiSelectTreePanel({
+	                region:'center',
+	                id:'l_tree_id',                          
+	                header :false,
+	                split:true,
+	                height: 600,        
+	                width: 250,   
+	                bodyBorder :false,              
+	                autoScroll:true,
+	                animate:true,               
+	                enableDD:false,
+	                containerScroll: true,              
+	                root: new Tree.TreeNode({
+	                            text: tr["Pli"], 
+	                            draggable: false, 
+	                            id: "l_top",
+	                            expanded:true,                          
+	                            type:'root',
+	                            iconCls:'icon_pli'
+	                }),
+	                
+	                listeners: {   click: onDocumentClickForDuplicate, contextmenu:onTreeContextMenu
+	                } 
+	    });
+	    
+	   
+	    
+	    var l_sidebar= new Ext.Panel({ // panel to contain tabs
+	                id:'l_sidebar_panel',
+	                layout:'border',                
+	                region:'west',    
+	                width:"30%",                
+	                items:[l_tree]
+	    });
+	
+	    l_docsSTORE = getDocumentsStoreDefinition();
+
+	   	l_pDocs = new Ext.Panel({ 
+	                id:'',
+	                region:'center',               
+	                width:"70%",             
+	                autoScroll :false//,               
+	                //html:  '<div><iframe height = "100%" width = "100%" src="ShowPage?UseFM=yes&DBName=${DBName}&TableName=${TableName}&Code=${Code}&Template=Records/genUpdate.htm"></iframe></div>' 
+	                
+	    });
+
+	    l_panel=new Ext.Panel({ 
+	                id:'l_panel_id',                
+	                region:'center',               
+	                width:"100%",             
+	                layout:"border",                
+	                items:[l_toolbar,l_sidebar, l_pDocs]
+	                
+	    });
+
+
+	    viewport = new Ext.Viewport({layout:'border',items:[l_panel]}); 
+	    l_tree.root.attributes.TYPE=TYPE_PLI;
+	    
+	    openPli('${fldKey}','l', '${ItemsURIS}');
+	});
+	
+	function getDocumentsStoreDefinition() {
+       return new Ext.data.SimpleStore({autoLoad: false, fields: ['id','name', 'URI','docid','type',"fileid","PAGEURI","THUMB_URL","URL","RM","RAP","DM","DD","EXT","multi","shortName"],idIndex: 0});
+    }
+    
+    
+    Ext.override(Ext.tree.TreeNodeUI, {
+	    setIconCls : function(iconCls) {
+	        if(this.iconNode){
+	            Ext.fly(this.iconNode).replaceClass(this.node.attributes.iconCls, iconCls);
+	        }
+	        this.node.attributes.iconCls = iconCls;
+	    },
+	    setIcon : function(icon) {
+	        if(this.iconNode){
+	            this.iconNode.src = icon || this.emptyIcon;
+	            Ext.fly(this.iconNode)[icon ? 'addClass' : 'removeClass']('x-tree-node-inline-icon');
+	        }
+	        this.node.attributes.icon = icon;
+	    }
+    });
+    
+	 
+    </script> 
+    <script>
+    var hasRightPliDELETE = "${hasRight(GLOBALRIGHT.DELETE,fld,user,${se.usercode})}";
+    var hasRightPliADD = "${hasRight(GLOBALRIGHT.ADD,fld,user,${se.usercode})}";
+    var hasRightPliUPDATE = "${hasRight(GLOBALRIGHT.UPDATE,fld,user,${se.usercode})}";
+    
+    var hasRightThumbnailRight = "${hasRight(GLOBALRIGHT.RIGHT,ais,user,${se.usercode})}";
+    
+    var hasRightDocUpload = "${hasRight(RECORD.UPDATE.UPLOAD,ihm,user,${se.usercode})}";
+    var hasRightDocScan = "${hasRight(RECORD.UPDATE.SCAN,ihm,user,${se.usercode})}";
+    
+    var hasRightModifyTable = "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${sd.fldDBName},${sd.fldDBTable})}";
+    var hasRightAddTable = "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.fldDBName},${sd.fldDBTable})}";
+    
+    var _cfsUsePrf = "${sd.cfsUsePrf}";
+    var _cfsDBName = "${sd.cfsDBName}";
+    var _fldDBName = "${sd.fldDBName}";
+    var _splitFolderContext = "${splitFolderContext}";  
+   
+
+  </script>
+  </head>
+  <body>
+    <form name="send" method="post" action="ShowPage">
+        <input type="hidden" name="isMulti" value="${isMulti}"/>
+        <input type="hidden" name="folderIdLeft" value="${folderIdLeft}"/>
+        <input type="hidden" name="folderIdRight" value="${folderIdRight}"/>
+        <input type="hidden" name="Template" value="${Template}"/>
+        <input type="hidden" name="splitFolderContext" value=""/>
+    </form>
+  </body>
+</html>

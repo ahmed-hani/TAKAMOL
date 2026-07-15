@@ -1,0 +1,225 @@
+<html>
+<head>
+<title>${tr.EverSuite} - ${tr.SCP}</title>
+  <!-- Version : $Revision$ -->
+  <!-- Template : ${Template} -->
+    
+    <meta http-equiv="pragma" content="no-cache"/>
+      <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+      <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/frm.js"></SCRIPT>
+      <script>
+      function OpenXmlHttpSync(urlToOpen) {
+        var xmlHttp = XmlHttp.create();
+        xmlHttp.open("POST", urlToOpen, false);
+        xmlHttp.setRequestHeader('charset', "UTF-8");
+        xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+        xmlHttp.send('');
+      }
+      function createNewJob(jobmode){
+        if (jobmode && jobmode != "") {
+          if(renammeLink()){
+            var desc=document.getElementById("linkname").value;
+            window.location.href="SCPModeServlet?doAction=createNewJob&JobDescription="+desc+"&batchMode="+jobmode+"&Template=apps/scp/templates/job/scan.htm";
+          }
+	    } else {
+	      alert("${tr.YouMustSelectAScanMode}");
+	    }
+      }
+      function setFrom(urlfrom) {
+        var hframe = findFrame('hframe');
+        if (hframe) {
+          hframe.urlfrom = ""+urlfrom;
+        }
+      }
+      function restartJob(batchID,jobmode,step,jtId){
+        if(step=="PreIndexingStep" && "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes"){
+          setFrom(window.location);
+          window.location.href="PivotUtilities?Command=getInvalidPivot&ItemPosition=first&JobThreadID="+jtId+"&Template=apps/capture/templates/pivot/preIndexation/indexmain.htm&UseFM=yes&zoom=20&reservationId=Reservation_Job_BatchId_"+batchID+"&batchMode="+jobmode;
+        } else if(step=="VideocodingStep"){
+          setFrom(window.location);
+          window.location.href="SCPModeServlet?doAction=UnlockJobThread&BatchId="+batchID+"&batchMode="+jobmode;
+        } else if(step=="ScanStep"){
+          setFrom("");
+          window.location.href="SCPModeServlet?doAction=restartJob&BatchId="+batchID+"&batchMode="+jobmode+"&Template=apps/scp/templates/job/scan.htm";
+        }
+      }
+      function endReservation(batchID) {
+        OpenXmlHttpSync("SCPModeServlet?doAction=endreservation&BatchId="+batchID);
+        window.location.href=window.location;
+      }
+      function deleteJob(batchID,step){
+         if(confirm("${tr.AreYouSureYouWantToDeleteIt?}")){
+	        <if SCP && SCP.root.jobs.@Step._text != "">
+	          window.location.href="SCPModeServlet?doAction=deleteJob&BatchId="+batchID+"&Step="+step;
+	        <else>
+	          window.location.href="SCPModeServlet?doAction=deleteJob&BatchId="+batchID;
+	        </if>
+        }
+      }
+      function jobStates(batchId) {
+        window.open("GetRecords?Template=/apps/scp/templates/bam/JobStates.htm&BatchId="+batchId);
+      }
+      function jobsErrors() {
+        window.open("ShowPage?Template=/apps/scp/templates/bam/FrmJobsErrors.htm");
+      }
+      function setDesc(sel){
+		try{
+          var desc = sel.options[sel.selectedIndex].getAttribute("_desc");
+          document.getElementById("descDiv").innerHTML="<b><a id='hrefLabel' href=\"javascript:dispLink('"+desc+"');\">"+desc+"</a></b>"
+          document.getElementById("linkname").value=desc
+        }catch(e){}
+      }
+      function dispLink(txt){
+        document.getElementById("descDiv").style.display="none";
+        document.getElementById("linkname").value=txt
+        document.getElementById("DivModifyName").style.display="";
+      }
+      function renammeLink(){
+        var txt=document.getElementById("linkname").value
+        if(txt.length>200){
+        	alert("${tr.ValueMustNotExceed} 200");
+        	document.getElementById("linkname").focus();
+        	return false;
+        }
+        document.getElementById("DivModifyName").style.display="none";
+        document.getElementById("descDiv").style.display="";
+        document.getElementById("descDiv").innerHTML="<b><a id='hrefLabel' href=\"javascript:dispLink('"+txt+"');\">"+txt+"</a></b>"
+        return true;
+      }
+      </script>
+</head>
+<body onload="setDesc(document.getElementById('scpmode'))">
+
+<table width="100%">
+<tr>
+    <td>     
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+        <if "${hasRight(GLOBALRIGHT.USE,scp,user,${se.usercode})}" == "yes" >
+	          <table style="position:relative;top:6px;">
+		          <tr>
+		            <if SCP.root.jobs.@Step._text=="ScanStep">
+           			<if "${hasRight(GLOBALRIGHT.ADD,scp,user,${se.usercode})}" == "yes" >
+		          	<td>  
+		          		 <select id="scpmode" onchange="setDesc(this)">
+				            <list SCP.root.MODES.MODE as mode>
+				            <option value="${mode.@_code._text}" _desc="${mode.@_jobDescription._text}">${mode._text}</option>
+				            </list>
+				          </select>      	
+				        </td>
+				     
+				      <td>
+				      	<div id="descDiv"></div>
+						<div id="DivModifyName" style="display:none;">
+							  <table>
+								<tr>
+								  <td><img src="icons/icon16/ok01.gif" title="Edit object" onclick="javascript:renammeLink();" style="cursor:pointer"/></td>
+								  <td><textarea rows="1" cols="18" id="linkname" name="linkname" type="text" ></textarea></td>
+								</tr>
+							  </table>
+						 </div>
+				      </td>
+				       <td>
+				      	 <img style="cursor:pointer" class="iconMargin" src="icons/icon22/add.gif" title="${tr.Add}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';"
+            				onClick="createNewJob(document.getElementById('scpmode').value)"         />
+				      </td>
+				       </if>
+        			</if>
+		       
+
+	         		<td>
+				        <if SCP.root.jobs.@Step._text != "">
+				        &nbsp;&nbsp;
+				        <b>${tr.Step:}</b>
+				        <i>${SCP.root.jobs.@Step._text}</i>
+				        </if>
+				    </td>
+            	</tr>
+			</table>   
+			</if>  
+			</div>
+			<div class="toolbar_right"></div>
+      
+        </td>
+          <td align="right">
+            <div class="toolbar_left"></div>
+            <div class="toolbar_center">
+            <!--<b>${tr.SCP}</b>&nbsp;&nbsp;-->
+            <img style="cursor:pointer;position:relative;top:6px;" class="iconMargin" src="icons/icon22/statsScreen.gif" title="${tr.ScpJobsErrors}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';" onClick="jobsErrors()"/>
+            </div>
+            <div class="toolbar_right"></div>
+          </td>
+        </tr>
+      </table>
+<!--fin toolbar-->
+  <if "${hasRight(GLOBALRIGHT.ADD,scp,user,${se.usercode})}" == "yes" >
+    <table width="100%">
+        <tr>
+            <th align="left">${tr.BatchId}</th>
+            <th align="left">${tr.BatchMode}</th>
+            <th align="left">${tr.Creator}</th>
+			<th align="left">${tr.Description}</th>
+            <th align="left">${tr.CurrentStep}</th>
+            <th align="left">${tr.DateStarted}</th>
+            <th align="left"></th>
+
+        </tr>
+        <assign classTR="">
+        <assign sMode = "">
+        <if Mode>
+          <assign sMode = Mode>
+        </if>
+        <list SCP.root.jobs.RunInfo as ri>
+        <if sMode == "" || sMode == ri.@batchMode._text>
+            <tr class="${classTR}">
+              <td>${ri.@BatchId._text}</td>
+              <td>${ri.@batchModeLabel._text}</td>
+              <td>${ri.@creator._text}</td>
+			<td>${ri.@jobDescription._text}</td>
+              <assign sStep = "">
+              <assign sStartDate = "">
+              <list ri.Step as step>
+                <if step.DateEnded._text == "" && sStep == "">
+                 <assign sStep = step.Name._text>
+                 <assign sStartDate = step.DateStarted._text>
+                </if>
+              </list>
+              <td>${sStep}</td>
+              <td>${sStartDate}</td>
+              <td width="150px">
+                 <if "${hasRight(GLOBALRIGHT.RESUME,scp,user,${se.usercode})}" == "yes">
+                   <if  sStep == "PreIndexingStep" || sStep == "VideocodingStep" || sStep == "ScanStep">
+                    <img style="cursor:pointer;" class="iconMargin" src="icons/icon22/next.gif" title="${tr.Restart}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';"
+                        onClick="restartJob('${ri.@BatchId._text}','${ri.@batchMode._text}','${sStep}','${ri.@JobThreadID._text}')"         />&nbsp;&nbsp;
+                   </if>
+                 </if>
+                  <if "${hasRight(GLOBALRIGHT.DELETE,scp,user,${se.usercode})}" == "yes" >
+                    <img style="cursor:pointer;" class="iconMargin" src="icons/icon22/delete.gif" title="${tr.Delete}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';"
+                        onClick="deleteJob('${ri.@BatchId._text}','${sStep}')"         />&nbsp;&nbsp;
+                 </if>
+                 <img style="cursor:pointer;" class="iconMargin" src="icons/icon22/statsScreen.gif" title="${tr.ScpJobStates}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';" onClick="jobStates('${ri.@BatchId._text}')" />&nbsp;&nbsp;
+                 <if "${hasRight(GLOBALRIGHT.USE,scp,user,${se.usercode})}" == "yes">
+                    <if ri.@reservation._text == "${se.usercode}" || ri.@reservation._text == "admin">
+                        <img style="cursor:pointer;" class="iconMargin" src="icons/icon22/lock_active.gif" title="${tr.ScpJobEndReservation}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';" onClick="endReservation('${ri.@BatchId._text}')" />&nbsp;&nbsp;
+                    <elseif ri.@reservation._text!="">
+                        <img class="iconMargin" src="icons/icon22/lock.gif" title="${tr.LockedBy} ${ri.@reservation._text}" />&nbsp;&nbsp;
+                    </if>
+                 </if>
+              </td>
+            </tr>
+            <if classTR=="">
+                <assign classTR="alternation">
+            <else>
+                <assign classTR="">
+            </if>
+          </if>
+        </list>
+    </table>
+  </if>
+</td>
+</tr>
+</table>
+</body>
+</html>

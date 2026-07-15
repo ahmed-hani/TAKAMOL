@@ -1,0 +1,294 @@
+<form method="get">
+	<div class="row">
+		<div class="col-md-3 form-group">
+			<label>${tr.User}</label>
+			<select id="usersList" name="usersList" class="select2_normal form-control"></select>
+		</div>
+		<div class="col-md-3 form-group">
+			<label>${tr.DEPT}</label>
+			<select id="departmentsList" name="departmentsList" class="select2_normal form-control"></select>
+		</div>
+		<div class="col-md-3 form-group">
+			<label>${tr.YEAR}</label>
+			<input id="yearInput" name="yearInput" type='text' class="form-control" placeholder="${tr.YEAR}" />
+		</div>
+		<div class="col-md-3 form-group">
+			<label>${tr.fromDate}</label>
+			<div class="input-group">
+				<input id="fromDate" name="fromDate" type='text' class="form-control hijri-date"
+					placeholder="${tr.fromDate}" autocomplete="off" />
+				<span class="input-group-addon"><i class="fa fa-calendar"></i></span>
+			</div>
+		</div>
+		<div class="col-md-3 form-group">
+			<label>${tr.fromGregDate}</label>
+			<div class="input-group">
+				<input id="fromGregDate" name="fromGregDate" type='text' class="form-control greg-date"
+					placeholder="${tr.fromGregDate}" />
+				<span class="input-group-addon"><i class="fa fa-calendar"></i></span>
+			</div>
+		</div>
+		<div class="col-md-3 form-group">
+			<label>${tr.toDate}</label>
+			<div class="input-group">
+				<input id="toDate" name="toDate" type='text' class="form-control hijri-date" placeholder="${tr.toDate}"
+					autocomplete="off" />
+				<span class="input-group-addon"><i class="fa fa-calendar"></i></span>
+			</div>
+		</div>
+		<div class="col-md-3 form-group">
+			<label>${tr.toGregDate}</label>
+			<div class="input-group">
+				<input id="toGregDate" name="toGregDate" type='text' class="form-control greg-date"
+					placeholder="${tr.toGregDate}" />
+				<span class="input-group-addon"><i class="fa fa-calendar"></i></span>
+			</div>
+		</div>
+	</div>
+	<div class="row">
+		<div class="col-md-12 form-group">
+			<a href="#" class="btn btn-sm btn-primary btn-block" onclick="GenerateReport()">${tr.GenerateReport}</a>
+		</div>
+	</div>
+</form>
+<script>
+	$(document).ready(function () {
+		getUsers();
+		getDepartments();
+
+		$(".greg-date").hijriDatePicker({
+			locale: "ar-sa",
+			format: "YYYY-MM-DD",
+			allowInputToggle: true,
+			isRTL: true,
+			keepOpen: false,
+			useCurrent: false,
+			hijri: false,
+			showClear: false,
+			showTodayButton: false,
+			showClose: false,
+			showSwitcher: false,
+			icons: {
+				previous: '<i class="fa fa-angle-double-right"></i>',
+				next: '<i class="fa fa-angle-double-left"></i>',
+				today: del_today,
+				clear: del_delete,
+				close: del_close
+			}
+		});
+
+		$(".hijri-date").hijriDatePicker({
+			locale: "ar-sa",
+			allowInputToggle: true,
+			isRTL: true,
+			keepOpen: false,
+			useCurrent: false,
+			hijri: true,
+			showClear: false,
+			showTodayButton: false,
+			showClose: false,
+			showSwitcher: false,
+			icons: {
+				previous: '<i class="fa fa-angle-double-right"></i>',
+				next: '<i class="fa fa-angle-double-left"></i>',
+				today: del_today,
+				clear: del_delete,
+				close: del_close
+			}
+		});
+
+		$("#fromDate").on('dp.change', function (arg) {
+			var date = arg.date;
+			date = date.format("YYYY-MM-DD");
+			$("#fromGregDate").val(date);
+		});
+
+		$("#toDate").on('dp.change', function (arg) {
+			var date = arg.date;
+			date = date.format("YYYY-MM-DD");
+			$("#toGregDate").val(date);
+		});
+
+		$("#fromGregDate").on('dp.change', function (arg) {
+			var date = new Date(arg.date);
+			var res = convertDatess('gregorian', 'islamic', date.getFullYear(), date.getMonth() + 1, date.getDate());
+			var data = res.split("/");
+			$("#fromDate").val(data[2] + "-" + data[1] + "-" + data[0]);
+		});
+
+		$("#toGregDate").on('dp.change', function (arg) {
+			var date = new Date(arg.date);
+			var res = convertDatess('gregorian', 'islamic', date.getFullYear(), date.getMonth() + 1, date.getDate());
+			var data = res.split("/");
+			$("#toDate").val(data[2] + "-" + data[1] + "-" + data[0]);
+		});
+
+		$(window).keypress(function (e) {
+			if (e.which == 13) {
+				e.preventDefault();
+				GenerateReport();
+			}
+		});
+
+		$("#iframe_result").on('load', function () {
+			// Hide the loading indicator
+			$('.ibox-content').removeClass('sk-loading');
+			$("#loading").hide();
+
+			// Bring the iframe back
+			$("#iframe_result").css("opacity", "1");
+		});
+	});
+
+	var url;
+	function GenerateReport() {
+		// $("#loading").show();
+		// $("#iframe_result").css("opacity", "0");
+		// $('.ibox-content').addClass('sk-loading');
+		var inputs = [];
+		if (validateRequiredFields(inputs)) {
+			var fromDate = $('#fromDate').val();
+			var toDate = $('#toDate').val();
+			if (compareDate(fromDate, toDate)) {
+				var selectedYear = $('#yearInput').val() == "" ? '0' : $('#yearInput').val();
+				var departmentId = '0';
+				var departmentName = "${tr.All}";
+				var departmentData = $("#departmentsList").select2('data');
+				if (departmentData.length != 0) {
+					departmentId = departmentData[0].id;
+					departmentName = departmentData[0].text.split("-")[0];
+				}
+				var userId = '0';
+				var userData = $("#usersList").select2('data');
+				if (userData.length != 0) {
+					userId = $("#usersList").val();
+				}
+
+				var fromDateGreg = '0';
+				if (fromDate != "") {
+					fromDateGreg = hijriGregorianConvert(fromDate.split("-")[2], fromDate.split("-")[1], fromDate.split("-")[0]);
+					fromDateGreg = fromDateGreg.day + "/" + fromDateGreg.month + "/" + fromDateGreg.year;
+				}
+				var toDateGreg = '0'
+				if (toDate != "") {
+					toDateGreg = hijriGregorianConvert(toDate.split("-")[2], toDate.split("-")[1], toDate.split("-")[0]);
+					toDateGreg = toDateGreg.day + "/" + toDateGreg.month + "/" + toDateGreg.year;
+				}
+
+				var date = new Date();
+				var res = convertDatess('gregorian', 'islamic', date.getFullYear(), date.getMonth() + 1, date.getDate());
+				var currentHijriStr = res.split("/")[2] + "-" + res.split("/")[1] + "-" + res.split("/")[0];
+
+				var fullName = $("#FirstNameHiddenAr", parent.document).val() + " " + $("#LastNameHiddenAr", parent.document).val();
+
+				var paramNames = "year,fromDate,toDate,fromDateGreg,toDateGreg,departmentId,departmentName,userId,fullName,currentHijriDate";
+
+				var paramValues = selectedYear + "~~" + fromDate + "~~" + toDate + "~~" + fromDateGreg + "~~" + toDateGreg + "~~" + departmentId + "~~" + departmentName + "~~" + userId + "~~" + fullName + "~~" + currentHijriStr;
+				url = "CTSC?C=showreportparam&UseFM=yes&output=PDF&SignatureInfo=false&UserInfo=false&ImagePath=false&code=StatisticalSumOfReceivedCorres&language=false&paramNames=" + paramNames + "&paramValues=" + paramValues;
+				// $('#iframe_result').attr('src', url + "&output=PDF");
+				// $('#search-result').removeClass("d-none");
+				window.open(url);
+			}
+		}
+	}
+
+	function ExportExcel() {
+		window.open(url + "&output=XLSX");
+	}
+
+	function ExportWord() {
+		window.open(url + "&output=DOCX");
+	}
+
+	function getUsers() {
+		$('#usersList').select2({
+			theme: 'bootstrap4',
+			language: 'ar',
+			minimumInputLength: 1,
+			placeholder: "${tr.All}",
+			ajax: {
+				url: "OrganizationServlet?C=getstructureusers",
+				params: {
+					contentType: 'application/json; charset=utf-8'
+				},
+				dataType: 'json',
+				type: 'POST',
+				delay: 250,
+				data: function (params) {
+					var query = {
+						search: params.term,
+						page: params.page || 1
+					}
+					return query;
+				},
+				processResults: function (result) {
+					users = [];
+					users.push({
+						id: '0',
+						text: "${tr.All}",
+						selected: true
+					});
+					for (var i = 0; i < result.length; i++) {
+						users.push({
+							id: result[i].id,
+							text: result[i].firstName + " " + result[i].lastName + '(' + result[i].userCode + ')',
+							value: true
+						});
+					}
+					return {
+						results: users
+					};
+				}
+			}
+		});
+	}
+
+	function getDepartments() {
+		$('#departmentsList').select2({
+			theme: 'bootstrap4',
+			language: 'ar',
+			minimumInputLength: 1,
+			placeholder: "${tr.All}",
+			ajax: {
+				url: "OrganizationServlet?C=getstructuredepartments",
+				params: {
+					contentType: 'application/json; charset=utf-8'
+				},
+				dataType: 'json',
+				type: 'POST',
+				delay: 250,
+				data: function (params) {
+					var query = {
+						search: params.term,
+						page: params.page || 1
+					}
+					return query;
+				},
+				processResults: function (result) {
+					departments = [];
+					departments.push({
+						id: '0',
+						text: "${tr.All}",
+						selected: true
+					});
+					for (var i = 0; i < result.length; i++) {
+						departments.push({
+							id: result[i].id,
+							text: result[i].description + " - " + result[i].name,
+							value: true
+						});
+					}
+					return {
+						results: departments
+					};
+				}
+			}
+		});
+	}
+
+	function convertDatess(fromCalendarType, toCalendareType, year, month, day) {
+		var JD = $.calendars.instance(fromCalendarType).newDate(parseInt(year), parseInt(month), parseInt(day)).toJD();
+		var convertedDate = $.calendars.instance(toCalendareType).fromJD(JD);
+		return pad(convertedDate.day()) + "/" + pad(convertedDate.month()) + "/" + convertedDate.formatYear();
+	}
+</script>

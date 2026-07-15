@@ -1,0 +1,151 @@
+<html>
+  <head>
+  <!-- Version  : $Revision: 1.14.2.2 $ -->
+  <!-- Template : ${Template} -->
+  <title>${tr.EverSuite}</title>
+  
+  <meta http-equiv="pragma" content="no-cache">    
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">    
+  <if "${sd.AppCSS}" != "">
+    <link rel="stylesheet" type="text/css" href="${sd.AppCSS}"> 
+  </if>    
+  <if "${sd.AppScript}" != "">
+    <script type="text/javascript" src="${sd.AppScript}"></script>
+  </if>
+
+  <script>
+  
+  var currentTableImg = null;
+  
+  function displayTable(obj, dbName, tableName) {
+      refresh(dbName, tableName);
+      if (currentTableImg) {
+        currentTableImg.src = "icons/icon32/folder_closed.png"
+      }
+      obj.src = "icons/icon32/folder_opened.png";
+      currentTableImg = obj;
+  }  
+  
+  
+  function refresh(dbName, tableName) {
+    var formSend = document.forms.send;
+    
+    formSend.DBName.value = dbName;
+    formSend.TableName.value = tableName;
+    formSend.submit();
+  }
+
+//  function getRecordSet() {
+//    RS = window.frames[iframe.id].getRecordSet();
+//    return RS;
+//  }
+
+  function doOnmouseover() {
+//    parent.parent.document.getElementById('frmIdentsMulti_main').cols='200,*,0';
+//    document.getElementById('divALL').style.display="";
+//    document.getElementById('tableExpand').style.display="none";
+  }
+
+  function doOnmouseout() {
+//    if (currentTableImg != null) {
+//      parent.parent.document.getElementById('frmIdentsMulti_main').cols='18,*,0';
+//      document.getElementById('divALL').style.display="none";
+//      document.getElementById('tableExpand').style.display="";
+//    }
+  }
+  function displayProfile(obj, dbName, tableName, prfURI) {
+    if (currentTableImg) {
+      currentTableImg.src = "icons/icon32/folder_closed.png"
+    }
+    obj.src = "icons/icon32/folder_opened.png";
+    currentTableImg = obj;
+
+    var formSend = document.forms.send;
+    formSend.DBName.value        = dbName;
+    formSend.TableName.value     = tableName;
+    formSend.ContextParams.value = "${ContextParams};R.ProfileURI=" + prfURI + ";R.ProfileContext=<if ServiceCSS != "">${ServiceCSS}<else>PRF</if>,searchMulti";
+
+    formSend.submit();
+  }
+
+  </script>
+  <style>
+    * {
+        font-size:12px;
+        font-weight:400;
+    }
+  </style>
+  </head>
+
+  <body>
+    <table  style = "display:none;background-color: #C5C5C5"
+            id = "tableExpand"
+            border = "0"
+            cellpadding = "0"
+            cellspacing = "0"
+            height = "100%"
+            width = "100%">
+      <tr>
+        <td><img src="images/Records/arrow.gif" title=""></td>
+      </tr>
+      <tr>
+        <td><img src="images/Records/arrow.gif" title=""></td>
+      </tr>
+    </table>
+    
+    <div id="divALL">
+        <div style="margin-bottom:5px;display:block;width:230px;">
+            <font style="font-weight:bold;">&nbsp;&nbsp;&nbsp;&nbsp;
+            <if !HitCount>
+            <assign HitCount = "0">
+            </if>
+            <b>${tr.NumberHits_} ${HitCount}</b>&nbsp;&nbsp;&nbsp;&nbsp;</font>
+        </div>
+ 
+        <function buildOneItem(dbName, tableName, nbHits)>
+          <div style="margin-bottom:5px;display:block;width:230px;">
+             <div style="display:inline">
+                  <input type    = "image"
+                         src     = "icons/icon32/folder_closed.png"
+                         onclick = "javascript:displayTable(this, '${dbName}', '${tableName}');"
+                         style   = "cursor:pointer;border-width:0px;"/>
+             </div>
+             <div style="display:inline;position:relative;top:-17px;">
+                  <b>${dbName}-${tableName} : ${nbHits}</b>
+             </div>
+          </div>
+        </function>
+ 
+        <assign currentDBName = "">
+        <assign currentTableName = ""> 
+        <assign nbHits = 0> 
+      
+        <if HitCount != "0">
+          <foreach answer in answers>
+            <if  answer.DBName != currentDBName ||   answer.TableName != currentTableName>
+              <if  currentDBName && currentTableName>
+                <call buildOneItem(currentDBName, currentTableName, nbHits)>
+              </if>
+              <assign nbHits = 0> 
+              <assign currentDBName = answer.DBName>
+              <assign currentTableName = answer.TableName>
+            </if>
+            <assign nbHits = nbHits + 1> 
+          </foreach>
+            
+          <call buildOneItem(currentDBName, currentTableName, nbHits)>
+        </if>
+    </div>
+    <form id="send" method="POST" action="ShowPage" target="frmIdentsMulti_container">
+    	<input name="UseFM" type="hidden" value="yes" />
+    	<input name="Query" type="hidden" value="${Query}" />
+    	<input name="Template" type="hidden" value="Records/frmRecords.htm" />
+      	<input name="DBName"   type="hidden"  value="" />
+      	<input name="TableName" type="hidden"value="" />
+      	<input name="Page" type="hidden"  value="1" />
+      	<input name="BasketType" type="hidden"  value="${BasketType}" />
+	  	<input type="hidden" name="ContextParams"  value="${ContextParams}" />   
+    </form>
+  </body>
+</html>
+

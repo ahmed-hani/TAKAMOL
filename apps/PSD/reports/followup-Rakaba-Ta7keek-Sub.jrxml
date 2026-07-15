@@ -1,0 +1,342 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="report1" language="groovy" pageWidth="765" pageHeight="600" orientation="Landscape" whenNoDataType="AllSectionsNoDetail" columnWidth="761" leftMargin="2" rightMargin="2" topMargin="20" bottomMargin="10" uuid="fa308d6d-7e71-434f-aa3f-c3ddede34906">
+	<property name="ireport.zoom" value="1.0245201830476058"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<style name="style1">
+		<conditionalStyle>
+			<conditionExpression><![CDATA[$V{ROW_COUNT}%2==0]]></conditionExpression>
+			<style backcolor="#BFBFBF"/>
+		</conditionalStyle>
+		<conditionalStyle>
+			<conditionExpression><![CDATA[$V{ROW_COUNT}%2==1]]></conditionExpression>
+			<style backcolor="#FFE680"/>
+		</conditionalStyle>
+	</style>
+	<parameter name="currentHijriDate" class="java.lang.String"/>
+	<parameter name="currentGregDate" class="java.lang.String"/>
+	<parameter name="SUBREPORT_DIR" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["C:\\Users\\Hussein\\Desktop\\My Projects\\KKESH\\Jasper Reports\\"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="fullName" class="java.lang.String"/>
+	<parameter name="transfer_ids" class="java.lang.String"/>
+	<parameter name="transfer_to_dept" class="java.lang.String"/>
+	<parameter name="fromDateHijri" class="java.lang.String"/>
+	<parameter name="toDateHijri" class="java.lang.String"/>
+	<queryString>
+		<![CDATA[SELECT rownum AS row_number,
+  ff.*
+FROM
+  (SELECT (REGEXP_SUBSTR (f.REFERENCE_NUMBER, '[^/]+', 1, 2)
+    || '/'
+    || REGEXP_SUBSTR (f.REFERENCE_NUMBER, '[^/]+', 1, 1)) AS FORMATED_REFERENCE_NUMBER,
+    (REGEXP_SUBSTR (f.creation_date_hijri, '[^/]+', 1, 1)
+    || '-'
+    || REGEXP_SUBSTR (f.creation_date_hijri, '[^/]+', 1, 2)
+    || '-'
+    || REGEXP_SUBSTR (f.creation_date_hijri, '[^/]+', 1, 3)) AS FORMATED_CREATION_DATE_HIJRI, f.label, f.EXTERNAL_REFERENCE,
+    (REGEXP_SUBSTR (f.external_ref_date_hijri, '[^/]+', 1, 1)
+    || '-'
+    || REGEXP_SUBSTR (f.external_ref_date_hijri, '[^/]+', 1, 2)
+    || '-'
+    || REGEXP_SUBSTR (f.external_ref_date_hijri, '[^/]+', 1, 3)) AS FORMATED_EXTERNAL_REF_DATE_HIJRI,
+    (select (REGEXP_SUBSTR (REFERENCE_NUMBER, '[^/]+', 1, 2)  || '/' || REGEXP_SUBSTR (REFERENCE_NUMBER, '[^/]+', 1, 1)) as REFERENCE_NUMBER from csfolder where dkey = GET_DOCUMENT_LAST_TASDEED_NO_INCOMING(t.folder_id)) as linked_number,
+(select (REGEXP_SUBSTR (creation_date_hijri, '[^/]+', 1, 1)  || '-' || REGEXP_SUBSTR (creation_date_hijri, '[^/]+', 1, 2) || '-' || REGEXP_SUBSTR (creation_date_hijri, '[^/]+', 1, 3)) as creation_date_hijri  from csfolder where dkey = GET_DOCUMENT_LAST_TASDEED_NO_INCOMING(t.folder_id)) as linked_date,
+(select agency.description_ar from csfolder f2 join portal_momra.csrole r on r.dkey = f2.source join portal_momra.csrole agency on agency.name = r.agency_code where f2.dkey = GET_DOCUMENT_LAST_TASDEED_NO_INCOMING(t.folder_id)) as linked_source,
+(select type from csfolder f2 where f2.dkey = GET_DOCUMENT_LAST_TASDEED_NO_INCOMING(t.folder_id)) as linked_type,
+(select decode(f2.type, 'Internal', (select description_ar from portal_momra.csrole where name = (select transfer_to_dept from cts_transfer where dkey = GET_DOCUMENT_LAST_TRANSFER(f2.dkey))), 'Outgoing', (select org_name_ar from cts_ext_organization where dkey = f2.target)) from csfolder f2 where f2.dkey = GET_DOCUMENT_LAST_TASDEED_NO_INCOMING(t.folder_id)) as linked_destination,
+(select transfer_hijri_date From cts_transfer where dkey = GET_DOCUMENT_LAST_TRANSFER(t.folder_id)) as last_transfer_date,
+(select r1.description_ar From cts_transfer t1 join portal_momra.csrole r1 on t1.transfer_to_dept = r1.name where t1.dkey = GET_DOCUMENT_LAST_TRANSFER(t.folder_id)) as last_destination
+
+  FROM CTS_TRANSFER t
+  join csfolder f on t.folder_id = f.dkey
+  WHERE t.dkey IN ($P!{transfer_ids})
+  ORDER BY f.reference_number ASC
+  ) ff]]>
+	</queryString>
+	<field name="ROW_NUMBER" class="java.lang.String"/>
+	<field name="FORMATED_REFERENCE_NUMBER" class="java.lang.String"/>
+	<field name="FORMATED_CREATION_DATE_HIJRI" class="java.lang.String"/>
+	<field name="LABEL" class="java.lang.String"/>
+	<field name="EXTERNAL_REFERENCE" class="java.lang.String"/>
+	<field name="FORMATED_EXTERNAL_REF_DATE_HIJRI" class="java.lang.String"/>
+	<field name="LINKED_NUMBER" class="java.lang.String"/>
+	<field name="LINKED_DATE" class="java.lang.String"/>
+	<field name="LINKED_SOURCE" class="java.lang.String"/>
+	<field name="LINKED_TYPE" class="java.lang.String"/>
+	<field name="LINKED_DESTINATION" class="java.lang.String"/>
+	<field name="LAST_TRANSFER_DATE" class="java.lang.String"/>
+	<field name="LAST_DESTINATION" class="java.lang.String"/>
+	<variable name="ROW_COUNT" class="java.lang.Integer" resetType="Column" calculation="Count">
+		<variableExpression><![CDATA[new Integer(1)]]></variableExpression>
+	</variable>
+	<background>
+		<band splitType="Stretch"/>
+	</background>
+	<pageHeader>
+		<band height="92" splitType="Stretch">
+			<rectangle>
+				<reportElement uuid="f8217aaf-24ec-4e67-8614-de8a3b107f1c" x="0" y="-1" width="760" height="92"/>
+				<graphicElement>
+					<pen lineStyle="Double"/>
+				</graphicElement>
+			</rectangle>
+			<staticText>
+				<reportElement uuid="07c330fc-f80f-4580-bf72-cc939b0fb116" x="551" y="10" width="171" height="20"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Arial" size="13" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[المملكة العربية السعودية]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="07c330fc-f80f-4580-bf72-cc939b0fb116" x="551" y="30" width="171" height="20"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Arial" size="13" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[مكتب الوزير]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="07c330fc-f80f-4580-bf72-cc939b0fb116" x="455" y="30" width="45" height="20"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="Arial" size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[من التاريخ:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a" x="363" y="30" width="92" height="20"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="Arial" size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{fromDateHijri} == "undefined" ? "" : $P{fromDateHijri}.replace("0","۰").replace("1","۱").replace("2","۲").replace("3","۳").replace("4","٤").replace("5","٥").replace("6","٦").replace("7","۷").replace("8","۸").replace("9","۹")]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="07c330fc-f80f-4580-bf72-cc939b0fb116" x="317" y="30" width="46" height="20"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="Arial" size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[إلى التاريخ:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a" x="231" y="30" width="86" height="20"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="Arial" size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{toDateHijri} == "undefined" ? "" : $P{toDateHijri}.replace("0","۰").replace("1","۱").replace("2","۲").replace("3","۳").replace("4","٤").replace("5","٥").replace("6","٦").replace("7","۷").replace("8","۸").replace("9","۹")]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="07c330fc-f80f-4580-bf72-cc939b0fb116" x="551" y="50" width="171" height="20"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Arial" size="13" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[إدارة المتابعة]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="07c330fc-f80f-4580-bf72-cc939b0fb116" x="255" y="10" width="225" height="20"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Arial" size="13" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[تقرير الخطابات الواردة من هيئة الرقابة والتحقيق ]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="156e8ca1-6d46-486b-9659-ea90057ce7a6" x="126" y="10" width="41" height="20"/>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font fontName="Arial" size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[التاريخ:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a" x="10" y="36" width="113" height="20"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="Arial" size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[new SimpleDateFormat("HH:mm").format(new Date()).replace("0","۰").replace("1","۱").replace("2","۲").replace("3","۳").replace("4","٤").replace("5","٥").replace("6","٦").replace("7","۷").replace("8","۸").replace("9","۹")]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="5d4b6a87-23da-418c-b4b9-1b7c7d25531a" x="10" y="10" width="113" height="20"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="Arial" size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{currentHijriDate}.replace("0","۰").replace("1","۱").replace("2","۲").replace("3","۳").replace("4","٤").replace("5","٥").replace("6","٦").replace("7","۷").replace("8","۸").replace("9","۹")]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="5d4c3e8c-9d64-4b7d-97a0-f6a1d084f91d" x="10" y="60" width="113" height="20"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="Arial" size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{fullName}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="dd5c9226-89f1-42c9-b603-f6ff0b9d74fe" x="123" y="60" width="77" height="20"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="Arial" size="12" isBold="false" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+					<paragraph rightIndent="5"/>
+				</textElement>
+				<text><![CDATA[إسم مصدر البيان:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="156e8ca1-6d46-486b-9659-ea90057ce7a6" x="126" y="36" width="41" height="20"/>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font fontName="Arial" size="12" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[الوقت:]]></text>
+			</staticText>
+		</band>
+	</pageHeader>
+	<columnHeader>
+		<band height="84" splitType="Stretch">
+			<staticText>
+				<reportElement uuid="8ceb9c7c-a820-41c4-96b0-c336cd9496c9" x="680" y="45" width="59" height="39" backcolor="#CCCCCC"/>
+				<box>
+					<pen lineWidth="0.75"/>
+					<topPen lineWidth="0.75"/>
+					<leftPen lineWidth="0.75"/>
+					<bottomPen lineWidth="0.75"/>
+					<rightPen lineWidth="0.75"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Arial" size="10" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+					<paragraph tabStopWidth="50"/>
+				</textElement>
+				<text><![CDATA[رقم القيد
+تاريخه]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="e650e070-1587-456c-9d4d-828ed7df683c" x="0" y="45" width="363" height="39" backcolor="#CCCCCC"/>
+				<box>
+					<pen lineWidth="0.75"/>
+					<topPen lineWidth="0.75"/>
+					<leftPen lineWidth="0.75"/>
+					<bottomPen lineWidth="0.75"/>
+					<rightPen lineWidth="0.75"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Arial" size="10" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<text><![CDATA[الإجراء الأخير على المعاملة]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="8ceb9c7c-a820-41c4-96b0-c336cd9496c9" x="739" y="45" width="21" height="39" backcolor="#CCCCCC"/>
+				<box>
+					<pen lineWidth="0.75"/>
+					<topPen lineWidth="0.75"/>
+					<leftPen lineWidth="0.75"/>
+					<bottomPen lineWidth="0.75"/>
+					<rightPen lineWidth="0.75"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Arial" size="10" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<text><![CDATA[م]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="8ceb9c7c-a820-41c4-96b0-c336cd9496c9" x="363" y="45" width="317" height="39" backcolor="#CCCCCC"/>
+				<box>
+					<pen lineWidth="0.75"/>
+					<topPen lineWidth="0.75"/>
+					<leftPen lineWidth="0.75"/>
+					<bottomPen lineWidth="0.75"/>
+					<rightPen lineWidth="0.75"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Arial" size="10" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<text><![CDATA[الموضوع]]></text>
+			</staticText>
+			<textField>
+				<reportElement uuid="5d4c3e8c-9d64-4b7d-97a0-f6a1d084f91d" x="30" y="0" width="650" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="13" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{transfer_to_dept}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="dd5c9226-89f1-42c9-b603-f6ff0b9d74fe" x="680" y="0" width="56" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="13" isBold="false" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+					<paragraph rightIndent="5"/>
+				</textElement>
+				<text><![CDATA[المحالة الى:]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+	<detail>
+		<band height="60" splitType="Stretch">
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="fc191e58-dbaf-4f76-b87c-0bf0201adb35" style="style1" x="739" y="0" width="21" height="60"/>
+				<box>
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.5"/>
+					<leftPen lineWidth="0.5"/>
+					<bottomPen lineWidth="0.5"/>
+					<rightPen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Arial" size="11" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{ROW_NUMBER}.replace("0","۰").replace("1","۱").replace("2","۲").replace("3","۳").replace("4","٤").replace("5","٥").replace("6","٦").replace("7","۷").replace("8","۸").replace("9","۹"))]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="19758cad-a3f0-4a6a-a490-a486839ef313" style="style1" x="363" y="0" width="317" height="60"/>
+				<box>
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.5"/>
+					<leftPen lineWidth="0.5"/>
+					<bottomPen lineWidth="0.5"/>
+					<rightPen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="Arial" size="11" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+					<paragraph leftIndent="5" rightIndent="5"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{LABEL}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="fc191e58-dbaf-4f76-b87c-0bf0201adb35" style="style1" x="680" y="0" width="59" height="60"/>
+				<box>
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.5"/>
+					<leftPen lineWidth="0.5"/>
+					<bottomPen lineWidth="0.5"/>
+					<rightPen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Arial" size="11" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FORMATED_REFERENCE_NUMBER}==null?"":($F{FORMATED_REFERENCE_NUMBER}.replace('0',"\u0660").replace('1',"\u0661").replace('2',"\u0662").replace('3',"\u0663").replace('4',"\u0664").replace('5',"\u0665").replace('6',"\u0666").replace('7',"\u0667").replace('8',"\u0668").replace('9',"\u0669")) + "\n" + ($F{FORMATED_CREATION_DATE_HIJRI}.replace('0',"\u0660").replace('1',"\u0661").replace('2',"\u0662").replace('3',"\u0663").replace('4',"\u0664").replace('5',"\u0665").replace('6',"\u0666").replace('7',"\u0667").replace('8',"\u0668").replace('9',"\u0669"))]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="13cfe73a-2cb4-44b2-9ba3-70598540c1d5" style="style1" mode="Transparent" x="195" y="0" width="168" height="60" forecolor="#000000"/>
+				<box>
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.5"/>
+					<leftPen lineWidth="0.5"/>
+					<bottomPen lineWidth="0.5"/>
+					<rightPen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="Arial" size="11" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+					<paragraph rightIndent="5"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{LINKED_NUMBER} != null ? (($F{LINKED_TYPE}.equals("Internal") ? "داخلي: " : "صادر: ") + ($F{LINKED_NUMBER}.replace('0',"\u0660").replace('1',"\u0661").replace('2',"\u0662").replace('3',"\u0663").replace('4',"\u0664").replace('5',"\u0665").replace('6',"\u0666").replace('7',"\u0667").replace('8',"\u0668").replace('9',"\u0669")) + "  " + ($F{LINKED_DATE}.replace('0',"\u0660").replace('1',"\u0661").replace('2',"\u0662").replace('3',"\u0663").replace('4',"\u0664").replace('5',"\u0665").replace('6',"\u0666").replace('7',"\u0667").replace('8',"\u0668").replace('9',"\u0669"))) : ("إلى: " + $F{LAST_DESTINATION})]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="13cfe73a-2cb4-44b2-9ba3-70598540c1d5" style="style1" x="0" y="0" width="195" height="60" forecolor="#000000"/>
+				<box>
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.5"/>
+					<leftPen lineWidth="0.5"/>
+					<bottomPen lineWidth="0.5"/>
+					<rightPen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="Arial" size="11" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+					<paragraph rightIndent="5"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{LINKED_NUMBER} != null ? ("من: " + $F{LINKED_SOURCE} + "\n" + "إلى: " + $F{LINKED_DESTINATION}) : ($F{LAST_TRANSFER_DATE}.replace('0',"\u0660").replace('1',"\u0661").replace('2',"\u0662").replace('3',"\u0663").replace('4',"\u0664").replace('5',"\u0665").replace('6',"\u0666").replace('7',"\u0667").replace('8',"\u0668").replace('9',"\u0669"))]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+	<pageFooter>
+		<band/>
+	</pageFooter>
+</jasperReport>

@@ -1,0 +1,294 @@
+<html>
+  <!-- template ${Template} -->
+  <head>
+  <!-- Version : $Revision: 1.30 $ -->
+  <if MediumId != "">
+	<title>${tr.EverSuite} - ${tr.ModifyDevice}</title>
+  <else>
+	<title>${tr.EverSuite} - ${tr.AddDevice}</title>
+  </if>
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+  
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+  <if "${sd.AppCSS}" != "">
+    <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+  </if>
+  <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+  <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=/apps/oss/scripts/common.js"></SCRIPT>
+
+  <script>
+
+
+function fSendRecord() {
+	var tab = document.getElementById("DisplayTable");
+	var mode = tab.getAttribute("csmode");
+
+	if (fVerifyFields()) {
+		var f = document.forms.work;
+		var url = 'Exec?TransferToServer='+'${TransferToServer}'+'&MainDBName='+'${MainDBName}'+'&Action=OSSAdmin&DBName='+'${DBName}'+'&SiteId='+'${SiteId}'+'&PartId='+'${PartId}'+'&MediumId='+'${MediumId}';
+
+		if (mode == "update") {
+		  <!-- If Update : MEIsActive do not have to be updated -->
+		  url += '&Cmd=LocalSiteUpdateMedium';
+		  url += '&MESiteId=' 			+ ${SiteId};
+		  url += '&MEPartId=' 			+ ${PartId};
+		  url += '&MEMediumBrand=' 		+ f.MEMEDIUMBRAND.value;
+		  url += '&MESerialNumber=' 	+ f.MESERIALNUMBER.value;
+		  url += '&MEMediumType=' 		+ f.MEMEDIUMTYPE.value;
+		  <!-- url += '&MEMediumState=' 		+ f.MEMEDIUMSTATE.value; -->
+		  url += '&MEMediumSize=' 		+ f.MEMEDIUMSIZE.value;
+		  url += '&MEUsageThreshold=' 	+ f.MEUSAGETHRESHOLD.value;
+		  url += '&MEUsageSize=' 		+ f.MEUSAGESIZE.value;
+		  <!-- url += '&MEFilesCount=' 		+ f.MEFILESCOUNT.value; -->
+		  <!-- url += '&MEReadCount=' 		+ f.MEREADCOUNT.value; -->
+		  url += '&MEStoragePath=' 		+ f.MESTORAGEPATH.value;
+		}
+		else {
+		  <!-- If Insert -->
+		  url += '&Cmd=LocalSiteAddMedium';
+		  url += '&MESiteId=' 			+ ${SiteId};
+		  url += '&MEPartId=' 			+ ${PartId};
+		  url += '&MEMediumBrand=' 		+ f.MEMEDIUMBRAND.value;
+		  url += '&MESerialNumber=' 	+ f.MESERIALNUMBER.value;
+		  url += '&MEMediumType=' 		+ f.MEMEDIUMTYPE.value;
+		  <!-- url += '&MEMediumState=' 		+ f.MEMEDIUMSTATE.value; -->
+		  url += '&MEMediumSize=' 		+ f.MEMEDIUMSIZE.value;
+		  url += '&MEUsageThreshold=' 	+ f.MEUSAGETHRESHOLD.value;
+		  url += '&MEUsageSize=' 		+ f.MEUSAGESIZE.value;
+		  <!-- url += '&MEFilesCount=' 		+ f.MEFILESCOUNT.value; -->
+		  <!-- url += '&MEReadCount=' 		+ f.MEREADCOUNT.value; -->
+		  url += '&MEStoragePath=' 		+ f.MESTORAGEPATH.value;
+		  url += '&MEIsActive=' 		+ "0";
+		}
+
+		if (document.forms.work.DoCreateDirPath) {
+		  url += (document.forms.work.DoCreateDirPath.checked) ? "&CreatePath=true" : "&CreatePath=false";
+		}
+
+		fSendCommand_Private( url );
+	}
+}
+
+function fVerifyFields() {
+
+	var f = document.forms.work;
+	var rc = false;
+
+		 if (! fVerifyField( f.MEMEDIUMBRAND, 	"${tr.DeviceBrand}" )) ;
+	else if (! fVerifyField( f.MESERIALNUMBER, 	"${tr.SerialNumber}" )) ;
+	else if (! fVerifyField( f.MEMEDIUMTYPE, 	"${tr.DeviceType}" )) ;
+	<!-- else if (! fVerifyField( f.MEMEDIUMSTATE, 	"${tr.DeviceState}" )) ; -->
+	else if (! fVerifyField( f.MEMEDIUMSIZE,	"${tr.DeviceSize}" )) ;
+	else if (! fVerifyField( f.MEUSAGETHRESHOLD,"${tr.UsageThreshold}" )) ;
+	else if (! fVerifyField( f.MEUSAGESIZE, 	"${tr.UsageSize}" )) ;
+	<!-- else if (! fVerifyField( f.MEFILESCOUNT, 	"${tr.FileCount}" )) ; -->
+	<!-- else if (! fVerifyField( f.MEREADCOUNT, 	"${tr.ReadCount}" )) ; -->
+	else if (! fVerifyField( f.MESTORAGEPATH, 	"${tr.StoragePath}" )) ;
+	else rc = true;
+
+	return rc;
+}
+
+function fSendCommand_Private( url ) {
+
+	var xmlhttp = XmlHttp.create();
+	var f = document.forms.work;
+
+	try {
+		xmlhttp.open( "POST", url, true );
+		xmlhttp.onreadystatechange = function() {
+
+				if (xmlhttp.readyState == 4) {
+					var doc = xmlhttp.responseXML;
+					var resultcode = fGetTextByTagName( doc, 'ResultCode' );
+					var resultmsg = fGetTextByTagName( doc, 'ResultMsg' );
+					var siteid = fGetTextByTagName( doc, 'SiteId' );
+					if (resultcode != 0) {
+						alert( resultmsg );
+					}
+					else {
+						if ("${OriginTemplate}" == "ListMainMediaTree") {
+							window.open("Exec?Action=OSSMain&Cmd=GetMedia&MainDBName="+"${MainDBName}"+"&DBName="+"${DBName}"+"&Template=/apps/oss/templates/ListMainMediaTree&UseFM=yes&ShowOnlyActive=yes","_self");
+						}
+						else {
+							fMediaList();	
+						}
+					}
+				}
+			}
+
+		xmlhttp.send( null );
+	}
+	catch (e) {
+		alert( "${tr.OSSServerConError}'" );
+	}
+}
+
+function fMediaList() {
+
+	document.forms.MediaList.submit();
+}
+
+
+  </script>
+  </head>
+
+  <function DisplayTable( arg_title, arg_mode )>
+  <center>
+	<table id="DisplayTable" csmode="${arg_mode}" width="60%" border="0" style="border-collapse: collapse">
+		<caption><b>${arg_title}</b></caption>
+		<if arg_mode == "update">
+		  <assign medium = results.OSSCMD_RESPONSEHEADER.Medium>
+		</if>
+
+		<tbody id="" style="display:">
+            <td colspan="2" class="seltab"><b></b></td>
+
+			<tr>
+			  <td width="30%">${tr.DeviceBrand}</td>
+			  <td width="70%"><input id="MEMEDIUMBRAND" size="50" class="tbmunchecked" name="MEMEDIUMBRAND" value="<if arg_mode == "update">${medium.MEMediumBrand._text}</if>"/></td>
+			</tr>
+			<tr>
+			  <td width="10%">${tr.SerialNumber}</td>
+			  <td width="90%"><input id="MESERIALNUMBER" size="50" class="tbmunchecked" name="MESERIALNUMBER"value="<if arg_mode == "update">${medium.MESerialNumber._text}</if>"/></td>
+			</tr>
+			<tr>
+			  <td width="30%">${tr.DeviceType}</td>
+			  <td width="70%">
+				<select id="MEMEDIUMTYPE" name="MEMEDIUMTYPE" value="<if arg_mode == "update">${medium.MEMediumType._text}</if>">
+				  <if arg_mode == "update">
+					<option value="0" <if medium.MEMediumType._text == "0">selected</if> >${tr.MAGNETIC}</option>
+					<option value="1" <if medium.MEMediumType._text == "1">selected</if> >${tr.CDR}</option>
+					<option value="2" <if medium.MEMediumType._text == "2">selected</if> >${tr.DVD}</option>
+				  <else>
+					<option value="0" selected >${tr.MAGNETIC}</option>
+					<option value="1" >${tr.CDR}</option>
+					<option value="2" >${tr.DVD}</option>
+				  </if>
+				</select>
+			  </td>
+			</tr>
+			<tr>
+			  <td width="30%">${tr.DeviceSize}</td>
+			  <td width="70%"><input id="MEMEDIUMSIZE" size="20" class="tbmunchecked" name="MEMEDIUMSIZE" value="<if arg_mode == "update">${medium.MEMediumSize._text}</if>"/>&nbsp;${tr.Bytes}</td>
+			</tr>
+			<tr>
+			  <td width="30%">${tr.UsageThreshold}</td>
+			  <td width="70%"><input id="MEUSAGETHRESHOLD" size="20" class="tbmunchecked" name="MEUSAGETHRESHOLD" value="<if arg_mode == "update">${medium.MEUsageThreshold._text}</if>"/>&nbsp;${tr.Bytes}</td>
+			</tr>
+		    <if arg_mode == "update">
+			  <!-- <tr>
+				<td width="30%">${tr.DeviceState}</td>
+				<td width="70%"><input id="MEMEDIUMSTATE" size="4" class="tbmunchecked" name="MEMEDIUMSTATE" value="<if arg_mode == "update">${medium.MEMediumState._text}</if>"/></td>
+			  </tr> -->
+			  <tr>
+				<td width="30%">${tr.UsageSize}</td>
+				<td width="70%"><input id="MEUSAGESIZE" size="20" class="tbmunchecked" name="MEUSAGESIZE" value="<if arg_mode == "update">${medium.MEUsageSize._text}</if>"/>&nbsp;${tr.Bytes}</td>
+			  </tr>
+			  <!-- <tr>
+				<td width="30%">${tr.FileCount}</td>
+				<td width="70%"><input id="MEFILESCOUNT" size="4" class="tbmunchecked" name="MEFILESCOUNT" value="<if arg_mode == "update">${medium.MEFilesCount._text}</if>"/></td>
+			  </tr> -->
+			  <!-- <tr>
+				<td width="30%">${tr.ReadCount}</td>
+				<td width="70%"><input id="MEREADCOUNT" size="4" class="tbmunchecked" name="MEREADCOUNT" value="<if arg_mode == "update">${medium.MEReadCount._text}</if>"/></td>
+			  </tr> -->
+			<else>
+			  <!-- In insert mode these values must be initialized to "0" -->
+			  <!-- Iinput id="MEMEDIUMSTATE" name="MEMEDIUMSTATE" type="hidden" value="0" /> -->
+			  <input id="MEUSAGESIZE"  name="MEUSAGESIZE" 	type="hidden" value="0" />
+			  <!-- <input id="MEFILESCOUNT" name="MEFILESCOUNT" 	type="hidden" value="0" /> -->
+			  <!-- <input id="MEREADCOUNT"  name="MEREADCOUNT" 	type="hidden" value="0" /> -->
+			</if>
+			<tr>
+			<if arg_mode == "update" && medium.MEMediumState._text == "1">
+			  <input id="MESTORAGEPATH"  name="MESTORAGEPATH" type="hidden" value="${medium.MEStoragePath._text}" />
+			<else>
+			  <td width="30%">${tr.StoragePath}</td>
+			  <td width="70%"><input id="MESTORAGEPATH" size="80" class="tbmunchecked" name="MESTORAGEPATH" value="<if arg_mode == "update">${medium.MEStoragePath._text}</if>" /></td>
+			</if>
+			</tr>
+
+        </tbody>
+
+	</table>
+  </center>
+  </function>
+
+  <body class="insert">
+
+	<form id="work" onsubmit="fSendRecord(); return false;">
+
+		<!--
+		The template is called either from the servlet ShowPage if insertmode, either
+		  from Exec if update mode.
+		Exec returns the XML response in "results", so "results" does not exist
+		  in insert mode.
+
+		If insertmode, MediumId is empty. Else if update mode, MediumId must exist.
+		-->
+
+		<if results>
+		  <assign arg_mode = "update">
+		  <!--------------------------- From Exec -->
+		  <if MediumId != "" && !results.OSSCMD_RESPONSEHEADER>
+			<!-- msgerr -->
+			<div align="center" class="fontred">${tr.EmptyResultSet}</div>
+		  <else>
+			<!-- Update mode -->
+			<call DisplayTable( "${tr.ModifyDevice}", arg_mode )>
+		  </if>
+		<else>
+		  <assign arg_mode = "insert">
+		  <!--------------------------- From ShowPage -->
+			<!-- Insert mode -->
+			<call DisplayTable( "${tr.AddDevice}", arg_mode )>
+		</if>
+
+	  <p align="center">
+      <table border="0" width="60%">
+    	  <if arg_mode == "update" && results.OSSCMD_RESPONSEHEADER.Medium.MEMediumState._text == "1">
+    	  <else>
+        <tr>
+          <td colspan="2">
+        	   ${tr.OSSCreateStorePath}&nbsp;
+      	  	<input type="checkbox" name="DoCreateDirPath" id="DoCreateDirPath" checked />&nbsp;&nbsp;&nbsp;&nbsp;
+          </td>
+        </tr>
+    	  </if>
+        <tr>
+          <td align="right">
+            <a class="button" border="0" href="#" onclick="javascript:fSendRecord();" csTarget="_self" style="margin-left:45%;margin-bottom:30px"><span><img src="icons/icon16/floppy.gif" border="0" class="icon">${tr.validate}</span></a>
+          </td>
+          <td align="left">
+			<a class="button" border="0" href="#" ZZonclick="window.history.go(-1)" onclick="javascript:fMediaList();" csTarget="_self" style="margin-left:45%;margin-bottom:30px"><span><img src="icons/icon16/back.gif" border="0" class="icon">${tr.Return}</span></a>
+          </td>
+        </tr>
+      </table>
+	  </p>
+
+	  </p>
+    </form>
+
+	<!-- =============================================================================  -->
+	<!--                Form to return to MediaList                                     -->
+	<!-- =============================================================================  -->
+	<form id="MediaList" name="MediaList" method="POST" action="Exec" target="_self">
+	  <input id="TransferToServer" name="TransferToServer" type="hidden" value="${TransferToServer}" />
+      <input id="MainDBName" name="MainDBName" type="hidden" value="${MainDBName}" />
+	  <input id="Action" name="Action" 	type="hidden" value="OSSLocal" />
+	  <input id="Cmd" 	 name="Cmd" 	type="hidden" value="ReportMedia" />
+	  <input id="DBName" name="DBName" 	type="hidden" value="${DBName}" />
+	  <input id="SiteId" name="SiteId" 	type="hidden" value="${SiteId}" />
+	  <input id="PartId" name="PartId" 	type="hidden" value="${PartId}" />
+	  <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/MediaList" />
+	</form>
+
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+	<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+  </body>
+</html>
+
+

@@ -1,0 +1,160 @@
+<html>
+<head>
+<title>${tr.EverSuite} - ${tr.WaitingForPreindexationJobs}</title>
+  <!-- Version : $Revision: 1.11 $ -->
+  <!-- Template : ${Template} -->
+		<meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="apps/capture/css/default.css" />
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+
+	  <style>
+       A:link {color:#000000;}
+       A:visited {color:#000000;}
+       A:hover {color:#333333;}
+       A:active {color: #000000;}
+
+      .genButton_off{
+        position:relative;
+        top:-19px;
+        left:35px;
+        font-weight:bold;
+        color:#333333;
+      }
+      .genButton_on{
+        position:relative;
+        top:-19px;
+        left:35px;
+        font-weight:bold;
+        color:#FFFFFF;
+      }
+      .headerJobError{
+        width:54px;
+        height:75px
+      }
+      .headerBackground{
+        height:75px;
+        color:#000000;
+        font-weight:bold; 
+      }
+      .detailsDiv{
+        width:100%;
+        background-color:#F3F3F3;
+        padding:10px;
+      }
+	  .task_Done{
+		 background-color:#E6E6E6
+		}
+    </style>
+      <script>
+	function $(id){
+		return document.getElementById(id);
+	}
+	function showButtons(id){
+	  $(id).style.display="";
+	}
+	function hideButtons(id){
+	  $(id).style.display="none";
+	}
+	function showHideDiv(img,id){
+		if(!img.src){
+		img=$(img);
+		}
+		var plus="apps/everlinked/images/plus.gif";
+		var minus="apps/everlinked/images/minus.gif";
+		var obj=$(id);
+		if(obj){	
+			if(obj.style.display=="none"){			
+				img.src=minus;
+				obj.style.display="";
+			}else{			
+				img.src=plus;
+				obj.style.display="none";
+			}
+		}
+	}
+	function DoPreindexation(jtId,PivotPath){
+		var url="PivotUtilities?Command=getInvalidPivot&ItemPosition=first&JobThreadID="+jtId+"&PivotPath="+PivotPath+"&Template=apps/capture/templates/pivot/preIndexation/indexmain.htm&UseFM=yes&zoom=100";
+		window.open(url,"_self");
+	}
+	function DoPivotEditor(jtId,PivotPath){
+		var url="PivotUtilities?Command=loadpivot&Template=apps/capture/templates/pivot/mainPivot.htm&PivotPath="+PivotPath;
+		window.open(url,"_self");
+	}
+      </script>
+</head>
+<body>
+
+<table width="97%" border="0" cellpadding="0" cellspacing="0">
+    <tr>
+      <td>
+        <if !DTSDOM.Queue>
+            <div align="center" class="fontred">${tr.NoJobsWaitingForPreIndexation}</div>
+        <else>
+            
+            <table border="0" cellpadding="2" cellspacing="0" width="100%">
+              <tr>
+                <td colspan="2">
+                  <table width="100%" cellpadding="0" cellspacing="0">
+                    <tr>
+                      <td class="headerJobError">&nbsp;</td>
+                      <td class="headerBackground">${tr.JobsWaitingForPreIndexation}</td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            <list DTSDOM.Queue.JobThread as jt>            
+			<tr class="task_Done"  height='20px' jtid="${jt.ID._text}" >
+				<td width="5%">
+					<img id="img_${jt.ID._text}" src="apps/everlinked/images/plus.gif" onClick="showHideDiv(this,'tr_${jt.ID._text}')" style="cursor:pointer"/> 
+					<if "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes">
+					   <img src="icons/icon16/next_fast.gif" title="${tr.DoPreIndexation}" onclick="DoPreindexation('${jt.ID._text}','${jt.@PivotPath._text}');" style="cursor:pointer"/> 
+				    </if>
+				</td>
+				
+				<td width="*" align="left" onClick="showHideDiv('img_${jt.ID._text}','tr_${jt.ID._text}')" style="cursor:pointer"> 
+					<b>${jt.JobInfo.Job.Properties.Name._text}</b>&nbsp;&nbsp;&nbsp;<i>${jt.JobInfo.Job.Properties.Description._text}</i>   
+				</td>			
+			</tr>
+			<tr style="display:none" id="tr_${jt.ID._text}" >
+				<td width="5%"></td>
+				<td> 
+				  <assign style="color:#FF0000;font-size:11px;font-weight:bold;">                    
+				  <table cellpadding="7">
+					<tr>
+					  <td>
+						<span style="${style};">
+						${jt.JobInfo.Job.Properties.Description._text}
+						</span>
+						<br />
+						<span style="font-size:10px;color:#66666;">
+						  ${tr.DC_DATEDEBUT_JOB}&nbsp;${jt.DateStarted._text}<br />                               
+						</span>                            
+					  </td>
+					  <td>
+						<img src="icons/icon16/arrow_right.gif">&nbsp;
+						<if "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes">
+						  <a href="#" onClick="DoPivotEditor('${jt.ID._text}','${jt.@PivotPath._text}');">${tr.PivotEditor}</a>   
+					    </if>
+					  </td>
+					</tr>
+				  </table>                
+				</td>
+			</tr>
+			<tr height="5"><td colspan="2"></td></tr>
+			
+            </list>
+            </table>              
+        </if>
+      </td>
+    </tr>
+  </table>
+  <form name="send" id="send" action="PivotUtilities" method="post" target="_blank">
+	<input name="Command" Type="hidden" value="getInvalidPivot"/>
+	<input name="PivotPath" Type="hidden" value=""/>
+	<input name="ItemPosition" Type="hidden" value="first"/>
+	<input name="CurrentPosition" Type="hidden" value="0"/>
+	<input name="JobThreadID" Type="hidden" value=""/>
+	<input name="Template" Type="hidden" value="apps/capture/templates/pivot/preIndexation/toolbar_main.htm"/>
+  </form>
+</body>
+</html>

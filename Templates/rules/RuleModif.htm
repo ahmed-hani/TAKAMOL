@@ -1,0 +1,153 @@
+<html>
+<head>
+
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.RuleModification}</title>
+<link id=csslink rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<style>
+font{font-size:11px;}
+.sel { border: 1px dotted #555555; }
+.unsel { border: 1px solid white }
+hr{border-width:1px;border-color:#55555;border-style:solid;}
+
+.FctButton, .tlb { cursor: pointer; border: 1px solid #F0F0F0}
+</style>
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/labels.js"></SCRIPT>
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/xmlextras.js"></SCRIPT>
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/rules/RuleModif.js"></SCRIPT>
+<if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript1.2" SRC="${sd.AppScript}"></SCRIPT></if>
+<script>
+var vKBName = '${KBName}';
+var vUpdMode = 'update';
+</script>
+
+</head>
+
+<body>
+<form method="POST" action="Exec">
+  <input type="hidden" name="DataFlow" value="rules/updateFact.dfl" />
+  <input type="hidden" name="KBName" value="${KBName}" />
+  <input type="hidden" name="Number" value="${results.clauseset.@nbr._text}" />
+  <input type="hidden" name="Predicate" value="${results.clauseset.@name._text}" />
+  <input type="hidden" name="PredicateKey" value="${results.clauseset.clause.key._text}" />
+
+  <!-- toolbar -->
+  <div id="header" style="background-color: #F0F0F0; margin-top:0; cursor: pointer;" onmouseover="tlbMouseOver();"
+       onmouseout="tlbMouseOut()" onmousedown="tlbMouseDown()" onmouseup="tlbMouseUp()" >
+    ${inc#Exec?DataFlow=rules/getPredicates.dfl&KBName=${KBName}&UseLibrary=yes&Template=rules/predicateCombo#}
+    <img src="images/rules/add.gif" class="tlb" unselectable="on" align="absmiddle" title="${tr.AddPrerequisit}" onclick="addPrerequisit();" />
+    <img src="images/rules/delete.gif" class="tlb" unselectable="on" align="absmiddle" title="${tr.DelPrerequisit}" onclick="delPrerequisit();" />
+    <img src="images/rules/Vbreak.gif" class="tlb" unselectable="on" align="absmiddle" />
+    <img src="images/rules/moveup.gif" class="tlb" unselectable="on" align="absmiddle" title="${tr.MoveUp}" onclick="moveUp();" />
+    <img src="images/rules/movedown.gif" class="tlb" unselectable="on" align="absmiddle" title="${tr.MoveDown}" onclick="moveDown();" />
+  </div>
+  <!-- toolbar end -->
+
+  <!-- content -->
+  <div id="content" style="height: 600; border: 0px solid buttonshadow; width: 100%; overflow: auto; margin-top: 3">
+  <br />
+  <font class="pagetitle">
+    ${tr.RuleModif}
+  </font>
+  <br/><br/>
+  <div style="background-color:#DEDEDE;width:100%;" align="left">
+  <b>${tr.Predicates}</b>
+  <br/>
+  <font>
+    ${tr.KBName} : <b>${KBName}</b>&nbsp;&nbsp;&nbsp;
+    ${tr.Name} : <b>${results.clauseset.@name._text}</b>&nbsp;&nbsp;&nbsp;
+    ${tr.Key} : <b>${results.clauseset.clause.key._text}</b>&nbsp;&nbsp;&nbsp;
+    ${tr.Type} : <b>${results.clauseset.@type._text}</b>&nbsp;&nbsp;&nbsp;
+    ${tr.Number} : <b>${results.clauseset.@nbr._text}</b>
+    </font>
+  </div>
+
+  <div id='allPrereq' style="background-color:#F9F9F9;">
+	<foreach prereq in results.clauseset.clause.prerequisit>
+  <div class="unsel" onclick="doSelect(event);" csPred="${prereq.name._text}" csKey="${prereq.key._text}" csNeg="${prereq.negated._text}" csType="prereq">
+    <img src="images/other/plus.gif" style="cursor: pointer;" title="${tr.Expand}" onmouseup="showAndHide(event);" />
+    <span style="width: 300px">
+      <font>${tr.Predicate} - ${tr.Name} : <b>${prereq.name._text}</b></font>
+    </span>
+    <span style="width: 200px">
+      <font>${tr.Key} : <b>${prereq.key._text}</b></font>
+    </span>
+
+	<table border="0" style="display: none; border-collapse: collapse;border-width:1px;border-style:solid;border-color:#00416D" cellpadding="3">
+    <tr>
+      <th>${tr.Name}</th>
+      <th>${tr.Class}</th>
+      <th>${tr.Const}</th>
+      <th>${tr.Value}</th>
+    </tr>
+	<foreach term in prereq.terms.term>
+	  <tr>
+      <td width="100" csSlot="${term.slot._text}">${term.slot._text}</td>
+      <td width="150">${term.class._text}</td>
+      <td align="center"><input type="checkbox" name="${term.slot._text}.const" <if term.@const._text == "true">checked</if> /></td>
+      <td><input type="text" name="${term.slot._text}" size="50" value="${term.value._text}" /></td>
+		</tr>
+	</foreach>
+  </table>
+  <font>${tr.IsNegated}</font>
+  <input type="checkbox" onchange="changeNegation(event);" <if prereq.negated._text == "true">checked</if> />
+  </div>
+  </foreach>
+  </div> <!-- /allPrereq -->
+  <br/><br/>
+
+  <assign conc = results.clauseset.clause.conclusion>
+  <if conc>
+  <div style="background-color:#DEDEDE;width:100%;" align="left" id="conclusion" csPred="${conc.name._text}" csKey="${conc.key._text}" csType="conclusion" csCnxType="${conc.@cnxType._text}">
+    <b>${tr.Conclusion}</b>
+    <br/>
+    <font>
+    ${tr.Conclusion} - ${tr.Name} : <b>${conc.name._text}</b>&nbsp;&nbsp;&nbsp;
+    ${tr.Key} : <b>${conc.key._text}</b>&nbsp;&nbsp;&nbsp;
+    </font>
+  <br />
+
+	<table style="background-color:#F0F0F0;" width="100%" cellspacing="2" cellpadding="4" >
+    <tr>
+      <th>${tr.Name}</th>
+      <th>${tr.Class}</th>
+      <th>${tr.Const}</th>
+      <th>${tr.Value}</th>
+    </tr>
+	<foreach term in conc.terms.term>
+	  <tr>
+      <td width="100" csSlot="${term.slot._text}">${term.slot._text}</td>
+      <td width="150">${term.class._text}</td>
+      <td align="center"><input type="checkbox" name="${term.slot._text}.const" <if term.@const._text == "true">checked</if> /></td>
+      <td><input type="text" name="${term.slot._text}" size="50" value="<if term.value._text != "">${term.value._text}<else>${term.slot._text}</if>" /></td>
+		</tr>
+	</foreach>
+  </table>
+  </div>
+  </if>
+  <br />
+  <div>
+  <font>${tr.OrConnection}</font>
+  <input id="cnxType" type="checkbox" <if conc.@cnxType._text == "or">checked</if> /></div>
+
+
+<p align="center">
+  <input type="button" value="${tr.Submit}"  onclick="sendRule();" class="CommandButton"/>
+  <input type="reset" value="${tr.Reset}" class="CommandButton"/>
+  <br/><br/>
+  <input type="button" value="${tr.BackToPreviousPage}" class="CommandButton" onClick="javascript:history.go(-1);"/>
+</p>
+</div>
+</form>
+
+<form id="send" method="POST" action="Exec">
+  <input type="hidden" name="DataFlow" value="rules/updateRule.dfl" />
+  <input type="hidden" name="KBName" value="${KBName}" />
+  <input type="hidden" name="Number" value="${Number}" />
+  <input type="hidden" name="RuleDetails" value="" />
+  <input type="hidden" name="redirect" value="Exec?DataFlow=rules/getClauseSets.dfl&KBName=${KBName}&Template=rules/clausesetList" />
+</form>
+
+</body>
+</html>

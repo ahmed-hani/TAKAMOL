@@ -1,0 +1,554 @@
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+    <title>${tr.hdsTree}</title>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="apps/hds/css/eshds.css" />
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/default.css" />
+    <SCRIPT language="JavaScript" src="scripts/XMLFunctions.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/mngUri.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/HdsTpl.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/HDSTree.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/hdsEvt.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/hdsTrVwDOM.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/hdsTrVw.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="HDSUtilities?ContentType=text/javascript&HDSDBName=${DefaultDBName}&PRFDBName=${sd.prfDBName}&HDSService=HDSPRF&Command=GetColors&Template=${sd.hdsPrfPath}/scripts/incFolderColor.js"></SCRIPT>
+    <if Manage && Manage=="yes">
+      <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/hdsTrVwMng.js&Sort=${sd.hdsObjSortArg}"></SCRIPT>
+    </if>
+  </head>
+<script language="javascript">
+  var _bAutoOpen = false;
+  var _objAutoOpen = null;
+  var _defaultNodeDblClick   = webFXTreeConfig.defaultDblClick;
+  var _cfgRows = "33%,*";
+  var _dfltWidth = "18";
+  var _dfltCfgRows = _dfltWidth + ",*";
+  var _scrollPos = 0;
+  var _execMode="${ExecMode}";
+  var bTreeLocked = false;
+
+  function HideShowTree() {
+    if (!bTreeLocked) {
+      if (parent.document.getElementById('FramseSetTree').cols==_dfltCfgRows) {
+        parent.document.getElementById("FramseSetTree").cols=_cfgRows;
+        document.getElementById("imgCollapseExpand").src = "icons/icon16/icon_ihm_collapse.png";
+        document.getElementById('divALL').style.display="";
+        document.getElementById('TableTree').style.display="";
+
+        if (_scrollPos != 0) {
+          scrollTo(0,_scrollPos);
+        }
+      } else {
+        _scrollPos = document.body.scrollTop;
+        _cfgRows = parent.document.getElementById("FramseSetTree").cols;
+        parent.document.getElementById("FramseSetTree").cols=_dfltCfgRows;
+        document.getElementById("imgCollapseExpand").src = "icons/icon16/icon_ihm_expand.png";
+        document.getElementById('divALL').style.display="none";
+        document.getElementById('TableTree').style.display="none";
+      }
+    }
+  }
+</script>
+
+  <assign initVal = 0>
+  <assign indicTabNode = initVal>
+  <assign indicTabObj = initVal+1>
+  <function treatNode(CURNODE,indicCurTabNode)>
+    _tabNode[${indicCurTabNode}].csNode       = true;
+    _tabNode[${indicCurTabNode}].csLabelCode  = "${CURNODE.@LabelCode._text}";
+    _tabNode[${indicCurTabNode}].csNodeID     = "${CURNODE.@NodeId._text}";
+    _tabNode[${indicCurTabNode}].csDfltAssoc  = "${CURNODE.@DfltAssoc._text}";
+    _tabNode[${indicCurTabNode}].csNodeType   = "${CURNODE.@NodeType._text}";
+    _tabNode[${indicCurTabNode}].csRead       = "${CURNODE.@R_READ._text}";
+    _tabNode[${indicCurTabNode}].csWrite      = "${CURNODE.@R_WRITE._text}";
+    _tabNode[${indicCurTabNode}].csMove       = "${CURNODE.@R_MOVE._text}";
+    _tabNode[${indicCurTabNode}].csCopy       = "${CURNODE.@R_COPY._text}";
+    _tabNode[${indicCurTabNode}].csDel        = "${CURNODE.@R_DEL._text}";
+    _tabNode[${indicCurTabNode}].csLink       = "${CURNODE.@R_LINK._text}";
+    <if CURNODE.@R_LINKOBJ>
+      _tabNode[${indicCurTabNode}].csLinkObj    = "${CURNODE.@R_LINKOBJ._text}";
+    <else>
+      _tabNode[${indicCurTabNode}].csLinkObj    = "${CURNODE.@R_WRITE._text}";
+    </if>
+    _tabNode[${indicCurTabNode}].csRight      = "${CURNODE.@R_RIGHTS._text}";
+    _tabNode[${indicCurTabNode}].csIndice     = ${indicCurTabNode};
+    _tabNode[${indicCurTabNode}].csIsNodeLst  = "${CURNODE.@IsNodeLst._text}";
+    _tabNode[${indicCurTabNode}].csSkeleton   = "${CURNODE.@Skeleton._text}";
+    _tabNode[${indicCurTabNode}].csDataURI    = "${CURNODE.@DataURI._text}";
+    _tabNode[${indicCurTabNode}].csNext = 0;
+
+    <if CURNODE.@IdChild._text>
+    <else>
+      _tabNode[${indicCurTabNode}].csLoad = true;
+      _tabNode[${indicCurTabNode}].open = true;
+      <list CURNODE.Node as nodeBcl>
+        <assign indicTabNode = indicTabNode + 1>
+        <if nodeBcl.@Skeleton._text == "2">
+          _tabNode[${indicTabNode}]
+            = new WebFXTreeItem("${nodeBcl.@Label_._text}",
+                                'javascript: onFolder(${indicTabNode})',
+                                _tabNode[${indicCurTabNode}],
+                                webFXTreeConfig.reffolderIcon,
+                                webFXTreeConfig.openrefFolderIcon,
+                                "${nodeBcl.@IdChild._text}",
+                                _defaultNodeDblClick);
+        <else>
+            _tabNode[${indicTabNode}]
+              = new WebFXTreeItem("${nodeBcl.@Label_._text}",
+                                  'javascript: onFolder(${indicTabNode})',
+                                  _tabNode[${indicCurTabNode}],
+                                  getFolderImg(getFolderColor("${nodeBcl.@NodeType._text}")),
+                                  getFolderOpenImg(getFolderColor("${nodeBcl.@NodeType._text}")),
+                                  "${nodeBcl.@IdChild._text}",
+                                  _defaultNodeDblClick);
+        </if>
+        <call treatNode(nodeBcl,indicTabNode)>
+      </list>
+      <list CURNODE.Objects.Object as obj>
+        <assign indicTabObj = indicTabObj + 1>
+        _tabObj[${indicTabObj}]
+          = new WebFXTreeItem("${obj.@Label._text}",
+                              'javascript: onObject(${indicTabObj})',
+                              _tabNode[${indicCurTabNode}],
+                              getEltImg(getFolderColor("${obj.@PrfId._text}")),
+                              getEltImg(getFolderColor("${obj.@PrfId._text}")),
+                              0,
+                              getObjDblCickAction(${indicTabObj},'FolderObjs'));
+        _tabObj[${indicTabObj}].csLinkId     = "${obj.@LinkId._text}";
+        _tabObj[${indicTabObj}].csObjectURI  = '${obj.@ObjectURI._text}';
+        _tabObj[${indicTabObj}].csNumOrder   = '${obj.@NumOrder._text}';
+        _tabObj[${indicTabObj}].csRead       = "${obj.RIGHTS.@R_READ._text}";
+        _tabObj[${indicTabObj}].csWrite      = "${obj.RIGHTS.@R_WRITE._text}";
+        _tabObj[${indicTabObj}].csMove       = "${obj.RIGHTS.@R_MOVE._text}";
+        _tabObj[${indicTabObj}].csCopy       = "${obj.RIGHTS.@R_COPY._text}";
+        _tabObj[${indicTabObj}].csDel        = "${obj.RIGHTS.@R_DEL._text}";
+        _tabObj[${indicTabObj}].csRight      = "${obj.RIGHTS.@R_RIGHTS._text}";
+        _tabObj[${indicTabObj}].csIndice     = ${indicTabObj};
+        _tabObj[${indicTabObj}].csObjectDKeyName = "${obj.Attributes.@ObjectDKeyName._text}";
+        _tabObj[${indicTabObj}].csObjectDBTable  = "${obj.Attributes.@ObjectDBTable._text}";
+        _tabObj[${indicTabObj}].csDocsDBName     = "${obj.Attributes.@DocsDBName._text}";
+        _tabObj[${indicTabObj}].csPrfUri         = "${obj.Attributes.@PrfUri._text}";
+        _tabObj[${indicTabObj}].csNode           = false;
+        if ("${ObjectURI}" == "${obj.@ObjectURI._text}" && !_bAutoOpen) {
+          _objAutoOpen = _tabObj[${indicTabObj}];
+          _bAutoOpen = true;
+        }
+      
+      <assign sNext = ""+obj.@Next._text>
+      <assign sEnd = ""+obj.@End._text>
+
+      <assign bVirtualNode = 0>
+      <if sNext != "" && sEnd == "no">
+        _tabNode[${indicCurTabNode}].csNext   = "${sNext}";
+        <assign bVirtualNode = 1>
+      <else>
+        _tabNode[${indicCurTabNode}].csNext   = -1;
+        <assign bVirtualNode = 0>
+      </if>
+      <if bVirtualNode == 1>
+        <assign indicTabNode = indicTabNode + 1>
+        _tabNode[${indicTabNode}]
+          = new WebFXTreeItem(" ",
+                              'javascript: onNextPage(${indicTabNode})',
+                              _tabNode[${indicCurTabNode}],
+                              webFXTreeConfig.virtualIcon,
+                              webFXTreeConfig.virtualIcon,
+                              0,
+                              webFXTreeConfig.defaultDblClick);
+        _tabNode[${indicTabNode}].isVirtual = 1;
+        _tabNode[${indicTabNode}].csIndice  = ${indicTabNode};
+      </if>
+      </list>
+    </if>
+  </function>
+  <style>
+    html, body{
+        height:100%;
+    }
+    h1{
+        padding:0;
+        margin:0;
+    }
+    a {
+        transition: all 0.5s ease;
+        opacity: 1;
+        border-bottom: 3px solid transparent;
+        outline: 0;
+    }
+    a.selected{
+        border-bottom: 3px solid #FFAB4C;
+        outline: 0;
+    }
+    .treeViewCellContainer div{
+    }
+    #messageCpNode, #messageCpObj{
+        font-style:italic;
+        font-size:0.9em;
+        color:#333333;
+    }
+    
+  </style>
+<body class="TreeRootBg">
+    <table width="100%" border="0" cellpadding="0" cellspacing="0" height="96%">
+        <tr style="vertical-align: top;">
+            <td id="HideShowTree" style="width: 18px" onclick="HideShowTree();" style="cursor:pointer;">
+                <table id="tableExpand" border="0" cellpadding="0" cellspacing="0" width="18px">
+                    <tr>
+                        <td>
+                            <img src="icons/icon16/icon_ihm_collapse.png" title="${tr.HideTreeView}" style="cursor: pointer; position: relative; top: 20px;" id="imgCollapseExpand" />
+                        </td>
+                    </tr>
+                </table>
+            </td>
+            <td height="100%">
+                <div id="divALL">
+                    <table id="TableTree" width="100%" height="100%" border="0" cellpadding="0" cellspacing="0">
+                        <tr class="GenTrTreeRoot">
+                            <td height="20">
+                            <if Manage && Manage=="yes">
+                                <form id="formTree">
+                                    <assign btnDisplay="none">
+                                    <if ExecMode!="PrfAssoc"> 
+                                        <assign btnDisplay="">
+                                    </if>
+                                    <div id="DivToolBar">
+                                        <table width="100%">
+                                            <tr valign="top">
+                                                <td>
+                                                    <div id="cssmenu">
+                                                        <ul style="color: #333333;">
+                                                            <li class="active has-sub">
+                                                                <a href="#"><span>${tr.Folder}</span></a>
+                                                                <ul>
+                                                                    <li id="addImage" class="last">
+                                                                        <a href="#" onclick="addNode();deSelectNode();"><span><img src="icons/icon16/icon_folder.png">&nbsp;${tr.AddAFolder}</span></a>
+                                                                    </li>
+                                                                    <li id="addObjImage" style="display: ${btnDisplay}" class="last">
+                                                                        <a href="#" onclick="addObjNode();deSelectNode();"><span><img src="icons/icon16/icon_plus.png">&nbsp;${tr.AddAnObject}</span></a>
+                                                                    </li>
+                                                                    <li id="assocObjImage" style="display: ${btnDisplay}" class="last">
+                                                                        <a href="#" onclick="assocObjNode();deSelectNode();"><span><img src="icons/icon16/icon_link.png">&nbsp;${tr.LinkToAnExistingObject}</span></a>
+                                                                    </li>
+                                                                </ul>
+                                                            </li>
+                                                            <li class="active has-sub">
+                                                                <a href="#"><span>${tr.Edit}</span></a>
+                                                                <ul>
+                                                                    <li id="copyImage" class="last" style="display: ${btnDisplay}">
+                                                                        <a href="#" onclick="copyNode();deSelectNode();"><span><img src="icons/icon16/icon_clipboard.png">&nbsp;${tr.Copy}</span></a>
+                                                                    </li>
+                                                                    <li id="copyDocImage" class="last" style="display: none">
+                                                                        <a href="#" onclick="copyDoc();deSelectNode();"><span><img src="icons/icon16/icon_clipboard.png">&nbsp;${tr.Copy}</span></a>
+                                                                    </li>
+                                                                </ul>
+                                                            </li>
+                                                            <li class="active has-sub"><a href="#"><span>${tr.Node}</span></a>
+                                                                <ul>
+                                                                    <li id="modifyImage" class="last">
+                                                                        <a href="#" onclick="modifyNode();deSelectNode();"><span><img src="icons/icon16/icon_pencil.png">&nbsp;${tr.Modify}</span></a>
+                                                                    </li>
+                                                                    <li id="rightImage" class="last" style="display: ${btnDisplay}">
+                                                                        <a href="#" onclick="rightsNode();deSelectNode();"><span><img src="icons/icon16/icon_secu.png">&nbsp;${tr.Rights}</span></a>
+                                                                    </li>
+                                                                    <li id="delImage" class="last">
+                                                                        <a href="#" onclick="delNode();deSelectNode();"><span><img src="icons/icon16/icon_bin.png">&nbsp;${tr.Delete}</span></a>
+                                                                    </li>
+                                                                    <if ExecMode=="PrfAssoc">
+                                                                    <li id="prfAssoc" class="last">
+                                                                        <a href="#" onclick="closeOnSelection();"><span><img src="icons/icon16/icon_valid.png">&nbsp;${tr.Submit}</span></a>
+                                                                    </li>
+                                                                    </if>
+                                                                </ul>
+                                                            </li>
+                                                            <li id="messageDIV" class="active has-sub" style="display: none;">
+                                                                <a href="#"><span>${tr.Structure}</span></a>
+                                                                <ul>
+                                                                    <if NodeLst=="True">
+                                                                    <li class="last">
+                                                                        <a href="#" onclick="shareNodeCp();deSelectNode();"><span>&nbsp;${tr.ShareAFolderStructure}</span></a>
+                                                                    </li>
+                                                                    </if>
+                                                                    <li class="last">
+                                                                        <a href="#" onclick="addNodeCp();deSelectNode();"><span>&nbsp;${tr.AddAFolderStructure}</span></a>
+                                                                    </li>
+                                                                    <li class="last">
+                                                                        <a href="#" onclick="moveNodeCp();deSelectNode();"><span>&nbsp;${tr.MoveFolder}</span></a>
+                                                                    </li>
+                                                                    <li class="last">
+                                                                        <a href="#" onclick="uncopyNode();deSelectNode();"><span>&nbsp;${tr.DeleteCopy}</span></a>
+                                                                    </li>
+                                                                </ul>
+                                                            </li>
+                                                            <li id="docmessageDIV" class="active has-sub" style="display: none;">
+                                                                <a href="#"><span>${tr.CopyMode}</span></a>
+                                                                <ul>
+                                                                    <li class="last">
+                                                                        <a href="#" onclick="assocObjNodeCp();deSelectNode();"><span>&nbsp;${tr.ShareObject}</span></a>
+                                                                    </li>
+                                                                    <li class="last">
+                                                                        <a href="#" onclick="addObjNodeCp();deSelectNode();"><span>&nbsp;${tr.AddCopyObject}</span></a>
+                                                                    </li>
+                                                                    <li class="last">
+                                                                        <a href="#" onclick="moveObjCp();deSelectNode();"><span>&nbsp;${tr.MoveElement}</span></a>
+                                                                    </li>
+                                                                    <li class="last">
+                                                                        <a href="#" onclick="uncopyDoc();javascript:deSelectNode();"><span>&nbsp;${tr.DeleteCopy}</span></a>
+                                                                    </li>
+                                                                </ul>
+                                                            </li>
+                                                        </div>
+                                                    </div>
+                                                </form>
+                                                </td>
+                                            </if>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                <div id="messageCpNode"></div>
+                                                <div id="messageCpObj"></div>
+                                            </td>
+                                        </tr>
+                                        <tr style="vertical-align: top;">
+                                            <td class="treeViewCellContainer">
+                                            <script type="text/javascript">
+                      var _bMngMode = false;
+                      var _sMngMode = "no";
+                      <if Manage && Manage=="yes">
+                        _bMngMode = true;
+                        _sMngMode = "yes";
+                      </if>
+                      var _sExecMode = "Tree";
+                      <if ExecMode>
+                        _sExecMode = "${ExecMode}";
+                      </if>
+                      var _sNodeLst = "False";
+                      <if NodeLst>
+                        _sNodeLst = "${NodeLst}";
+                      </if>
+                      var _sRefresh = "True";
+                      <if Refresh>
+                        _sRefresh = "${Refresh}";
+                      </if>
+                      var _sFullNodes="${FullNodes}";
+                      var _sAlphaKey="${AlphaKey}";
+
+                      var vIE = true;
+                      var LikeNetScape = /Netscape/i;
+                      if (LikeNetScape.exec (navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) {
+                        vIE = false; // Netscape Browser
+                      } else {
+                        vIE = true;
+                      }
+
+                      var s_vCurSelObj = null;
+
+                      // global variables
+                      var _ctrlPressed=0;
+                      var _altPressed=0;
+                      var _shiftPressed=0;
+
+                      var _NodesPath = "";
+                      var _RightFrame = parent.frames.FolderObjs;
+                      var _tabNode = new Array();
+                      var _tabObj = new Array();
+                      var _Skeleton = null;
+                      var _DocuCopy = null;
+
+                      var _curDispNode = null;
+                      var _curDispObject = null;
+                      var _curSelectedNode = null;
+                      var _curSelectedObject = null;
+
+                      var vFormTree = document.forms.formTree;
+                      var vMsgDiv = document.getElementById('MsgDiv');
+
+                      // various objects to interact with
+                      var addImage = document.getElementById('addImage');
+                      var addObjImage = document.getElementById('addObjImage');
+                      var assocObjImage = document.getElementById('assocObjImage');
+                      var copyImage = document.getElementById('copyImage');
+                      var copyDocImage = document.getElementById('copyDocImage');
+                      var modifyImage = document.getElementById('modifyImage');
+                      var rightImage = document.getElementById('rightImage');
+                      var delImage = document.getElementById('delImage');
+                      var prfAssoc = document.getElementById('prfAssoc');
+                      var messageDIV = document.getElementById('messageDIV');
+                      var docmessageDIV = document.getElementById('docmessageDIV');
+                      var DispToolBar = document.getElementById('DispToolBar');
+                      var NoDispToolBar = document.getElementById('NoDispToolBar');
+                      var DivToolBar = document.getElementById('DivToolBar');
+                      var messageCpNode = document.getElementById('messageCpNode');
+                      var messageCpObj = document.getElementById('messageCpObj');
+
+if (addImage)      addImage.style.display      ="none";
+if (addObjImage)   addObjImage.style.display   ="none";
+if (assocObjImage) assocObjImage.style.display ="none";
+if (copyImage)     copyImage.style.display     ="none";
+if (copyDocImage)  copyDocImage.style.display  ="none";
+if (modifyImage)   modifyImage.style.display   ="none";
+if (rightImage)    rightImage.style.display    ="none";
+if (delImage)      delImage.style.display      ="none";
+if (prfAssoc)      prfAssoc.style.display      ="none";
+                    //////////////////////////////////////
+                    // Display & interactions functions //
+                    //////////////////////////////////////
+                    // DIPLAY AND MANAGE THE TOOLBAR //
+                    function fnodeSelect(vNodeD) {
+                      fnodeSelect_ToolBar(vNodeD,_bMngMode);
+                    }
+
+                    // CALL FROM THE RIGHT FRAME (AddObjToNode) //
+                    function assocObjNodeCallBack(vNodeID,vIndiceNodeTab,vObjCur,vName,sPrfURI) {
+                      <if ObjURIAssoc>
+                        var sDefaultType = "-1";
+                        <if DefaultType>
+                          sDefaultType = "${DefaultType}";
+                        </if>
+                        assocObjNodeCallBackExt(vNodeID,vIndiceNodeTab,vObjCur,vName,sDefaultType,sPrfURI);
+                      <else>
+                        if (_bMngMode) {
+                          assocObjNodeCallBackMng(vNodeID,vIndiceNodeTab,vObjCur,vName,sPrfURI);
+                        }
+                      </if>
+                    }
+                    /////////////////////////////////
+                    // ACTION TO DO ON FOLDER CLIC //
+                    /////////////////////////////////
+                    function onFolder(vNodeCurIndice) {
+                      fnodeSelect(_tabNode[vNodeCurIndice]);
+                      onFolderGbl(vNodeCurIndice,"${ObjURIAssoc}","${PrfURI}","${AttrDBName}","${AttrTableName}","${AttrDKeyName}","${ObjectID}");
+                    }
+                    function onObject(vObjectIndice) {
+                      fnodeSelect(_tabObj[vObjectIndice]);
+                      onObjectGbl(vObjectIndice);
+                    }
+                    ///////////////////////////////
+                    // OTHERS                    //
+                    ///////////////////////////////
+                    function fRapatriate(p_sVal,p_sValId) {
+                      fRapatriateGbl('${Id}',p_sVal,p_sValId);
+                    }
+
+                    ///////////////////////////////
+                    // tree creation and display //
+                    ///////////////////////////////
+                    if (parseInt(navigator.appVersion)>3) {
+                      document.onmousedown = mouseDown;
+                      if (vIE == false)
+                        document.captureEvents(Event.MOUSEDOWN);
+                    }
+                    webFXTreeHandler.onSelect = fnodeSelect;
+                    <assign autoDeploy = 0>
+                    <if ModeList>
+                      _tabNode[${initVal}] = new WebFXTree(' ','javascript: onFolder(${initVal})','classic',webFXTreeConfig.blankIcon,webFXTreeConfig.blankIcon);
+                      <assign autoDeploy = 1>
+                    <else>
+                      <if "${NodeID}" != "" && FOLDERDOM.Node.@LabelCode._text != "Root">
+                        _tabNode[${initVal}] = new WebFXTree(' ','','classic',webFXTreeConfig.blankIcon,webFXTreeConfig.blankIcon);
+                        <assign indicTabNode = indicTabNode + 1>
+                        <if FOLDERDOM.Node.@Skeleton._text == "2">
+                          _tabNode[${indicTabNode}] = new WebFXTreeItem("${FOLDERDOM.Node.@Label._text}",'javascript: onFolder(${indicTabNode})',_tabNode[${initVal}],webFXTreeConfig.reffolderIcon,webFXTreeConfig.openrefFolderIcon);
+                        <else>
+                          _tabNode[${indicTabNode}] = new WebFXTreeItem("${FOLDERDOM.Node.@Label._text}",'javascript: onFolder(${indicTabNode})',_tabNode[${initVal}],getFolderImg(getFolderColor("${FOLDERDOM.Node.@NodeType._text}")),getFolderOpenImg(getFolderColor("${FOLDERDOM.Node.@NodeType._text}")));
+                        </if>
+                      <else>
+                        _tabNode[${initVal}] = new WebFXTree("${FOLDERDOM.Node.@Label._text}",'<if NodeID>javascript: onFolder(${initVal})</if>','classic',webFXTreeConfig.rootIcon,webFXTreeConfig.openRootIcon);
+                      </if>
+                    </if>
+                    <call treatNode(FOLDERDOM.Node,indicTabNode)>
+                    document.write(_tabNode[${initVal}]);
+                    ///////////////////////////////
+
+                    var vIndiceNode = ${indicTabNode} + 1;
+                    var vIndiceObj = ${indicTabObj} + 1;
+                    var _initVal = ${initVal};
+                    <if autoDeploy == 1>
+                      if (vIndiceNode > 1 && !_tabNode[${autoDeploy}].csLoad) {
+                        _tabNode[1].toggle();
+                      }
+                    </if>
+                    if (_objAutoOpen) {
+                       _objAutoOpen.focus();
+                       onObject(_objAutoOpen.csIndice);
+                     }else{
+                    	 _tabNode[${initVal}].focus();
+                     }
+                  </script>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </td>
+            </tr>
+    </table>
+
+    <form id="sendShowNode" method="post" action="ShowPage"
+        target="FWork">
+        <input id="Template" name="Template" type="hidden" value="" />
+        <input id="DBName" name="DBName" type="hidden" value="" /> <input
+            id="NodeID" name="NodeID" type="hidden" value="" /> <input
+            id="NodeName" name="NodeName" type="hidden" value="" /> <input
+            id="Manage" name="Manage" type="hidden" value="" /> <input
+            id="DfltAssoc" name="DfltAssoc" type="hidden" value="" /> <input
+            id="NodeType" name="NodeType" type="hidden" value="" /> <input
+            id="Skeleton" name="Skeleton" type="hidden" value="" /> <input
+            id="ObjectURI" name="ObjectURI" type="hidden" value="" /> <input
+            id="Rights" name="Rights" type="hidden" value="" /> <input
+            id="UseFM" name="UseFM" type="hidden" value="yes" />
+    </form>
+    <form id="sendShowNodeContent" method="post" action="ShowPage"
+        target="FolderObjs">
+        <input id="Template" name="Template" type="hidden" value="" />
+        <input id="DefaultDBName" name="DefaultDBName" type="hidden"
+            value="" /> <input id="NodeID" name="NodeID" type="hidden"
+            value="" /> <input id="ObjSortArg" name="ObjSortArg"
+            type="hidden" value="" /> <input id="ObjSortAsc"
+            name="ObjSortAsc" type="hidden" value="" /> <input
+            id="ModePg" name="ModePg" type="hidden" value="" /> <input
+            id="Manage" name="Manage" type="hidden" value="" /> <input
+            id="FieldList" name="FieldList" type="hidden" value="" /> <input
+            id="Count" name="Count" type="hidden" value="" /> <input
+            id="NodeName" name="NodeName" type="hidden" value="" /> <input
+            id="NodeName_" name="NodeName_" type="hidden" value="" /> <input
+            id="ListSize" name="ListSize" type="hidden" value="" /> <input
+            id="UseFM" name="UseFM" type="hidden" value="yes" />
+    </form>
+    <form id="sendShowObj" method="post" action="ShowPage"
+        target="FolderObjs">
+        <input id="Template" name="Template" type="hidden" value="" />
+        <input id="LinkID" name="LinkID" type="hidden" value="" /> <input
+            id="NodeID" name="NodeID" type="hidden" value="" /> <input
+            id="Code" name="Code" type="hidden" value="" /> <input
+            id="IsUKFieldAlpha" name="IsUKFieldAlpha" type="hidden"
+            value="" /> <input id="Manage" name="Manage" type="hidden"
+            value="" /> <input id="ObjName" name="ObjName"
+            type="hidden" value="" /> <input id="DBName" name="DBName"
+            type="hidden" value="" /> <input id="TableName"
+            name="TableName" type="hidden" value="" /> <input
+            id="DBTable" name="DBTable" type="hidden" value="" /> <input
+            id="ObjectPrfURI" name="ObjectPrfURI" type="hidden" value="" />
+        <input id="DocsDBName" name="DocsDBName" type="hidden" value="" />
+        <input id="ModeUpdFile" name="ModeUpdFile" type="hidden"
+            value="" /> <input id="ContextParams" name="ContextParams"
+            type="hidden" value="" /> <input id="TemplateToDisp"
+            name="TemplateToDisp" type="hidden" value="" /> <input
+            id="ModeDisp" name="ModeDisp" type="hidden" value="" /> <input
+            id="Rights" name="Rights" type="hidden" value="" /> <input
+            id="Mode" name="Mode" type="hidden" value="" /> <input
+            id="UseFM" name="UseFM" type="hidden" value="yes" /> <input
+            id="hdsShowObjDoc" name="hdsShowObjDoc" type="hidden"
+            value="${sd.hdsShowObjDoc}" /> <input
+            id="hdsDisplayFirstDoc" name="hdsDisplayFirstDoc"
+            type="hidden" value="${sd.hdsDisplayFirstDoc}" />
+    </form>
+</body>
+</html>
+
+

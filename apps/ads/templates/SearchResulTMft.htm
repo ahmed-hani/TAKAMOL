@@ -1,0 +1,200 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.Result}</title>
+<link rel="stylesheet" TYPE="text/css"  href="css/default.css">
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/DragDrop.js"></SCRIPT>
+
+<script type="text/javascript" language="JavaScript">
+
+var v1 = '${ReturnField}';
+var v2 = '${OpenerField}';
+var v3 = '${SrcFields}';
+var v4 = '${DestFields}';
+//#${UserQuery}#
+//#${Query}#
+
+function verif(val){
+	var obj = document.getElementById('terme_' + val);
+	var t = obj.getAttribute("csValue");
+
+	if(t.indexOf('%') == -1){
+		c = t.replace(/'/,"''");
+	}
+	<if "${sd.TM_ViewTree}"  == "YES" >
+//Partie TreeView
+	window.open('GetRecords?Template=apps/ads/templates/treeViewTM&relation=' + val + '&DBName=${DBName}&lan=${se.language1}&ter=' + c + '&key=' + val + '&Multi=${Multi}&ReturnField=${ReturnField}&OpenerField=${OpenerField}&SrcFields=${SrcFields}&DestFields=${DestFields}&LinkKeys=${LinkKeys}&csSep=${csSep}','part1');
+	<else>
+//Partie notice
+	window.open('GetRecords?Template=apps/ads/templates/NoticeUpdate&relation=' + val + '&DBName=${DBName}&T_RM=${T_RM}&lan=${se.language1}&ter=' + c + '&key=' + val + '&Multi=${Multi}&ReturnField=${ReturnField}&OpenerField=${OpenerField}&SrcFields=${SrcFields}&DestFields=${DestFields}&LinkKeys=${LinkKeys}&csSep=${csSep}','part1');
+	</if>
+//Partie relations
+	//Affichage selon le type de relation s&eacute;lectionn&eacute;e :
+//	vWhere = window.parent.frames[3].document.forms[0].RELATIONS.value; //Avec le template gestionTM
+	vWhere = window.parent.frames[0].document.forms[0].RELATIONS.value; //Avec le template NoticeTM
+	window.open('GetRecords?Template=apps/ads/templates/RelTM&relation=' + val + '&DBName=${DBName}&lan=${se.language1}&ter=' + c + '&TMRelationsKeys=' + vWhere + '&Multi=${Multi}&ReturnField=${ReturnField}&OpenerField=${OpenerField}&SrcFields=${SrcFields}&DestFields=${DestFields}&LinkKeys=${LinkKeys}&csSep=${csSep}','part3');
+
+  //Cle T_RM pour la creation.
+  document.getElementById("T_RM").value = val;
+}
+
+
+function SelValue(vKey, vValue ){
+var Wind = window.parent.parent.opener;
+
+<if "${LinkKeys}" == "YES" >//Values and Keys
+	Wind.document.forms[0].elements[v4].value = vValue ;
+	Wind.document.forms[0].elements[v2].value = vKey ;
+<else>//Values
+	Wind.document.forms[0].elements[v2].value = vValue ;
+</if>
+	window.parent.parent.close();
+}
+
+</script>
+</head>
+
+
+<!--<?xml version="1.0"?>
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>CSTM_T</TableName>
+    <Keys>${Keys}</Keys>
+    <OrderBy>T${lan}</OrderBy>
+    <FieldList>all</FieldList>
+  </param>
+</params>
+-->
+<body topmargin="4" leftmargin="4" csTableName="${TableName}" csDBName="${DBName}">
+
+<form method="POST" action="">
+<input id="params" type="hidden" name="params" value="">
+<input id="docType" type="hidden" name="docType" value="">
+<input id="FieldID" type="hidden" name="FieldID" value="">
+<input id="FieldValue" type="hidden" name="FieldValue" value="">
+<input id="Action" type="hidden" name="Action" value="">
+<input id="Text" type="hidden" name="Text" value="">
+<input id="TargetName" type="hidden" name="TargetName" value="">
+</form>
+
+<form id="Visu" name="Visu" action="">
+  <input id="FieldVisu" type="hidden" name="FieldVisu" value="">
+</form>
+<form id="Selection" name="Selection" action="">
+  <input id="FieldSelection" type="hidden" name="FieldSelection" value="">
+</form>
+
+  <table id="Fields" border="0" width="98%" cellspacing="0" cellpadding="0" >
+    <tr style="background-color:#f2f2f2">
+      <td width="50" align="center">${tr.Selection}</td>
+      <td width="2%" align="left" ></td>
+      <td width="90%" align="left">${tr.RecordRelationView}</td>
+    </tr>
+
+<script>
+var vNew=false;
+var vT="${UserQuery}";
+
+function SetT_RM(){ //Mise a jour du champ T_RM utilise en mode creation
+  if (window.parent.frames["part1"].document.getElementById("DKEY") != null ){
+//alert("DKEY existe");
+    document.getElementById("T_RM").value = window.parent.frames["part1"].document.getElementById("DKEY").value;
+  }
+//alert("T_RM : " + document.getElementById("T_RM").value);
+}
+
+function fCreateNew(){
+  var wnd = window.open('ShowPage?UseFM=yes&Template=apps/ads/templates/videTM','part3');
+  SetT_RM();
+  document.forms[3].submit();
+}
+
+function fCreateTerme(){
+  if(vT != "" && vNew == false){
+    // Affichage Boutton / Lien cr&eacute;ation du terme    
+  	document.all.NewT.innerHTML = "<a href='#' onclick='fCreateNew();'>${tr.Create_} '${UserQuery}'</a><br/>&nbsp;";
+  }
+}
+</script>
+	<tr align="left" >
+      <td width="50" align="center"></td>
+      <td width="2%" align="left"></td>
+      <td width="90%" align="left"><div name="NewT" id="NewT"></div></td>
+	</tr>
+
+<if CSTM_T >
+	<list CSTM_T as record>
+  <assign TERM = record["T${se.language1}"] >
+  <if TERM == "">   <assign TERM = "[" + record["DKEY"] + "]">  </if>
+	<tr csTerm="${TERM}" align="left" >
+      <td width="50" align="center"><a id="${record.UniqueKeyValue}"  TESTid="${record.DBName}/${record.TableName}" ondragstart="fnSetInfoTM(event,this.id,this.csValue)" csValue="${TERM}" href="javascript:alert('${tr.DragDropToRelationship}');"><img src="images/dragn2.gif" id="new_img" title="${tr.Drag}" border=0 ></a></td>
+      <td width="2%" align="left">&nbsp;</td>
+      <td width="90%" align="left"><a id="terme_${record.UniqueKeyValue}" csValue="${TERM}"   href="javascript:verif(${record.UniqueKeyValue});" ><font class="TM_${record.TYPE_}">${TERM}</font></a></td>
+	</tr>
+<script>if(vT == "${TERM}" ) {vNew = true;}</script>
+	</list>
+
+<script>if(vNew == false){  fCreateTerme();}</script>
+<form method="get" name="CreateNew" id="CreateNew" action="GetRecords" target="part1" >
+<input type="Hidden" id="Template" name="Template" value="apps/ads/templates/NoticeCreate"/>
+<input type="Hidden" id="NewTerm" name="NewTerm" value="${UserQuery}"/>
+<input type="Hidden" id="lan" name="lan" value="${se.language1}"/>
+<input type="Hidden" id="DBName" name="DBName" value="${DBName}"/>
+<input type="Hidden" id="T_RM" name="T_RM" value="${T_RM}"/>
+<input type="Submit" style="display:none" value="${tr.Create_} '${UserQuery}'"/>
+<input type="Hidden" id="key" name="key" value="0"/>
+<input type="Hidden" id="MicroTM" name="MicroTM" value="${MicroTM}"/>
+
+</form>
+
+<else>
+	<if "${UserQuery}" != "" >
+<form method="post" action="GetRecords" target="part1" onsubmit="SetT_RM(); window.open('ShowPage?UseFM=yes&Template=apps/ads/templates/videTM','part3');">
+<input type="Hidden" id="Template" name="Template" value="apps/ads/templates/NoticeCreate"/>
+<input type="Hidden" id="NewTerm" name="NewTerm" value="${UserQuery}"/>
+<input type="Hidden" id="lan" name="lan" value="${Lang}"/>
+<input type="Hidden" id="DBName" name="DBName" value="${DBName}"/>
+<input type="Hidden" id="T_RM" name="T_RM" value="${T_RM}"/>
+<input type="Hidden" id="key" name="key" value="0"/>
+<input type="Hidden" id="MicroTM" name="MicroTM" value="${MicroTM}"/>
+    <tr>
+      <td width="50" align="center"></td>
+      <td width="2%" align="left">&nbsp;</td>
+      <td width="90%" align="left" >${tr.NoHits}
+      </td>
+    </tr>
+    <tr>
+	  <td width="50" align="center">&nbsp;</td>
+	  <td width="2%" align="left">&nbsp;</td>
+	  <td width="90%" align="left">&nbsp;</td>
+    </tr>
+    <tr>
+	  <td width="50" align="center">&nbsp;</td>
+	  <td width="2%" align="left">&nbsp;</td>
+	  <td width="90%" align="left"><input type="Submit" value="${tr.Create_} '${UserQuery}'"  class="commandButton"/></td>
+    </tr>
+</form>
+  </if>
+</if>
+
+  </table>
+
+  <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+</body>
+<script language="JavaScript" type="text/javascript" >
+<!--
+function f1To2Quotes(arg){
+	var argOut = arg.replace(/[']+/g,"''");
+//	.replace(/[\']+/g,'\'\'');
+	return argOut;
+}
+// -->
+</script>
+</html>

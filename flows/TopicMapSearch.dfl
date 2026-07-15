@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<DataFlow>
+<!-- SQL Search -->
+<if "${TM_Search_Type}" == "SQL">
+  <step>
+    <class>es.dfl.core.db.DataActions</class>
+    <method>getAllValues</method>
+    <param name="DBName">${DBName}</param>
+    <param name="TableName">CSTM_T</param>
+  <if MicroTM>
+    <param name="command">select DKEY, T${lan}, INDEX_ from CSTM_T where  T${lan} like '${Query}' and MICROTM = '${MicroTM}' order by T${lan}</param>
+  <else>
+    <param name="command">select DKEY, T${lan}, INDEX_ from CSTM_T where  T${lan} like '${Query}' order by T${lan}</param>
+  </if>
+    <param name="FieldName">DKEY</param>
+    <param name="VarName">Terms</param>
+    <param name="UseQuotes">no</param>
+  </step>
+<!-- Filtre Synonymes -->
+	<step> 
+		<class>es.cls.ads.thezoDB.clsTerms2Descs</class>
+		<param name="Lang">${lan}</param>
+	</step>
+
+<else>
+  
+  <!-- FullText Search -->
+  <if "${TM_Search_Type}" == "FT">
+    <step>
+      <class>es.cls.sis.FTSearcher</class>
+      <param name="Query">${Query}</param>
+      <param name="xml">yes</param>
+      <param name="NlpExpansion">no</param>
+      <param name="OutputType">keys</param>
+  
+      <param name="TableName">CSTM_T</param>
+      <param name="UserQuery">${UserQuery}</param>
+      <param name="DBName">${DBName}</param>
+      <param name="SearchType">qbe</param>
+    </step>
+  <!-- Filtre Synonymes -->
+  	<step> 
+  		<class>es.cls.ads.thezoDB.clsTerms2Descs</class>
+   		<param name="Terms" src="FTKeys"></param> -->
+  		<param name="Lang">${lan}</param>
+  	</step>
+
+  <else>
+
+    <!-- Nat Search -->
+    <if "${TM_Search_Type}" == "NAT">
+      <step>
+      <class>es.cls.ads.thezoSIS.clsNlpThes</class>
+      <param name="DBName">${DBName}</param>
+      <param name="DBTable">CSTM_T</param>
+      <param name="TableName">CSTM_T</param>
+      <param name="xml">yes</param>
+      <param name="Query">${Query}</param>
+      <param name="FieldList">all</param>
+      <param name="MicroTM">${MicroTM}</param>
+      </step>
+    </if>
+
+  </if>
+  
+</if>
+
+
+	<step>
+    <class>es.cls.core.db.SqlBuilder</class>
+    <param name="DBName">${DBName}</param>
+    <param name="TableName">CSTM_T</param>
+    <param name="FieldList">all</param>
+    <param name="command"></param>
+    <param name="XmlString"></param>
+    <param name="xml">yes</param>
+	</step>
+
+<!-- Affichage final -->
+  <step>
+    <class>es.cls.core.db.SqlResults</class>
+    <param name="xml">no</param>
+    <param name="Query">${Query}</param>
+    <param name="UserQuery">${UserQuery}</param>
+    <param name="SearchType">${SearchType}</param>
+    <param name="Multi">${Multi}</param>
+    <param name="language">${language}</param>
+    <param name="csSep">${csSep}</param>
+    <param name="MicroTM">${MicroTM}</param>
+    <param name="Template">${Template}</param>
+    <param name="LinkKeys">${LinkKeys}</param>
+    <param name="lan">${lan}</param>
+    <param name="terme">${terme}</param>
+    <param name="DBName">${DBName}</param>
+    <param name="CallMode">${CallMode}</param>
+    <param name="tForLexi">${tForLexi}</param>
+    <param name="ReturnField">${ReturnField}</param>
+    <param name="OpenerField">${OpenerField}</param>
+    <param name="SrcFields">${SrcFields}</param>
+    <param name="DestFields">${DestFields}</param>
+    <param name="LinkKeys">${LinkKeys}</param>
+    <param name="InsertTableName">${InsertTableName}</param>
+    <param name="MaxRows">200</param>
+    <param name="OccDBName">${OccDBName}</param>
+    <param name="OccTableName">${OccTableName}</param>
+    <param name="OccFieldName">${OccFieldName}</param>
+  </step>
+
+
+<!-- Utile pour la gestion du Tempate de resultat -->
+<if "${InsertTableName}" != "" >
+  <step>
+    <class>es.cls.core.db.SqlResults</class>
+    <param name="xml">no</param>
+    <param name="command">Select DKEY, REL_DESC as NAME, REL_INV_KEY  from CSTM_R where REL_CODE = 'TS' </param>
+    <param name="rs">RelKey</param>
+    <param name="DBName">${DBName}</param>
+    <param name="TableName">CSTM_R</param>
+    <param name="OccDBName"></param>
+    <param name="OccTableName"></param>
+    <param name="OccFieldName"></param> 
+  </step>
+  
+  <step>
+    <class>es.cls.core.db.SqlResults</class>
+    <param name="xml">no</param>
+    <param name="command">Select DKEY from CSTM_T where TYPE_= 'MASTER_CANDIDAT' AND MICROTM = '<if MicroTM = "">0<else>${MicroTM}</if>' </param>
+    <param name="rs">rsCand</param>
+    <param name="DBName">${DBName}</param>
+    <param name="TableName">CSTM_T</param>
+  </step>
+  
+  <step>
+    <class>es.cls.core.db.SqlResults</class>
+    <param name="xml">no</param>
+    <param name="command">select COUNT(T.DKEY) AS CPT_LEXI from CSTM_T T where T.TYPE_ = 'LEXI' AND T.T${lan} = '${terme}'</param>
+    <param name="rs">LexiExist</param>
+    <param name="DBName">${DBName}</param>
+    <param name="TableName">CSTM_T</param>
+  </step>
+</if>
+
+  <step>
+    <class>es.cls.core.db.SqlResults</class>
+    <param name="xml">no</param>
+    <param name="command">SELECT LISTITEMS FROM CSLISTS WHERE LISTNAME='LanguageCode'</param>
+    <param name="rs">LISTLANG</param>
+    <param name="DBName">${DBName}</param>
+    <param name="TableName">CSLISTS</param>
+    <param name="OccDBName"></param>
+    <param name="OccTableName"></param>
+    <param name="OccFieldName"></param>
+  </step>
+  
+<!-- vidage de la variable XmlString -->
+  <step>
+    <class>nope</class>
+    <param name="XmlString"></param>
+  </step>
+
+</DataFlow>

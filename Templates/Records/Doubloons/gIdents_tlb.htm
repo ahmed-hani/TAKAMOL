@@ -1,0 +1,351 @@
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.7.2.1 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.ToolBar} FT</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<assign UsePPRF="${decode(ContextParams,R.UsePRF)}">
+<script type="text/javascript" src="scripts/Records/gIdents.js"></script>
+<script>
+    function initBrowsing(rs) {
+        if (rs ) {
+            var group = rs.getCurrentRecord();
+            if (group) {
+                var index =  parseInt(group.getRealIndex());
+                if (index == 1) {
+                    document.getElementById("img.FIRSTPAGE").disabled = true;
+                    document.getElementById("img.PREVIOUSPAGE").disabled = true;
+                }
+                else {
+                    document.getElementById("img.FIRSTPAGE").disabled = false;
+                    document.getElementById("img.PREVIOUSPAGE").disabled = false;
+                }
+                if (index >= rs.getCount()) {
+                    document.getElementById("img.NEXTPAGE").disabled = true;
+                    document.getElementById("img.LASTPAGE").disabled = true;
+                }
+                else {
+                    document.getElementById("img.NEXTPAGE").disabled = false;
+                    document.getElementById("img.LASTPAGE").disabled = false;
+                }
+            }
+            else if (rs.getCount() >0 ) {
+                document.getElementById("img.NEXTPAGE").disabled = false;
+                document.getElementById("img.LASTPAGE").disabled = false;
+            }
+            initGroupsNumber(rs);
+        }
+    }
+
+
+    function initPages ( rs, interval) {
+        var pageindex = parseInt(rs.getAttribute("pageindex"));
+        var pagescount = parseInt(rs.getAttribute("pagescount"))
+
+        var pages = [];
+        var addPageEnd =  false;
+
+        var start = pageindex - interval;
+        if (start >1) {
+            pages.push(1);
+        }
+        else {
+            start = 1;
+        }
+
+        var end = pageindex + interval
+        if (end >= pagescount) {
+            end = pagescount;
+        }
+        else {
+            addPageEnd = true;
+        }
+
+        for (var i= start;  i<=end; i++) {
+            pages.push(i);
+        }
+
+        if (addPageEnd) {
+            pages.push(pagescount);
+        }
+
+
+        var html = "&nbsp;";
+        for (var i=0; i<pages.length; i++) {
+            var page = pages[i];
+            if (page == pageindex) {
+                html += "<strong>" + page + "</strong>&nbsp;";
+            }
+            else {
+                html += "<a href=\"javascript:displayList('SHOW_FIRST_RECORD', " + page + ");\"/>" + page + "</a>&nbsp;";
+            }
+        }
+        var div = document.getElementById("divPages");
+        document.getElementById("page_count_table").style.display = "block";
+        div.innerHTML = html;
+
+        setButtonStateSuffixes("pagePrev", pageindex > 1, '.gif', '_off.gif')
+
+        setButtonStateSuffixes("pageNext", pageindex < pagescount, '.gif', '2_off.gif')
+
+    }
+
+
+    function getImgState(objImg) {
+        return  !objImg.disabled;
+    }
+
+
+    function setButtonState(objImg, rightperm) {
+        setButtonStateSuffixes(objImg, rightperm, '__on.gif', '_off.gif')
+    }
+
+
+    function setButtonStateSuffixes(objImg, rightperm, sufON, sufOFF) {
+        if (typeof(objImg) == 'string') {
+            objImg = document.getElementById(objImg);
+        }
+        var imgState = getImgState(objImg);
+        if (rightperm != imgState) {
+            var objImgSrc = objImg.src;
+            if (rightperm) {
+
+                objImg.src = objImgSrc.substr(0,(objImgSrc.length-sufOFF.length)) + sufON;
+                objImg.className = "cursorPointer";
+                objImg.disabled = false;
+            }
+            else {
+                objImg.src = objImgSrc.substr(0,(objImgSrc.length-sufON.length)) + sufOFF;
+                objImg.className = "cursorDefault";
+                objImg.disabled = true;
+            }
+        }
+    }
+
+
+    function initGroupsNumber(rs) {
+
+        var div_groupsBrowse = document.getElementById("groupsBrowse");
+        if (div_groupsBrowse) {
+            var currentGroupIndex = 0;
+            var currentGroup = rs.getCurrentRecord();
+            if (currentGroup) {
+                currentGroupIndex = currentGroup.getRealIndex();
+            }
+            div_groupsBrowse.innerHTML = currentGroupIndex +"/" + rs.getCount();
+        }
+    }
+
+
+    function displayList(postAction, pageIndex, groupsPerPage) {
+        var formSend = document.forms.send;
+        var rs = getReferenceRecordSet();
+        if (rs != null) {
+            formSend.Where.value = rs.getWhere();
+            formSend.Keys.value = rs.getKeys();
+        }
+        if (!postAction) {
+            postAction = "SHOW_FIRST_RECORD";
+        }
+        formSend.PostAction.value = postAction;
+        if (pageIndex)  { formSend.PageIndex.value = pageIndex; }
+        if (groupsPerPage)  { formSend.ItemsPerPage.value = groupsPerPage; }
+
+        formSend.submit();
+    }
+
+
+    function getReferenceRecordSet() {
+        var rs = null;
+        var frameResult = window.parent.parent.parent.frames['frmSearchAndRecords_Records'];
+
+        var frameIdent = frameResult.frames['gIdent'];
+        if (frameIdent) {
+            var frame;
+            //new frameset whithout frame toolbar
+            if (frameIdent.getRecordSet) {
+                frame = frameIdent
+            }
+            else {
+                var frame = frameIdent.frames['frmIdents_container'];
+            }
+            rs = frame.getRecordSet();
+        }
+        return rs;
+    }
+
+
+    function getRecordSet() {
+        var frameIdents = window.parent.frames['frmIdents_container'];
+        return frameIdents.getRecordSet();
+    }
+
+
+    function showNextGroup() {
+        rs = getRecordSet();
+        var group =  rs.getNextRecord();
+        if (group)  {
+            group.show();
+        }
+        else {
+            rs.gotoNextPage('SHOW_FIRST_RECORD');
+        }
+
+    }
+
+
+    function showPrevGroup() {
+        rs = getRecordSet();
+        var group =  rs.getPrevRecord();
+        if (group)  {
+            group.show()
+        }
+        else {
+            rs.gotoPrevPage('SHOW_LAST_RECORD');
+        }
+    }
+
+
+    function showFirstGroup() {
+        rs = getRecordSet();
+        var pageIndex = parseInt(rs.getAttribute("pageindex"));
+        if (pageIndex > 1) {
+            displayList('SHOW_FIRST_RECORD', 1);
+        }
+        else {
+            var group =  rs.getFirstRecord();
+            rs.setCurrentRecord(group);
+            group.show();
+        }
+    }
+
+
+    function showLastGroup() {
+        rs = getRecordSet();
+        var pageIndex = parseInt(rs.getAttribute("pageindex"));
+        var pageCount = parseInt(rs.getAttribute("pagescount"))
+
+
+        if (pageIndex <  pageCount) {
+            displayList('SHOW_LAST_RECORD', pageCount);
+        }
+        else {
+            var group =  rs.getLastRecord();
+            rs.setCurrentRecord(group);
+            group.show();
+        }
+    }
+
+
+    function showPrevPage() {
+        rs = getRecordSet();
+        var pageIndex = parseInt(rs.getAttribute("pageindex"));
+        displayList('SHOW_FIRST_RECORD', --pageIndex);
+    }
+
+
+    function showNextPage() {
+        rs = getRecordSet();
+        var pageIndex = parseInt(rs.getAttribute("pageindex"));
+        displayList('SHOW_FIRST_RECORD', ++pageIndex);
+    }
+    
+    function sendForm(){
+        var formSend = document.forms.send;
+        formSend.submit();
+    }
+</script>
+</head>
+
+
+<if !MaxRows>
+    <assign MaxRows="100">
+</if>
+
+<body class="toolbar" onload="displayList()" style="border-width:0px;">
+    <table border="0" cellpadding="0" cellspacing="0" height="30px" width="95%">
+        <tr>
+            <td width="20%">
+                <table cellpadding="0" cellspacing="0">
+                    <tr>
+                        <td width="10px">&nbsp;</td>
+                        <td width="20px">
+                            <input type="image" id="img.FIRSTPAGE" border=0 src="icons/icon16/icon_first.png" disabled onclick="showFirstGroup()"
+                            title="${tr.FirstDoubloonsGroup}" class="cursorDefault" />
+                        </td>
+
+                        <td width="20px">
+                            <input type="image" id="img.PREVIOUSPAGE" src="icons/icon16/icon_previous.png" disabled onclick="showPrevGroup();"
+                            title="${tr.PreviousDoubloonsGroup}" class="cursorDefault"/>
+                        </td>
+
+                        <td width="20px">
+                            <b><div id="groupsBrowse"></div></b></td>
+
+                        <td width="20px">
+                            <input type="image" id="img.NEXTPAGE" src="icons/icon16/icon_next.png" disabled onclick="showNextGroup();" title="${tr.NextDoubloonsGroup}"
+                            class="cursorDefault"/>
+                        </td>
+
+                        <td width="20px">
+                            <input type="image" id="img.LASTPAGE" src="icons/icon16/icon_last.png" disabled onclick="showLastGroup()" title="${tr.LastDoubloonsGroup}"
+                            class="cursorDefault"/>
+                        </td>
+
+                        <td width=200px>&nbsp;</td>
+                    </tr>
+                </table>
+            </td>
+
+
+            <td width=50% align="center">
+                <table id="page_count_table" style="display:none;">
+                    <tr>
+                        <td>${tr.Pages}</td>
+                        <td><input type="image" disabled id="pagePrev" src="icons/icon16/icon_previous.png" onClick="showPrevPage()" class="cursorDefault" /></td>
+                        <td>
+                            <div id="divPages"></div>
+                        </td>
+                        <td><input type="image" disabled id="pageNext" src="icons/icon16/icon_next.png" onClick="showNextPage()" class="cursorDefault" /></td>
+                    </tr>
+                </table>
+            </td>
+
+
+            <td width="40%" align="center">
+                <table width="100%">
+                    <tr>
+                        <td align="right">${tr.LinesPerPage}&nbsp;</td>
+                        <td width="40px"><input type="text" name="input_MaxRows" id="input_MaxRows" style="width: 40" value="${MaxRows}" onkeypress="return verifyNumeric(event)" /></td>
+                        <td><img src="icons/icon16/icon_refresh.png" style="cursor: pointer;" title="${tr.Refresh}" onclick="refresh();" /></td>
+                    </tr>
+                </table>
+            </td>
+
+
+            <td>
+                <input type="button" value="${tr.BackToList}" onclick="window.parent.parent.parent.frames['frmSearchAndRecords_tlb'].displayResult();">
+            </td>
+
+
+        </tr>
+    </table>
+
+
+    <form id="send" name="send" method="POST" action="TableManager" target="frmIdents_container">
+        <input type="hidden" name="Action" value="SearchDoubloons" />
+        <input type="hidden" name="Template" value="Records/Doubloons/gIdentsMulti.htm"/>
+        <input type="hidden" name="DBName" value="${DBName}" />
+        <input type="hidden" name="TableName" value="${TableName}" />
+        <input type="hidden" name="ProfileURI"  value="${ProfileURI}" />
+        <input type="hidden" name="Where" value="" />
+        <input type="hidden" name="Keys" value="" />
+        <input type="hidden" name="PostAction" value="SHOW_FIRST_RECORD" />
+        <input type="hidden" name="PageIndex" value="1" />
+        <input type="hidden" name="MaxRows" value="${MaxRows}" />
+        <input type="hidden" name="ContextParams" value="${ContextParams}" />
+    </form>
+
+</body>
+</html>

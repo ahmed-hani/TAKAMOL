@@ -1,0 +1,159 @@
+<assign frame_cb = "${decode(ContextParams, A.Archive_cb_frame, "")}">
+<if frame_cb != "">
+<script type="text/javascript" >
+
+/**
+ * this is a copy from Records
+ *
+ * @private
+ */
+Record.prototype.getXMLModify = function() {
+  var xml='';
+  var key = "";
+  var fields;
+  if (this.getMode() == Record.MODE_UPDATE) {
+    key =  this.getCleanKey();
+    fields =  this.getModifiedFields(true);
+  }
+  else {
+    fields =  this.getNonEmptyFields(true);
+  }
+
+  if(self.record_onSave) {
+    record_onSave(this);
+  }
+
+
+  xml += this.getXmlPrcHeader(this.getMode()+ "DATA")
+  xml += '  <record UniqueKeyValue="' + key + '">\n';
+  for (var i=0; i<fields.length; i++) {
+    var field =  fields[i];
+    xml+= '    <' + field.getName() + '>' + field.getXMLValue() + '</' + field.getName() + '>\n';
+  }
+
+  try {
+	  xml += findFrame("${frame_cb}").pluginAddFieldOnGenericInsertOrUpdate();
+  }
+  catch(e) {}
+  xml += '   </record>'
+  xml += this.getXmlPrcFooter();
+  return xml;
+}
+
+/**
+ * this is a copy from Records
+ *
+ * @private
+ */
+Record.prototype.sendModify = function(doAfterOK, doAfterKO) {
+  var useXmlHttp = this.getAttribute('useXmlHttpForUpdate');
+  if (useXmlHttp == 'no') {
+    return this.sendModifyUsingPost(doAfterOK, doAfterKO);
+  }
+
+  var bRet = false;
+  var key = null;
+
+  var bContinue=true
+  try {
+      var xmlModify = this.getXMLModify();
+  }
+  catch(e) {
+      if (this.alertError) {
+          bContinue =  false;
+          alert(e);
+      }
+      else {
+          throw e;
+      }
+  }
+
+  if (bContinue) {
+      var doBeforeSendModify = "${sd.doBeforeSendModify}";
+      if (doBeforeSendModify == "yes") {
+          bContinue = record_beforeSendModify(this);
+      }
+  }
+
+  var checkUnicity = true;
+  while (bContinue) {
+
+
+
+      var xmlHttp = XmlHttp.create();
+
+      var url = "Modify?" + 'DBName='+ this.getDBName() + '&Mode=' + this.getMode() +'&TableName=' + this.getTableName()+'&VersionType=' + this.getVersion();
+      url += "&CheckUnicity=" + (checkUnicity?"yes":"no");
+      xmlHttp.open('POST', url, false);
+
+      xmlHttp.setRequestHeader('charset', 'UTF-8');
+      xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+      xmlHttp.send(xmlModify);
+
+      var responseText = xmlHttp.responseText;
+      if (responseText.substr(0, 2) == 'OK' || responseText.substr(0, 6) == 'NewKey') {
+        bContinue = false;
+
+        if (responseText.substr(0, 6) == 'NewKey') {
+          key = responseText.substr(7);
+          this.setKey(trim(key));
+        }
+        try {
+          bRet = true;
+          doAfterOK(this);
+        }
+        catch (e) {}
+        try {
+        	  findFrame("${frame_cb}").pluginCallBackRecord(this);
+          }
+          catch(e) {}
+
+
+      }
+
+      else if (responseText.indexOf("RecordUnicityException") >0) {
+          bContinue =  doAfterKO(responseText, "RECORD_UNICITY");
+          checkUnicity = !bContinue;
+      }
+      else if (responseText.indexOf("ProfileObjectException") >0) {
+          bContinue = false;
+          bRet = true;
+          var iNewKeyPos = responseText.indexOf("NewKey=");
+          if (iNewKeyPos > 0) {
+            responseText = trim(responseText.substr(0,iNewKeyPos));
+          }
+          doAfterKO(responseText, "PROFILE_ERROR");
+      }
+      else
+      {
+        try {
+            bContinue = doAfterKO(responseText);
+        }
+        catch (e) {}
+      }
+  }
+  return bRet;
+}
+
+
+function confirmOK() {
+    if(window.opener) {
+        window.close();
+    }
+    try {
+  	  var frm = findFrame("${frame_cb}"); 
+      frm.parent.showOKandClose();
+    }
+    catch(e) {}
+}
+
+</script>
+</if>
+<assign Elem = "${decode(ContextParams, A.Archive_Obj, A.Archive_Obj)}" >
+<if Elem != "" >
+    <if ( Elem=="DOSSIER" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.ASSOCIATION.CREATIONBOITEAUTOMATIQUE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes" ) ||
+        ( Elem=="BOITE" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.ASSOCIATION.CREATIONVERSEMENTAUTOMATIQUE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes" ) >
+        <div id="archive_table_elem" style="display:none;" csObject="${Elem}"></div>
+
+    </if>
+</if>

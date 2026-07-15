@@ -1,0 +1,168 @@
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+	
+    <title>${tr.HeaderFrameObj}</title>
+    <link rel="stylesheet" type="text/css" href="apps/hds/css/eshds.css" />
+    <link rel="stylesheet" type="text/css" href="css/default.css" />
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/mngUri.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/HdsTpl.js"></SCRIPT>
+    <script language="JavaScript" type="text/javascript">
+      var _DispFrame;
+      var _NoDispFrame;
+      var _DivModifyName;
+      var _DivDispName;
+      var _sOldLabel;
+      function doOnLoad() {
+        _sOldLabel = "";
+        _DispFrame     = document.getElementById('DispFrame');
+        _NoDispFrame   = document.getElementById('NoDispFrame');
+        _DivModifyName = document.getElementById('DivModifyName');
+        _DivDispName = document.getElementById('DivDispName');
+      }
+      function dispLink() {
+        _sOldLabel = document.forms.formHeaderFrameObjList.linkname.value;
+        _DivModifyName.style.display = "";
+        _DivDispName.style.display = "none";
+      }
+      function fctNoDispFrameDiv() {
+        _DispFrame.style.display = "";
+        _NoDispFrame.style.display = "none";
+
+      }
+      function fctNoDispFrame() {
+        if (window.parent.frames.hideWork) {
+          window.parent.frames.hideWork();
+        }
+      }
+      function fctDispFrameDiv() {
+        _DispFrame.style.display = "none";
+        _NoDispFrame.style.display = "";
+      }
+      function fctDispFrame() {
+        if (window.parent.showNormal) {
+          window.parent.showNormal();
+        }
+      }
+      function renammeLink(vlkId) {
+        var lkName = document.forms.formHeaderFrameObjList.linkname.value;
+        if (lkName != _sOldLabel) {
+	      var xmlParam = getXmlRpcHeaderHDS('RenameLink',false);
+	          xmlParam += '<DefaultDBName>'+incDBName+'</DefaultDBName>\n';
+	          xmlParam += '<Command>RenameLink</Command>\n';
+	          xmlParam += '<NodeID>${NodeID}</NodeID>\n';
+	          xmlParam += '<LinkID>'+vlkId+'</LinkID>\n';
+	          xmlParam += '<FullObjects>False</FullObjects>\n';
+	          xmlParam += '<FullNodes>False</FullNodes>\n';
+	          xmlParam += '<DocName>'+lkName+'</DocName>\n';
+	          xmlParam += getXmlRpcFooterHDS();
+
+	      var tmpXMLDoc = OpenXmlHttpRpcSync2('HDSTreeView?DefaultDBName='+incDBName,xmlParam);
+	      if (tmpXMLDoc != null) {
+            // Renommer dans la liste
+            if (parent.frames.ObjLst) {
+              var vHrefToModify = parent.frames.ObjLst.getHrefByLinkID(vlkId);
+              if (vHrefToModify) {
+                vHrefToModify.innerHTML = lkName;
+              }
+            }
+            // Renommer dans le frame Header de l'objet
+            var hrefObj = document.getElementById("hrefLabel");
+            hrefLabel.innerHTML = shortLabel(lkName);
+
+            // Renommer dans le tree view
+            var treeFrame = null;
+            if (parent.parent.frames.FolderTree) {
+              treeFrame = parent.parent.frames.FolderTree;
+            }
+            if(treeFrame) {
+              var curObj = treeFrame.getCurObj(vlkId);
+              treeFrame.modifyObjNameCallBack(lkName,curObj);
+            }
+          }
+        }
+        _DivModifyName.style.display = "none";
+        _DivDispName.style.display = "";
+      }
+    </script>
+
+  </head>
+
+<function shortLabel(sLabel)>
+  <assign sShortLbabel = sLabel>
+  <assign sModeShortLabel = ModeShortLabel>
+  <assign iMaxLgthName = MaxLgthName?number>
+  <if sLabel?length &gt; iMaxLgthName>
+    <if sModeShortLabel == "End">
+      <assign sShortLbabel = sLabel[0..iMaxLgthName-1] + " " + CutString>
+    </if>
+    <if sModeShortLabel == "Middle">
+      <assign iBegin = 0>
+      <assign iMiddleBegin = iMaxLgthName/2>
+      <assign iMiddleEnd = sLabel?length - iMaxLgthName/2>
+      <assign iEnd = sLabel?length-1>
+      <assign sShortLbabel = sLabel[iBegin..iMiddleBegin] + " " + CutString + " " + sLabel[iMiddleEnd..iEnd]>
+    </if>
+    <if sModeShortLabel == "Begin">
+      <assign iBegin = sLabel?length - iMaxLgthName>
+      <assign iEnd = sLabel?length-1>
+      <assign sShortLbabel = CutString + " " + sLabel[iBegin..iEnd]>
+    </if>
+  </if>
+  ${sShortLbabel}
+</function>
+
+
+  <body onload="javascript:doOnLoad();">
+    <form id="formHeaderFrameObjList">
+      <table width="100%">
+        <tr width="100%">
+          <td width="10%" align="right">
+            ${tr.Object_}
+          </td>
+          <td width="45%">
+            <div id="DivDispName">
+              <if Manage && Manage=="yes">
+                <b><a id="hrefLabel" href="javascript:dispLink();"></a></b>
+              <else>
+                <b><call shortLabel(ObjLabel)></b>
+              </if>
+            </div>
+            <div id="DivModifyName" style="display:none;">
+              <table>
+                <tr>
+                  <td><img src="icons/icon16/ok01.gif" title="${tr.EditObject}" onclick="javascript:renammeLink('${LinId}');" style="cursor:pointer"/></td>
+                  <td><textarea rows="1" cols="<if ObjLabel?length &gt; 30>40<else>${ObjLabel?length + 10}</if>" id="linkname" name="linkname" type="text" >${ObjLabel}</textarea></td>
+                </tr>
+              </table>
+            </div>
+          </td>
+          <td align="right">
+            <div id="DispFrame" style="display:none;">
+              <span id="dispImg">
+                <img src="./apps/hds/images/port2.gif" title="${tr.DisplayFrame}" onclick="javascript:fctDispFrame();" style="cursor:pointer"/>
+              </span>
+            </div>
+            <div id="NoDispFrame">
+              <span id="hideImg">
+                <img src="./apps/hds/images/port3.gif" title="${tr.HideFrame}" onclick="javascript:fctNoDispFrame();" style="cursor:pointer"/>
+              </span>
+            </div>
+          </td>
+        </tr>
+      </table>
+    </form>
+  </body>
+  <script type="text/javascript">
+    var linkname=document.getElementById("linkname").value;
+    linkname  = unescape(linkname);
+    document.getElementById("linkname").value = linkname;
+    var MaxLgthName = "${MaxLgthName}";
+    var hrefLabel = "${ObjLabel}";
+    document.getElementById("hrefLabel").innerHTML = unescape(shortLabel(hrefLabel,MaxLgthName));
+  </script>
+</html>
+

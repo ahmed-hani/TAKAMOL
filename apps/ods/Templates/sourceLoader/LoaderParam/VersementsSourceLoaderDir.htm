@@ -1,0 +1,308 @@
+<HTML>
+<HEAD>
+<!-- Version : $Revision: 1.11.2.3 $ -->
+<!-- Template : ${Template} -->
+    <META HTTP-EQUIV="PRAGMA" CONTENT="NO-CACHE"/>
+    
+    <TITLE>${tr.ES-SAE}</TITLE>
+    <LINK REL="stylesheet" TYPE="text/css" HREF="apps/sae/css/essae.css"/>
+    <LINK REL="stylesheet" TYPE="text/css" HREF="css/default.css"/>
+    <script type="text/javascript" src="scripts/jquery/jquery-1.9.0.js"></script>
+    <SCRIPT type="text/javascript" language="JavaScript" src="scripts/xmlextras.js"></SCRIPT>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/sae/scripts/sae.js"></script>
+    <script type="text/javascript" language="JavaScript" >
+
+	var ServiceName = "${ServiceName}";
+    var CODE = "";
+    //FONCTION APPELE DE L'EXTERIEUR
+    function getCode() {
+        return CODE;
+    }
+
+    function modifySL() {
+
+	    var elt = document.getElementById("lecode");
+	    var code = elt.value;
+	    if (code == "") {
+	        alert("${tr.MandatoryField}");
+	        elt.focus();
+	        return;
+      }
+
+	    elt = document.getElementById("ladescription");
+	    var desc = elt.value;
+	    if (desc == "") {
+	        alert("${tr.MandatoryField}");
+	        elt.focus();
+	        return;
+      }
+
+	    elt = document.getElementById("lechemin");
+	    var path = elt.value;
+
+	    elt = document.getElementById("ledatareader");
+	    var DRclass = elt.value;
+
+	    elt = document.getElementById("leonline");
+	    var online = 'false';
+	    if (elt.checked) {
+	        online = 'true';
+      }
+
+      var frm = findFrame("slDRParam");
+      var DRparameters = "";
+      if (frm.getParameters) {
+         DRparameters = frm.getParameters();
+      }
+
+      var frm = document.forms.modifySLf;
+
+      CODE = code;
+
+      frm.SourceLoaderName.value = code;
+      frm.SourceLoaderDescription.value = desc;
+
+      var param  = "<para";
+          param += "ms><path>" + path + "</path>";
+          param += "<Online>" + online + "</Online>";
+          param += "<DataReaderClass>" + DRclass + "</DataReaderClass>";
+          param += "<DataReaderParameters>" + DRparameters + "</DataReaderParameters></para";
+          param += "ms>";
+
+      frm.SourceLoaderParam.value = param;
+
+      var frm2 = findFrame('slList');
+      var  uurl = ""+ frm2.location;
+
+      if (uurl.indexOf('&RefreshedFromSLEdition=yes') == -1) {
+         uurl += "&RefreshedFromSLEdition=yes";
+      }
+      frm.redirect.value = uurl;
+
+      frm.submit();
+
+    }
+
+    
+    function datareaderInit(defaultValue) {
+        $.post('SAEManager', {Action:'HelperGetDataReaders'}, function(data) {
+            var optionsHtml = new Array();
+            $(data).find('DataReader').each(function () {
+                var value = $(this).find('Class').text();
+                var label = $(this).find('Description').text();
+                optionsHtml.push( "<option value='"+ value +"' label='"+label+"'>"+$(this).attr('class')+"</option>" );
+            });
+            optionsHtml = optionsHtml.join('');
+            $('#ledatareader').append(optionsHtml);
+            
+            $('#ledatareader').val($('#ledatareader').attr('csValue'));
+            
+            datareaderChanged();
+        },"xml");
+    }
+	
+	function datareaderChanged() {
+	  var lesele = document.getElementById("ledatareader");
+	  var idx = lesele.selectedIndex;
+	  var laclasse = lesele.options[idx].text;
+	  
+    var src = "odsManager?Action=SourceManagerStatus&Template=apps/ods/Templates/sourceLoader/ReaderParam/"+ laclasse +"&SourceLoaderName=${SourceLoaderName}&ServiceName="+ServiceName;
+	  
+	  if (laclasse == "") {
+     src = "ShowPage?Template=apps/ods/Templates/blank&ServiceName=${ServiceName}";
+    }
+    window.open( src, "slDRParam");
+	
+  }
+
+  function init() {
+     ErrorMsgTranslate();
+     datareaderInit();
+     
+     <assign ttt = "0">
+     <list ODS.odsManager.SourceManager.SourceLoaders.SourceLoader as sl>
+     <if sl.code._text == SourceLoaderName && ttt == "0">
+     <assign ttt = "1">
+     findFrame("slTools").showSchedulerButton();
+     try {
+     	var frm = findFrame("slParam");
+     	var pp = frm.window.parent.document;
+     	pp.getElementById('SLTLBFRM').setAttribute('cols','400,*');
+     }
+     catch(e){}
+	</if>
+	</list>
+  }
+
+  function ErrorMsgTranslate() {
+    var elt = document.getElementById("descrMsg");
+    
+    if (elt != null) {
+        var code = elt.innerHTML;
+    //	"ERROR_FOLDERNOTEXISTS";
+    //	"ERROR_NOTAFOLDER";
+        if (code == "ERROR_NOTAFOLDER") {
+           code = "${tr.ERROR_NOTAFOLDER}";
+        }
+        if (code == "ERROR_FOLDERNOTEXISTS") {
+           code = "${tr.ERROR_FOLDERNOTEXISTS}";
+        }
+        
+        elt.innerHTML = code;
+    }
+  }
+
+    function changeCode(elt) {
+        CODE = elt.value;
+    }
+
+	</script>
+</HEAD>
+<BODY onload="init()">
+		    <assign found = "0">
+    <if ODS && ODS.odsManager && ODS.odsManager.SourceManager && ODS.odsManager.SourceManager.SourceLoaders && ODS.odsManager.SourceManager.SourceLoaders.SourceLoader >
+   			<list ODS.odsManager.SourceManager.SourceLoaders.SourceLoader as sl>
+				<if sl.code._text == SourceLoaderName && found == "0">
+		    <assign found = "1">
+		<table width="100%" height="100%"  cellpadding="5" cellspacing="5">
+            <tr>
+              <td colspan="2">
+                <table>
+                  <tr>
+                    <td class="secondTitle_spot">
+                    <td ><h3>${tr.SourceLoader} : ${sl.code._text}</h3></td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <if sl.params.firstErrorMsg>
+            <tr>
+                <td colspan="2" ><span id="descrMsg" class="errorMsg">${sl.params.firstErrorMsg._text}</span></td>
+            </tr>
+            </if>
+            <tr>
+                <td >${tr.Code}</td>
+                <td >
+                   <input readonly="readonly" disabled="disabled" id="lecode" type="test" name="lecode" value="${sl.code._text}" style="width:255px">
+<script>      CODE = "${sl.code._text}";</script>
+    						</td>
+            </tr>
+            <tr>
+                <td >${tr.Description}</td>
+                <td >
+                    <textarea id="ladescription"  cols="37"  rows="3" >${sl.description._text}</textarea>
+                </td>
+            </tr>
+            <tr>
+                <td >${tr.LoadingPath}</td>
+                <td >
+                    <input id="lechemin" value="${sl.params.path._text}" size="40" />
+                </td>
+            </tr>
+            <tr>
+                <td >${tr.DataReaderClass}</td>
+                <td >
+                    <select id="ledatareader" onchange="datareaderChanged()" style="width:255px" csValue="${sl.params.DataReaderClass._text}">
+                        <option value=""  label="" ></option>
+                    </select>
+                </td>
+            </tr>
+            <tr>
+                <td >&nbsp;</td>
+                <td >
+                    <input id="leonline" type="checkbox" <if sl.params.Online._text == "true">checked="checked"</if> >${tr.onLoadSetDocumentsOnLine}
+                </td>
+            </tr>
+            <tr>
+                <td >${tr.JavaClass}</td>
+                <td >
+                    <input readonly="readonly" disabled="disabled" size="40"  value="${sl.classname._text}" />
+                </td>
+            </tr>
+            </if>
+            </list>
+    </if><!-- ${SAE}-->
+
+<assign sl = ODS.odsManager.SourceManager.SourceLoaders>
+				<if found == "0">
+				<p id="descrMsg"> ${sl.params.firstErrorMsg._text}</p>
+				<table style="margin-left : 50px ;" cellpadding="5" cellspacing="5">
+            <tr>
+              <td colspan="2">
+                <table>
+                  <tr>
+                    <td class="secondTitle_spot">
+                    <td><h3>${tr.SourceLoader} : ${sl.code._text}</h3></td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+                <td >${tr.Code}</td>
+                <td >
+                    <input id="lecode" value="" size="35" onchange="changeCode(this)" />
+                </td>
+            </tr>
+            <tr>
+                <td >${tr.Description}</td>
+                <td >
+                    <textarea id="ladescription" cols="37"  rows="3" ></textarea>
+                </td>
+            </tr>
+            <tr>
+                <td >${tr.LoadingPath}</td>
+                <td >
+                    <input id="lechemin" value="" size="40" />
+                </td>
+            </tr>
+            <tr>
+                <td >${tr.DataReaderClass}</td>
+                <td >
+                    <select id="ledatareader" onchange="datareaderChanged()" style="width:255px">
+                        <option value=""  label="" ></option>
+                    </select>
+              <br/>
+              </td>
+            </tr>
+            <tr>
+                <td >&nbsp;</td>
+                <td >
+                    <input id="leonline" type="checkbox" <if sl.params.Online._text == "true">checked="checked"</if> >${tr.onLoadSetDocumentsOnLine}
+                </td>
+            </tr>
+            <tr>
+                <td >${tr.JavaClass}</td>
+                <td >
+                    <input readonly="readonly" disabled="disabled" size="40"  value="es.cls.sae.sourceloader.VersementsSourceLoaderDir" />
+                </td>
+            </tr>
+        </if>
+            <tr>
+              <td colspan="2" align="center">
+                <form id="modifySLf" name="modifySLf" target="slList" action="odsManager" method="POST">
+                <input type="hidden" id="Action" name="Action" value="SourceManagerAddOrModifyLoader" >
+                <input type="hidden" id="SourceLoaderName" name="SourceLoaderName" value="">
+                <input type="hidden" id="SourceLoaderDescription" name="SourceLoaderDescription" value="">
+                <input type="hidden" id="SourceLoaderClassName" name="SourceLoaderClassName" value="es.cls.sae.sourceloader.VersementsSourceLoaderDir">
+                <input type="hidden" id="SourceLoaderParam" name="SourceLoaderParam" value="">
+                <input type="hidden" id="ServiceName" name="ServiceName" value="${ServiceName}">
+                <input type="hidden" id="redirect" name="redirect" value="" >      
+                <br/>
+                <center>
+                <table>
+                  <tr>
+                    <td>
+                      <input type="button" id="divBtn_valid" onclick="modifySL()" <if found = "0">value="${tr.Insert}"<else>value="${tr.SaveModifications}"</if> />
+                    </td>
+                  </tr>
+                </table>
+                </center>
+              </td>
+            </tr>
+       </form>
+        </table>
+
+</BODY>
+
+</HTML>
+

@@ -1,0 +1,544 @@
+<HTML>
+<HEAD>
+<!-- Version : $Revision: 1.22 $ -->
+<!-- Template : ${Template} -->
+    <META HTTP-EQUIV="PRAGMA" CONTENT="NO-CACHE"/>
+    
+    <TITLE>${tr.OMS-Fusion}</TITLE>
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/sae/scripts/sae.js"></script>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/sae/scripts/HashTable.js"></script>    
+    <script type="text/javascript" language="JavaScript" >
+
+  var currentKey = undefined;
+  var frameset = window.parent.frames['srPath'];
+
+
+  function selected(key, display) {
+      if (currentKey != undefined) {
+          var row = document.getElementById("TR"+currentKey);
+          row.className = row.getAttribute("origClass");
+          var rad = document.getElementById("SR"+currentKey);
+          rad.checked = false;
+          var frm = document.getElementById("FORM_"+currentKey);
+          frm.style.display = "none";
+          var frm2 = document.getElementById("divTest");
+          frm2.style.display = "none";
+          
+      }
+      currentKey = key;
+      row = document.getElementById("TR"+currentKey);
+      row.className = "gIdent_selected";
+      rad = document.getElementById("SR"+currentKey);
+      rad.checked = true;
+      if (display) {
+        frm = document.getElementById("FORM_"+currentKey);
+        frm.style.display = "block";
+      }
+  }
+    
+
+  function showTables( name, base) {
+       var selects = document.getElementsByTagName('select');
+       for (var cur = 0; cur < selects.length; cur ++) {
+           var slc = selects[cur];
+           var ide = slc.id;
+           if (ide) {
+               if (ide.indexOf( name + '_' + base) == 0) {
+                   slc.style.display = 'block';
+                   var inpt = document.getElementById(name);
+                   inpt.value = slc.value;
+               }
+               else if (ide.indexOf( name) == 0) {
+                   slc.style.display = 'none';
+               }
+           }
+       }
+   }	
+
+
+
+  function startEdit( key, isfusion) {
+      selected(key, isfusion);
+	  if (isfusion) {
+      	var edit = document.getElementById("nameedit"+key);
+      	edit.focus();
+	  }
+	  else {
+		window.open("omsManager?Action=LoadMapping&Template=apps/oms/templates/fusion/targets.htm&MappingID=" + key, "_blank");
+	  }
+  }	
+
+
+
+  function getTemplateKey( key) {
+      var elem = document.getElementById("tpl_keyedit"+key);
+   
+      return elem.value;
+  }
+
+  function getName( key) {
+      var elem = document.getElementById("nameedit"+key);
+   
+      return elem.value;
+  }
+
+
+  function getDBName( key) {
+       return document.getElementById("dbnameedit"+key).value;
+  }
+
+  function getTableName( key) {
+       return document.getElementById("tablenameedit"+key).value;
+  }
+
+  function getSql( key) {
+       return document.getElementById("sqledit"+key).value;
+  }
+
+  function updateMapping( key) {
+  
+  
+       var frm = document.forms.addM;
+       frm.DBName.value      = getDBName( key);
+       frm.TableName.value   = getTableName( key);
+       frm.Key.value         = key;
+       frm.KeyTemplate.value = getTemplateKey( key);
+       frm.Description.value = getName( key);
+       frm.Sql.value         = getSql( key);
+       frm.Parameters.value  = "";
+
+       var prm = "";
+       var separator = ","
+       for (var i = 1; i < 5; i++) {
+           var elt = document.getElementById("prmname" + key + "_" + i);
+           var elt2 = document.getElementById("prmvalue" + key + "_" + i);
+           if (elt != null) {
+               prm += separator + elt.value + ":" + elt2.value;
+           } 
+       }
+
+       if (prm != "") {
+          prm = prm.substring(1);
+       }
+       frm.Parameters.value  = prm;
+       frm.submit();
+
+       
+       var divID = "FORM_"+key;
+       document.getElementById(divID).style.display = "none";
+  }
+
+  function deleteMapping( key) {
+       var frm = document.forms.deleteM;
+       frm.Keys.value        = key;
+       frm.submit();
+  }
+
+
+
+  function testMapping( key) {
+       selected(key, true);
+       var vUrl = "omsManager?Action=TestFusion&MappingID=" + key;
+       vUrl += "&Template=apps/oms/templates/fusion/testDiv";
+       sendXmlHttpToDIV( vUrl, "divTest");
+  }
+
+
+  function fusion( key) {
+       
+       var vUrl = "omsManager?Action=DoFusion&MappingID=" + key;
+       
+       window.open( vUrl  , "_blank")
+  }
+
+  function associate(key) { 
+      selected(key, false);
+      var vUrl = "omsManager?Action=GetMapTables&Template=apps/oms/templates/mapTables.htm&MappingID=" + key;
+      window.open( vUrl  , "_blank")
+  }
+
+
+var frame = window.parent.frames['srPath'];
+  
+  
+  function init() {
+/*
+    <if selectKey>
+       selected("${selectKey}");
+    <else>    
+       selected("-1");
+    </if>
+*/  
+  }
+
+/********************************************/
+/* **************** sendXmlHttp *************** */
+function sendXmlHttp( vUrl) {
+	var xmlHttp = XmlHttp.create();
+  	var bAsync = false;
+
+  	xmlHttp.open('POST', vUrl, bAsync);
+  	xmlHttp.send(null);
+
+  	return xmlHttp.responseText;
+}
+
+/* **************** sendXmlHttpToDIV *************** */
+function sendXmlHttpToDIV( vUrl, div) {
+  	var vDestDiv = document.getElementById(div);
+	var vStr = sendXmlHttp( vUrl);
+
+	if ( vDestDiv) {
+		vDestDiv.style.display = 'none';
+		vDestDiv.innerHTML = vStr;
+		vDestDiv.style.display = 'block';
+	}
+}
+
+
+
+  
+	</script>
+  <style>
+    .divParams{
+      display:none;
+      padding:10px;
+      border:1px solid #333333;
+      position:absolute;
+      top:20%;
+      left:0%;
+      margin-left : 10px;
+      background-color:#FDFDFD;
+      opacity: 0.85;
+   } 
+    .divTest{
+      display:none;
+      padding:10px;
+      border:1px solid #333333;
+      position:absolute;
+      top:20%;
+      left:475px;
+      background-color:#FDFDFD;
+      opacity: 0.85;
+   } 
+   .inputWidth{
+     width : 260px;
+   }
+  </style>
+</HEAD>
+<BODY onLoad="init()" >
+    <if root>
+  <table width="100%">
+   <tr>
+    <td>
+        <table width="100%" border="0">
+        <if Mode = "Create"> 
+            <tr height="100px" class="texturebg" style="vertical-align:bottom">
+              <td colspan="8">
+                <h1>${tr.CreateANewMapping}</h1>
+              </td>
+            </tr> 
+            <tr class="alternation" id="TR-1" origClass="alternation" >
+              <td colspan="8" align="center">
+                <input type="radio" name="router" id="SR-1" style="display:none" >
+                  <table><tr><td><a class="button" border="0" href="#" onclick="selected('-1')"><span><img src="icons/icon16/icn_add.png" border="0" class="icon">${tr.CreateANewMapping}</span></a></td></tr></table>
+              </td>
+            </tr>
+            <tr><td colspan="5">&nbsp;<br/><br/></td></tr>
+         <else>
+            <tr height="100px" class="texturebg" style="vertical-align:bottom">
+              <td colspan="8">
+                <h1>${tr.ExistingMappings}</h1>
+              </td>
+            </tr> 
+            <tr>
+              <th>&nbsp;</th>
+              <th>${tr.Description}</th>
+              <th>&nbsp;</th>
+              <th>&nbsp;</th>
+              <th>&nbsp;</th>
+              <th>&nbsp;</th>
+            </tr>
+            <assign alternation = 0>
+            <assign count = 0>
+            <list root.FusionHelper.Mappings.Mapping as mp>
+                <assign count = count + 1>
+                <assign ITEM_KEY     = mp.@Key._text >
+                <assign ITEM_DESCR   = mp.@Description._text >
+                <if mp.@Template._text = "">
+                    <assign ITEM_FUSION  = "false" >
+                <else>
+                    <assign ITEM_FUSION  = "true" >
+                </if>
+                <assign alternation = 1 - alternation >
+            <tr class="<if alternation = 1>alternation</if>" id="TR${ITEM_KEY}" origClass="<if alternation = 1>alternation</if>" >
+            <!-- KEY -->
+                <td width="30px" onclick="selected('${ITEM_KEY}', ${ITEM_FUSION})">
+                    <input type="radio" name="router" id="SR${ITEM_KEY}" routerKey="${ITEM_KEY}"<if root.FusionHelper.@key._text==ITEM_KEY>checked</if> onclick="selected('${ITEM_KEY}', ${ITEM_FUSION})">
+                </td>
+            <!-- DESCRIPTION -->
+                <td width="150px" onclick="startEdit('${ITEM_KEY}', ${ITEM_FUSION} );" style="cursor:pointer;">
+                    ${ITEM_DESCR}
+                </td>
+                <td width="150px" align="center" >
+                    <table><tr><td><a class="button" border="0" href="#" onclick="associate('${ITEM_KEY}')"><span><img src="icons/icon16/icn_refresh.png" border="0" class="icon">${tr.Associate}</span></a></td></tr></table>
+                </td>
+            <!-- TESTER -->
+                <td width="150px" align="center" >
+                    <if ITEM_FUSION = "true">
+                        <table><tr><td><a class="button" border="0" href="#" onclick="testMapping('${ITEM_KEY}')"><span><img src="icons/icon16/icn_play.png" border="0" class="icon">${tr.Test}</span></a></td></tr></table>
+                    </if>
+                </td>
+            <!-- FUSION -->
+                <td width="150px" align="center">
+                    <if ITEM_FUSION = "true">
+                    <table><tr><td><a class="button" border="0" href="#" onclick="fusion('${ITEM_KEY}')"><span><img src="icons/icon16/icn_doccanvas.png" border="0" class="icon">${tr.Fusion}</span></a></td></tr></table>
+                    </if>
+                </td>
+            <!-- SUPPRIMER -->
+                <td width="150px" align="center">
+                    <table><tr><td><a class="button" border="0" href="#" onclick="deleteMapping('${ITEM_KEY}')"><span><img src="icons/icon16/icn_bin.png" border="0" class="icon">${tr.Delete}</span></a></td></tr></table>
+                </td>
+            </tr>
+            </list>
+         </if>
+        </table>
+    </td>
+    <td>
+
+<list root.FusionHelper.Mappings.Mapping as mp>
+<assign ITEM_KEY     = mp.@Key._text >
+<assign ITEM_DESCR   = mp.@Description._text >
+<assign ITEM_TPL_KEY = mp.@Template._text >
+<assign ITEM_DBNAME  = mp.omsmap.fusion.@DBName._text >
+<assign ITEM_TABLENAME  = mp.omsmap.fusion.@TableName._text >
+<assign ITEM_SQL     = mp.omsmap.fusion.@Sql._text >
+
+<assign ITEM_DB_LABEL     = "" >
+<list root.FusionHelper.Databases.Database as dbn><if dbn.@Name._text == ITEM_DBNAME>
+   <assign ITEM_DB_LABEL     = dbn._text >
+</if></list>
+
+<assign ITEM_TPL_LABEL     = "" >
+<list root.FusionHelper.Templates.Template as tpl><if tpl.@Key._text == ITEM_TPL_KEY>
+<assign ITEM_TPL_LABEL     = tpl.Name._text >
+</if></list>
+
+<div id="FORM_${ITEM_KEY}" class="divParams">
+  <table border="0" cellspacing="5" cellpadding="3">
+    <tr> 
+      <td colspan="2" class="textureBg">
+        <div style="position:relative;left:98%;top:-10px"><img src="icons/icon16/cancel.png" onClick="document.getElementById('FORM_${ITEM_KEY}').style.display = 'none';" style="cursor:pointer;"></div> 
+          <h1>${ITEM_DESCR}</h1>
+      </td>
+    </tr>
+    <tr>
+      <td>${tr.Description}</td>
+      <td>
+        <!-- DESCRIPTION -->
+        <input id="nameorig${ITEM_KEY}" style="display:none"  value="${ITEM_DESCR}" class="inputWidth"/>
+        <input id="nameedit${ITEM_KEY}"  value="${ITEM_DESCR}"  class="inputWidth"/>
+      </td>
+    </tr>
+    <tr>
+      <td>${tr.DataBase}</td>
+      <td>
+        <!-- DBNAME -->
+        <assign db = root.FusionHelper.Databases>
+          <input id="dbnameorig${ITEM_KEY}" style="display:none"  value="${ITEM_DBNAME}"  class="inputWidth"/>
+                <select id="dbnameedit${ITEM_KEY}"   class="inputWidth"
+	                onChange="showTables('tablenameedit${ITEM_KEY}', this.value)"
+                >
+                 <option value="" label=""  <if ITEM_DBNAME == "" >selected="selected"</if> ></option>
+          <list db.Database as dbn>
+                 <option value="${dbn.@Name._text}" <if dbn.@Name._text == ITEM_DBNAME>selected="selected"</if> label="${dbn._text}" >${dbn._text}</option>
+          </list>
+                </select>
+       </td>
+     </tr>
+    <tr>
+      <td>${tr.Table}</td>
+      <td>
+                    <!-- TABLENAME -->
+        <assign tb = root.FusionHelper.Tables>
+        <assign isfirst = 1>
+          <input id="tablenameorig${ITEM_KEY}" style="display:none"  value="${ITEM_TABLENAME}"  class="inputWidth"/>
+          <input id="tablenameedit${ITEM_KEY}" style="display:none"  value="${ITEM_TABLENAME}"  class="inputWidth"/>
+            <assign membase = "">
+            <list tb.Table as tbn>
+                <assign curbase = tbn.@DBName._text>
+                <if (curbase != membase) || (isfirst != 0)>
+                    <assign membase = curbase>
+                    <if isfirst == 0>
+                        </select>
+                    </if>
+                    <assign isfirst = 0>
+                    <select id="tablenameedit${ITEM_KEY}_${membase}"  class="inputWidth" style="width:150px;"
+                    <if ITEM_DBNAME == curbase >
+                        style="display:block"
+                    <else>
+                        style="display:none"
+                    </if>
+                    onChange="document.getElementById('tablenameedit${ITEM_KEY}').value = this.value"
+                    >
+                     <option value="" label=""  <if ITEM_TABLENAME == "" >selected="selected"</if> ></option>
+                    </if>
+                 <option value="${tbn.@Name._text}" <if tbn.@Name._text == ITEM_TABLENAME>selected="selected"</if> label="${tbn._text}" >${tbn._text}</option>
+            </list>
+                </select>
+       </td>
+     </tr>
+     <tr>
+      <td>${tr.Request}</td>
+      <td>          
+              <!-- REQUETE -->
+          <input id="sqlorig${ITEM_KEY}" style="display:none"  value="${ITEM_SQL}"  class="inputWidth"/>
+          <input id="sqledit${ITEM_KEY}"  value="${ITEM_SQL}"  class="inputWidth"/>
+      </td>
+    </tr>
+    <tr>
+      <td>${tr.Template}</td>
+      <td>
+                      <!-- TEMPLATE -->
+          <assign tb = root.FusionHelper.Templates>
+                   <input id="tpl_keyorig${ITEM_KEY}" style="display:none;"  value="${ITEM_TPL_KEY}"  class="inputWidth"/>
+                  <select id="tpl_keyedit${ITEM_KEY}"  class="inputWidth">
+                   <option value="-1"  label="" <if ITEM_TPL_KEY == "-1">selected="selected"</if> ></option>
+          <list tb.Template as tpl>
+                   <option value="${tpl.@Key._text}" <if tpl.@Key._text == ITEM_TPL_KEY >selected="selected"</if> label="${tpl.Name._text}" >${tpl.Name._text}</option>
+          </list>
+                  </select>
+       </td>
+     </tr>
+     <tr>
+      <td>${tr.Parameters}</td>
+      <td>
+        <table border="0" cellpadding="2" cellspacing="2">
+          <tr>
+            <th>${tr.Name}</th>
+            <th>${tr.Value}</th>
+          </tr>
+              <assign cur = 0>
+                  <!-- PARAMETRES -->
+                  <list mp.omsmap.fusion.parameters.param as param>
+                     <assign cur = cur + 1>
+           <tr>
+             <td>
+                <input id="prmname${ITEM_KEY}_${cur}"  value="${param.@name._text}"  />
+             </td>
+             <td>
+                <input id="prmvalue${ITEM_KEY}_${cur}"  value="${param._text}"  />
+             </td>
+           </tr>
+                  
+                 </list>
+              <if cur &lt; 1>
+                <assign x = "1">
+           <tr>
+             <td>
+                <input id="prmname${ITEM_KEY}_${x}"  value="${ITEM_TPL_P_NAME1}" />
+             </td>
+             <td>
+                <input id="prmvalue${ITEM_KEY}_${x}"  value="${ITEM_TPL_P_VALUE1}" />
+             </td>
+           </tr>
+              </if>  
+              
+              <if cur &lt; 2>
+                <assign x = "2">
+           <tr>
+             <td>
+                <input id="prmname${ITEM_KEY}_${x}"  value="${ITEM_TPL_P_NAME2}" />
+             </td>
+             <td>   
+                <input id="prmvalue${ITEM_KEY}_${x}"  value="${ITEM_TPL_P_VALUE2}" />                            
+             </td>
+           </tr>
+              </if>  
+              
+              <if cur &lt; 3>
+                <assign x = "3">
+           <tr>
+             <td>
+                <input id="prmname${ITEM_KEY}_${x}"  value="${ITEM_TPL_P_NAME3}" />
+             </td>
+             <td>
+                <input id="prmvalue${ITEM_KEY}_${x}"  value="${ITEM_TPL_P_VALUE3}" />
+             </td>
+           </tr>
+              </if>  
+              
+              <if cur &lt; 4>
+                <assign x = "4">
+           <tr>
+             <td>
+                <input id="prmname${ITEM_KEY}_${x}"  value="${ITEM_TPL_P_NAME4}" />
+             </td>
+             <td>
+                <input id="prmvalue${ITEM_KEY}_${x}"  value="${ITEM_TPL_P_VALUE4}" />
+             </td>
+           </tr>
+              </if>  
+              <if cur &lt; 5>
+                <assign x = "5">
+           <tr>
+             <td>
+                <input id="prmname${ITEM_KEY}_${x}"  value="${ITEM_TPL_P_NAME5}" />
+             </td>
+             <td>
+                <input id="prmvalue${ITEM_KEY}_${x}"  value="${ITEM_TPL_P_VALUE5}" />
+             </td>
+           </tr>
+              </if>
+              </td>
+            </tr>
+          </table>  
+        </td>
+    </tr>
+    <tr>
+      <td colspan="2" align="center">
+                  <!-- ENREGISTRER --> 
+      <table>
+        <tr>
+          <td>
+              <a class="button" border="0" href="#" onclick="updateMapping('${ITEM_KEY}')"><span><img src="icons/icon16/icn_floppy.png" border="0" class="icon">${tr.Update}</span></a>
+          </td>
+        </tr>
+      </table>
+      </td>
+    </tr>
+  </table>
+
+</div>
+    </list>
+<div class="divTest" id="divTest">
+ &nbsp;
+</div>
+    </td>
+   </tr>
+  </table>  
+  </center>
+
+</if> <!-- SAE-->
+       <form id="deleteM" name="deleteM" action="omsManager" method="POST">
+          <input type="hidden" id="Action" name="Action" value="FusionHelperDeleteMapping" >
+          <input type="hidden" id="Keys" name="Keys" value="">
+          <input type="hidden" id="Template" name="Template" value="apps/oms/templates/fusion/listMappings">
+       </form>
+
+       <form id="addM" name="addM" action="omsManager" method="POST">
+          <input type="hidden" id="Action"      name="Action" value="FusionHelperAddOrUpdateMapping" >
+          <input type="hidden" id="Key"         name="Key" value="">
+          <input type="hidden" id="KeyTemplate" name="KeyTemplate" value="">
+          <input type="hidden" id="DBName"      name="DBName" value="">
+          <input type="hidden" id="TableName"   name="TableName" value="">
+          <input type="hidden" id="Description" name="Description" value="">
+          <input type="hidden" id="Sql"         name="Sql" value="">
+          <input type="hidden" id="Parameters"  name="Parameters" value="">
+          <input type="hidden" id="Template" name="Template" value="apps/oms/templates/fusion/listMappings">
+       </form>
+ <!-- SAE         ${SAE}-->
+</BODY>
+</HTML>

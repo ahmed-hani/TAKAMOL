@@ -1,0 +1,193 @@
+<!-- Version  : $Revision: 1.7.2.5 $ -->
+<!-- Template : ${Template} -->
+<script type="text/javascript" src="scripts/Records/DocSet.js"></script>
+
+<!--
+  <params>
+    <param>
+      <DBName>${DBName}</DBName>
+      <TableName>${TableName}</TableName>
+      <FieldList>all</FieldList>
+      <generic>yes</generic>
+      <Mode>show</Mode>
+      <rs>records</rs>
+      <Keys>${Code}</Keys>
+      <LinkType>both</LinkType>
+      <ProcessLF>yes</ProcessLF>
+      <VersionNbr>${Version}</VersionNbr>
+      <Display>controlled</Display>
+    </param>
+  </params>
+-->
+
+<script>
+
+    var vURL = "Doc?Action=SearchFromRecord";
+    vURL = vURL+"&Code=${Code}";
+    vURL = vURL+"&TableName=${TableName}";
+    vURL = vURL+"&DBName=${DBName}";
+    vURL = vURL+"&RecIndex=${RecIndex}";
+    vURL = vURL+"&Template=Records/ThumbnailsDetails.htm";
+
+    function doAfterLoadRecordDetails () {
+        var RECORD = new Record();
+        RECORD.init('R1', Record.MODE_VIEW);
+    }
+
+    $.ajax( {
+        type : 'POST',
+        url : vURL,
+        success : function(result) {
+          $("#thumbnails").html(result);
+          createDocSet("DS1");
+          initThumbnails();
+          if( document.getElementById("DocSet.DS1.D1") ){
+              $(".record-detail-container").css("bottom","160px");
+              $("#thumbnails").show();
+          }else{
+              $(".record-detail-container").css("bottom","0");
+              $("#thumbnails").hide();
+          }
+        },
+        dataType : "html"
+    });
+
+  function showCurrentRecord(mode) {
+	  closeDetailFrame();
+      var record = RS.getCurrentRecord();
+      record.show(mode);
+      //RPS for example has no view manager
+      var VM = IDENTS.getViewManager();
+      if (VM) {
+      	record.showDocs();
+      }
+      manageView(VM.VIEW_NOLIST);
+  }
+</script>
+<style>
+#thumbnails{
+    position:absolute;
+    height:160px;
+    right:0px;
+    left:0px;
+    bottom:0px;
+    overflow:hidden;
+    background-color:#f2f2f2;
+}
+.button-detail-container{
+    position:absolute;
+    height:60px;
+    right:0px;
+    left:0px;
+    bottom:0px;
+    overflow:hidden;
+    text-align:center;
+    background:#f2f2f2;
+}
+.thumb-container{
+    padding:15px;
+    margin:15px;
+    cursor:pointer;
+    -webkit-transition: all 0.4s ease;
+    -moz-transition: all 0.4s ease;
+    -o-transition: all 0.4s ease;
+    -ms-transition: all 0.4s ease;
+    transition: all 0.4s ease;
+    border:3px solid #ffffff;
+    background-color:#ffffff;
+    float:left;
+}
+.thumb-container:hover{
+    background-color:#f2f2f2;
+    border:3px solid #00ae8d;
+}
+.record-detail-container{
+    position:absolute;
+    top:60px;
+    left:0px;
+    bottom:40%;
+    right:0px;
+    overflow:auto;
+}
+.record-detail-container > div {
+    display:block;
+    width:90%;
+    padding:15px;
+}
+.record-detail-container > div > div:first-child {
+    width:30%;
+    float:left;
+}
+.record-detail-container > div > div:nth-child(2) {
+    width:60%;
+    float:left;
+    color:#606060;
+}
+</style>
+
+<if records>
+    <assign record = records[0]>
+    <if !RecordId><assign RecordId = "R1"></if>
+
+    <div id='cssmenu'>
+        <ul >
+            <li class="active"><a href="#" onclick="showCurrentRecord('VIEW');" style="border-right:0px;background:#f2f2f2;"><img src="icons/icon16/icon_fullpage.png" style="position:relative;top:3px;padding: 0 5px;border:0;"/><span>${tr.FullPage}</span></a></li>
+            <if "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes">
+                <li id="detailUpdate" class='active'><a href="#" onclick="showCurrentRecord('UPDATE');" style="border-right:0px;background:#f2f2f2;"><img src="icons/icon16/icon_pencil.png" style="position:relative;top:3px;padding: 0 5px;border:0;"/><span>${tr.Edit}</span></a></li>
+            </if>
+            <li class="active"><a href="#" onclick="closeDetailFrame();" style="border-right:0px;background:#f2f2f2;"><img src="icons/icon16/icon_close.png" style="position:relative;top:3px;padding: 0 5px;border:0;"/><span>${tr.Close}</span></a>
+        </ul>
+        ${addon(DETAIL,${decode(ContextParams, R.ServicesList)})}
+    </div>
+    <div class="record-detail-container" id="Record.${RecordId}" csTableName="${TableName}" csDBName="${DBName}"
+         csDBTable="${records_DBTable}" csCode="<if record>${record.UniqueKeyValue}</if>"
+         csParams="${ContextParams}" csProfileURI="${records_ProfileURI}">
+       <foreach record in records>
+            <assign field_nbr = 0>
+            <foreach field in record.fields>
+                <if field.value != "" || field.hasViewHTMLElemnt>
+                <assign field_nbr = field_nbr+1>
+                <if field_nbr &lt; 8>
+                <div>
+                  <div>${field.desc}</div>
+                  <div id="Record.${RecordId}.F${field_nbr}"
+                       csOrder     = "${field.order}"
+                       csName      = "${field.name}"
+                       csDesc      = "${field.desc}"
+                       csGroup     = "${field.group}"
+                       csControl   = "${field.control}"
+                       csType      = "${field.type}"
+                       csMulti     = "${field.multi}"
+                       csSep       = "${field.separ}"
+                       csMandatory = "${field.mandatory}"
+                       csSqlType   = "${field.sqlType}"
+                       csSqlSize   = "${field.rsize}">
+                  <if field.links> 
+                    <foreach lnk in field.links>
+                        <if field.links_needsHref && lnk.TableName != "">
+                          <a href="GetRecords?Template=Records/frmRecord&DBName=${lnk.DBName}&TableName=${lnk.TableName}&Code=${lnk.RealValue}&dtlb=display:none" target="_self">
+                            ${lnk.VisibleValue}
+                          </a>
+                        <else>
+                            <span title="${lnk.RealValue}">${lnk.VisibleValue}</span>
+                        </if>
+                      <br/>
+                    </foreach>
+                  <else>
+                    <if field.control && field.control?length&gt;3 && field.control[0..3] == "url:">
+                       <a href="${field.value}">${field.value}</a>
+                    <elseif field.hasViewHTMLElemnt>
+                         ${field.htmlElement}   
+                    <else>
+                        ${field.value}
+                    </if>
+                  </if>
+                  </div>
+                </div>
+                </if>
+                </if>
+            </foreach>
+    </foreach>
+    </div>
+    <div id="thumbnails"></div>
+</if>

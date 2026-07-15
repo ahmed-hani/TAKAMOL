@@ -1,0 +1,326 @@
+<comment><!--
+
+Call me with: MMSAPI?Action=getMailInfos&Template=${sd.mmsPath}/templates/viewmail.htm&mail=.....
+
+--></comment>
+<assign sURL = "MMSAPI?Action=getMailInfos&Template=${Template}&uri=${uri}&edit=${edit}&mode=${mode}">
+<html>
+  <head>
+  	<!-- Template : ${Template} -->
+	<!-- Version  : $Revision$ -->    
+    <title>${tr.EverSuite} - ${tr.MMSMailViewer}</title>
+    <meta http-equiv="Pragma" content="no-cache"/>
+    <link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+    <link rel="stylesheet" type="text/css" href="css/jquery.autocomplete.css" />
+	<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+    <else>
+      <link rel="stylesheet" type="text/css" href="apps/mms/css/esmms.css">
+    </if>
+
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></script></if>
+    <script type="text/javascript" src="scripts/xmlextras.js"></script>
+    <script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+    <script type="text/javascript" src="scripts/TTFunctions.js"></script>
+	  	
+  	<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=apps/mms/scripts/checkmail/tools.js"></script>
+	<if "${edit}"=="true">
+		<script type="text/javascript" src="scripts/jquery/jquery-1.2.6.js"></script>
+		<script type="text/javascript" src="scripts/jquery/jquery.autocomplete.js"></script>
+		<script type="text/javascript" src="apps/mms/scripts/checkmail/mails_autocomplete.js"></script>
+		<script type="text/javascript" src="scripts/ckeditor/ckeditor.js"></script>
+		<style type="text/css">
+      		@import url(scripts/HtmlArea/htmlarea.css);
+    	</style>
+	</if>
+	
+	<script language="JavaScript" type="text/javascript">
+	var edit="${edit}";
+
+	var tr_Close="${tr.Close}";
+
+	var part="${MMS.MMS.MAIL.PARTS.@body._text}";
+	var sendingMode="${sendingMode}";
+	var uri="${uri}";
+	uri = encodeEWS(uri);
+	var FromEmail = "${FromEmail}";
+	var sURL="${sURL}";
+	var ResultCode="${ResultCode}";
+	var ERROR = "${ERROR}";
+	var HTML_Editor = null;
+    var bFieldModif = "";
+	var temp = "<html><head/><body><br/><br/><br/><br/><br/><hr/>";
+	  temp += "<table style='border:none'><tr><td style='border:none'><b>${tr.From}:</b></td><td style='border:none'>${MMS.MMS.MAIL.FROM.@name._text}</td></tr>";
+	  temp += "<tr><td style='border:none'><b>${tr.To}:</b></td><td style='border:none'>${MMS.MMS.MAIL.TO.@name._text}</td></tr>";
+	  temp += "<tr><td style='border:none'><b>${tr.Subject}:</b></td><td style='border:none'>${MMS.MMS.MAIL.SUBJECT._text}</td></tr></table><br/><br/></body></html>";
+     
+	function AddFileToApplet(files){
+		if(files!=""){
+	   		var applet = document.getElementById("AppletBrowseFiles");
+			applet.loadAttachedFiles(files);
+		}
+   	}
+	function LoadFrame(){
+		
+		if (document.getElementById('ifm')) {
+			var src1 = "MMSAPI?Action=getMail&uri="+uri+"&part="+part+"&mode=${mode}";
+			checkAddSecurityToken();
+			document.getElementById('ifm').src = window.__ESSecurity.addSecurityToken(src1);
+		}
+		document.getElementById('FORM_MailPart').uri.value = uri;
+		document.getElementById('FORM_updateMail').uri.value = uri;
+	}
+  function checkAddSecurityToken() {
+    if (!window.__ESSecurity){
+        window.__ESSecurity = {};
+    }
+    if (!window.__ESSecurity.addSecurityToken) {
+        window.__ESSecurity.addSecurityToken = donothing;
+    }
+  }
+  function donothing(url) {
+     return url;
+  }
+     
+    </script>
+  </head>
+
+  <body onload="fOnMailViewLoad();" style="margin:0;background-color:#DFE8F6">
+    <table id="myTable" rules="none" style="width:100%;border-collapse:collapse;background-color:#DFE8F6" cellpadding="0" cellspacing="0" border="0">
+      <colgroup align="right" valign="top" width="10%"/>
+      <colgroup valign="top"/>
+      <if "${edit}"=="true">
+      		<tr>
+	           <td colspan="2" align="center">
+				   <table cellpadding="0" cellspacing="0" height="30px" width="99%" border="0" style="margin-left:1px;margin-right:1px;">
+						<tr>
+						  <td align="left" width="10">	          
+							<img class="ImgButton" title="${tr.Send}" onclick="fGetFieldsSendMail();" src="icons/icon24/mail2.gif"/>						
+						  </td>
+						  <td align="left" width="10"></td>
+						  <td align="left">
+							<img class="ImgButton" title="${tr.ShowHideCC/BCC}" onClick="showHideCC();" src="icons/icon16/arrow_show.png" />
+						  </td>
+						</tr>
+				   </table>
+				</td>
+		  </tr>
+      <else>
+	      <tr>
+	           <td colspan="2" align="center">
+				   <table cellpadding="0" cellspacing="0" height="30px" width="99%" border="0" style="margin-left:1px;margin-right:1px;">
+						<tr>
+						  <td align="left" width="10">	          
+							<img class="ImgButton" title="${tr.Reply}" onclick="UseMail('reply');" src="icons/icon16/email_answer.gif"/>						
+						  </td>
+						  <td align="left" width="10"></td>
+						  <td align="left" width="10">
+							<img class="ImgButton" title="${tr.ReplyAll}" onClick="UseMail('replyAll');" src="icons/icon16/email_answerAll.gif" />
+						  </td>
+						  <td align="left" width="10"></td>
+						  <td align="left" width="10">
+							<img class="ImgButton" title="${tr.Forward}" onClick="UseMail('forward');" src="icons/icon16/email_go.gif" />
+						  </td>
+						  <td align="left" width="10"></td>
+						  <td align="left">
+							<img class="ImgButton" title="${tr.Delete}" onClick="deleteMail();" src="icons/icon16/email_delete.gif" />
+						  </td>
+						</tr>
+				   </table>
+				</td>
+		  </tr>
+	  </if>
+	  <tr id="tr_wait" style="vertical-align:middle;display:none;">
+		<td align="center" height="50px" colspan="2">
+		  <img src="apps/mms/images/blue-loading.gif">
+		  <br/>
+		  <font>${tr.PleaseWaitWhileSendingEmail} ...</font>
+		</td>
+	  </tr> 
+    
+	<list MMS.MMS.MAIL as MAIL>
+
+	<tr id="mail"><td colspan="2" align="right" ></td></tr>
+      <tr height="35px">
+        <td width="100%" colspan=2 style = "font-size: 12pt">
+          <table width="100%" height="100px" cellpadding="2" cellspacing="2" border="0" >
+            <tr>
+                <if "${edit}"=="true">
+                	<hr/><td id="fromTmp" salign="left"   style="display:none" >
+						${FromEmail}
+               		</td>
+                <else>
+                	<td width="100px">
+                 	 <b>${tr.From}</b>
+                	</td><hr/>
+                	<td id="fromTmp" align="left"   style="background-color:white" >
+						${MAIL.FROM.@name._text}
+               		</td>
+                </if>
+			</tr>
+			<tr>
+                <td width="100px">
+					<b>${tr.To}</b>
+				</td>
+				<td width="100%" align="left" style='<if "${edit}"=="true">background-color:#E3EFFF<else>background-color:white</if>'>
+					<if "${edit}"=="true">
+						<input type="text" id="toTmp" style="width:100%" value='<if "${sendingMode}"=="reply"||"${sendingMode}"=="replyAll">${MAIL.FROM._text}<elseif "${sendingMode}"=="forward"></if>'/>
+					<else>${MAIL.TO.@name._text}
+					</if>
+				</td>
+                
+              </tr>
+			  <tr <if "${edit}"=="true">style="display:none;"</if> id="div_cc">
+                <td width="100px">
+					<b>${tr.Cc}</b>
+				</td>
+				<td width="100%" align="left" style='<if "${edit}"=="true">background-color:#E3EFFF<else>background-color:white</if>'> 
+					<if "${edit}"=="true">
+						<input type="text" id="ccTmp" style="width:100%" value='<if "${sendingMode}"=="replyAll">${MAIL.TO._text}<if MAIL.CC._text!="">;${MAIL.CC._text}</if></if>'/>
+					<else>${MAIL.CC.@name._text}
+					</if>
+				</td>
+              </tr>
+			  <if "${edit}"=="true">
+                    <tr style="display:none;" id="div_bcc">
+                      <td width="100px">
+						<b>${tr.Bcc}</b>
+					  </td>
+					  <td width="100%" align="left"> 
+						<input type="text" id="bccTmp" style="width:100%" value="${MAIL.BCC._text}"/>
+                      </td>
+                    </tr>
+                </if>
+              <tr height="60">
+                <td width="5%"><b>${tr.Subject}:</b></td>
+                <td>
+                    <if "${edit}"=="true">
+						<if "${sendingMode}"=="forward">
+                            <input type="text" id="subjectTmp" value="FW:${MAIL.SUBJECT._text}" style="width:100%;"/>
+						<elseif "${sendingMode}"=="reply"||"${sendingMode}"=="replyAll">
+							<input type="text" id="subjectTmp" value="RE:${MAIL.SUBJECT._text}" style="width:100%;"/>
+						</if>
+                    <else>
+                            ${MAIL.SUBJECT._text}
+                    </if>
+					<hr/>
+                </td>
+			  </tr>
+
+                
+				<if "${edit}" == "true" || MAIL.PARTS.@attachement._text == "true">				
+				  <tr>
+				  
+					<td><b>${tr.Attachment}:</b></td>
+					<td id="appletTd">
+						<if "${edit}" == "true">
+							<applet
+							  name="AppletBrowseFiles"
+							  id="AppletBrowseFiles"
+							  codebase="./applets"
+							  title="ES Mail Browse File"
+							  code="applet.mail.ESMailBrowseFile.class"
+							  archive="tools.jar"
+							  width="100%" height="100px" MAYSCRIPT>
+		
+							  <param NAME="DCharset"        VALUE="${se.dcharset}">
+							  <param NAME="BgColor"         VALUE="#DFE8F6">
+							  <param NAME="Select"          VALUE="${tr.Select}">
+							  <param NAME="Browse"          VALUE="${tr.Browse}">
+							  <param NAME="Attach"          VALUE="${tr.Attach}">
+							  <param NAME="Cancel"          VALUE="${tr.Cancel}">
+							  <param NAME="FctJavaScript"   VALUE="uploadDone">
+          <PARAM NAME="SessionId"     VALUE="${ca.JSESSIONID}">
+          <PARAM NAME="CSRFId"        VALUE="${se.CSRFId}">
+							</applet>
+							<table id="attachmentList" border="0">
+									<tr height="25px"></tr>
+							</table>
+							
+						</if>				
+						 <assign files = "">
+						<list MAIL.PARTS.PART as PART>
+						  <if PART._text != "" || PART.@isAttached._text == "true">
+							  <if "${edit}"== "true">
+								  <if "${sendingMode}"=="forward">
+									  <if files == "">
+									  	<assign files = PART._text>
+									  <else>
+									  	<assign files = files + ";" + PART._text>
+									  </if>								  
+								  </if>
+							  <else>
+							  	<a Style="cursor:pointer;color:blue" onClick="fViewMailPart('${PART.@nb._text}')"><u>${PART._text};</u> </a>
+							  </if>
+						  </if>
+						</list>
+						<if "${edit}"== "true">
+						  <if "${sendingMode}"=="forward">
+							<script>AddFileToApplet('${files}')</script>
+						  </if>
+						</if>						
+					</td>
+				  </tr>
+			  </if>
+			  <tr><td colspan=2 width="10px"></td></tr>
+            </table>
+          </td>
+        </tr>
+      <tr height="*">
+      	<if "${edit}"=="true">
+        	<td colspan="2">
+        		<textarea id="textTmp" style="width:100%;height:99%;background-color:white;" border="0"></textarea>
+        	</td>
+        <else>
+        	<th colspan="2" align="center">
+        		<iframe id="ifm" frameborder=0 border=0 style="width:100%;background-color:#FFFFFF;" src=""></iframe>
+        	</th>            
+        </if>
+      </tr>
+      
+	</list>
+
+    </table>
+    
+   <div id="DIV_Address" style="position:absolute;left:60;background-color:#E3EFFF;display:none;">    
+   </div>
+    <form id="FORM_MailPart" action="MMSAPI" method="post" target="_blank">
+      <input type="hidden" id="MailAction" name="Action" value="getMail"/>
+      <input type="hidden" name="uri" id="uri" value="${uri}"/>
+      <input type="hidden" id="MailPart" name="part" value=""/>
+    </form>
+    
+      <form id="FORM_updateMail" action="MMSAPI" method="post">
+      <input type="hidden" name="Action" value="updateMail"/>
+      <input type="hidden" name="uri" id="uri" value="${uri}"/>
+      <input type="hidden" name="Template" value="${Template}"/>
+	  <input type="hidden" name="filelist" id="filelist" value=""/>
+	  <input type="hidden" name="oldFilelist" id="oldFilelist" value=""/>
+	  <input type="hidden" name="sendingMode" value="${sendingMode}"/>
+      <input type="hidden" name="edit" value="${edit}"/>
+      <input type="hidden" name="mode" value="HTML"/>
+      <input type="hidden" name="from" id="from" value=""/>
+      <input type="hidden" name="to" id="to" value=""/>
+      <input type="hidden" name="cc" id="cc" value=""/>
+      <input type="hidden" name="bcc" id="bcc" value=""/>
+      <input type="hidden" name="subject" id="subject" value=""/>
+      <input type="hidden" name="text" id="text" value=""/>
+      <input type="hidden" name="priority" id="priority" value=""/>
+      <input type="hidden" name="saveToDraft" value="true"/>
+      <input type="hidden" name="draft" value="${MMS.MMS.MAIL.@id._text}"/>
+	  <input type="hidden" name="hosturl" value="#MMSAPI?UseFM=yes"/>
+    </form>
+    
+	<form id="FORM_sendmail" action="sendmail" method="post">
+      <input type="hidden" name="from" id="from" value=""/>
+      <input type="hidden" name="to" id="to" value=""/>
+      <input type="hidden" name="cc" id="cc" value=""/>
+      <input type="hidden" name="bcc" id="bcc" value=""/>
+      <input type="hidden" name="subject" id="subject" value=""/>
+      <input type="hidden" name="Data" id="Data" value=""/>
+	  <input type="hidden" name="filelist" id="filelist" value=""/>
+    </form >
+	<script>LoadFrame();</script>
+  </body>
+</html>

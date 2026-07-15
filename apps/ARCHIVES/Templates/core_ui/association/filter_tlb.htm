@@ -1,0 +1,257 @@
+<html <if "${se.language}"=="AR">  dir="rtl" <else> dir="ltr" </if>>
+  <HEAD>
+    <!-- Version : $Revision: 1.25.2.1 $ -->
+
+    <TITLE>${tr.ESArchiveRM} - ${tr.MainPage}</TITLE>
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <SCRIPT LANGUAGE="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></SCRIPT>
+    <script>
+
+    var searchWord = "";
+    var searchQuery = "";
+    <if TableName == "VERSEMENT">
+    var colSearch = ["VE_LIBELLE"];
+    <elseif TableName == "BOITE">
+    var colSearch = ["BT_CODE","BT_LIBELLE"];
+    <elseif TableName == "DOSSIER">
+       var colSearch = ["DC_CODE","DC_LIBELLE"];
+    <else>
+       var colSearch = [];
+    </if>
+
+    function filterKeyPressed(key) {
+  	  if(key && key =='13'){
+  	      searchWord = "";
+  	      searchQuery = "";
+  		  filterSearch();
+	  }
+
+    }
+
+    function filterSearch() {
+    	var elem = document.getElementById("filtertext");
+    	if (elem) {
+    		var txt = elem.value;
+    		searchWord = txt;
+    		buildQuery();
+    		changed();
+    	}
+    }
+
+    function buildQuery() {
+        searchQuery = "";
+        if ((colSearch.length > 0) && (searchWord != "")) {
+            searchQuery = "<criteria oper=\"OR\" >";
+            for(var i = 0; i < colSearch.length; i++) {
+                //searchQuery += " or ("+colSearch[i]+" like '"+escape("%"+searchWord+"%")+"')";
+                searchQuery += "<criterion field=\""+colSearch[i]+"\" oper=\"LIKE\" >"+escape("%"+searchWord+"%")+"</criterion>";
+            }
+            //searchQuery = " and ("+searchQuery.substr(4)+")";
+            searchQuery += "</criteria>";
+        }
+    }
+
+    function changed() {
+
+	  var state = document.getElementById ('stateflt').value;
+	  var creator = document.getElementById ('creatflt').value;
+
+	  var vurl = "GetRecords?DBName=${sd.ArchiveDatabase}&TableName="+"${TableName}"+"&SubTableName="+"${SubTableName}";
+	  <if TableName == "VERSEMENT">
+	     <assign whereCond = "(VE_KEY > 0)">
+         <assign whereCond = "<criteria oper=\"AND\" ><criterion field=\"VE_KEY\" oper=\"GT\" >0</criterion></criteria>">
+	     <assign OrderCond = "VE_CREDATE desc">
+	     <assign subwhereCond = "BT_STATUS = 0 and VE_KEY is null">
+         <assign subwhereCond = "<criteria oper=\"AND\" ><criterion field=\"BT_STATUS\" oper=\"EQ\" >0</criterion><criterion field=\"VE_KEY\" oper=\"ISNULL\" /></criteria>">
+         <assign subOrderCond = "BT_CREDATE desc">
+	  </if>
+	  <if TableName == "BOITE">
+	     <assign whereCond = "(BT_KEY > 0)">
+         <assign whereCond = "<criteria oper=\"AND\" ><criterion field=\"BT_KEY\" oper=\"GT\" >0</criterion></criteria>">
+	     <assign OrderCond = "BT_CREDATE desc">
+	     <assign subwhereCond = "DC_STATUS = 0 and BT_KEY is null">
+         <assign subwhereCond = "<criteria oper=\"AND\" ><criterion field=\"DC_STATUS\" oper=\"EQ\" >0</criterion><criterion field=\"BT_KEY\" oper=\"ISNULL\" /></criteria>">
+	     <assign subOrderCond = "DC_CREDATE desc">
+	  </if>
+	  <if TableName == "DOSSIER">
+	     <assign whereCond = "(DC_KEY > 0)">
+         <assign whereCond = "<criteria oper=\"AND\" ><criterion field=\"DC_KEY\" oper=\"GT\" >0</criterion></criteria>">
+	     <assign OrderCond = "DC_CREDATE desc">
+	     <assign subwhereCond = "DC_STATUS = 0 and DOC_DC_KEY is null">
+         <assign subwhereCond = "<criteria oper=\"AND\" ><criterion field=\"DC_STATUS\" oper=\"EQ\" >0</criterion><criterion field=\"DOC_DC_KEY\" oper=\"ISNULL\" /></criteria>">
+	     <assign subOrderCond = "DC_CREDATE desc">
+	  </if>
+	  var whereCond = '${whereCond}';
+	  var OrderCond = '${OrderCond}';
+
+	  if (state == "PREVAL") {
+	      <if TableName == "VERSEMENT">
+	        //whereCond = "(VE_STATUS = 5)";
+	        whereCond = "<criteria oper=\"AND\" ><criterion field=\"VE_STATUS\" oper=\"EQ\" >5</criterion></criteria>";
+	      </if>
+	      <if TableName == "BOITE">
+	        //whereCond = "(BT_STATUS = 5)";
+	        whereCond = "<criteria oper=\"AND\" ><criterion field=\"BT_STATUS\" oper=\"EQ\" >5</criterion></criteria>";
+	      </if>
+	      <if TableName == "DOSSIER">
+	        //whereCond = "(DC_STATUS = 5)";
+	        whereCond = "<criteria oper=\"AND\" ><criterion field=\"DC_STATUS\" oper=\"EQ\" >5</criterion></criteria>";
+	      </if>
+	  }
+	  if (state == "UNVAL") {
+	  <if TableName == "VERSEMENT">
+		//whereCond = "(VE_STATUS = 0)";
+        whereCond = "<criteria oper=\"AND\" ><criterion field=\"VE_STATUS\" oper=\"EQ\" >0</criterion></criteria>";
+	  </if>
+	  <if TableName == "BOITE">
+		//whereCond = "(BT_STATUS = 0)";
+        whereCond = "<criteria oper=\"AND\" ><criterion field=\"BT_STATUS\" oper=\"EQ\" >0</criterion></criteria>";
+	  </if>
+	  <if TableName == "DOSSIER">
+		//whereCond = "(DC_STATUS = 0)";
+        whereCond = "<criteria oper=\"AND\" ><criterion field=\"DC_STATUS\" oper=\"EQ\" >0</criterion></criteria>";
+	  </if>
+	  }
+      //for security check :
+      var sec1 = "${TableName}" + '${TableName}';
+
+	  window.open("SetAttribute?Template=apps/ARCHIVES/Templates/core_ui/blank&Name="+"${TableName}"+"_ASSOC_STATE_PREF&Value="+ state, "hframe");
+	  
+
+	  if (creator == "SERVICE") {
+		//whereCond = whereCond + " and (SER_KEY = ${se.ARCH_ENV_USER_ALT_SERVICE;-1})";
+        whereCond = "<criteria oper=\"AND\" >" + whereCond + 
+                       "<criterion field=\"SER_KEY\" oper=\"EQ\" >${se.ARCH_ENV_USER_ALT_SERVICE;-1}</criterion>" +
+                    "</criteria>";
+	  }
+	  if (creator == "USER") {
+	  <if TableName == "VERSEMENT">
+		//whereCond = whereCond + " and (VE_CREUSER = '${se.ARCH_ENV_USER_ALT_USERCODE}' or VE_MODUSER = '${se.ARCH_ENV_USER_ALT_USERCODE}')";
+        whereCond = "<criteria oper=\"AND\" >" + whereCond + 
+                         "<criteria oper=\"OR\" >"+
+                              "<criterion field=\"VE_CREUSER\" oper=\"EQ\" >${se.ARCH_ENV_USER_ALT_USERCODE}</criterion>" +
+                              "<criterion field=\"VE_MODUSER\" oper=\"EQ\" >${se.ARCH_ENV_USER_ALT_USERCODE}</criterion>"+
+                         "</criteria>"+
+                    "</criteria>";
+	  </if>
+	  <if TableName == "BOITE">
+		//whereCond = whereCond + " and (BT_CREUSER = '${se.ARCH_ENV_USER_ALT_USERCODE}' or BT_MODUSER = '${se.ARCH_ENV_USER_ALT_USERCODE}')";
+        whereCond = "<criteria oper=\"AND\" >" + whereCond + 
+				        "<criteria oper=\"OR\" >"+
+				             "<criterion field=\"BT_CREUSER\" oper=\"EQ\" >${se.ARCH_ENV_USER_ALT_USERCODE}</criterion>" +
+				             "<criterion field=\"BT_MODUSER\" oper=\"EQ\" >${se.ARCH_ENV_USER_ALT_USERCODE}</criterion>"+
+				        "</criteria>"+
+				   "</criteria>";
+	  </if>
+	  <if TableName == "DOSSIER" || TableName == "DOCUMENT">
+		//whereCond = whereCond + " and (DC_CREUSER = '${se.ARCH_ENV_USER_ALT_USERCODE}}' or DC_MODUSER = '${se.ARCH_ENV_USER_ALT_USERCODE}}')";
+        whereCond = "<criteria oper=\"AND\" >" + whereCond + 
+				        "<criteria oper=\"OR\" >"+
+				             "<criterion field=\"DC_CREUSER\" oper=\"EQ\" >${se.ARCH_ENV_USER_ALT_USERCODE}</criterion>" +
+				             "<criterion field=\"DC_MODUSER\" oper=\"EQ\" >${se.ARCH_ENV_USER_ALT_USERCODE}</criterion>"+
+				        "</criteria>"+
+				   "</criteria>";
+	  </if>
+	  }
+
+      //whereCond = "(" + whereCond +searchQuery + ")";
+      whereCond = "<criteria oper=\"AND\" >" + whereCond +searchQuery +  "</criteria>";
+
+	  vurl += "&Where=" + whereCond + "&ContextParams=R.LIST.OrderBy=" + OrderCond;
+	  vurl += ";R.LIST.MaxRows=50;R.ONCLICK_TARGET=assoctlb;R.ONCLICK_SRC=listElem&Template=apps/ARCHIVES/Templates/core_ui/Records/gIdents";
+	  window.open( vurl, 'listElem');
+
+	  //for security check :
+      var sec1 = "${TableName}" + '${TableName}';
+
+	  window.open("SetAttribute?Template=apps/ARCHIVES/Templates/core_ui/blank&Name="+"${TableName}"+"_ASSOC_FILTER_PREF&Value="+ creator, "hframe");
+
+	  refreshAssocTlb()
+
+  }
+
+  function refreshAssocTlb() {
+      var done = false;
+
+	  if (findFrame('assoctlb')) {
+		  if (findFrame('assoctlb').clickedOnTableElem) {
+				findFrame('assoctlb').clickedOnTableElem( "");
+				done = true;
+		  }
+	  }
+
+	  if (!done) {
+	   setTimeout(refreshAssocTlb, 500);
+	  }
+  }
+
+    </script>
+  </HEAD>
+
+	  <if TableName == "VERSEMENT">
+  <assign f1 = "${se.VERSEMENT_ASSOC_STATE_PREF}">
+  <assign f2 = "${se.VERSEMENT_ASSOC_FILTER_PREF}">
+	<assign lab = "${tr.FreeTransfer}">
+	  </if>
+	  <if TableName == "BOITE">
+  <assign f1 = "${se.BOITE_ASSOC_STATE_PREF}">
+  <assign f2 = "${se.BOITE_ASSOC_FILTER_PREF}">
+	<assign lab = "${tr.FreeBoxes}">
+	  </if>
+	  <if TableName == "DOSSIER">
+  <assign f1 = "${se.DOSSIER_ASSOC_STATE_PREF}">
+  <assign f2 = "${se.DOSSIER_ASSOC_FILTER_PREF}">
+	<assign lab = "${tr.FreeFolder}">
+	  </if>
+	  <if f1 == "">
+		<assign f1 = "_">
+	  </if>
+	  <if f2 == "">
+		<assign f2 = "SERVICE">
+	  </if>
+
+<body onload="changed()">
+    <table border="0px" width="100%" cellpadding="0" cellspacing="0">
+        <tr style="background-color: #F3F3F3; height: 20px;">
+            <td colspan="2">
+                <h3 style="height: 15px; float: left; margin-left: 20px; margin-top: 5px;">${lab}</h3>
+                <if withFilter !="no">
+                <div id="dynsearchmenu" style="float: right; margin-right: 10px; position: relative;">
+                    <input id="filtertext"
+                        onkeypress="filterKeyPressed(event.keyCode)"
+                        style="height: 22px; font-size: 12px; width: 160px; float: right; padding: 1px;"
+                        "value="${SearchWord}" onfocus="this.value='';"
+                        type="text">
+                    <img src="icons/icon16/icon_search.png"
+                        style="position: absolute; left: 190px; top: 7px; float: right; z-index: 50;"
+                        onclick="filterSearch()" title="${tr.Search}">
+                </div>
+                </if>
+            </td>
+        </tr>
+        <tr>
+            <td align="center" style="vertical-align: middle" width="50%">
+                <if TableName=="VERSEMENT">${tr.Versements} : </if>
+                <if TableName=="BOITE">${tr.Boxes} : </if>
+                <if TableName=="DOSSIER"> ${tr.Folders} : </if>
+                <select id="stateflt" name="stateflt" onchange="changed()" style="vertical-align: middle">
+                    <option value="_"<if f1=="_" >selected="selected"</if>>${tr.All} </option>
+                    <if TableName=="VERSEMENT">
+                    <option value="PREVAL"<if f1=="PREVAL" >selected="selected"</if>>${tr.PreValidatedOnly} </option>
+                    </if>
+                    <option value="UNVAL"<if f1=="UNVAL" >selected="selected"</if>>${tr.UnvalidatedOnly} </option>
+                </select>
+            </td>
+            <td align="center" style="vertical-align: middle">
+                ${tr.Department} : 
+                <select id="creatflt" name="creatflt" onchange="changed()" style="vertical-align: middle">
+                    <option value="_"<if f2=="_" >selected="selected"</if>>${tr.All} </option>
+                    <option value="SERVICE"<if f2=="SERVICE" >selected="selected"</if>>${tr.Department} </option>
+                    <option value="USER"<if f2=="USER" >selected="selected"</if>>${tr.User} </option>
+                </select>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

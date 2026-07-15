@@ -1,0 +1,319 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<!-- Version  : $Revision: 1.4 $ -->
+     <!-- Template : ${Template}           -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="apps/everlinked/scripts/tools.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/document/documentsList.js"></script>
+<title>${tr.DocumentsList}</title>
+ <style>
+ html, body {
+        font:normal 12px verdana;
+        margin:0;
+        padding:0;
+        border:0 none;       
+        height:100%;
+      scrollbar-face-color: #73A1E0;
+	scrollbar-shadow-color: #D3E1F1;
+	scrollbar-highlight-color: #D3E1F1;
+	scrollbar-3dlight-color: #D3E1F1;
+	scrollbar-darkshadow-color: #D3E1F1;
+	scrollbar-track-color: #D3E1F1;
+	scrollbar-arrow-color: #D3E1F1;}
+    }
+  .icon_add {
+    background-image:url(apps/everlinked/images/add.gif) !important;
+	}  
+ .header{
+ background-color:#E6E6E6
+}    
+ .document{
+ height:20px;
+ background-color:#E6E6E6
+}  
+ </style>   
+<script>
+function Lock(uri,docId){
+	var url = "ELUtilities?Service=Documents&action=Lock&URI="+uri+"&SpaceId=${fmroot.el.Documents.@SpaceId._text}";
+	var retemp = SendXmlHttp(url);
+	var xmlDoc = XmlDocument.create();
+	try{
+         xmlDoc.loadXML(retemp);
+        var root=xmlDoc.getElementsByTagName('el')[0]
+		var result=root.getElementsByTagName('Result')[0]
+        if(result.firstChild.nodeValue!="done"){
+            alert(result.firstChild.nodeValue);     
+        }else{
+			document.getElementById('div_icons_lock_'+docId).style.display="block";
+			document.getElementById('div_icons_unlock_'+docId).style.display="none";
+			if(document.getElementById('lock_'+docId)!=null){
+			document.getElementById('lock_'+docId).style.display="none"; }
+        }
+    }catch(e){
+            alert(e.message); 
+        }
+}
+
+function unLock(uri,docId){
+	var url = "ELUtilities?Service=Documents&action=unLock&URI="+uri+"&SpaceId=${fmroot.el.Documents.@SpaceId._text}";
+	var retemp = SendXmlHttp(url);
+	var xmlDoc = XmlDocument.create();
+	try{
+        xmlDoc.loadXML(retemp);
+        var root=xmlDoc.getElementsByTagName('el')[0]
+		var result=root.getElementsByTagName('Result')[0]
+        if(result.firstChild.nodeValue!="done"){
+            alert(result.firstChild.nodeValue);     
+        }else{
+			document.getElementById('div_icons_lock_'+docId).style.display="none";
+			document.getElementById('div_icons_unlock_'+docId).style.display="block";
+			if(document.getElementById('unlock_'+docId)!=null){
+			document.getElementById('unlock_'+docId).style.display="none"; }
+	    }
+    }catch(e){
+            alert("error"); 
+        }
+}
+
+function viewHistory(docURI){
+	openNewWindow('${tr.History}',"Doc?Action=GetDocHistory&Template=apps/everlinked/templates/document/documentHistory.htm&DocURI="+docURI,false,'',400,300);
+}
+
+function Delete(docId,docName,docExt,docUri ){
+	 if(confirm("${tr.AreYouSureYouWantToDelete} \""+ESdecode(docName)+"\" ?")){
+		var keys="getUrlViewDoc('"+docExt+"','"+docUri
+		var url="ELUtilities?Service=gen&action=Search&type=Wiki&keys="+keys+"&searchType=SQL"
+		var retemp = SendXmlHttp(url);
+		var xmlDoc = XmlDocument.create();
+		xmlDoc.loadXML(retemp);
+		var wikiCount=xmlDoc.getElementsByTagName("SearchResult")[0].getAttribute("count_wiki")
+		if(wikiCount != "0"){
+			var wikiTitles="";
+			for(var j=0;j<xmlDoc.getElementsByTagName("WikiPagesImpl").length;j++){
+				if(wikiTitles == ""){
+					wikiTitles = ESdecode(xmlDoc.getElementsByTagName("WikiPagesImpl")[j].getElementsByTagName("title")[0].getAttribute("jsValue"));
+				}else{
+					wikiTitles += ","+ESdecode(xmlDoc.getElementsByTagName("WikiPagesImpl")[j].getElementsByTagName("title")[0].getAttribute("jsValue"));
+				}
+			}
+			alert("${tr.YouCannotDeleteTheSelectedDocumentItIsReferencedByTheWikiPage(s)} "+wikiTitles)
+		}else{
+			var deleteUrl="ELUtilities?Service=Documents&action=DeleteDoc&URI="+docUri+"&SpaceId=${fmroot.el.Documents.@SpaceId._text}&DocumentId="+docId;
+			var retemp = SendXmlHttp(deleteUrl);
+			var xmlDoc = XmlDocument.create();
+			try{
+				xmlDoc.loadXML(retemp);
+				var root=xmlDoc.getElementsByTagName('el')[0]
+				var result=root.getElementsByTagName('Result')[0]
+				if(result.firstChild.nodeValue!="done"){
+					alert(result.firstChild.nodeValue);     
+				}else{
+					window.location.href= "ELUtilities?Service=Documents&action=getDocuments&Template=apps/everlinked/templates/document/gridView.htm&Limit=${Limit}&page=${fmroot.el.Documents.PAGES.@page._plaintext}&SpaceId=${fmroot.el.Documents.@SpaceId._text}&Category=${fmroot.el.@filterId._text}";
+				}
+			}catch(e){
+				alert(e); 
+			}
+		
+		}
+	}
+}
+
+function SendXmlHttp(sURL,sData, bAsync) //it works with FIREFOX and IE
+	{
+		var rtVal = "";
+		if (bAsync == null) 
+						bAsync = false;
+		var xmlHttp = XmlHttp.create();
+		xmlHttp.open("POST", sURL, bAsync);
+		var LikeNetScape = /Netscape/i;
+		if (LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) 
+		{
+			xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); // Netscape Browser
+			xmlHttp.setRequestHeader('charset','UTF8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send(sData);
+		}  
+		else
+		{
+			xmlHttp.setRequestHeader('charset', 'UTF-8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send();
+		}                              
+		if (!bAsync) 
+			rtVal = xmlHttp.responseText;
+		return rtVal;
+	}		
+
+function addVersion(docId,docName){
+	var objTD = document.getElementById("td_"+docId);
+	var docURI=objTD.getAttribute("_revisionURI")
+	var realDocName=objTD.getAttribute("_fileName")
+	var docDBName=objTD.getAttribute("_recDBName")
+	var docDBTable=objTD.getAttribute("_recDBTable")
+	var esFileId=objTD.getAttribute("_esFileId")
+	var fileExt=objTD.getAttribute("_fileExt")
+	var revisionID=objTD.getAttribute("_revisionId")
+	var docDescription=objTD.getAttribute("_docDesc")
+	
+	var sUrl="ShowPage?RealDocName="+realDocName
+			+"&DocDBName="+docDBName
+			+"&DocDBTable="+docDBTable
+			+"&DocURI="+docURI
+			+"&UseFM=yes"
+			+"&Service=Documents"
+			+"&action=addVersion"
+			+"&DocumentId="+docId
+			+"&DocName="+docName
+			+"&esFileId="+esFileId
+			+"&FileExt="+fileExt
+			+"&RevisionID="+revisionID
+			+"&DocDescription="+docDescription
+			+"&SpaceId=${fmroot.el.Documents.@SpaceId._text}"
+			+"&Template=apps/everlinked/templates/document/documentVersion.htm"
+			+"&uploadMode=JApplet"
+	openNewWindow('${tr.AddVersion}',sUrl,false,'',600,350);
+}
+
+function editDocumnet(docURI){
+	openNewWindow('${tr.EditDocument}',"ELUtilities?Service=Documents&action=getDocToEdit&Template=apps/everlinked/templates/document/editDocument.htm&SpaceId=${fmroot.el.Documents.@SpaceId._text}&URI="+docURI,false,'',500,400);
+}
+
+function addDocument(){
+	openNewWindow("${tr.AddDocument}","ELUtilities?Service=Category&action=list&Template=apps/everlinked/templates/document/insertDocument.htm&SpaceId=${fmroot.el.Documents.@SpaceId._text}",false,'icon_add',400,300);
+}
+
+function getUrlViewDoc(extension,docURI,dockey) {
+    var url = 'ShowPage?UseFM=yes&Template=Templates/ais/frmAis.htm&Location=' + docURI + '&Scale=FULLWIDTH';
+    var page = "1";
+    switch (extension) {
+      case "SVG" :
+        url += '&Format=application/pdf';
+      case "SVG" :
+      case "PDF" :
+      case "TIF" :
+    }
+    url += "&Page="+ page;
+    switch (extension) {
+		case "MOV" :
+		case "AVI" :
+		case "WMA" :
+		url = "GetVideo?UniqueKeyValue="+ docKey;
+		break;
+      }
+    openNewWindow("${tr.DocumentView}",url,false,'',800);  
+    return url;
+}
+
+function reload(){
+	if(parent.openViewMode){
+		parent.openViewMode(null,null,null,-1,-1)
+	}else{
+		document.location.reload();
+	}
+}
+function sendParentSignal(){
+	var curpage ='${fmroot.el.Documents.PAGES.@page._plaintext}';
+	var totalPages='${fmroot.el.Documents.PAGES._plaintext}';
+	if(curpage.length !=0 && totalPages.length != 0){
+		if(parent){
+			parent.onDetailsFrameLoad(curpage,totalPages)
+		}
+	}
+}
+</script>
+</head>
+<body scroll="true" onload="sendParentSignal()" csPage="${fmroot.el.Documents.PAGES.@page._plaintext}">
+<if fmroot.el.Documents.DocFile>
+	<div id="documents">
+			<list fmroot.el.Documents.DocFile as document>
+				<tr>
+					<table border="0" width="100%" cellpadding="0" cellspacing="0">
+						<tr class="document">
+							<td width="20px">
+								 <if document.esFileId._text=="">
+										<img src="apps/everlinked/images/i_warn.gif" title="${tr.DocumentMightbeMissingFile}"/>
+								 <else>
+									<img src="icons/icon16/doc_view.gif" style="cursor: pointer;" onclick="getUrlViewDoc('${document.Document.Revisions.Revision.File.Extension._text}','${document.Document.Revisions.Revision.URI._text}','${document.Document.Revisions.Revision.ID._text}');"/>
+								</if>
+							</td>
+							<td align="left" width="100px">
+								<if document.@userRight._text=="1" ||document.@userRight._text=="2">
+									<if document.Document.Revisions.Revision.Status._text=="ready">
+										<div id="lock_${document.id._text}">
+											<img src="icons/icon16/lock.gif" title="${tr.Lock}" style="cursor: pointer;"/ onclick="Lock( '${document.Document.Revisions.Revision.URI._text}','${document.id._text}')">
+										</div>
+									<elseif  document.Document.Revisions.Revision.Status._text=="locked"&&document.Document.Revisions.Revision.LockUser._text == "${se.usercode}">
+										<div id="unlock_${document.id._text}" style="display:block">
+											<img src="icons/icon16/lock_open.gif" title="${tr.Unlock}" style="cursor: pointer;"/ onclick="unLock( '${document.Document.Revisions.Revision.URI._text}','${document.id._text}')"/>
+											<img src="apps/everlinked/images/version.gif" title="${tr.NewVersion}" style="cursor: pointer;"/ onclick="addVersion('${document.id._text}','${document.name.@jsValue._text}')"/>
+											<img src="icons/icon16/doc_write.gif" title="${tr.Edit}" style="cursor: pointer;"/ onclick="editDocumnet('${document.getDocs._text}')"/>
+											<img src="apps/everlinked/images/history.gif" title="${tr.ViewHistory}" style="cursor: pointer;"/ onclick="viewHistory('${document.Document.Revisions.Revision.URI._text}')"/>
+											<img src="apps/everlinked/images/delete.gif" title="${tr.Delete}" style="cursor: pointer;" onclick="Delete('${document.id._text}','${document.name.@jsValue._text}','${document.Document.Revisions.Revision.File.Extension._text}','${document.Document.Revisions.Revision.URI._text}');"/>
+										</div>
+									<else>
+										<div id="lock_${document.id._text}">
+											<img src="icons/icon16/lock_open.gif"  title="${tr.Locked}">${tr.LockedBy} ${document.Document.Revisions.Revision.LockUser._text} 
+										</div>
+									</if>
+										
+									<div id="div_icons_lock_${document.id._text}" style="display:none">
+										<img src="icons/icon16/lock_open.gif" title="${tr.Unlock}" style="cursor: pointer;"/ onclick="unLock( '${document.Document.Revisions.Revision.URI._text}','${document.id._text}')"/>
+										<img src="apps/everlinked/images/version.gif" title="${tr.NewVersion}" style="cursor: pointer;"/ onclick="addVersion('${document.id._text}','${document.name.@jsValue._text}')"/>
+										<img src="icons/icon16/doc_write.gif" title="${tr.Edit}" style="cursor: pointer;"/ onclick="editDocumnet('${document.getDocs._text}')"/>
+										<img src="apps/everlinked/images/history.gif" title="${tr.ViewHistory}" style="cursor: pointer;"/ onclick="viewHistory('${document.Document.Revisions.Revision.URI._text}')"/>
+										<img src="icons/icon16/doc_delete.gif" title="${tr.Delete}" style="cursor: pointer;" onclick="Delete('${document.id._text}','${document.name.@jsValue._text}','${document.Document.Revisions.Revision.File.Extension._text}','${document.Document.Revisions.Revision.URI._text}');"/>
+									</div>
+									<div id="div_icons_unlock_${document.id._text}" style="display:none">
+										<img src="icons/icon16/lock.gif" title="${tr.Lock}" style="cursor: pointer;"/ onclick="Lock( '${document.Document.Revisions.Revision.URI._text}','${document.id._text}')">
+									</div>
+									
+									<if document.Document.Revisions.Revision.LockUser._text == "${se.usercode}">
+										 <td id="td_${document.id._text}" 
+											_revisionURI="${document.Document.Revisions.Revision.URI._text}" _fileName="${document.Document.Revisions.Revision.File.Name._text}" 
+											_recDBName="${document.Document.Revisions.Revision.Record.DBName._text}" _recDBTable="${document.Document.Revisions.Revision.Record.DBTable._text}"
+											_esFileId="${document.Document.Revisions.Revision.ID._text}" _fileExt="${document.Document.Revisions.Revision.File.Extension._text}"
+											_revisionId="${document.Document.Revisions.Revision.ID._text}" _docDesc="${document.description.@jsValue._text}">
+										</td>
+									</if>
+								</if>
+							</td>
+							<td colspan="2" >
+								<B>${document.name._text}</B>
+								<if document.Document.Revisions.Revision.Category._text !="">
+									&nbsp;&nbsp;&nbsp;<i>${tr.FiledUnder}: ${document.Document.Revisions.Revision.Category._text}</i>
+								</if>
+							</td>
+						</tr>
+						<tr>
+							<td></td>
+							<td><b>${tr.Description} :</b></td>
+							<td>${document.description._text}</td>
+						</tr>
+						<tr>
+							<td></td>
+							<td><b>${tr.author} :</b></td>
+							<td>${document.authorId._text}</td>
+						</tr>
+						<tr>
+							<td></td>
+							<td><b>${tr.Version} :</b></td>
+							<td>${document.Document.Revisions.Revision.Version._text} ${document.Document.Revisions.Revision.creDate._text}</td>
+						</tr>
+					</table>
+				</tr>
+			</list>
+	</div>
+	<else>
+		<br>
+		<center style="color:red"><b>${tr.NoFilesFound}!</b></center>
+		<br>
+	</if>
+</body>
+</html>

@@ -1,0 +1,283 @@
+<HTML>
+<HEAD>
+<style>
+  table,a,td,font,body{
+    font-family:Tahoma,Sans-Serif;
+    font-size:12px;
+    color:#333333;
+    text-decoration:none;
+    font-weight:bold;
+  }
+  body{
+    background-color:#E7E7E7
+  }
+</style>
+<function subnString(src,beg,len)><compress>
+  <if (len &gt; 0) && (beg &lt; src?length)>
+    <assign dest=dest+src[beg]>
+    <call subnString(src,beg+1,len-1)>
+  </if>
+</compress></function>
+<function subString(src,beg)><compress>
+  <call subnString(src,beg,src?length-beg)>
+</compress></function>
+<assign ext="">
+<function getExt(str,len,i)>
+  <if len &gt; 0>
+    <if str[(len-i)]==".">
+      <assign ext str[(len-i)..len]>
+    <elseif i &lt; str?length>
+      <call getExt(src,zlen,(i+1))>
+    </if>
+  </if>
+</function>
+<function docType(key,src)><compress>
+  <assign zlen src?length-1>
+  <call getExt(src,zlen,1)>
+  <TD ALIGN="center" WIDTH="30">
+    <IMG CLASS="dim" BORDER="0" width="24"
+  	<switch ext>
+    <case ".doc"><case ".DOC">SRC="icons/icon48/docType_DOC.png"<break>
+    <case ".xls"><case ".XLS">SRC="icons/icon48/docType_XLS.png"<break>
+    <case ".ppt"><case ".PPT">SRC="icons/icon48/docType_PPT.png"<break>
+    <case ".pdf"><case ".PDF">SRC="icons/icon48/docType_PDF.png"<break>
+    <case ".txt"><case ".TXT">SRC="icons/icon48/docType_TXT.png"<break>
+    <case ".xml"><case ".XML">SRC="icons/icon48/docType_XML.png"<break>
+    <case ".xml"><case ".TIF">SRC="icons/icon48/docType_TIFF.png"<break>
+    <case ".htm"><case ".HTM"><case ".html"><case ".HTML">SRC="icons/icon48/docType_HTM.png"<break>
+    <case ".eml"><case ".EML">
+    <case ".msg"><case ".MSG">SRC="icons/icon48/docType_MSG.png"<break>
+    <default>SRC="icons/icon48/docType_generic.png"<break>
+  	</switch>
+    ALT="${src}" csKey="${key}" csURL="${answer.hitsrc}" ONCLICK="fShowFile(this);"/>
+  </TD>
+</compress></function>
+<SCRIPT LANGUAGE="JavaScript" TYPE="text/javascript">
+     function fSubmit(sType) {
+        var vQuery = "";
+        var queryText = "";
+        var vForm = document.forms.work;
+        queryText = document.getElementById('Query_Simple').value.replace(/\s\s+/g," ").replace(/(^\s+|\s+$)/, "");
+        vQuery = '(cs_contents:(' + queryText + ')) OR (cs_docs:(' + queryText + ')) OR (cs_annots:(' + queryText + '))'; 
+        vForm.Query.value = vQuery;
+        vForm.submit();
+      }
+      
+      function fGetTitle(vKey,vTableName,vDBName) {
+		var vTitle = null;
+		var strURL=  "GetRecords?DBName=" + vDBName + "&TableName=" + vTableName + "&Code=" + vKey + "&FieldList=all";
+	    var xmlHttp = XmlHttp.create();
+	    xmlHttp.open("POST", strURL, false);
+	    xmlHttp.send(null);
+	    var doc = xmlHttp.responseXML;
+	    if (doc.documentElement) {
+	      var elts = doc.getElementsByTagName("record");
+    	  if (elts.length >0) {
+      			var vFields = elts.item(0).childNodes;
+					if (vFields.length > 0) {
+        				for (j=0;j<vFields.length;j++) {
+			          		 var vFieldName = vFields.item(j).nodeName;
+          		 			 if (vFieldName.substr(0,3) == 'TIT') {
+		          			    vTitle = vFields.item(j).firstChild.nodeValue;
+        			            return vTitle;
+        	 				 }
+      					}
+					}
+    	 }
+	   }
+	}
+	
+	function fSend(vPage) {
+        var vForm = document.forms.work;
+        vForm.Page.value = vPage;
+        vForm.submit();
+    }
+	
+	function fShowRecord(vObj) {
+        var sTable = vObj.getAttribute("csTableName");
+        var sKey = vObj.getAttribute("csKey");
+        var vUrl = "";
+        if (sTable == "MMSFILES") {
+          vUrl = "MMSAPI?Action=getMailInfos&uri=esmms://repository/" + sKey
+               + "&Template=mms/viewmail.htm&edit=false&mode=HTML";
+        } else {
+          vUrl = "GetRecords?Template=../mb/record.htm&DBName=" + vObj.getAttribute("csDBName")
+               + "&TableName=" + sTable + "&DBTable=" + sTable
+               + "&Code=" + sKey + "&DocsDBName=dPortal";
+        }
+        window.open(vUrl,'_self');
+    }
+    
+    
+   function fShowFile(vObj) {
+	   var acttion = 'GetDoc?FilePath=' + vObj.getAttribute('csURL');
+	   if(vObj.csURL.indexOf("GetPart?") == 0) {
+	 	  acttion = vObj.csURL;
+	   }
+        if (vObj.getAttribute('csKey') != "") window.open('GetDoc?UniqueKeyValue=' + vObj.getAttribute('csKey') + '&ShowPath=false&Download=false', '_self');
+        else window.open( acttion, '_self');
+   }
+</SCRIPT>
+</HEAD>
+<if Query && Query!="">
+<compress>
+<comment>
+<!--
+Répartition des enregistrement entre enregistrements et documents
+</comment>
+<assign docums=[]>
+<assign usedDocums=[]>
+<assign enregs=[]>
+<assign counter=0>
+<foreach answer in answers>
+ <if answer.TableName=="CSDOCS" || answer.type=="fs">
+  <assign docums=docums+[counter]>
+ <else>
+  <assign enregs=enregs+[counter]>
+ </if>
+ <assign counter=counter+1>
+</foreach>
+<comment>
+-->
+</comment>
+</compress>
+<BODY>
+<FORM ID="work" METHOD="get" ACTION="FTSearch" TARGET="_self">
+<INPUT TYPE="hidden" ID="Template" NAME="Template" VALUE="../mb/list.htm" />
+<INPUT TYPE="hidden" ID="Query"	NAME="Query" VALUE="${Query}" /> 
+<INPUT TYPE="hidden" ID="Page" NAME="Page" VALUE="${Page}" />
+<INPUT TYPE="hidden" ID="MaxRows" NAME="MaxRows" VALUE="10" />
+  <a href="GetRecords?Template=../mb/menu.htm"> <<&nbsp;${tr.BackToMenu}</a><br />
+  <br />
+  <table cellpadding="0" cellspacing="0" border="0" style="height:57px">
+    <tr>
+      <td style="background-image:url('mb/img/task_crnrLeft.gif');background-repeat:no-repeat;width:9px"></td>
+      <td style="background-color:#FFFFFF">
+        <INPUT ID="Query_Simple" NAME="Query_Simple"	SIZE="20" VALUE="${Query_Simple}" ONKEYPRESS="if (event.keyCode==13) fSubmit();" />
+        <input type="button" value="${tr.Search}" onClick="fSubmit()">
+      </td>
+      <td style="background-image:url('mb/img/task_crnrRight.gif');background-repeat:no-repeat;width:9px"></td>
+    <tr>
+  </table>
+</FORM>
+<br />
+<TABLE onkeyup="doKeyUp()" cellpadding="0" border="0" height="100%" cellspacing="0">
+	<assign counter=1><foreach enreg in enregs><assign answer=answers[enreg]>
+	<if answer.UKValue[0]=="'"><assign dest=""><call subnString(answer.UKValue,1,answer.UKValue?length-2)><else><assign dest=answer.UKValue></if>
+	<TR height="57px">
+    <TD style="background-image:url('mb/img/task_crnrLeft.gif');background-repeat:no-repeat;width:9px">&nbsp;</TD>
+		<TD style="background-color:#FFFFFF" COLSPAN="2" ALIGN="CENTER"><assign pertinence=(answer.hitscore?number)*100> <assign pertRest=100-pertinence>
+				&nbsp;<if pertinence &gt; 75><img src="mb/img/icn_3star.gif" title="pertinence : #{pertinence; m2}%">
+				<else><if pertinence &lt; 50><img src="mb/img/icn_1star.gif" title="pertinence : #{pertinence; m2}%">
+				<else><img src="mb/img/icn_2star.gif" title="pertinence : #{pertinence; m2}%"></if></if>&nbsp;&nbsp;  
+    </TD>
+		<TD>
+		<TABLE cellpadding="0" border="0" cellspacing="0" height="57px" style="background-color:#FFFFFF" width="100%">
+			<assign RecLevel=0>
+			<foreach field in answer.fields>
+				<if RecLevel==0>
+					<if field.name?upper_case!="DBNAME"	&& field.name?upper_case!="TABLENAME"&& 2 < field.hl_value?length>
+						<TR>
+						<TD colspan="2"><a csDBName="${answer.DBName}"
+						csTableName="${answer.TableName}" csKey="${dest}"
+						onClick="fShowRecord(this);" href="#">${field.name} :
+						${field.hl_value}</a></TD>
+						</TR>
+						<assign RecLevel = RecLevel+1>
+					</if>
+				</if>
+			</foreach>
+			<foreach docum in docums><assign fileName="">
+      <assign tableName=""><assign dbName=""><assign recordKey="'-1'">
+			<foreach field in answers[docum].fields>
+			<if field.name=="RECORDKEY"><assign recordKey=field.value></if>
+			<if field.name=="DOCNAME"><assign fileName=field.value></if>
+			<if field.name=="TABLENAME"><assign tableName=field.value></if>
+			<if field.name=="DBNAME"><assign dbName=field.value></if>
+			</foreach>
+			<if (dbName==answer.DBName) && (tableName==answer.TableName) && ((recordKey==answer.UKValue) || ("'"+recordKey+"'"==answer.UKValue))>
+			<assign usedDocums=usedDocums+[docum]>
+			<TR>
+				<TD>
+				<TABLE cellpadding="0" border="0" cellspacing="0">
+					<TR>
+						<TD WIDTH="1%">(</TD>
+						<TD>- <B>${fileName}</B> )</TD>
+					</TR>
+				</TABLE>
+				</TD>
+			</TR>
+			</if>
+			</foreach>
+		</TABLE>
+		</TD>
+    <TD style="background-image:url('mb/img/task_crnrRight.gif');background-repeat:no-repeat;width:9px">&nbsp;</TD>
+	</TR>
+  <TR>
+    <TD colspan="4">&nbsp;</TD>
+  </TR>
+	<assign counter=counter+1>
+	</foreach>
+	<if docums?size!=usedDocums?size>
+	<foreach docum in docums>
+	<assign answer=answers[docum]>
+	<if answer.type=="fs">
+	<TR>
+		<call docType("",answer.FileName)>
+		<TD><B>${answer.FileName}</B></TD>
+	</TR>
+	<assign counter=counter+1>
+	<else>
+	<assign boolContinue="true">
+	<foreach UsedDocum in usedDocums>
+	<if UsedDocum==docum>
+	<assign boolContinue="false">
+	<break>
+	</if>
+	</foreach>
+	<if boolContinue=="true">
+	<assign fileName="">
+	<assign recordKey="'-1'">
+	<assign tableName="">
+	<assign dbName="">
+	<foreach field in answers[docum].fields>
+	<if field.name=="RECORDKEY"><assign recordKey=field.value></if>
+	<if field.name=="DOCNAME"><assign fileName=field.value></if>
+	<if field.name=="TABLENAME"><assign tableName=field.value></if>
+	<if field.name=="DBNAME"><assign dbName=field.value></if>
+	</foreach>
+	<TR>
+		<TD WIDTH="20">${counter}</TD>
+		<call docType(answer.UKValue,fileName)>
+		<TD>
+		<TABLE BORDER="0" WIDTH="100%">
+			<TR>
+				<TD COLSPAN="3"><B>${fileName}</B></TD>
+			</TR>
+			<TR>
+				<TD WIDTH="13%" ALIGN="right">(</TD>
+				<TD>
+          <SCRIPT LANGUAGE="JavaScript" TYPE="text/javascript">
+							document.write(fGetTitle("${recordKey}","${tableName}","${dbName}"));
+   				</SCRIPT> - ${tr.AssociatedRecord} )
+        </TD>
+			</TR>
+		</TABLE>
+		</TD>
+	</TR>
+	<assign counter=counter+1>
+	</if></if></foreach></if>
+</TABLE>
+<font> ${tr.PageResults}&nbsp;:&nbsp; <assign	NextFunc=Page?number+1> <assign PrevFunc=Page?number-1>
+<assign MaxPage=0> <if Page?number !=1> <A HREF="javascript: fSend('${PrevFunc}')"><<&nbsp;${tr.Previous}</A>&nbsp;&nbsp;&nbsp;</if> 
+<foreach page in pages> 
+	<if page.PageNbr== Page><b>${Page}</b>&nbsp;&nbsp;<else><A HREF="javascript: fSend('${page.PageNbr}')">${page.PageNbr}</A>&nbsp;&nbsp;</if>
+	<assign MaxPage=MaxPage?number+1> 
+</foreach> 
+<if MaxPage &gt; 1> 
+	<if	Page?number !=MaxPage?number> &nbsp;<A HREF="javascript: fSend('${NextFunc}')">${tr.Next}&nbsp;>></A> </if>
+</if> 
+</font>
+</if>
+</BODY>
+</HTML>

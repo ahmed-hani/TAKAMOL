@@ -1,0 +1,922 @@
+<html>
+  <!-- template ${Template} -->
+  <head>
+  <!-- Version : $Revision: 1.76.2.1 $ -->
+  <title>${tr.EverSuite} - ${tr.AdministrationConsole}</title>
+  <meta http-equiv="pragma" content="no-cache"/>
+  <link rel="stylesheet" type="text/css" href="css/customDialogBox.css"/>
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/>  
+
+  <script type="text/javascript" src="scripts/jquery/jquery-1.9.0.js"></script>
+  <script type="text/javascript" src="scripts/jquery/execute.js"></script>
+  <script src="scripts/jquery-ui/js/jquery-ui-1.8.24.custom.min.js"></script>
+  <script src="scripts/jquery-ui/js/jquery-migrate-1.2.1.min.js"></script>
+  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+  <script language="JavaScript" src="scripts/Records/recordSetUtils.js"></script>
+
+  <script>
+//function used as a class to manage application, role and user inputs selections 
+//inputId : id of input on which user enters search criterion
+//targetURL: url of page to open (without dynamic parameter values)
+//resultSearchTargetId: id of html element on which we want to display result search
+function InputFilter(inputId, targetURL, resultSearchTargetId) {
+
+    this.id = inputId;
+    this.targetURL = targetURL;
+    this.resultSearchTargetId = resultSearchTargetId;
+    this.alreadyFocused = false;
+    
+    // simulate placeholder effect (cross-browser compatibility)
+    this.simulatePlaceholder=function(){
+        if(!this.alreadyFocused){
+            this.alreadyFocused=true;
+            $("#"+this.id).val("");
+        }
+    }
+
+    
+//  return correct url with input value to use)
+    this.getCompletedURL = function() {
+        return this.targetURL + $("#" + this.id).val().trim();
+    }
+    this.getFilteredResultsList = function() {
+        var popup=window.open(this.getCompletedURL(), this.resultSearchTargetId);
+        $("#" + this.resultSearchTargetId).css("display", "block");
+        
+        // avoid Chrome bug and keep focus on input after displaying results
+        // Task#109346 - IE9 compatibility : need to empty the input before focus to put the cursor at the end of the input 
+        var inputval = $("#" + this.id).val();
+        $("#" + this.id).val('');
+        popup.blur();
+        window.focus();
+        $("#" + this.id).focus();
+        $("#" + this.id).val(inputval);
+    }
+
+    this.setEvents = function() {
+        var instance = this;
+        $("#" + this.id).focus(function() {
+            instance.simulatePlaceholder();
+        });
+        $("#" + this.id).unbind("keyup").on("keyup", function() {
+            instance.getFilteredResultsList();
+        });
+    }
+}
+
+$(document).ready(function(){
+    var appInputFilter = new InputFilter("input_appfilter","CoreMng?Template=apps/core/templates/security/app/appFilteredList.htm&Category=Application&Action=list&FieldName=APPNAME,APPDESC,APPCAPTION,APPTITLE&Filter=","iframe_filteredapplist");
+    var roleInputFilter = new InputFilter("input_rolefilter","CoreMng?Template=apps/core/templates/security/role/roleFilteredList.htm&Category=Role&Action=list&FieldName=NAME,DESCRIPTION&Filter=","iframe_filteredrolelist");
+    var userInputFilter = new InputFilter("input_userfilter","CoreMng?Template=apps/core/templates/security/user/userFilteredList.htm&isConsole=true&Category=User&Action=list&FieldName=FIRSTNAME,LASTNAME,USERCODE&Filter=","iframe_filtereduserlist");
+
+    appInputFilter.setEvents();
+    roleInputFilter.setEvents();
+    userInputFilter.setEvents();
+});
+
+   var curApp = "${AppName}";
+   var curAppKey = "${AppKey}";
+   var curRole = "${RoleName}";
+   var curRoleKey = "${RoleKey}";
+   var curUser = "${UserCode}";
+   var curUserKey = "${UserKey}";
+
+
+     function openOptions(zDiv, originDiv){
+       var divState = document.getElementById(zDiv).style.display;
+       if(divState == "block"){
+        document.getElementById(zDiv).style.display = "none";
+        originDiv.className = "admcns_optionsOpen";
+      }else{
+        document.getElementById(zDiv).style.display = "block";
+        originDiv.className = "admcns_optionsClose";
+      }
+     }
+
+     function setCurValue(zObj,zValue){
+       if(zObj == "app"){
+         curApp = zValue;
+         var appSelect =document.getElementById('selectApp');
+         var dKeyValue = appSelect.options[appSelect.selectedIndex].getAttribute('csKey');
+         curAppKey = dKeyValue;
+         writeCurSelection();
+       }
+       if(zObj == "role"){
+         curRole = zValue;
+         var roleSelect =document.getElementById('selectRole');
+         var dKeyValue = roleSelect.options[roleSelect.selectedIndex].getAttribute('csKey');
+         curRoleKey = dKeyValue;
+         writeCurSelection();
+       }
+       if(zObj == "user"){
+           curUser = zValue;
+           writeCurSelection();
+         }
+       checkAddSecurityToken();
+       window.location.href = window.__ESSecurity.addSecurityToken("GetRecords?Template=apps/core/templates/security/adminConsole/adminConsole.htm&MaxSize=${MaxSize}"
+       + "&AppName="+curApp+"&AppKey="+curAppKey
+       + "&RoleName="+curRole+"&RoleKey="+curRoleKey
+       + "&UserCode="+curUser);
+     }
+     function checkAddSecurityToken() {
+            if (!window.__ESSecurity){
+                window.__ESSecurity = {};
+            }
+            if (!window.__ESSecurity.addSecurityToken) {
+                window.__ESSecurity.addSecurityToken = donothing;
+            }
+          }
+          function donothing(url) {
+             return url;
+          }
+     function goApp(zUrl){
+       if(curApp != "" && curApp != "none"){
+         var wndTo = zUrl+"&MaxSize="+"${MaxSize}"+"&AppName="+curApp+"&AppKey="+curAppKey
+                     +"&RoleName="+curRole+"&RoleKey="+curRoleKey
+                     +"&UserCode="+curUser;
+         window.open(wndTo,'_self');
+       }else{
+         alert("${tr.PleaseChooseAnApp}");
+       }
+     }
+     function goRole(zUrl){
+       if(curRole != "" && curRole != "none"){
+         var wndTo = zUrl+"&MaxSize="+"${MaxSize}"+"&AppName="+curApp+"&AppKey="+curAppKey
+                     +"&RoleName="+curRole+"&RoleKey="+curRoleKey
+                     +"&UserCode="+curUser;
+         window.open(wndTo,'_self');
+       }else{
+         alert("${tr.PleaseChooseARole}");
+       }
+     }
+         function goModifRole(zUrl){
+       if(curRole != "" && curRole != "none"){
+         zUrl = zUrl+"&MaxSize="+"${MaxSize}"+"&AppName="+curApp+"&AppKey="+curAppKey
+                     +"&RoleName="+curRole+"&RoleKey="+curRoleKey
+                     +"&UserCode="+curUser;       
+       }    
+       window.open(zUrl,'_self');
+     }
+     function goUser(zUrl){
+       if(curUser != "" && curUser != "none"){
+         var wndTo = zUrl+"&AppName="+curApp+"&AppKey="+curAppKey
+                     +"&RoleName="+curRole+"&RoleKey="+curRoleKey
+                     +"&UserCode="+curUser;
+         window.open(wndTo,'_self');
+       }else{
+         alert("${tr.PleaseChooseAUser}");
+       }
+     }   
+         function userManage(zUrl){
+         var wndTo = zUrl+"&AppName="+curApp+"&AppKey="+curAppKey
+                     +"&RoleName="+curRole+"&RoleKey="+curRoleKey
+                     +"&UserCode="+curUser+"&userCount="+userlength+"&UseFM=yes";
+         window.open(wndTo,'_self');
+     }
+      function user_filters () {
+        var userSelect = document.getElementById('selectUser');
+        if(!userSelect){
+            var userSelect = document.getElementById('input_userfilter');
+            var userKey = userSelect.getAttribute('csKey');
+        }else{
+            var idxSelect = userSelect.selectedIndex;
+            if(idxSelect > 0){
+              var userKey = userSelect.options[idxSelect].getAttribute('csKey');
+            }           
+        }
+        var userForm = document.forms.user_filters;
+        var UserCode = userForm.Code;
+        UserCode.value = userKey;
+                if(UserCode.value != "undefined" && UserCode.value != ""){
+           userForm.submit();
+                }else{
+           alert("${tr.PleaseChooseAUser}");
+                }
+      }
+      function role_filters () {
+        var roleSelect = document.getElementById('selectRole');
+        if(!roleSelect){
+            roleSelect = document.getElementById('input_rolefilter');
+            var roleKey = roleSelect.getAttribute('csKey'); 
+        }else{
+            var idxSelect = roleSelect.selectedIndex;
+            if(idxSelect > 0){
+                var roleKey = roleSelect.options[idxSelect].getAttribute('csKey');
+            }
+        }
+        
+        var roleForm = document.forms.role_filters;
+        var RoleCode = roleForm.Code;
+        RoleCode.value = roleKey;
+                if(RoleCode.value != "undefined" && RoleCode.value != ""){
+           roleForm.submit();
+                }else{
+           alert("${tr.PleaseChooseARole}");
+                }
+      }
+            
+
+      function eAnimate(div){
+        var appState = document.getElementById("appDiv");
+        if(appState){
+            appState = appState.getAttribute("csStatus");
+        }
+        var appImg = document.getElementById("toggle_app");
+        var roleState = document.getElementById("roleDiv");
+        if(roleState){
+            roleState = roleState.getAttribute("csStatus");
+        }
+        var roleImg = document.getElementById("toggle_role");
+        var userState = document.getElementById("userDiv");
+        if(userState){
+            userState = userState.getAttribute("csStatus");
+        }
+        var userImg = document.getElementById("toggle_user");
+        var tableState = document.getElementById("tableDiv");
+        if(tableState){
+            tableState = tableState.getAttribute("csStatus");
+        }
+        var tableImg = document.getElementById("toggle_table");
+        var indexState = document.getElementById("indexDiv");
+        if(indexState){
+            indexState = indexState.getAttribute("csStatus");
+        }
+        var indexImg = document.getElementById("toggle_index");
+        var ihmState = document.getElementById("ihmDiv");
+        if(ihmState){
+            ihmState = ihmState.getAttribute("csStatus");
+        }
+        var ihmImg = document.getElementById("toggle_ihm");
+
+        if(div == "app"){
+           if(appState == "none"){
+             openDiv("app");
+                         appState = "block";
+                         appImg.src = "icons/icon16/toggle_minus.gif";
+           }else{
+             closeDiv("app");
+                         appState = "none";
+                         appImg.src = "icons/icon16/toggle_plus.gif";
+           }
+        }
+        if(div == "role"){
+           if(roleState == "none"){
+             openDiv("role");
+                         roleState = "block";
+                         roleImg.src = "icons/icon16/toggle_minus.gif";
+           }else{
+             closeDiv("role");
+                         roleState = "none";
+                         roleImg.src = "icons/icon16/toggle_plus.gif";
+           }
+        }
+        if(div == "user"){
+           if(userState == "none"){
+             openDiv("user");
+                         userState = "block";
+                         userImg.src = "icons/icon16/toggle_minus.gif";
+           }else{
+             closeDiv("user");
+                         userState = "none";
+                         userImg.src = "icons/icon16/toggle_plus.gif";
+           }
+        }
+        if(div == "table"){
+           if(tableState == "none"){     
+             openDiv("table");
+                         tableState = "block";
+                         tableImg.src = "icons/icon16/toggle_minus.gif";
+           }else{
+             closeDiv("table");
+                         tableState = "none";
+                         tableImg.src = "icons/icon16/toggle_plus.gif";
+           }
+        }
+        if(div == "index"){
+           if(indexState == "none"){     
+             openDiv("index");
+                         indexState = "block";
+                         indexImg.src = "icons/icon16/toggle_minus.gif";
+           }else{
+             closeDiv("index");
+                         indexState = "none";
+                         indexImg.src = "icons/icon16/toggle_plus.gif";
+           }
+        }
+        if(div == "ihm"){
+           if(ihmState == "none"){   
+             openDiv("ihm");
+                         ihmState = "block";
+                         ihmImg.src = "icons/icon16/toggle_minus.gif";
+           }else{
+             closeDiv("ihm");
+                         ihmState = "none";
+                         ihmImg.src = "icons/icon16/toggle_plus.gif";
+           }
+        }
+            }
+
+     function closeDiv(obj){
+         var section = obj+"Div";
+         var icon = "toggle_"+obj;
+         var sectionState = document.getElementById(section).getAttribute("csStatus");
+           if(sectionState == "block"){
+                 document.getElementById(section).setAttribute("csStatus", "none");
+                 $( "#"+section ).toggle( "blind" );
+                 document.getElementById(icon).src = "icons/icon16/toggle_plus.gif";
+           }
+      }
+      function openDiv(obj){
+           var section = obj+"Div";
+           var icon = "toggle_"+obj;
+           var sectionState = document.getElementById(section).getAttribute("csStatus");
+           if(sectionState == "none"){
+               document.getElementById(section).setAttribute("csStatus", "block");
+             $( "#"+section ).toggle( "blind" );
+             document.getElementById(icon).src = "icons/icon16/toggle_minus.gif";
+           }
+      }
+      
+      function getFilteredUserList(obj){
+          if(obj.length > 1){
+              var userstring = document.getElementById("input_userfilter").value;
+              var userURL = "CoreMng?Template=apps/core/templates/security/user/userFilteredList.htm&isConsole=true&Category=User&Action=list&FieldName=FIRSTNAME,LASTNAME,USERCODE";
+              userURL = userURL + "&Filter=" + userstring;
+
+              window.open(userURL,"iframe_filtereduserlist");
+              window.focus();
+              document.getElementById("input_userfilter").value = userstring;
+              document.getElementById("iframe_filtereduserlist").style.display = "block";
+          }
+      }
+      
+      function getFilteredRoleList(obj){
+          if(obj.length > 1){
+              var rolestring = document.getElementById("input_rolefilter").value;
+              var roleURL = "CoreMng?Template=apps/core/templates/security/role/roleFilteredList.htm&Category=Role&Action=list&FieldName=NAME,DESCRIPTION";
+              roleURL = roleURL + "&Filter=" + rolestring;
+
+              window.open(roleURL,"iframe_filteredrolelist");
+              window.focus();
+              document.getElementById("input_rolefilter").value = rolestring;
+              document.getElementById("iframe_filteredrolelist").style.display = "block";
+          }
+      }
+      
+      function getFilteredAppList(obj){
+          if(obj.length > 1){
+              var appstring = document.getElementById("input_appfilter").value;
+              var appURL = "CoreMng?Template=apps/core/templates/security/app/appFilteredList.htm&Category=Application&Action=list&FieldName=APPNAME,APPDESC,APPCAPTION,APPTITLE";
+              appURL = appURL + "&Filter=" + appstring;
+
+              window.open(appURL,"iframe_filteredapplist");
+              window.focus();
+              document.getElementById("input_appfilter").value = appstring;
+              document.getElementById("iframe_filteredapplist").style.display = "block";
+          }
+      }
+      
+      function closeAlliFrames(){
+          var ifrUser  = document.getElementById("iframe_filtereduserlist");
+          var ifrRole = document.getElementById("iframe_filteredrolelist");
+          var ifrApp = document.getElementById("iframe_filteredapplist");
+          
+          if(ifrUser){
+              ifrUser.style.display = "none";
+          }
+          if(ifrRole){
+              ifrRole.style.display = "none";
+          }
+          if(ifrApp){
+              ifrApp.style.display = "none";
+          }
+      }
+      
+      function writeCurSelection(){
+          if(curApp == ""){
+              var app_input = document.getElementById("input_appfilter");
+              if(app_input){
+                  app_input.value = curApp;
+              }else{
+                  document.getElementById("div_appselection_byselect").value = curApp;
+              }
+          }
+          if(curRole == ""){
+              var role_input = document.getElementById("input_rolefilter");
+              if(role_input){
+                  role_input.value = curRole;
+              }else{
+                  document.getElementById("div_roleselection_byselect").value = curRole;
+              }
+          }
+          if(curUser == ""){
+              var user_input = document.getElementById("input_userfilter");
+              if(user_input){
+                  user_input.value = curUser;
+              }else{
+                  document.getElementById("div_userselection_byselect").value = curUser;
+              }
+          }
+      }
+      
+      function fCallSelect(vObj){
+          var vURL;
+          var vTarget;
+          if(vObj == "App"){
+              vTarget = "ifr_list_app";
+          }
+          if(vObj == "Role"){
+              vTarget = "ifr_list_role";
+          }
+          if(vObj == "User"){
+              vTarget = "ifr_list_user";
+          }
+          vURL = "ShowPage?UseFM=yes&Template=apps/core/templates/security/adminConsole/createselect.htm&UseFM=yes&List="+vObj+"&UserCode="+"${UserCode}"+"&RoleName="+"${RoleName}"+"&RoleKey="+"${RoleKey}";
+        window.open(vURL,vTarget);        
+      }
+
+  <if !MaxSize> 
+    <assign MxSz = 15>
+  <else> 
+    <if MaxSize == ""> 
+      <assign MxSz = 15>
+    <else> 
+      <assign MxSz = MaxSize>
+    </if>
+  </if>
+  
+var maxSelectSize = (${MxSz})*1;
+
+	  function getCount(url){
+	    var retemp =SendXmlHttp(url);  
+		var xmlDoc = XmlDocument.create();
+		var objlength = 0;
+		try{
+		    xmlDoc.loadXML(retemp);
+		    var count =xmlDoc.getElementsByTagName('Count')[0];
+		    objlength = count.firstChild.nodeValue;
+			
+		}catch(e){
+		    alert("${tr.Error} \""+e+"\"");    
+		}
+		return objlength;
+	  }
+
+      var userlength = 0;
+      function initSelects(){
+        var applength = 0;
+        var rolelength = 0;
+
+        var appUrl = "CoreMng?Category=Application&Action=Count";
+        applength = getCount(appUrl);
+        if (applength < maxSelectSize){
+            fCallSelect("App");
+        }
+        
+        var userUrl = "CoreMng?Category=User&Action=Count";
+        userlength = getCount(userUrl);
+       	if (userlength < maxSelectSize){
+			fCallSelect("User");
+		}
+		
+		var roleUrl = "CoreMng?Category=Role&Action=Count";
+        rolelength = getCount(roleUrl);
+       	if (rolelength < maxSelectSize){
+			fCallSelect("Role");
+		}
+
+                 
+         /*User initialize*/
+         if(userlength >= maxSelectSize){
+           document.getElementById("div_userselection_loader").style.display = "none";
+           document.getElementById("div_userselection_byinput").style.display = "block";
+           document.getElementById("div_userselection_byselect").style.display = "none";
+         }else{
+           document.getElementById("div_userselection_loader").style.display = "none";
+           document.getElementById("div_userselection_byinput").style.display = "none";
+           document.getElementById("div_userselection_byselect").style.display = "block";            
+         }
+         
+         /*Role initialize*/
+         if(rolelength >= maxSelectSize){
+           document.getElementById("div_roleselection_loader").style.display = "none";
+           document.getElementById("div_roleselection_byinput").style.display = "block";
+           document.getElementById("div_roleselection_byselect").style.display = "none";
+         }else{
+           document.getElementById("div_roleselection_loader").style.display = "none";
+           document.getElementById("div_roleselection_byinput").style.display = "none";
+           document.getElementById("div_roleselection_byselect").style.display = "block";            
+         }
+         
+         /*App initialize*/
+         if(applength >= maxSelectSize){
+           document.getElementById("div_appselection_loader").style.display = "none";
+           document.getElementById("div_appselection_byinput").style.display = "block";
+           document.getElementById("div_appselection_byselect").style.display = "none";
+         }else{
+           document.getElementById("div_appselection_loader").style.display = "none";
+           document.getElementById("div_appselection_byinput").style.display = "none";
+           document.getElementById("div_appselection_byselect").style.display = "block";             
+         }
+      }
+      
+      function manageIndex(){
+          
+          $( "#dialog-hidden-label" ).show();
+          $( "#dialog-confirm" ).dialog({
+              resizable: false,
+              height:160,
+              modal: true,
+                  buttons: {
+                      "OK": function() {
+                          window.open('ShowPage?UseFM=yes&Template=apps/core/templates/security/adminConsole/IHM_frm.htm&AppName='+'${AppName}'+'&AppKey='+'${AppKey}'+'&RoleName='+'${RoleName}'+'&RoleKey='+'${RoleKey}'+'&UserCode='+'${UserCode}'+'&MaxSize='+'${MaxSize}','_self');
+                  },
+                  "${tr.opennewwindow}": function() {
+                      window.open('ShowPage?UseFM=yes&Template=apps/core/templates/security/adminConsole/IHM_frm.htm&AppName='+'${AppName}'+'&AppKey='+'${AppKey}'+'&RoleName='+'${RoleName}'+'&RoleKey='+'${RoleKey}'+'&UserCode='+'${UserCode}'+'&MaxSize='+'${MaxSize}','_popup');
+                      $( this ).dialog( "close" );
+                  }
+              }
+          });
+ 
+      }
+      
+      function indexManage(){
+          $( "#dialog-hidden-label" ).show();
+          $( "#dialog-confirm" ).dialog({
+              resizable: false,
+              height:160,
+              modal: true,
+                  buttons: {
+                      "OK": function() {
+                          window.open('ShowPage?UseFM=yes&Template=../apps/sis/templates/frmgen.htm&UseFM=yes&FromAdminConsole=yes&AppName='+'${AppName}'+'&AppKey='+'${AppKey}'+'&RoleName='+'${RoleName}'+'&RoleKey='+'${RoleKey}'+'&UserCode='+'${UserCode}'+'&MaxSize='+'${MaxSize}','_self');
+                  },
+                  "${tr.opennewwindow}": function() {
+                      window.open('ShowPage?UseFM=yes&Template=../apps/sis/templates/frmgen.htm&UseFM=yes&FromAdminConsole=yes&AppName='+'${AppName}'+'&AppKey='+'${AppKey}'+'&RoleName='+'${RoleName}'+'&RoleKey='+'${RoleKey}'+'&UserCode='+'${UserCode}'+'&MaxSize='+'${MaxSize}','_popup');
+                      $( this ).dialog( "close" );
+                  }
+              }
+          });
+      }      
+    </script>
+    <style>
+    div{
+        position:relative;
+    }
+    li{
+        text-align:left;
+        cursor:pointer;
+    }
+    .stepNum{
+      width: 30px;
+      font-size: 2em;
+      color: #606060;
+      text-align: right;
+    }
+    #iframe_filtereduserlist, #iframe_filteredrolelist, #iframe_filteredapplist{
+        z-index:50000;
+        background-color:#ffffff;
+        border:1px solid #dddddd;
+        position:absolute;
+        margin-top:0px !important;
+        top:42px;
+        width:248px;
+        -webkit-border-radius: 3px;
+        -moz-border-radius: 3px;
+        border-radius: 3px;
+    }
+    #currentSelection_user, #currentSelection_role{
+        color:#000000;
+        position:relative;
+        top:3px;
+        float:left;
+    }
+    #ifr_list_app, #ifr_list_role, #ifr_list_user{
+        display:none;
+    }*
+     </style>
+     
+</head>
+
+<body onload="initSelects();writeCurSelection();" onclick="closeAlliFrames();">
+
+<div id="dialog-confirm" title="${tr.LeaveConsole}">
+<p style="display:none;" id="dialog-hidden-label">${tr.CautionThisActionLeavesConsole}</p>
+</div>
+
+<iframe src="" name="ifr_list_app" id="ifr_list_app" style="background-color:#ffffff;"></iframe>
+<iframe src="" name="ifr_list_role" id="ifr_list_role" ></iframe>
+<iframe src="" name="ifr_list_user" id="ifr_list_user" ></iframe>
+
+<center>
+    <table width="90%" border="0" cellpadding="0" cellspacing="0" >
+    <assign catego_counter = 1>
+    <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSAPPS)}" == "yes" || "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${sd.SecurityDB},CSAPPS)}" == "yes" || "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.SecurityDB},CSAPPS)}" == "yes" || "${hasRight(DO_DELETEPERM,core,user,${se.usercode},${sd.SecurityDB},CSAPPS)}" == "yes">
+        <tr>
+            <td width="30px"><span class="stepNum">${catego_counter}.</span></td>
+            <td>
+            <if AppName != "" && AppName != undefined && AppName != "none">
+                <assign display = "block">
+                <assign toggle = "minus">
+            <else>
+                <assign display = "none">
+                <assign toggle = "plus">
+            </if>
+                <table width="100%" border="0" cellpadding="0" cellspacing="0">
+                    <tr>
+                        <th>
+                            <img src="icons/icon16/toggle_${toggle}.gif" style="margin-left:25px;margin-top:3px;cursor:pointer;float:left;" id="toggle_app" onclick="eAnimate('app');">
+                            <div style="float:left;position:relative;top:3px;">&nbsp;${tr.Applications} :&nbsp;</div>
+                            <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSAPPS)}" == "yes" >
+                                <div id="div_appselection_loader"  style="display:block;float:left;">
+                                    <img src="images/loadingbar.gif">
+                                </div>
+                                <div id="div_appselection_byinput" style="display:none;float:left;position:relative;">
+                                    <span>
+                                        <input type="text" style="width:250px;color:#5C5C5C;font-style:italic;font-size:0.9em;float:left;" value="<if AppName != ''>${AppName}<else>${tr.EnterYourSearchCriteria}</if>" id="input_appfilter" >
+                                        <img src="icons/icon16/icon_faq.png" style="cursor:help;float:left;margin-top:8px;margin-left:5px;" title="${tr.AdminConsole_SearchCriteriaApp}">
+                                    </span>
+                                    <iframe style="display:none;" width="250px" src="" id="iframe_filteredapplist" name="iframe_filteredapplist"></iframe>
+                                </div>
+                                <div id="div_appselection_byselect" style="display:none;"></div>
+                            </if>
+                        </th>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+        <tr>
+            <td width="30px">&nbsp;</td>
+            <td class="admcns_background">
+                <div style="display:${display};" class="appDiv" id="appDiv" csStatus="${display}">
+                    <div style="overflow:hidden" height="0">
+                        <ul>
+                        <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.SecurityDB},CSAPPS)}" == "yes" >
+                            <li><a href="javascript:window.open('GetRecords?Template=apps/ihm/templates/frameset.htm&UseFM=yes&Mode=CONF','_top');">${tr.CreateAnAppFromScratch}</a></li>
+                        </if>
+                        <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSAPPS)}" == "yes" >
+                            <li><a href="javascript:goApp('ShowPage?UseFM=yes&Template=apps/core/templates/security/adminConsole/controlpanel_frm.htm');">${tr.ApplicationOverView}</a></li>
+                        </if>
+                        <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSAPPS)}" == "yes" && "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLE)}" == "yes" && "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLEAPPS)}" == "yes" && "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLEAPPS)}" == "yes" >
+                            <li><a href="javascript:goApp('ShowPage?UseFM=yes&Template=apps/core/templates/security/adminConsole/app_affectRole.htm');">${tr.AffectRoleToApp}</a></li>
+                        </if>
+                        <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSAPPS)}" == "yes" && "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSMENU)}" == "yes" && "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.SecurityDB},CSAPPMENUS)}" == "yes" && "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${sd.SecurityDB},CSAPPMENUS)}" == "yes" >
+                            <li><a href="javascript:goApp('ShowPage?UseFM=yes&Template=apps/core/templates/security/adminConsole/app_affectMenu.htm');">${tr.adminConsole_EditMenu}</a></li>
+                        </if>
+                        <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSAPPS)}" == "yes" && "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSTABLES)}" == "yes" && "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${sd.SecurityDB},CSAPPTABLES)}" == "yes" && "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.SecurityDB},CSAPPTABLES)}" == "yes" >
+                            <li><a href="javascript:goApp('ShowPage?UseFM=yes&Template=apps/core/templates/security/adminConsole/app_affectTable.htm');">${tr.AddTables}</a></li>
+                        </if>
+                        <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.SecurityDB},CSAPPFORMS)}" == "yes" || "${hasRight(DO_DELETEPERM,core,user,${se.usercode},${sd.SecurityDB},CSAPPFORMS)}" == "yes" >
+                            <li><a href="javascript:goApp('ShowPage?UseFM=yes&Template=apps/core/templates/security/adminConsole/app_affectForms.htm');">${tr.AddDeleteForm}</a></li>
+                        </if>
+                        </ul>
+                    </div>
+                </div>
+            </td>
+        </tr>
+        <assign catego_counter = catego_counter + 1>
+    </if>
+    <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLE)}" == "yes" || "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLE)}" == "yes" || "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLE)}" == "yes" || "${hasRight(DO_DELETEPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLE)}" == "yes">
+        <tr>
+            <td width="30px"><span class="stepNum">${catego_counter}.</span></td>
+            <th>
+            <if RoleName != "" && RoleName != undefined && RoleName != "none">
+                <assign display = "block">
+                <assign toggle = "minus">
+            <else>
+                <assign display = "none">
+                <assign toggle = "plus">
+            </if>
+                <table width="100%" border="0" cellpadding="0" cellspacing="0">
+                    <tr>
+                        <th>
+                            <img src="icons/icon16/toggle_${toggle}.gif" style="margin-left:25px;margin-top:3px;cursor:pointer;float:left;" id="toggle_role" onclick="eAnimate('role');">
+                            <div style="float:left;position:relative;top:3px;">&nbsp;${tr.Roles}&nbsp;:&nbsp;</div>
+                            <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLE)}" == "yes" >
+                            <div id="div_roleselection_loader"  style="display:block;">
+                                <img src="images/loadingbar.gif">
+                            </div>
+                            <div id="div_roleselection_byinput" style="display:none;position:relative;float:left;">
+                                <span>
+                                    <input type="text" style="width:250px;color:#5C5C5C;font-style:italic;font-size:1em;float:left;" csKey="${RoleKey}" value="<if '${RoleName}' != ''>${RoleName}<else>${tr.EnterYourSearchCriteria}</if>" id="input_rolefilter">
+                                    <img src="icons/icon16/icon_faq.png" style="cursor:help;float:left;margin-top:8px;margin-left:5px;" title="${tr.AdminConsole_SearchCriteriaRole}">
+                                </span>
+                                <iframe style="display:none;" width="250px" src="" id="iframe_filteredrolelist" name="iframe_filteredrolelist"></iframe>
+                            </div>
+                            <div id="div_roleselection_byselect" style="display:none;float:left;"></div>
+                            </if>
+                        </th>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+        <tr>
+            <td width="30px">&nbsp;</td>
+            <td class="admcns_background">
+                <div style="display:${display};" class="roleDiv" id="roleDiv" csStatus="${display}">
+                    <div style="overflow:hidden" height="0">
+                        <ul>
+                        <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLE)}" == "yes" || "${hasRight(DO_DELETEPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLE)}" == "yes">
+                            <li><a href="javascript:goModifRole('ShowPage?UseFM=yes&Template=apps/core/templates/security/adminConsole/role_manage.htm&DBName=dPortal&UseFM=yes');">${tr.AddDeleteRole}</a></li>
+                        </if>
+                        <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLE)}" == "yes" >
+                            <li><a href="javascript:goRole('CoreMng?Template=apps/core/templates/security/adminConsole/roleoverview_frm.htm&Category=Role&Action=Report&MaxSize=${MaxSize}');">${tr.RoleOverview}</a></li>
+                        </if>
+                        <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSAPPS)}" == "yes" && "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLE)}" == "yes" && "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLEAPPS)}" == "yes" && "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLEAPPS)}" == "yes" >
+                            <li><a href="javascript:goRole('ShowPage?UseFM=yes&Template=apps/core/templates/security/adminConsole/role_affectApp.htm');">${tr.AffectAppToRole}</a></li>
+                        </if>
+                        <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSMENU)}" == "yes" && "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLE)}" == "yes" && "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLEMENUS)}" == "yes" && "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLEMENUS)}" == "yes" >
+                            <li><a href="javascript:goRole('ShowPage?UseFM=yes&Template=apps/core/templates/security/adminConsole/role_affectMenu.htm');">${tr.ManageMenuRole}</a></li>
+                        </if>
+                        <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSTABLES)}" == "yes" && "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLE)}" == "yes" && "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLETABLES)}" == "yes" && "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLETABLES)}" == "yes" >
+                            <li><a href="javascript:goRole('ShowPage?UseFM=yes&Template=apps/core/templates/security/adminConsole/role_affectTable.htm');">${tr.adminConsole_AddTable}</a></li>
+                        </if>
+                        <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLE)}" == "yes" && "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSUSER)}" == "yes" && "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${sd.SecurityDB},CSUSERROLES)}" == "yes" && "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.SecurityDB},CSUSERROLES)}" == "yes" >
+                            <li><a href="javascript:goRole('ShowPage?UseFM=yes&Template=apps/core/templates/security/adminConsole/role_affectUser.htm');">${tr.AffectUsersToRole}</a></li>
+                        </if>
+                        <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLEFORMS)}" == "yes" || "${hasRight(DO_DELETEPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLEFORMS)}" == "yes" >
+                            <li><a href="javascript:goRole('ShowPage?UseFM=yes&Template=apps/core/templates/security/adminConsole/role_affectForms.htm');">${tr.AddDeleteForm}</a></li>
+                        </if>
+                        <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.SecurityDB},CSFILTER)}" == "yes">
+                            <li><a href="javascript:role_filters();">${tr.adminConsole_AddFilter}</a></li>
+                        </if>
+                        </ul>
+                    </div>
+                </div>
+            </td>
+        </tr>
+        <assign catego_counter = catego_counter + 1>
+    </if>
+    <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSUSER)}" == "yes" || "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.SecurityDB},CSUSER)}" == "yes"  || "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${sd.SecurityDB},CSUSER)}" == "yes" || "${hasRight(DO_DELETEPERM,core,user,${se.usercode},${sd.SecurityDB},CSUSER)}" == "yes">
+        <tr>
+            <td width="30px"><span class="stepNum">${catego_counter}.</span></td>
+            <th>
+            <if UserCode != "" && UserCode != undefined && UserCode != "none">
+                <assign display = "block">
+                <assign toggle = "minus">
+            <else>
+                <assign display = "none">
+                <assign toggle = "plus">
+            </if>
+                <table width="100%" border="0" cellpadding="0" cellspacing="0">
+                    <tr>
+                        <th>
+                            <div style="margin-left:25px;margin-top:3px;float:left;">
+                                <img src="icons/icon16/toggle_${toggle}.gif" style="cursor:pointer;" id="toggle_user" onclick="eAnimate('user');">
+                            </div>
+                            <div style="position:relative;top:3px;float:left">&nbsp;${tr.Users}&nbsp;:&nbsp;</div>
+                            <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSUSER)}" == "yes" >
+                            <div id="div_userselection_loader"  style="display:loader;">
+                                <img src="images/loadingbar.gif">
+                            </div>
+                            <div id="div_userselection_byinput" style="display:none;float:left;position:relative;">
+                                <span>
+                                    <input type="text" style="width:250px;color:#5C5C5C;font-style:italic;font-size:11px;float:left;" csKey="${UserKey}" value="<if '${UserCode}' != ''>${UserCode}<else>${tr.EnterYourSearchCriteria}</if>" id="input_userfilter">
+                                    <img src="icons/icon16/icon_faq.png" style="cursor:help;float:left;margin-top:8px;margin-left:5px;" title="${tr.AdminConsole_SearchCriteriaUser}">
+                                </span>
+                                <iframe style="display:none;" width="250px" src="" id="iframe_filtereduserlist" name="iframe_filtereduserlist"></iframe>
+                            </div>
+                            <div id="div_userselection_byselect" style="display:none;float:left;"></div>
+                            </if>
+                        </th>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+        <tr>
+            <td width="30px">&nbsp;</td>
+            <td class="admcns_background">
+                <div style="display:${display};" class="userDiv" id="userDiv" csStatus="${display}">
+                    <div style="overflow:hidden" height="0">
+                        <ul>
+                        <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.SecurityDB},CSUSER)}" == "yes" || "${hasRight(DO_DELETEPERM,core,user,${se.usercode},${sd.SecurityDB},CSUSER)}" == "yes">
+                            <li><a href="javascript:userManage('ShowPage?UseFM=yes&Template=apps/core/templates/security/adminConsole/user_manage.htm&DBName=dPortal&UseFM=yes&MaxSize=${MaxSize}');">${tr.AddDeleteAUser}</a></li>
+                        </if>
+                        <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSUSER)}" == "yes" >
+                            <li><a href="javascript:goUser('CoreMng?Template=apps/core/templates/security/adminConsole/useroverview_frm.htm&Category=User&Action=Report&MaxSize=${MaxSize}');">${tr.UserOverView}</a></li>
+                        </if>
+                        <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSROLE)}" == "yes" && "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSUSER)}" == "yes" && "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${sd.SecurityDB},CSUSERROLES)}" == "yes" && "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.SecurityDB},CSUSERROLES)}" == "yes" >
+                            <li><a href="javascript:goUser('ShowPage?UseFM=yes&Template=apps/core/templates/security/adminConsole/user_affectRole.htm&MaxSize=${MaxSize}');">${tr.AffectRoleToUser}</a></li>
+                        </if>
+                        <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSMENU)}" == "yes" && "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSUSER)}" == "yes" && "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.SecurityDB},CSUSERMENUS)}" == "yes" && "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${sd.SecurityDB},CSUSERMENUS)}" == "yes" >
+                            <li><a href="javascript:goUser('ShowPage?UseFM=yes&Template=apps/core/templates/security/adminConsole/user_affectMenu.htm&MaxSize=${MaxSize}');">${tr.ManageUserMenu}</a></li>
+                        </if>
+                        <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.SecurityDB},CSFILTER)}" == "yes" || "${hasRight(DO_DELETEPERM,core,user,${se.usercode},${sd.SecurityDB},CSFILTER)}" == "yes">
+                            <li><a href="javascript:user_filters();">${tr.adminConsole_AddFilter}</a></li>
+                        </if>
+                        </ul>
+                    </div>
+                </div>
+            </td>
+        </tr>
+        <assign catego_counter = catego_counter + 1>
+    </if>
+    <if "${hasRight(DO_QUERYPERM,core,user,${se.usercode},${sd.SecurityDB},CSTABLES)}" == "yes" || "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.SecurityDB},CSTABLES)}" == "yes" || "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${sd.SecurityDB},CSTABLES)}" == "yes" || "${hasRight(DO_DELETEPERM,core,user,${se.usercode},${sd.SecurityDB},CSTABLES)}" == "yes">
+    <tr>
+        <td width="30px"><span class="stepNum">${catego_counter}.</span></td>
+        <th>
+            <table width="100%" border="0" cellpadding="0" cellspacing="0">
+                <tr>
+                    <td style="color:#000000;font-weight:bold;" width="100%">
+                        <img src="icons/icon16/toggle_plus.gif" style="margin-left:25px;margin-top:3px;cursor:pointer;" id="toggle_table" onclick="eAnimate('table');"><span style="position:relative;top:-3px;">&nbsp;${tr.Tables}</span>
+                    </td>
+                </tr>
+            </table>
+        </th>
+    </tr>
+    <tr>
+        <td width="30px">&nbsp;</td>
+        <td class="admcns_background">
+            <div style="display:none;" class="tableDiv" id="tableDiv" csStatus="none">
+                <div style="overflow:hidden" height="0">
+                    <ul>
+                        <li><a href="javascript:window.open('ShowPage?UseFM=yes&Template=apps/core/templates/tableManagement/metadatas/main.htm&amp;UseFM=yes&FromAdminConsole=yes&AppName='+'${AppName}'+'&AppKey='+'${AppKey}'+'&RoleName='+'${RoleName}'+'&RoleKey='+'${RoleKey}'+'&UserCode='+'${UserCode}'+'&MaxSize='+'${MaxSize}','_self')">${tr.TableManagement_MetaDada}</a></li>
+                        <li><a href="javascript:window.open('CoreMng?Category=Table&Action=List&Template=apps/core/templates/security/adminConsole/table_delete.htm&AppName='+'${AppName}'+'&AppKey='+'${AppKey}'+'&RoleName='+'${RoleName}'+'&RoleKey='+'${RoleKey}'+'&UserCode='+'${UserCode}'+'&MaxSize='+'${MaxSize}','_self')">${tr.TableDelete}</a></li>
+                    </ul>
+                </div>
+        </td>
+    </tr>
+    <assign catego_counter = catego_counter + 1>
+    </if>
+    <if "${hasRight(CREATE,sis,user,${se.usercode},${sd.dPortalDBName},CSFTPAR,'')}" == "yes" || "${hasRight(DELETE,sis,user,${se.usercode},${sd.dPortalDBName},CSFTPAR,'')}" == "yes" || "${hasRight(INIT,sis,user,${se.usercode},${sd.dPortalDBName},CSFTPAR,'')}" == "yes" || "${hasRight(BUILD,sis,user,${se.usercode},${sd.dPortalDBName},CSFTPAR,'')}" == "yes" || "${hasRight(MODIFY,sis,user,${se.usercode},${sd.dPortalDBName},CSFTPAR,'')}" == "yes" || "${hasRight(RIGHT,sis,user,${se.usercode},${sd.dPortalDBName},CSFTPAR,'')}" == "yes" || "${hasRight(INCINDEX,sis,user,${se.usercode},${sd.dPortalDBName},CSFTPAR,'')}" == "yes" || "${hasRight(INITALL,sis,user,${se.usercode},${sd.dPortalDBName},CSFTPAR,'')}" == "yes" || "${hasRight(BUILDALL,sis,user,${se.usercode},${sd.dPortalDBName},CSFTPAR,'')}" == "yes">
+    <tr>
+        <td width="30px"><span class="stepNum">${catego_counter}.</span></td>
+        <th>
+            <table width="100%" border="0" cellpadding="0" cellspacing="0">
+                <tr>
+                    <td style="color:#000000;font-weight:bold;" width="100%">
+                        <img src="icons/icon16/toggle_plus.gif" style="margin-left:25px;margin-top:3px;cursor:pointer;" id="toggle_index" onclick="eAnimate('index');">
+                        <span style="position:relative;top:-3px;">&nbsp;${tr.Index}</span>
+                    </td>
+                </tr>
+            </table>
+        </th>
+    </tr>
+    <tr>
+        <td width="30px">&nbsp;</td>
+        <td class="admcns_background">
+            <div style="display:none;" class="indexDiv" id="indexDiv" csStatus="none">
+                <div style="overflow:hidden" height="0">
+                    <ul>
+                        <li><a href="javascript:indexManage();">${tr.TableManagement_Index}</a></li>
+                    </ul>
+                </div>
+            </div>
+        </td>
+    </tr>
+    <assign catego_counter = catego_counter + 1>
+    </if>
+    <if "${hasRight(CORE_SECURITY.GETSECURITY,core,user,${se.usercode},${DBName},${TableName})}" == "yes">
+    <tr>
+        <td width="30px"><span class="stepNum">${catego_counter}.</span></td>
+        <th>
+            <table width="100%" border="0" cellpadding="0" cellspacing="0">
+                <tr>
+                    <td style="color:#000000;font-weight:bold;" width="100%">
+                        <img src="icons/icon16/toggle_plus.gif" style="margin-left:25px;margin-top:3px;cursor:pointer;" id="toggle_ihm" onclick="eAnimate('ihm');"><span style="position:relative;top:-3px;">&nbsp;${tr.IHMRights}</span>
+                    </td>
+                </tr>
+            </table>
+        </th>
+    </tr>
+    <tr>
+        <td width="30px">&nbsp;</td>
+        <td class="admcns_background">
+            <div style="display:none;" class="ihmDiv" id="ihmDiv" csStatus="none">
+                <div style="overflow:hidden" height="0">
+                    <ul>
+                        <li><a href="javascript:manageIndex();">${tr.EditIHMRights}</a></li>
+                    </ul>
+                </div>
+            </div>
+        </td>
+    </tr>
+    </if>
+  </table>
+</center>
+
+<form id="user_filters" action="GetRecords" target="_self">
+   <input type="hidden" name="Template" value="/apps/core/templates/security/user/filter/frmFilters.htm" />
+   <input type="hidden" name="Code"     value="" />
+   <input type="hidden" name="UseFM"     value="yes" />
+   <input type="hidden" name="Context"     value="AdminConsole" />
+   <input type="hidden" name="AppName"     value="${AppName}" />
+   <input type="hidden" name="AppKey"     value="${AppKey}" />
+   <input type="hidden" name="RoleName"     value="${RoleName}" />
+   <input type="hidden" name="RoleKey"     value="${RoleKey}" />
+   <input type="hidden" name="UserCode"     value="${UserCode}" />
+   <input type="hidden" name="MaxSize"     value="${MaxSize}" />
+</form>
+<form id="role_filters" action="GetRecords" target="_self">
+   <input type="hidden" name="Template" value="/apps/core/templates/security/role/filter/frmFilters.htm" />
+   <input type="hidden" name="Code"     value="" />
+   <input type="hidden" name="UseFM"     value="yes" />
+   <input type="hidden" name="Context"     value="AdminConsole" />
+   <input type="hidden" name="AppName"     value="${AppName}" />
+   <input type="hidden" name="AppKey"     value="${AppKey}" />
+   <input type="hidden" name="RoleName"     value="${RoleName}" />
+   <input type="hidden" name="RoleKey"     value="${RoleKey}" />
+   <input type="hidden" name="UserCode"     value="${UserCode}" />
+   <input type="hidden" name="MaxSize"     value="${MaxSize}" />
+</form>
+</body>
+</html>

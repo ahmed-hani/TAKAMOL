@@ -1,0 +1,480 @@
+<html <if "${se.language}"=="AR">  dir="rtl" <else> dir="ltr" </if>>
+  <head>
+     <!-- Version  : $Revision$ -->
+     <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>
+
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+    <script src="scripts/jquery-ui/js/jquery-1.6.2.min.js" type="text/javascript"></script>
+    <script>
+
+/* ------------------------------------------- */
+/*  variables et constantes                    */
+/* ------------------------------------------- */
+var strSepField = "¤";
+var strSepValue = ":";
+var CONST_TYPE_DOSSIER = "1";
+var CONST_TYPE_DOCUMENT = "2";
+
+$(function() {
+	//?Action=CommPretElemsInfos&DBName=&TableName=PRET&Template=
+	var params = {
+	    Action : "CommPretElemsInfos",
+	    DBName : "${DBName}",
+	    TableName : "PRET",
+	    Template : "/apps/ARCHIVES/Templates/core_ui/comm/inc_pretAddElemsInfos",
+	    elemType : "${elemType}",
+	    keys : "${keys}"
+	};
+	$.ajax({
+	  url: "Archives",
+	  type: "POST",
+	  data: params,
+	  dataType: "html",
+	  success: function (data) {
+		  $("#addElemsInfo").html(data);
+      }
+	});
+	
+});
+
+
+var vValue = "";
+function deletePret ( key) {
+
+    var frm = document.forms.delpret;
+  var strChamps = "";
+
+  if (key != "") {
+     frm.PretsCles.value = key;
+     frm.submit();
+  }
+
+}
+
+function mySelect(val, onoff, valideSaisieOnoff)
+{
+
+    var frm = document.forms.addelem;
+    
+    var keys = getLoanRequestElemsKeys();
+    if (keys && keys.length>0) {
+        if (frm.BoitesCles) {
+        	frm.BoitesCles.value = keys.join(",");
+        }
+        if (frm.DocsCles) {
+        	frm.DocsCles.value = keys.join(",");
+        }
+        
+        frm.PretCle.value = ""+val;
+        frm.Valide.value = ""+onoff;
+        frm.ValideSaisie.value = valideSaisieOnoff;
+    
+        frm.submit();
+    }
+    else {
+    	alert("${tr.YouMustSelectAtLeastOneRecord}");
+    }
+}
+
+function CreerDemande( onoff, valideSaisieOnoff)
+{
+    var frmaddpret = document.forms.addpret;
+    var libelle = frmaddpret.Libelle.value;
+    var note = frmaddpret.Notes.value;
+    
+    var keys = getLoanRequestElemsKeys();
+    if (keys && keys.length>0) {
+    	if (frmaddpret.BoitesCles) {
+    		frmaddpret.BoitesCles.value = keys.join(",");
+    	}
+    	if (frmaddpret.DocsCles) {
+    		frmaddpret.DocsCles.value = keys.join(",");
+    	}
+    	
+        frmaddpret.Valide.value = onoff;
+        frmaddpret.ValideSaisie.value = valideSaisieOnoff;
+    
+        var strChamps = "";
+        if (libelle != "") {
+            strChamps += "PRE_LIBELLE:" + libelle;
+            strChamps += "¤PRE_NOTE:" + note;
+    
+              frmaddpret.Champs.value = strChamps;
+    
+    
+              var util = document.getElementById("Utilisateur");
+              if (util) {
+                  frmaddpret.UserCode.value = util.value;
+                  document.forms.addelem.UserCode.value = util.value;
+              }
+              frmaddpret.submit();
+        } else {
+          alert ("${tr.MandatoryField}");
+          frmaddpret.Libelle.focus();
+          return;
+        }
+    }
+    else {
+    	alert("${tr.YouMustSelectAtLeastOneRecord}");
+    }
+}
+
+function getLoanRequestElemsKeys() {
+	var keys = new Array();
+    $(":checkbox:checked","#elemsRequestedLoan").each(function(index) {
+    	keys.push($(this).attr("csKey"));
+    });
+    return keys;
+}
+
+function checkAllChkBox() {
+    var checked = $("#chkAll").is(':checked');
+    $(":checkbox:enabled","#scrollableContent").each(function(index) {
+        $(this).prop("checked", checked);
+    });
+}
+
+function toogleCheck(obj) {
+    if( $(obj).is(':checked') ) {
+        $("#scrollableContent input[type='checkbox']").prop("checked", true);
+    }else {
+        $("#scrollableContent input[type='checkbox']").prop("checked", false);
+    }
+}
+
+function toisodate(ddd) {
+  var ret = "";
+  if (ddd.length >= 10) {
+        if ((ddd.substr(2, 1) == '/') && (ddd.substr( 5, 1) == '/')) {
+              ret = ddd.substr( 6, 4);
+              ret += ddd.substr( 3, 2);
+              ret += ddd.substr( 0, 2);
+            }
+    }
+    return ret;
+}
+
+function userChange() {
+  var frm = document.forms.addpret;
+  if (frm.PRE_CREUSER)
+      var user = frm.PRE_CREUSER.value;
+      var vUrl = "GetRecords?DBName="+"${DBName}"+"&TableName="+"${TableName}"+"&Template="+"${Template}"+"&elemType="+"${elemType}";
+      if (user != undefined) {
+          vUrl += "&user=" + user;
+      }
+      vUrl += "&keys="+"${keys}";
+  window.open( vUrl, '_self');
+}
+
+function CancelSubmit(e){
+  if(window.event){ //pour IE
+    e = window.event;
+  }
+  e.returnValue = false;
+  e.cancelBubble = true;
+  CreerDemande('off');
+}
+
+function doFillDureePret(cVal){
+    document.getElementById("DureePretHidden").value = cVal
+}
+
+function ongletNew() {
+	var tnew= document.getElementById("new");
+	var anew= document.getElementById("tab_link_new");
+	var tupdate = document.getElementById("update");
+	var aupdate = document.getElementById("tab_link_update");
+
+	tnew.className = "tabs_active";
+	anew.className = "tab_link_active";
+	tupdate.className = "tabs_center";
+	aupdate.className = "tab_link_inactive";
+
+	document.getElementById("divnew").style.display = "block";
+	document.getElementById("divupdate").style.display = "none";
+
+}
+
+function ongletUpdate() {
+	var tnew= document.getElementById("new");
+	var anew= document.getElementById("tab_link_new");
+	var tupdate = document.getElementById("update");
+	var aupdate = document.getElementById("tab_link_update");
+
+	tnew.className = "tabs_center";
+	anew.className = "tab_link_inactive";
+	tupdate.className = "tabs_active";
+	aupdate.className = "tab_link_active";
+
+	document.getElementById("divnew").style.display = "none";
+	document.getElementById("divupdate").style.display = "block";
+}
+
+
+
+    </script>
+  </head>
+<!--
+
+<if !user>
+<assign user = "${se.ARCH_ENV_USER_USERCODE}">
+</if>
+
+<params>
+  <param>
+<elemType>${elemType}</elemType>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <Mode>query</Mode>
+    <Where>${Where}</Where>
+    <OrderBy>${OrderBy}</OrderBy>
+    <FieldList>min</FieldList>
+    <generic>yes</generic>
+    <rs>records</rs>
+    <Count>yes</Count>
+    <MaxRows>200</MaxRows>
+    <command>select PRE_KEY, PRE_LIBELLE, PRE_NOTE from PRET where PRE_ETAT = '0' and PRE_CREUSER like '${se.ARCH_ENV_USER_USERCODE}' order by PRE_CREDATE desc</command>
+    <LinkType>both</LinkType>
+  </param>
+  <param>
+    <DBName></DBName>
+    <TableName>CSUSER</TableName>
+    <Mode>query</Mode>
+    <Where></Where>
+    <OrderBy></OrderBy>
+    <FieldList>min</FieldList>
+    <generic>yes</generic>
+    <rs>CSUSER</rs>
+    <Count>no</Count>
+    <MaxRows>999999</MaxRows>
+    <command>select USERCODE, FIRSTNAME,LASTNAME from CSUSER <if "${sd.UserFilterCondition}" != ""> where ${sd.UserFilterCondition}</if> order by FIRSTNAME,LASTNAME</command>
+    <LinkType>both</LinkType>
+  </param>
+</params>
+-->
+
+  <body csTableName="${TableName}" csDBName="${DBName}" csDBTable="${DBTable}" csUKType="${records_UKType}"
+        csTemplate="${Template}" csFirstRec="${records_FirstRecNbr}"
+        csLastRec="${records_LastRecNbr}" >
+
+<div style="bottom: 0;left: 0;overflow: auto;position: fixed;right: 50%;top: 0;" id="addElemsInfo"></div>
+
+<div style="bottom: 0;left: 50%;overflow: auto;position: fixed;right: 0;top: 0;">
+<div id="csCommand" style="display: none">${command}</div>
+<if records>
+	<div id="divTabs" style="display:block;" class="tabs_container">
+
+	      <div id="new" class="tabs_active" onclick="ongletNew(this.id);"><a href="#" class="tab_link_active" id="tab_link_new">${tr.NewLoan}</a></div>
+	      <div id="update" class="tabs_center" onclick="ongletUpdate(this.id);"><a href="#" class="tab_link_inactive" id="tab_link_update">${tr.AddToLoan}</a></div>
+	</div>
+</if>
+
+
+<div id="divnew" >
+
+
+<br/>
+    <form id="addpret" method="POST" action="Archives">
+<if     elemType == "BOITE">
+        <input type="hidden" id="BoitesCles" name="BoitesCles" size="50" value="" />
+<else>
+        <input type="hidden" id="DocsCles" name="DocsCles" size="50" value="" />
+</if>
+        <input type="hidden" id="UserCode" name="UserCode" size="50" value="" />
+            <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+            <input type="hidden" id="Action" name="Action" value="CommPretCreeOuModifie" />
+            <!--input type="hidden" id="redirect" name="redirect" value="GetRecords?DBName=${DBName}&TableName=${TableName}&Template=${Template}&user=${user};curPret=#keys#;keys=${keys};elemType=${elemType}" /-->
+        <input type="hidden" id="Template" name="Template" size="50" value="/apps/ARCHIVES/Templates/core_ui/comm/pretAddElemResult" />
+            <input type="hidden" id="Champs" name="Champs" value="" />
+            <input type="hidden" id="esca" name="esca" value="${esca}" /> <!-- may content "true" if used in ESCA -->
+        <table width="450px" class="fontAdjust" border="0">
+          <thead>
+            <tr style="display:none" >
+               <th width="50%" ></th>
+               <th width="50%" ></th>
+            </tr>
+          </thead>
+          <tr>
+            <td align="right">${tr.Label}</td>
+            <td >
+                        <input type="text" id="Libelle" name="Libelle" size="50" maxlength="49" value="" />
+                      </td>
+          </tr>
+          <tr>
+            <td align="right">${tr.Notes}</td>
+            <td >
+              <textarea  id="Notes" name="Notes" csFieldName="PRE_LIBELLE" cols="34" rows="4" maxlength="499" ></textarea>
+                        </td>
+          </tr>
+<if "${hasModuleRight(PRET.UTILISATION.DEMANDE.DUREE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" >
+          <tr>
+            <td  style="vertical-align:middle" align="right">${tr.LoanDuration}</td>
+            <td style="vertical-align:middle" >
+               <input type="text" id="DureePret" onBlur="doFillDureePret(this.value)" name="DureePret" size="2" maxlength="5" value="${sd.ArchivesLoanDuration}" /> ${tr.Days}
+                </td>
+          </tr>
+<else>
+               <input type="hidden" id="DureePret" name="DureePret" size="2" maxlength="5" value="${sd.ArchivesLoanDuration}" />
+</if>
+<if "${hasModuleRight(PRET.UTILISATION.DEMANDE.CHOIXUTILISATEUR.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" >
+          <tr>
+            <td  style="vertical-align:middle" align="right">${tr.CreateForUser}</td>
+            <td style="vertical-align:middle" >
+
+
+<br/>
+
+<select id="Utilisateur" size="1" name="Utilisateur" csFieldName="USERCODE"
+ csMandatory="checked" csType="${csType}" csMulti="unchecked" csSep=""
+  value="${se.ARCH_ENV_USER_ALT_USERCODE}" csValue="${se.ARCH_ENV_USER_ALT_USERCODE}"  >
+ <foreach record in CSUSER>
+	<option value='${record["USERCODE"]}' <if "${se.usercode}" == record.USERCODE>selected="selected"</if> >
+          ${"" + record.FIRSTNAME + " - " + record.LASTNAME  }
+  </option>
+ </foreach>
+</select>
+<script>
+    document.getElementById("UserCode").value = "${se.ARCH_ENV_USER_ALT_USERCODE}";
+</script>
+
+                </td>
+          </tr>
+</if>
+
+        </table>
+        <table width="100%" border="0" cellpadding="5">
+        <tr>
+        <td width="50%" align="center">
+            <a class="button" style="margin-left:30%"  border="0" href="#" id="1" onclick="CreerDemande('off','off');" csTarget="_self" ><span>${tr.NewLoan}</span></a>
+        </td>
+        <td width="50%" align="center">
+            <a class="button" border="0" href="#" id="2" onclick="CreerDemande('off','on');" csTarget="_self" ><span>${tr.NewLoanValidateInput}</span></a>
+            <if "${hasModuleRight(PRET.UTILISATION.DEMANDE.VALIDER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" >
+                <a class="button" border="0" href="#" id="3" onclick="CreerDemande('on','on');" csTarget="_self" ><span>${tr.NewLoanValidate}</span></a>
+            </if>
+        </td>
+        </tr>
+        </table>
+
+        <input type="hidden" id="Valide" name="Valide"  value="off"  />
+        <input type="hidden" id="ValideSaisie" name="ValideSaisie"  value="off"  />
+        <input type="Hidden" id="SeparateurDeChamp" name="SeparateurDeChamp" value="¤" />
+    </form>
+</div>
+
+<div id="divupdate" style="display:none">
+
+    <form id="work" method="POST" action="">
+      <div id="editdiv" class="editdiv" style="display: none">
+        ${tr.Replace}&nbsp;<input id="oldstring" type="text"/>&nbsp;
+        ${tr.By}&nbsp;<input id="newstring" type="text"/>&nbsp;
+        ${tr.Column}&nbsp;<input id="colnbr" type="text" size="5"/>&nbsp;&nbsp;&nbsp;
+        <input type="button" class="Commandbutton" value="${tr.Execute}" onclick="fReplace()"/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+        <input type="button" class="Commandbutton" value="${tr.Save}" onclick="fSave()" />
+      </div>
+
+      <if records>
+      <p align="center">
+      <br/>
+      <assign laclass = "alternation_col1">
+      <assign cnt = 0>
+      <table width="90%" id="worktable" border="1" class="fontAdjust" style="border-collapse: collapse;border-color:white;" onkeyup="doKeyUp()" >
+        <!--caption><b>${tr.AddToLoan}<br/>&nbsp;</b></caption-->
+        <thead>
+          <tr>
+            <th width="20px" align="center"></th>
+            <th width="20px" align="center"></th>
+            <th width="20px" align="center"></th>
+            <th width="30%"  align="center" class="fontAdjust">${tr.Label}</th>
+            <th              align="center" class="fontAdjust">${tr.Comment}</th>
+            <th width="20px"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <foreach record in records>
+            <tr <if (record.csRow?number)%2==0>       class = "alternation_col1" <else> class = "alternation_col2" </if>  >
+              <td align="center">
+               <img src="icons/icon16/icon_plus.png"
+                    onclick="mySelect('${record.PRE_KEY}', 'off')"
+                        title="${tr.Add}"
+                            style="cursor:pointer;"/>
+              </td>
+              <td align="center">
+               <img src="icons/icon16/icon_check.png"
+                    onclick="mySelect('${record.PRE_KEY}', 'off','on')"
+                        title="${tr.AddAndEndLoan}"
+                            style="cursor:pointer;"/>
+              </td>
+              <td align="center">
+<if "${hasModuleRight(PRET.UTILISATION.DEMANDE.VALIDER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" >
+               <img src="icons/icon16/icon_flag.png"
+                    onclick="mySelect('${record.PRE_KEY}', 'on', 'on')"
+                        title="${tr.AddAndValidate}"
+                            style="cursor:pointer;"/>
+</if>
+              </td>
+                <td>
+<if  record.PRE_KEY == ""+curPret><b></if>${record.PRE_LIBELLE}<if  record.PRE_KEY == ""+curPret></b></if>
+                </td>
+                <td>
+<if  record.PRE_KEY == ""+curPret><b></if>${record.PRE_NOTE}<if  record.PRE_KEY == ""+curPret></b></if>
+                </td>
+              <td>
+                <img src="icons/icon16/icon_bin.png"
+                    onclick="deletePret('${record.PRE_KEY}')"
+                        title="${tr.DeleteLoan}"
+                            style="cursor:pointer;"/>
+
+              </td>
+            </tr>
+          </foreach>
+        </tbody>
+      </table>
+      </p>
+
+      </if>
+
+
+    </form>
+
+</div>
+
+    <form id="addelem" method="POST" action="Archives">
+<if elemType == "BOITE" || elemType == "V_RECH_BOITE">
+        <input type="hidden" id="Action" name="Action" size="50" value="CommPretAjouteBoites" />
+        <input type="hidden" id="BoitesCles" name="BoitesCles" size="50" value="" />
+<else>
+        <input type="hidden" id="Action" name="Action" size="50" value="CommPretAjouteDocuments" />
+        <input type="hidden" id="DocsCles" name="DocsCles" size="50" value="" />
+</if>
+
+        <input type="hidden" id="DureePretHidden" name="DureePret" size="2" maxlength="5" value="${sd.ArchivesLoanDuration}" />
+        <input type="hidden" id="ValideSaisie" name="ValideSaisie" size="50" value="off" />
+        <input type="hidden" id="Valide" name="Valide" size="50" value="off" />
+        <input type="hidden" id="PretCle" name="PretCle" size="50" value="${curPret}" />
+        <input type="hidden" id="Template" name="Template" size="50" value="/apps/ARCHIVES/Templates/core_ui/comm/pretAddElemResult" />
+        <input type="hidden" id="UserCode" name="UserCode" size="50" value="" />
+
+      <input type="Hidden" id="SeparateurDeChamp" name="SeparateurDeChamp" value="¤" />
+    </form>
+
+    <form id="delpret" method="POST" action="Archives">
+            <input type="hidden" id="DBName" name="DBName" value="${sd.ArchiveDatabase}" />
+            <input type="hidden" id="Action" name="Action" value="CommPretsSupprime" />
+        <input type="hidden" id="PretsCles" name="PretsCles" size="50" value="" />
+            <input type="hidden" id="redirect" name="redirect" value="GetRecords?DBName=${DBName}&TableName=${TableName}&Template=${Template};keys=${keys};elemType=${elemType}" />
+    </form>
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+
+  </div>
+
+  </body>
+</html>
+
+

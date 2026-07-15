@@ -1,0 +1,370 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.21 $ -->
+<title>${tr.EverSuite} - ${TableName}</title>
+<META http-equiv="PRAGMA" content="NO-CACHE">
+
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<style>
+.tlb { cursor: pointer; filter: alpha(opacity=100); border: 1px solid #F0F0F0}
+.part {
+	background:		White;
+	color:			Black;
+	border:			1px Solid ThreeDDarkShadow;
+	padding:		3px;
+	margin-top:		5px;
+	font-family:	Verdana;
+  font-size: 0.7em;
+}
+
+</style>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+
+<script>
+
+
+var s_sSep="|";
+if(window.parent) if(window.parent.fGetSeparator)
+  s_sSep=window.parent.fGetSeparator();
+
+function fGetSearchType() {
+  sRet="DefQuery";
+  return sRet;
+}
+
+function fBuildRequest(p_fo, p_el) {
+  var vQuery = '', sSql2="";
+  var vWork = document.forms.work;
+  for (var i = 0; i < vWork.elements.length; i++) {
+    var vElt = vWork.elements[i];
+    if (vElt.value == '') continue;
+    var vFields = vElt.getAttribute('csFields');
+    if (vFields != null && vFields != undefined && vFields != '') {
+      if(""!=sSql2) sSql2+=s_sSep;
+      sSql2 += vElt.getAttribute('id') + s_sSep + vElt.value;
+      if (vQuery != '') vQuery += ' AND ';
+      vQuery += '(';
+      var vTFld = vFields.split(',');
+      for (var j = 0; j < vTFld.length; j++) {
+        var vFName = vTFld[j];
+        if (j > 0) vQuery += ' OR ';
+        vQuery += vFName + ':(' + vElt.value + ')';
+      }
+      vQuery += ')';
+    }
+  }
+  if(null!=p_el && undefined!=p_el) p_el.value = sSql2;
+  return vQuery;
+}
+
+function fBuildSql() {
+  try {
+    var vQuery = '';
+    var vWork = document.forms.work;
+    for (var i = 0; i < vWork.elements.length; i++) {
+      var vElt = vWork.elements[i];
+      if (vElt.value == '') continue;
+      var vFields = vElt.getAttribute('csFields');
+      if (vFields != null && vFields != undefined && vFields != '') {
+        if (vQuery != '') vQuery += ' AND ';
+        vQuery += '(';
+        var vTFld = vFields.split(',');
+        var vType = vElt.getAttribute('csType');
+        if (vType == '') vType = 'string';
+        vType = vType.toLowerCase();
+        for (var j = 0; j < vTFld.length; j++) {
+          var vFName = vTFld[j];
+          if (j > 0) vQuery += ' OR ';
+          if (vType == 'string') {
+            vQuery += vFName + " Like '" + vElt.value + "%' ";
+          } else if (vType == 'numeric') {
+            vQuery += vFName + " = " + vElt.value + " ";
+          }
+        }
+        vQuery += ')';
+      }
+    }
+    return vQuery;
+  } catch (e) {
+    alert(e.description);
+    return '';
+  }
+}
+
+function fSearch() {
+  try {
+    var vQryType = '${QryType}';
+    var vQuery='', vWork;
+    vSend = document.forms.send;
+    if (vQryType.toLowerCase() == 'sql') {
+      vQuery = fBuildSql();
+      vSend.action = 'GetRecords';
+      vSend.Where.value = escape(vQuery);
+    } else {
+      vQuery = fBuildRequest(null, null);
+      vSend.action = 'FTSearch';
+      vSend.Query.value = vQuery;
+    }
+    if(''== vQuery) {
+      alert("${tr.YouMustEnterAtLeastOneSearchCriteria}");
+    } else {
+      vWork = document.forms.work;
+      if(vWork.selForm) {
+        vSend.TargetTemplate.value = vWork.selForm.value;
+        vSend.Template.value       = vWork.selForm.value;
+      }
+
+      var vUrl = vSend.action + '?';
+      for (var i = 0; i < vSend.elements.length; i++) {
+        var elt = vSend.elements[i];
+        if (elt.tagName == 'INPUT' && elt.type == 'hidden') {
+          if (i > 0) vUrl += '&';
+          vUrl += elt.name + '=' + elt.value;
+        }
+      }
+      fGetXml(vUrl, document.getElementById('out'));
+    }
+
+  } catch (e) {
+    alert(e.description);
+  }
+}
+
+function stripHtml(s) {
+  return s.replace(/\&/g, "&amp;").replace(/\</g, "&lt;").replace(/\>/g, "&gt;").replace(/\t/g, "&nbsp;&nbsp;&nbsp;").replace(/\n/g, "<br />");
+}
+
+function done(xmlHttp, vOutDiv) {
+  try {
+    var vStr = xmlHttp.responseText;
+    var p1 = vStr.indexOf('<form');
+    var p2 = vStr.indexOf('</form>');
+    vOutDiv.innerHTML = vStr;
+
+  } catch (e) {
+    alert('done: ' + e.description);
+  }
+}
+
+function fGetXml(vUrl, vOutDiv) {
+  try {
+  	var xmlHttp = XmlHttp.create();
+    var bAsync = true;
+  	xmlHttp.open('POST', vUrl, bAsync);
+    xmlHttp.setRequestHeader("Content-Type", "text/xml");
+    xmlHttp.setRequestHeader("charset", "UTF-8");
+  	if (bAsync) {
+  		xmlHttp.onreadystatechange = function () {
+  			if (xmlHttp.readyState == 4) done(xmlHttp, vOutDiv);
+  		}
+  		vOutDiv.innerHTML = 'Loading...';
+  	}
+  	xmlHttp.send(null);
+  } catch (e) {
+    alert('fGetXml: ' + e.description);
+  }
+}
+
+function fRemoveNode(oObj, bChildren) {
+    var oParent = oObj.parentNode;
+    var lChildren = oObj.childNodes;
+    for(var i=lChildren.length-1; i>=0 ; i--) {
+      if (bChildren) {
+        fRemoveNode(lChildren[i],true);
+      } else {
+        var oTmp = oObj.removeChild(lChildren[i]);
+        oParent.appendChild(oTmp);
+      }
+    }
+    oParent.removeChild(oObj);
+}
+
+function fSelect(vRow) {
+  try {
+    var vMulti = '${Multi}';
+    if (vMulti == '' || vMulti == undefined) vMulti = 'NO';
+    var vSel = document.getElementById('sel');
+    var outdiv = document.getElementById('out');
+    vResTab = outdiv.getElementsByTagName('table')[0];
+    var vTable;
+    // creation d'un element <table> la 1ere fois
+    if (vSel.getElementsByTagName('TABLE') == null || vSel.getElementsByTagName('TABLE').length == 0) {
+      vTable = vResTab.cloneNode(true);
+      vSel.appendChild(vTable);
+      for (var i = vTable.rows.length - 1; i >= 1; i--) {
+        vTable.deleteRow(i);
+      }
+    }
+
+    vTable = vSel.getElementsByTagName('TABLE')[0].tBodies[0];
+    // suppression des lignes selectionnees si mono-value;
+    if (vMulti.toLowerCase() != 'yes') {
+      for (var i = vTable.rows.length - 1; i >= 0; i--) {
+        fRemoveNode (vTable.rows[i], true);
+      }
+    }
+    // ajout de la ligne nouvellement s&eacute;lectionn&eacute;e
+    var vFound = false;
+    for (var i = 0; i < vTable.rows.length; i++) {
+      if (vTable.rows[i].getAttribute('csKey') == vRow.getAttribute('csKey')) {
+        vFound = true;
+        break;
+      }
+    }
+    if (vFound == false) {
+      var vSelRow = vRow.cloneNode(true);
+      var cells= vSelRow.getElementsByTagName('TD');
+      cells[1].innerHTML = '<img src="icons/icon16/delete.gif" title="${tr.Delete}" border="0" onclick="fDelete(this.parentNode.parentNode.rowIndex);">';
+      vTable.appendChild(vSelRow);
+    }
+
+    // envoi et fermeture de la fenêtre si mono-valu&eacute;
+    if (vMulti.toLowerCase() != 'yes') fUpdate();
+
+
+  } catch (e) {
+    alert('fSelect: ' + e.description);
+  }
+}
+
+function fDelete(rowIndex) {
+  try {
+    var vSel = document.getElementById('sel');
+    vTable = vSel.getElementsByTagName('TABLE')[0];
+    vTable.deleteRow(rowIndex)
+  } catch (e) {
+    alert('fDelete: ' + e.description);
+  }
+}
+
+function fUpdate() {
+  try {
+    var arrSrc = new Array('${ReturnField}');
+    var arrDest = new Array('${OpenerField}');
+    var vTmp = '${SrcFields}'.split(',');
+    for (var i = 0; i < vTmp.length; i++) {
+      arrSrc.push(vTmp[i]);
+    }
+    var vTmp = '${DestFields}'.split(',');
+    for (var i = 0; i < vTmp.length; i++) {
+      arrDest.push(vTmp[i]);
+    }
+
+    var vSepar = '/';
+    var vTBody = document.getElementById('sel').getElementsByTagName('TABLE')[0].getElementsByTagName('TBODY')[0];
+    for (var i = 0; i < arrSrc.length; i++) {
+      var vValue = '';
+      for (var j = 0; j < vTBody.rows.length; j++) {
+        var vRow = vTBody.rows[j];
+        var ukvalue = vRow.getAttribute('csKey');
+        var vCell = document.getElementById(arrSrc[i] + '_' + ukvalue);
+        if (vCell == null) continue;
+        if (vValue != '') vValue += vSepar;
+        if (vCell.tagName == 'INPUT') {
+          vValue += vCell.value;
+        } else {
+          vValue += vCell.innerHTML;
+        }
+      }
+      var vOpnField = opener.document.getElementById(arrDest[i]);
+      vOpnField.value = vValue;
+      vOpnField.csChanged = 'true';
+    }
+
+    window.close();
+  } catch (e) {
+    alert('fUpdate: ' + e.description);
+  }
+}
+
+function fNew() {
+  var vUrl = 'GetForm?Template=Records/frmInsert&DBName=${DBName}&TableName=${TableName}';
+  window.open(vUrl, '_blank');
+}
+
+function fGetSelected() {
+  var vKeys = '${KeyItem}';
+  if (vKeys != '') {
+    var vUrl = 'GetRecords?Template=webcomp/wtable&DBName=${DBName}&TableName=${TableName}&Keys=${KeyItem}&ShowSel=yes';
+    fGetXml(vUrl, document.getElementById('sel'));
+  }
+}
+
+</script>
+</head>
+<!--
+<params>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <TableName>CSDEFQUERY</TableName>
+    <command>select * from CSDEFQUERY where DQ_NAME = '${DefQuery}'</command>
+    <rs>CSDEFQUERY</rs>
+  </param>
+</params>
+
+<assign sTableDesc="">
+<assign sHelpKey="${sd.HelpKey}">
+<if "$"+"{sd.HelpKey}"==sHelpKey> <assign sHelpKey="F2"> </if>
+<assign sSqlResDesc="">
+-->
+<body style="margin-top: 2" csDBName="${DBName}" csTableName="${TableName}" csTemplate="DefQuery"
+  csKeyCode="${sHelpKey}" csQueryMode="${QueryMode}" onload="fGetSelected()" >
+
+  <!-- toolbar -->
+  <div id="header" style="background-color: #F0F0F0; margin:0 0 0 0" onmouseover="tlbMouseOver();"
+       onmouseout="tlbMouseOut()" onmousedown="tlbMouseDown()" onmouseup="tlbMouseUp()" >
+    <img src="images/xmledit/save.gif" class="tlb" title="${tr.Save}" unselectable="on" align="absmiddle" onclick="fUpdate();" />
+    <img src="icons/icon16/search.gif" class="tlb" title="${tr.Find}" unselectable="on" align="absmiddle" onclick="fSearch();" />
+    <img src="icons/icon16/add.gif" class="tlb" title="${tr.New}" unselectable="on" align="absmiddle" onclick="fNew();" />
+  </div>
+  <!-- toolbar end -->
+
+  <form name="work" id="work" uid="uid" style="margin-top: 0" action="javascript: fSearch();"
+  onkeyup="if (event.keyCode == 13) fSearch();" >
+
+  <div class="part" style="height:120; width:100%; overflow: auto;">
+    <if CSDEFQUERY>
+      <table>
+        <foreach record in CSDEFQUERY>
+          <tr>
+            <td>${record.DQ_DESC}</td>
+            <td><input type="text" id="${record.DQ_INPFIELD}" size="40" name="${record.DQ_INPFIELD}" csFields="${record.DQ_FIELDS}" csType="${record.DQ_TYPE}" /></td>
+          </tr>
+        </foreach>
+      </table>
+    </if>
+
+    <if !CSDEFQUERY>
+      ${tr.Query}&nbsp;
+      <input type="text" id="${SearchField}" size="40" name="${SearchField}" csFields="${SearchField}" csType="String" />
+    </if>
+  </div>
+
+  <div id="out" class="part" style="height:200; width:100%; overflow: auto"></div>
+
+  <div id="sel" class="part" style="height:130; width:100%; overflow: auto"></div>
+
+  </form>
+  <form id="send" method="POST" action="FTSearch" target="_parent" >
+    <input name="SearchType" type="hidden" value="qbe" />
+    <input name="TargetTemplate" type="hidden" value="webcomp/wtable" />
+    <input name="Template" type="hidden" value="webcomp/wtable" />
+    <input name="Query" type="hidden" value="" />
+    <input name="Where" type="hidden" value="" />
+    <input name="DBName" type="hidden" value="${DBName}" />
+    <input name="TableName" type="hidden" value="${TableName}" />
+    <input name="FieldList" type="hidden" value="min" />
+  </form>
+
+</script>
+
+
+  <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+</body>
+</html>

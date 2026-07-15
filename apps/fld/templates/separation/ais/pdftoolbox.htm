@@ -1,0 +1,248 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<!-- Version  : $Revision: 1.4 $ -->
+<!-- Template : ${Template} -->
+    <meta http-equiv="pragma" content="no-cache">
+    
+    <!-- Version  : $Revision: 1.4 $ -->
+    <!-- Template : ${Template} -->
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <if "${sd.appScriptDir}" != "">
+       <script type="text/javascript" src="${sd.appScriptDir}/Records/Thumbnails.js"></script>
+    </if>
+    <script src="scripts/scriptaculous/prototype.js" type="text/javascript"></script>
+    <script src="apps/oms/script/animate.js" type="text/javascript"></script>
+    <script src="scripts/scriptaculous/scriptaculous.js" type="text/javascript"></script>
+
+    <script type="text/javascript" src="ShowPage?UseFM=yes&Template=scripts/Records/Thumbnails.js"></script>
+
+<assign info =  AisPictureInfo.AisPictureInfo.PDFInfos>
+<assign pdfab = info.PDFA1b._text>
+<assign nbp = info.nbpages._text>
+<assign lver = info.version._text>
+<assign showSplitter = "0">
+<assign showConverter = "0">
+
+
+<if nbp != "1">
+<assign showSplitter = "1">
+<assign showConverter = "1">
+</if>
+<if pdfab != "yes">
+<assign showConverter = "1">
+</if>
+    <script>
+
+
+    function send() {
+    
+    var frm = document.frmSend;
+    
+     
+    var transform = ""
+<if showSplitter == "1">
+    if (document.getElementById("range").checked) {      
+       var pages = document.getElementById("pdfPages").value;
+       var inverted = document.getElementById("inverted");
+       if (inverted.checked) {
+          transform += "PageSetExcluded=" +pages + "," 
+       }
+       else {
+          transform += "PageSet=" +pages + "," 
+       }
+    }
+</if>
+<if showConverter == "1">
+    if (document.getElementById("convert").checked) {
+       transform += "Convert=PDFA1b," ;
+    }
+</if>
+     
+     var dest = document.getElementById("destination").value;
+     var label = document.getElementById("description").value;
+     
+     if (dest != "") {
+        uurl = "Doc?Action=TransformPDFandChangeRevision&Transform=" + transform + "&Description=" + label + "&DocURI=${Location}&RevisionType="+ dest;
+        uurl += "&ProfileURI=${ProfileURI}";
+        
+		frm.action = "Doc";
+		frm.Action.value = "TransformPDFandChangeRevision";
+		frm.Transform.value = transform;
+		frm.Description.value = label;
+		frm.RevisionType.value = dest;
+		
+       //window.open(uurl);
+     }
+     else {
+       var uurl = "AisManager?Action=ViewDoc&Location=${Location}&Transform=" + transform;
+       frm.action = "AisManager";
+       frm.Action.value = "ViewDoc";
+       frm.Transform.value = transform;
+       
+       //window.open(uurl);
+     }
+     
+      frm.submit();
+     
+    }
+   
+    function preview() {   
+ 
+        var transform = ""
+        if (document.getElementById("range").checked) {      
+           var pages = document.getElementById("pdfPages").value;
+	       var inverted = document.getElementById("inverted");
+	       if (inverted.checked) {
+	          transform += "PageSetExcluded=" +pages 
+	       }
+	       else {
+	          transform += "PageSet=" +pages 
+	       }
+        }
+        if (document.getElementById("convert").checked&&transform.length>0) {
+           transform += ",Convert=PDFA1b" ;
+        }     
+        var dest = document.getElementById("destination").value;   
+        var uurl = "AisManager?Action=ViewDoc&Location=${Location}&MaxSize=100&Transform=" + transform;
+        window.open(uurl);    
+    } 
+    function animate(div){
+      var extractState = document.getElementById("extractDiv").getAttribute("csStatus");
+      if(div == "extract"){
+        if(extractState == "close"){
+           openFonc("extractDiv", "div.extractDiv");
+        }else{
+           closeFonc("extractDiv", "div.extractDiv");
+        }
+      }
+
+      
+    }
+
+    function showDescription() {
+      <if showSplitter == "1" || showConverter == "1">
+       var show = false;
+       var ddi = document.getElementById("labelDiv");
+       if (document.getElementById("destination").value != "" ) {
+           show = true;
+       }
+       
+       if (show  ) {
+           ddi.style.display = "inline";
+       }
+       else {
+           ddi.style.display = "none";
+       }
+       </if>
+      
+    }
+    
+    
+    function openFonc(objState, obj){
+       document.getElementById(objState).setAttribute("csStatus", "open");
+       $$(obj).each( function(e) { e.visualEffect('blind_down',{duration:1}) });
+    }
+    function closeFonc(objState, obj){
+       document.getElementById(objState).setAttribute("csStatus", "close");
+       $$(obj).each( function(e) { e.visualEffect('blind_up','d1',{duration:1}) });
+    }
+
+    </script>
+    <style>
+    
+ .extractDiv{
+ 
+  border: 1px solid #c3daf9;
+ 
+ }
+    </style>
+    <title>${tr.EverSuite}</title>
+  <body onload="showDescription()" class="bggrey">
+<assign dBtn="">
+<if DisplayButton == "false" >
+    <assign dBtn="display:none">
+</if> 	 
+<table width="100%" border="0" cellpadding="5" cellspacing="0">
+  <tr>
+    <td colspan="2" class="pagetitle">${tr.Informations} : </td>
+  </tr>
+  <tr >
+    <td><b>${tr.Version} : </b></td>
+    <td>${lver}</td>
+  </tr>
+  <tr>
+    <td><b>${tr.PageCount} : </b></td>
+    <td>${nbp}</td>
+  </tr>
+  <tr>
+    <td>${tr.FileIsPDF/A1bCompliant}</td>
+    <td>
+      <if pdfab == "yes">
+      <img src="icons/icon16/icon_check.png">
+      <else>
+      <img src="icons/icon16/icon_cancel.png">
+      </if>
+    </td>
+  </tr>
+      <if showSplitter == "1">
+  <tr>
+    <td colspan="2">
+        <input id="range" type="checkbox" onclick="animate('extract');" >${tr.ExtractPageRange} <br/>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2">
+      <div style="display:none;" class="extractDiv" id="extractDiv" csStatus="close"><div style="overflow:hidden" height="0">
+        <table>
+          <tr>       
+            <td valign="top"><input type="text" id="pdfPages" />${tr.Example} <i>(1;3;5-12;14)</i>
+              <input type="button" onclick="preview();" value="${tr.Preview}" style="margin-top : 15px">
+              <br/>
+              <input type="checkbox" id="inverted" value="" >${tr.ExcludedPage}
+            </td>
+          </tr>
+        </table>
+      </div></div>
+    </td>
+  </tr>
+      </if>
+      <if showConverter == "1">
+  <tr>
+    <td colspan="2">
+      <input id="convert" type="checkbox" >${tr.convertToPDF/A1bCompliant}
+    </td>
+  </tr>
+      </if>
+  
+      <if showSplitter == "1" || showConverter == "1">
+  <tr>
+    <td colspan="2" align="center">
+      <div style="margin-top:10px;">
+        <select id="destination" onchange="showDescription()">
+         
+           <option value="MAJ">${tr.SetAsNewMajorVersion}</option>
+           <option value="MIN">${tr.SetAsNewMinorVersion}</option>
+           <option value="MDF">${tr.SetAsNewModification}</option>
+           <option value="REPLACE">${tr.ReplaceCurrentVersion}</option>
+        </select>
+        <div style="display:none;" class="labelDiv" id="labelDiv" csStatus="close">
+          ${tr.Label} :&nbsp;&nbsp;<input id="description" value="${Description}" size="12">
+        </div>
+      </div>
+
+    </td>
+  </tr>
+      </if>
+</table>
+
+  <form id="frmSend" name="frmSend" method="post" action="" >
+      <input id="Action" name="Action" type="hidden" value="" />
+      <input id="Transform" name="Transform" type="hidden" value="" />
+      <input id="Description" name="Description" type="hidden" value="" />
+      <input id="RevisionType" name="RevisionType" type="hidden" value="" />
+      <input id="Location" name="Location" type="hidden" value="${Location}" />
+      <input id="DocURI" name="DocURI" type="hidden" value="${Location}" />    
+
+    </form>
+  </body>
+</html>

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<process-definition name="CFSProc">
+   <start-state name="début" x="350" y="0" width="100" height="30">
+      <task >
+         <assignment class="es.cls.flow.workflow.bpm.ESAssignmentHandler"></assignment>
+
+         <controller >
+            <variable name="task_type" access="read,write"></variable>
+
+            <variable name="status" access="read"></variable>
+
+            <variable name="basketPrefix" access="read"></variable>
+
+            <variable name="basket" access="read"></variable>
+
+            <variable name="TREATMENT_DKEY" access="read,write"></variable>
+         </controller>
+      </task>
+
+      <transition name="Link1" to="Calcul des attributs" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n"></transition>
+   </start-state>
+
+   <end-state name="End1" x="300" y="450" width="200" height="30"></end-state>
+
+   <node name="Calcul des attributs" x="330" y="110" width="140" height="40">
+      <transition name="Link2" to="Tache suivante ?" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n"></transition>
+
+      <event type="node-enter">
+         <action class="es.cls.cfs.workflow.actions.GetAttributes">
+            <treatment_key >#{TREATMENT_DKEY}</treatment_key>
+
+            <type >#{task_type}</type>
+
+            <basket >#{basket}</basket>
+
+            <status >#{status}</status>
+
+            <priority >#{priority}</priority>
+
+            <resultName >attributes</resultName>
+         </action>
+      </event>
+
+      <event type="node-leave"></event>
+
+      <exception-handler ></exception-handler>
+   </node>
+
+   <task-node name="Task" x="340" y="270" width="120" height="50">
+      <description>Envoi TacheAppel API</description>
+      <transition name="Link4" to="Recyclage ?" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n"></transition>
+
+      <task >
+         <assignment class="es.cls.flow.workflow.bpm.ESAssignmentHandler">
+            <expression ></expression>
+         </assignment>
+
+         <event type="task-create">
+            <action class="es.cls.flow.workflow.action.task.SetAttributesObject">
+               <attributes >#{attributes}</attributes>
+            </action>
+         </event>
+
+         <event type="task-create">
+            <action class="es.cls.cfs.workflow.actions.CallAPI">
+               <treatment_key >#{TREATMENT_DKEY}</treatment_key>
+
+               <operation >CREATE_TASK</operation>
+
+               <supInfo ></supInfo>
+            </action>
+         </event>
+
+         <event type="task-create">
+            <action class="es.cls.cfs.workflow.actions.CallAPI">
+               <treatment_key >#{TREATMENT_DKEY}</treatment_key>
+
+               <operation >SETSTATUS</operation>
+
+               <supInfo >#{attributes.status}</supInfo>
+            </action>
+         </event>
+
+         <event type="task-end">
+            <action class="es.cls.cfs.workflow.actions.CallAPI">
+               <treatment_key >#{TREATMENT_DKEY}</treatment_key>
+
+               <operation >VALIDATION</operation>
+
+               <supInfo >#{action}</supInfo>
+            </action>
+         </event>
+
+         <controller >
+            <variable name="TREATMENT_DKEY" access="read,write"></variable>
+
+            <variable name="action" access="read,write"></variable>
+         </controller>
+      </task>
+   </task-node>
+
+   <decision name="Recyclage ?" x="350" y="360" width="100" height="50">
+      <transition name="non" to="End1" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n"></transition>
+
+      <transition name="oui" to="Calcul des attributs" x1="0" y1="50" side1="w" x2="0" y2="50" side2="w">
+         <condition >#{action == "RECYCLAGE"}</condition>
+      </transition>
+   </decision>
+
+   <decision name="Tache suivante ?" x="340" y="180" width="120" height="50">
+      <transition name="non" to="Task" x1="50" y1="100" side1="s" x2="50" y2="0" side2="n"></transition>
+
+      <transition name="Link3" to="End1" x1="100" y1="50" side1="e" x2="100" y2="50" side2="e">
+         <condition >#{attribute.nextTask}</condition>
+      </transition>
+   </decision>
+</process-definition>

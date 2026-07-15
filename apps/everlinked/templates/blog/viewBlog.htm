@@ -1,0 +1,182 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision$ -->
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+	<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="apps/everlinked/scripts/tools.js"></script> 
+<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/blog/blogPosts.js&SpaceId=${SpaceId}"></script>
+<script type="text/javascript" src="apps/everlinked/scripts/document/doc.js"></script>
+ <style>
+ html, body {
+        font:normal 12px verdana;
+        margin:0;
+        padding:0;
+        border:0 none;       
+        height:100%;
+      scrollbar-face-color: #73A1E0;
+	scrollbar-shadow-color: #D3E1F1;
+	scrollbar-highlight-color: #D3E1F1;
+	scrollbar-3dlight-color: #D3E1F1;
+	scrollbar-darkshadow-color: #D3E1F1;
+	scrollbar-track-color: #D3E1F1;
+	scrollbar-arrow-color: #D3E1F1;}
+    }
+
+.icon_add {
+    background-image:url(apps/everlinked/images/add.gif) !important;
+	}
+.alternation {
+	background-color:#F2F2F2;
+}
+</style>
+<script language="javascript" type="text/javascript">
+
+var SPACE_ID="${SpaceId}";
+var comb;
+var docwin;
+var docswin;
+var categoryArray = new Array();
+var plainContent = ESdecode('${fmroot.el.BlogPostImpls.BlogPostImpl.tagedContent._text}');
+
+
+function init(){
+ var tb = new Ext.Toolbar("toolbar");	
+    tb.addButton({text: "${tr.Save}", icon: "apps/everlinked/images/save.gif", cls: "x-btn-text-icon",handler:EditBlog});
+    tb.addButton({text: "${tr.Reset}", icon: "apps/everlinked/images/table_refresh.png", cls: "x-btn-text-icon",handler:function(){document.location=location}});
+	tb.addButton({text: "${tr.AttachDocument}", icon: "apps/everlinked/images/attach.gif", cls: "x-btn-text-icon",handler:attachDocument});
+	tb.addButton({text: "${tr.SelectDocument}", icon: "apps/everlinked/images/doc_view.gif", cls: "x-btn-text-icon",handler:getSpaceDocs});
+
+
+//var top=new Ext.form.HtmlEditor({ renderTo: 'div_details', id: 'blog_content', name: 'blog_content', height: 300, value: plainContent});
+
+$('txt_subject').value = ESdecode('${fmroot.el.BlogPostImpls.BlogPostImpl.title._text}');
+}
+
+function viewDocument(DocURI,DocumentId,RealDocName) {
+	
+	var vURL = "ShowPage?Template=apps/everlinked/templates/document/ELdownloadURI.htm"
+    	        + "&URI="+DocURI
+    	        + "&DKeyDoc="+DocumentId 
+    	        + "&FileName="+RealDocName;
+		
+	//document.getElementById('TD_applet').style.display="";
+	window.open(vURL,"","resizable=no,fullscreen=no,toolbar=no,location=no,directories=no,status=no,menubar=no,scrollbars=no,width=420px,height=20px,left=200,top=200");
+		
+	}
+</script>
+</head>
+<body onload="init()">
+<div><div id="toolbar"></div></div>
+<table id="tab" width="100%" border="0" cellspacing="0" cellpadding="2">
+	<tr>
+		<td width="100%">
+			<table width="100%">
+				<tr valign="top" id="tr_radios" height="22px">
+					<td class="alternation">${tr.MessageType}:</td>
+					<td class="alternation">
+					
+						<input type="radio" value="general" name="radio_type" id="radio_general" disabled <if fmroot.el.BlogPostImpls.BlogPostImpl.type._text == "general">checked</if>/>
+						<label for="label_general"><img align="top" src="apps/plt/images/elblog/msg_general.gif" alt="General"/>${tr.General} </label>
+						<input type="radio" value="news" name="radio_type" id="radio_news" disabled <if fmroot.el.BlogPostImpls.BlogPostImpl.type._text == "news">checked</if>/>
+						<label for="label_news"><img align="top" src="apps/plt/images/elblog/msg_news.gif" alt="News"/>${tr.News} </label>
+						<input type="radio" value="question" name="radio_type" id="radio_Question" disabled <if fmroot.el.BlogPostImpls.BlogPostImpl.type._text == "question">checked</if>/>
+						<label for="label_Question"><img align="top" src="apps/plt/images/elblog/msg_question.gif" alt="Question"/>${tr.Question} </label>
+						<input type="radio" value="answer" name="radio_type" id="radio_answer" disabled <if fmroot.el.BlogPostImpls.BlogPostImpl.type._text == "answer">checked</if>/>
+						<label for="label_answer"><img align="top" src="apps/plt/images/elblog/msg_answer.gif" alt="Answer"/>${tr.Answer} </label>
+						<input type="radio" value="joke" name="radio_type" id="radio_joke" disabled <if fmroot.el.BlogPostImpls.BlogPostImpl.type._text == "joke">checked</if>/>
+						<label for="label_joke"><img align="top" src="apps/plt/images/elblog/msg_joke.gif" alt="Joke"/>${tr.Joke} </label>
+				
+					</td>
+				</tr>
+				<tr valign="top">
+					<td class="alternation">${tr.Category}:</td>
+					<td class="alternation">
+						<select id="chk_category" name="chk_category" disabled >
+							<if fmroot.el.BlogPostImpls.BlogPostImpl.categoryName._text == "uncategorized">
+							<option value="">${tr.SelectACategory}...</option>
+							</if>
+						<list fmroot.el.SpaceCategoryImpls.SpaceCategoryImpl as cat>
+							<option value="${cat.id._text}" <if fmroot.el.BlogPostImpls.BlogPostImpl.categoryName._text==cat.name._text>selected</if>>${cat.name._text}</option>
+						</list>
+						</select>
+					</td>
+				</tr>
+				<tr valign="top">
+					<td class="alternation">${tr.Subject}:</td>
+					<td><input type="text" style="width: 100%;" id="txt_subject" name="txt_subject" maxlength="255" readonly /></td>
+				</tr>
+				<!--<tr>
+					<td width="10%" class="alternation" align="left">${tr.Title}</td>
+					<td class="alternation"><input id="input_title" type="text" class="input" style="width:100%"  maxlength="255"/></td>
+				</tr>-->
+				<tr>
+					<td width="10%" class="alternation" align="left">${tr.Attachements}</td>
+					<td class="alternation">
+						<div id="div_documents" style=" width: 100%; height: 32px;  overflow: auto;">
+							<table>
+								<tr>
+									<td>&nbsp;</td>
+									<td>
+										<table id="documents">
+											<tr>
+											<list fmroot.el.BlogPostImpls.BlogPostImpl.Documents.DocumentImpl as doc>
+											<td id="doc_${doc.id._text}" onclick="viewDocument('${docs.Document.Revisions.Revision.URI._text}','${docs.id._text}','${docs.Document.Revisions.Revision.File.Name._text}');">
+												<img src="${doc.@imgPath._text}" title="${tr.viewDocument}" />
+												${doc.@fileName._text}
+											</td>
+											</list>	
+											</tr>	
+										</table>
+									</td>	
+								</tr>
+							</table>							
+						</div>
+					</td>
+				</tr>
+				<tr>
+					<td width="10%" valign="top" class="alternation" align="left">${tr.Content}</td>
+					<td>
+						<table width="100%">
+						<tr>
+						<td>
+						<div id="div_details" style="border: 1px solid #c3daf9; width: 100%; height: 305px;  overflow: auto;">
+							<script>document.write(ESdecode('${fmroot.el.BlogPostImpls.BlogPostImpl.tagedContent._text}'))</script>
+						</div>
+						</td>
+					
+						</tr>
+						</table>
+					</td>
+				</tr>
+			</table>
+		</td>
+	</tr>
+	<tr><td colspan="3"></td></tr>
+	<tr><td colspan="3"></td></tr>
+
+	
+</table>
+
+<form name="work" action="ELUtilities" method="post">
+   
+	<input type="hidden" name="Service" value="Blog"/>
+	<input type="hidden" name="action" value=""/>	
+	<input type="hidden" name="BlogId" value=""/>
+	<input type="hidden" name="SpaceId" value="${SpaceId}"/>
+	<input type="hidden" name="TITLE" value=""/>
+	<input type="hidden" name="TYPE" value=""/>
+	<input type="hidden" name="CATEGORY_ID" value=""/>
+	<input type="hidden" name="PLAIN_CONTENT" value=""/>
+	<input type="hidden" name="TAGED_CONTENT" value=""/>
+	<input type="hidden" name="DOCUMENTS" value=""/>
+	<input type="hidden" name="Template" value="apps/everlinked/templates/done.htm"/>
+</form>
+</body>
+</html>

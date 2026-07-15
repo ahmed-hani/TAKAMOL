@@ -1,0 +1,152 @@
+<html>
+<head>
+<!-- <link href="apps/dms/files/css/reset.css" rel="stylesheet" />
+<link href="apps/dms/files/css/corev15.css" rel="stylesheet" />
+<link href="apps/dms/files/css/jquery-ui-1.11.4.css" rel="stylesheet" /> -->
+<!-- <link id="SweetAlertStyleSheet" href="apps/dms/files/css/SweetAlert.css" rel="stylesheet" /> -->
+<!-- <link rel="stylesheet" href="apps/dms/scripts/css/FilingPlan/normalize.css"> -->
+<link rel="stylesheet" href="apps/dms/scripts/css/FilingPlan/selectize.default.css">
+<if "${se.language1}"== "ar" || "${se.language1}"=="AR"> 
+	<script type="text/javascript" src="apps/dms/scripts/js/general/Resources/Resources.ar-SA.js"></script>
+	<link href="apps/dms/scripts/css/DMS.ar-SA.css" rel="stylesheet" />
+<!-- 	<link id="SweetAlertStyleSheet" href="apps/dms/scripts/css/SweetAlert.ar-SA.css" rel="stylesheet" /> -->
+</if>
+
+<if "${se.language1}"== "en" ||"${se.language1}"=="EN"> 
+	<script type="text/javascript" src="apps/dms/scripts/js/general/Resources/Resources.en-US.js"></script>
+	<link href="apps/dms/scripts/css/DMS.css" rel="stylesheet" />
+<!-- 	<link id="SweetAlertStyleSheet" href="apps/dms/scripts/css/SweetAlert.css" rel="stylesheet" /> -->
+</if>
+
+<if "${se.language1}"== "fr" ||  "${se.language1}"=="FR"> 
+	<script type="text/javascript" src="apps/dms/scripts/js/general/Resources/Resources.en-US.js"></script>
+	<link href="apps/dms/scripts/css/DMS.css" rel="stylesheet" />
+<!-- 	<link id="SweetAlertStyleSheet" href="apps/dms/scripts/css/SweetAlert.css" rel="stylesheet" /> -->
+</if>
+<!-- <link rel="stylesheet" href="apps/dms/scripts/css/FilingPlan/stylesheet.css"> -->
+</head>
+
+<!--
+  <params>
+    <param>
+      <DBName>DMS</DBName>
+      <TableName>DMS_CTTYPE2</TableName>
+      <ProfileURI>${decode(ContextParams, R.ProfileURI)}</ProfileURI>
+      <Mode>query</Mode>
+      <Where>${L_Where}</Where>
+      <OrderBy>${L_OrderBy}</OrderBy>
+      <SortType>${L_SortType}</SortType>
+      <FieldList>min</FieldList>
+      <generic>yes</generic>
+      <Keys>${L_Keys}</Keys>
+      <rs>records</rs>
+      <Count>${L_Count}</Count>
+      <command>SELECT * FROM DMS_CTTYPE2 INNER JOIN PRFHDS ON DMS_CTTYPE2.HDSPROFILE = PRFHDS.PLKPRFCODE</command>
+      <addUKField>${L_addUKField}</addUKField>
+      <FieldDescType>FieldDesc2</FieldDescType>
+      <LinkType>both</LinkType>
+      <DocCount>${sd.DocCount}</DocCount>
+      <if "${sd.DocCount}" == "yes">
+      <CategoryFilter>${decode(ContextParams,R.DOC.CategoryFilter)}</CategoryFilter>
+      </if>
+      <TransFields>${decode(ContextParams, R.TransFields)}</TransFields>
+    </param>
+  </params>
+-->
+<body>
+	<form runat="server">
+		<ul class="dialog-box-toolbar menu">
+			<li class='dialog-input-button' onclick="saveRule();" id="SaveButton"><a> <i class='icon fa fa-lg SaveButtonIcon'> </i>${tr.Save}
+			</a></li>
+			<li id='separator'>
+				<div></div>
+			</li>
+			<li class='dialog-input-button' onclick="deleteRule();" id="DeleteButton"><a> <i class='icon fa fa-lg Delete-gray'> </i>${tr.Delete}
+			</a></li>
+			<li id='separator'>
+				<div></div>
+			</li>			
+			<li id='CancelButton' onclick='CancelDialog();' class='dialog-input-button'><a> <i class='icon fa fa-lg CancelButtonIcon'> </i>${tr.Close}
+			</a></li>
+		</ul>
+
+		<div id="MainDiv" class="CabinetMainContainer">
+			<table>
+				<tr>
+					<!-- <script>
+						var contentFields = [];
+						var tempFields="";
+					</script> -->
+					<td><label>${tr.CONTENTTYPE}</label></td>
+					<td><select id='contentTypes' onChange="reloadFields()">
+							<list records as record>
+							<option value='${record.PLKDKEY}' cid = '${record.DKEY}'>${record.CT_DESCRIPTION}</option>
+							<!-- <assign  f = 1>
+							<if f==1> <list record.fields as field> <script>
+								tempFields += ',${field.desc}';
+							</script> <assgin f=2></list> </if> <script>
+									contentFields['${record.CONTENTTYPE_ID}'] = tempFields;
+								</script> --></list>
+						</select>
+					</td>
+				</tr>
+				<tr>
+					<td><label>${tr.Rule}</label></td>
+					<td><select id='rules' onChange="ruleChange()"></select></td>
+				</tr>
+				<tr>
+					<td><label>${tr.RULENAME}</label></td>
+					<td><input id='ruleName' type="text" value=''></td>
+				</tr>
+				<tr>
+					<td id='destLabel'><label>${tr.Destination}</label></td>
+					<td>${tr.Relative} <input type='checkBox' id='isRelative' onChange="checkChange()"/><label id='destNode'></label></td>
+					<td ><div id="jsChooseContainer" class="jsChooseContainer">
+							<div id="jstreeChoose" class="jstreeChoose"></div>
+						</div></td>
+					<td id='desticon'><img onclick="openTreeSlide();" src="images/assist_thes.gif" align="absBottom"></td>
+				</tr>
+				<tr style='display :none;'>
+					<td><label>${tr.MODE}</label></td>
+					<td></select> <select id='modeFiling'>
+							<option selected>${tr.Insert}</option>
+							<option>${tr.Update}</option>
+							<option>${tr.Reference}</option>
+					</select></td>
+				</tr>
+				<!-- <tr>
+					<td><label>${tr.SQLRULE}</label></td>
+					<td><textarea id='sqlRuleFiling'></textarea></td>
+				</tr> -->
+				<tr>
+					<td><label>${tr.FOLDERNAMES}</label><span class="RedStar"> *</span></td>
+					<td><input id='folderPath' type="text" value=''></td>
+				</tr>
+				<tr>
+					<td><label>${tr.OBJECTSNAME}</label></td>
+					<td><input id='objectPath' type="text" value=''></td>
+				</tr>
+			</table>
+
+		</div>
+		<script type="text/javascript" src="apps/dms/scripts/js/general/jquery-2.1.1.min.js"></script>
+<!-- 		<script type="text/javascript" src="apps/dms/scripts/js/general/jquery.scombobox.js"></script> -->
+		<script src='apps/dms/scripts/js/general/jquery-ui-1.11.4.js'></script>
+<!-- 		<script src="apps/dms/scripts/js/general/sweetalert-dev.js"></script> -->
+<!-- 		<script src="apps/dms/scripts/js/general/spin.js"></script> -->
+<!-- 		<script src="apps/dms/scripts/js/general/LoadingMask.js"></script> -->
+		<script src="apps/dms/scripts/js/general/jstree.js"></script>
+<!-- 		<script src="apps/dms/scripts/js/general/jquery.ui-contextmenu.min.js"></script> -->
+<!-- 		<script src="apps/dms/scripts/js/general/jquery.dataTables.min.js"></script> -->
+<!-- 		<script src="apps/dms/scripts/js/general/jqsimplemenu.js"></script> -->
+<!-- 		<script src="apps/dms/scripts/js/general/jquery.highlight.js"></script> -->
+		<!--[if IE 8]><script src="apps/dms/scripts/js/FilingPlan/es5.js"></script><![endif]-->
+		<script src="apps/dms/scripts/js/FilingPlan/standalone/selectize.js"></script>
+<!-- 		<script src="apps/dms/scripts/js/FilingPlan/index.js"></script> -->
+		<script src="ShowPage?Template=apps/dms/scripts/js/Common/common.js&UseFM=yes"></script>
+		<script src="ShowPage?Template=apps/dms/scripts/js/FilingPlan/FilingPlan.js&UseFM=yes"></script>
+	</form>
+
+
+</body>
+</html>

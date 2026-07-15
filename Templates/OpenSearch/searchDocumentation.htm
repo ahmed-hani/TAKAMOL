@@ -1,0 +1,116 @@
+<HTML>
+<HEAD>
+<!-- Version : $Revision: 1.2 $ -->
+<!-- Template : ${Template} -->
+<META HTTP-EQUIV="PRAGMA" CONTENT="NO-CACHE" />
+<TITLE>${tr.EverSuite} - ${tr.FullTextSearch}</TITLE>
+<LINK REL="stylesheet" TYPE="text/css" HREF="css/${se.stylesheet}">
+<if "${sd.AppCSS}" !="">
+<link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+
+<SCRIPT LANGUAGE="JavaScript" TYPE="text/javascript">
+      function fSubmit(sType) {
+        var strTextBoxVal = document.getElementById('Query_Simple').value;
+        if(strTextBoxVal!="" && strTextBoxVal.length>0){
+        	
+        	var types = document.getElementsByName('searchtype');
+        	var type_value;
+        	for(var i = 0; i < types.length; i++){
+        	    if(types[i].checked){
+        	    	type_value = types[i].value;
+        	    }
+        	}
+        	
+            var vQuery = "";
+            var queryText = "";
+            var vForm = document.forms.work;
+            queryText = document.getElementById('Query_Simple').value.replace(/\s\s+/g," ").replace(/(^\s+|\s+$)/, "");
+		    if(document.getElementById("radio_ShowAll").checked){
+		         vQuery = '(cs_contents:(' + queryText + ')) OR (cs_docs:(' + queryText + ')) OR (cs_annots:(' + queryText + '))';
+		    }else{
+		    	 vQuery = '(((cs_contents:(' + queryText + ')) OR (cs_docs:(' + queryText + ')) OR (cs_annots:(' + queryText + '))) AND (cs_path:(' + type_value + ')))';
+		    }
+            vForm.Query.value = vQuery;
+            vForm.submit();
+        }else{
+            alert("${tr.PleaseEnterASearchCriteria}");
+            document.getElementById("work").onsubmit = function () {
+                return false;
+            }
+        }
+      }
+      
+      function onLoad(){
+    	  var types = document.getElementsByName('searchtype');
+          for(var i = 1; i < types.length; i++){
+        	  var path = types[i].value;
+        	  var vPath = path.substring(path.lastIndexOf("\\") + 1, path.length);
+        	  document.getElementById("label_" + (i-1)).innerHTML = vPath;
+          }
+      }
+
+      </SCRIPT>
+<STYLE>
+  .noborder{
+    border:0px;
+  }
+</STYLE>
+
+</HEAD>
+<BODY csTableName="${Table}" onload = "onLoad()">
+
+  <br/><br/><br/>
+  <table cellpadding="3" cellspacing="6" width="100%" style = "border-bottom :1px solid #C3C3C3">
+    <tr><td style = "float:left"><font style = "font-size:20px">${tr.Documentation}</font></td></tr>
+  </table>
+      
+<FORM ID="work" METHOD="POST" ACTION="FTSearch" TARGET="_self">
+
+<center>
+<br /><br /><br /><br /><br />
+<table width="525px" border="0">
+    <tr>
+        <td align = "left">
+          <font style = "font-size:20px">${tr.PleaseEnterYourSearchCriteria}:</font>
+        </td>
+    </tr>
+    <tr>
+        <td align = "left">
+	    <div style="display:block">
+		  <input id="Query_Simple"name="Query_Simple" size="60" value="${Query_Simple}" onkeydown="if (event.keyCode==13) fSubmit();"/>
+          <img src="icons/icon16/zoom.png" style="position:relative;left:-30px;top:5px;cursor:pointer" onclick="fSubmit()" csAction="${action}" csTarget="_self">
+		</div>
+        </td>
+    </tr>
+    <tr>
+	    <td align = "left">
+	        <input id="radio_ShowAll" type="radio" name="searchtype" value="ShowAll" class="noborder" checked="checked" onclick = "document.getElementById('Query_Simple').focus()"/>${tr.AllDocumentation}<br/>
+	        <assign ctr = 0>
+	        <list answers.root.indexes.index as index>
+		      <if index.paths.pathValue>
+		         <list index.paths.pathValue as path>
+			         <input id="radio_${ctr}" type="radio" name="searchtype" value="${path._text}" class="noborder" onclick = "document.getElementById('Query_Simple').focus()"/><label id = "label_${ctr}"></label><br/>
+			         <assign ctr = ctr + 1>
+		         </list>
+		      </if>
+	        </list>
+	    </td>
+	</tr>
+</table>
+</center>
+
+<INPUT TYPE="hidden" ID="Template" NAME="Template" VALUE="OpenSearch/listDocumentation.htm" />
+<INPUT TYPE="hidden" ID="Query" NAME="Query" VALUE="${Query}" />
+<INPUT TYPE="hidden" ID="isPertinence" NAME="isPertinence" VALUE="true" />
+<INPUT TYPE="hidden" ID="isDocumentation" NAME="isDocumentation" VALUE="false" />
+<INPUT TYPE="hidden" ID="Page" NAME="Page" VALUE="1" /> 
+<INPUT TYPE="hidden" ID="MaxRows" NAME="MaxRows" VALUE="5" /> 
+
+</FORM>
+
+<if "${sd.AppScript}" !="">
+    <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+</if>
+</BODY>
+</HTML>

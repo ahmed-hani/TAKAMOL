@@ -1,0 +1,123 @@
+<script language = "javascript">    
+    function showRecordFromIndex(id){
+        var obj = document.getElementById("RecordSet.RS1.R" + id);
+        var c = obj.getElementsByTagName('input')[0];
+        c.checked=!c.checked;
+        selectOneRecord("",id,c.checked);
+    
+    }
+    
+    function hideObj(obj) {
+        if (obj) {
+            obj.style.display = "none";
+         }
+     }
+    function hideModifButtons() {
+        hideObj(document.getElementById('btnGroupEdition'));
+        hideObj(document.getElementById('search_tab_li'));
+        hideObj(document.getElementById('production_tab_li'));
+        hideObj(document.getElementById('openClosePrint'));
+        hideObj(document.getElementById('openCloseExport'));
+
+        hideObj(document.getElementById('admin_tab_li'));
+        hideObj(document.getElementById('li_select'));
+        hideObj(document.getElementById('UserBaskets2'));
+
+        hideObj(document.getElementById('allViews'));
+      }
+
+  hideModifButtons();
+  
+    function addpub(){
+    document.forms["addRecord"].submit();
+    
+    }
+    function deletepubs(){
+        var delform = document.forms['deleteRecords'];
+        var codes=getKeysSelected();
+        if(codes!=""){
+            if (confirm("${tr.AreYouSureThatYouWantToDeleteTheSelectedPubs}?")){            
+                document.getElementById("deleteCodes").value=codes;
+                delform.submit()
+            }
+        }else{
+            alert("${tr.YouMustSelectOneCheckbox}");
+        }
+
+    }
+    function updatepub(){
+        var codech = getKeysSelected();
+        if(codech!="" && codech.indexOf(",")==-1){
+            document.forms['updateRecord'].key.value=codech;
+            document.forms['updateRecord'].submit()
+        }else{
+            alert("${tr.YouMustSelectOneCheckbox}");
+        }
+        
+    }
+
+    function exportReport()
+    {
+        var codech = getKeysSelected();
+        if(codech!="" && codech.indexOf(",")==-1){
+            document.forms['viewReport'].Dkey.value=codech;
+            document.forms['viewReport'].submit();
+        }else{
+            alert("${tr.YouMustSelectOneCheckbox}");
+        }
+        
+    }
+    </script>   
+<li class="active has-sub"><a href='#'><span>${tr.PUB}</span></a>
+    <ul>
+      <!-- Insertion -->
+      <if "${hasRight(GLOBALRIGHT.PUB.ADD,rpt,user,${se.usercode})}" == "yes" >
+        <li class='last'><a href="javascript:addpub();"><span>${tr.Add}</span></a></li>
+      </if> 
+<!-- Update  -->
+      <if "${hasRight(GLOBALRIGHT.PUB.UPDATE,rpt,user,${se.usercode})}" == "yes" >
+        <if "${hasRight(RECORD.LIST.UPDATEGLOBAL,ihm,user,${se.usercode})}" == "yes" >
+          <li class='last'><a href="javascript:updatepub();"><span>${tr.Update}</span></a></li>
+        </if>
+      </if>
+      <!-- Delete -->
+      <if "${hasRight(GLOBALRIGHT.PUB.DELETE,rpt,user,${se.usercode})}" == "yes" >
+        <li class='last'><a href="javascript:deletepubs();"><span>${tr.Delete}</span></a></li>
+      </if>
+      <!-- View Report -->
+      <if "${hasRight(GLOBALRIGHT.VIEW,rpt,user,${se.usercode})}" == "yes" >
+        <li class='last'><a href="javascript:exportReport();"><span>${tr.ViewReport}</span></a></li>
+      </if>
+    </ul>
+</li>
+
+    <form name="publishF" method="POST" action="GetRecords" target="_popup">
+      <input type="hidden" name="DBName" value="${DBName}" />
+      <input type="hidden" name="DBTable" value="${DBTable}" />
+      <input type="hidden" name="TBName" value="${TableName}" />
+      <input type="hidden" name="Template" value="Publish/PublishSearch.htm" />
+      <input type="hidden" name="KeysToPublish" value="" />
+      <input type="hidden" name="ContextParams" value="" />
+    </form>
+
+    <form name="deleteRecords" method="POST" action="PubTools" >
+        <input type="hidden" name="srvAction" value="deleteRecords" />
+        <input type="hidden" id="deleteCodes" name="deleteCodes" value="" />
+    </form>
+     <form name="addRecord" method="POST" action="PubTools" >
+        <input type="hidden" name="srvAction" value="addRecord" />
+        <input type="hidden" name="step" value="1" />
+        <input type="hidden" name="Template" value="apps/rpt/templates/Pub/chooseDB.htm" />
+    </form>
+    
+    <form name="updateRecord" method="POST" action="PubTools" >
+        <input type="hidden" name="srvAction" value="updateRecord" />
+        <input type="hidden" name="step" value="1" />
+        <input type="hidden" name="Template" value="apps/rpt/templates/Pub/chooseDB.htm" />
+        <input type="hidden" name="key" value="" />
+    </form>
+    <form id="viewReport" name="viewReport" action="ShowPage" method="POST" target="main">
+          <input type="hidden" name="UseFM"     value="yes">
+          <input type="hidden" name="Dkey"      value="">
+          <input type="hidden" name="Template"  value="apps/rpt/templates/Pub/frmPreview.htm" >
+    </form>

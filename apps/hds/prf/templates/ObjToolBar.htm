@@ -1,0 +1,440 @@
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+	
+    <title>${tr.ObjToolBar}</title>
+
+    <link rel="stylesheet"  id="csslink" type="text/css" href="apps/hds/css/eshds.css" />
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language="JavaScript" src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != "">
+    <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+    </if>
+  <script type="text/javascript" src=".${sd.hdsPrfPath}/scripts/frm.js"></script>
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/mngUri.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/HdsTpl.js"></SCRIPT>
+
+    <script language="JavaScript" type="text/javascript">
+    var _showImg;
+    var _modifyImg;
+    var _uploadImg;
+    var _copyDocImg;
+    var _rightImg;
+    var _delImg;
+    var _DispToolBar;
+    var _NoDispToolBar;
+    var _toolBarDiv;
+
+//    btnmodifyImg.style.display="";
+//    btnmodifyImg.style.display="none";
+
+    function getProfileURI() {
+      return "${ObjectPrfURI}";
+    }
+    function getContextParams() {
+      return "${ContextParams}";
+    }
+    function VersionCtrl(sVersionCtrl) {
+      var obj = document.getElementById('tdVersion');
+      if (obj) {
+        if (sVersionCtrl == "yes") {
+          obj.style.display="block";
+        } else {
+          obj.style.display="none";
+        }
+      }
+    }
+    function hdsScan()
+    {
+      var vUrl = 'GetRecords?Template=DMS/DMSNum.htm'
+               + '&ViewAllowEdit=False'
+               + '&ServiceName=HDS'
+               + '&ShuntGroup=HDS'
+               + '&DocsDBName=${DocsDBName}'
+               + '&DBName=${DBName}'
+               + '&TableName=${TableName}'
+               + '&ModeUpdFile='+_sModeUpdFile
+               + '&UniqueKeyValue=${DkeyVal}';
+      vUrl += '&DBTable=${DBTable}';
+      window.open(vUrl, 'Num' ,'left=0,top=0,Height=640,Width=1014,toolbar=1,status=0,location=0,resizable=1,scrollbars=1,dependent=yes','_blank');
+    }
+
+	function getObjName() {
+	  return window.parent.getObjName();
+	}
+
+    var _TreeFrame = null;
+    function doOnLoad() {
+      _showImg    = document.getElementById('showImg');
+      _modifyImg    = document.getElementById('modifyImg');
+      _uploadImg    = document.getElementById('uploadImg');
+      _copyDocImg   = document.getElementById('copyDocImg');
+      _rightImg     = document.getElementById('rightImg');
+      _delImg       = document.getElementById('delImg');
+      _DispToolBar  = document.getElementById('DispToolBar');
+      _NoDispToolBar= document.getElementById('NoDispToolBar');
+      _toolBarDiv =  document.getElementById('DivToolBar');
+
+_TreeFrame = findFrame('FolderTree');
+//      if (parent.parent != null) {
+//        if (parent.parent.frames != null) {
+//          if (parent.parent.parent.frames.FolderTree != null) {
+//            _TreeFrame = parent.parent.parent.frames.FolderTree;
+//          } else if (parent.parent.frames.FolderTree != null) {
+//            _TreeFrame = parent.parent.frames.FolderTree;
+//          }
+//        }
+//      }
+      if (_TreeFrame == null) {
+        copyDocImg.style.display="none";
+        _delImg.style.display="none";
+      }
+    }
+
+    function refreshRights() {
+      var objectURI  = getObjectURI('${DBName}', '${TableName}', '${DkeyVal}');
+      var vURL = 'HDSUtilities?HDSService=HDSData&DefaultDBName=${DBName}'
+               + '&Command=rightsObject'
+               + '&ObjectURI='+ objectURI
+               + '&ObjectPrfURI='+getProfileURI();
+      var xmlDoc = OpenXmlHttpSync(vURL);
+      if (xmlDoc != null) {
+        if (xmlDoc.getAttribute("R_WRITE") == "yes") {
+          _modifyImg.style.display="";
+          _uploadImg.style.display="";
+        }
+        else {
+          _modifyImg.style.display="none";
+          _uploadImg.style.display="none";
+        }
+        if (xmlDoc.getAttribute("R_COPY") == "yes") {
+          _copyDocImg.style.display="";
+        } else {
+          _copyDocImg.style.display="none";
+        }
+        if (xmlDoc.getAttribute("R_RIGHTS") == "yes") {
+          _rightImg.style.display="";
+        } else {
+          _rightImg.style.display="none";
+        }
+      }
+    }
+
+    function fctNoDispToolBar() {
+      window.parent.document.getElementById("ObjFrame").rows = "30,*,0";
+      _toolBarDiv.style.display = "none";
+      _DispToolBar.style.display = "";
+      _NoDispToolBar.style.display = "none";
+    }
+    function fctDispToolBar() {
+      window.parent.document.getElementById("ObjFrame").rows = "60,*,0";
+      _toolBarDiv.style.display = "";
+      _DispToolBar.style.display = "none";
+      _NoDispToolBar.style.display = "";
+    }
+	
+	var TableName = '${TableName}';
+	
+	function UpdateView(){
+		if(document.getElementById("allViews")){
+			TableName = document.getElementById("allViews").value;
+		}
+		modifyObj();
+	}
+	
+    function modifyObj() {
+      var vObjShow = parent.frames.ObjShow;
+      var vObjDocs = parent.frames.ObjDocs;
+      var vObjToolBar = parent.frames.ObjToolBar;
+      var vURL = "ShowPage?Template="+_gRecordTpl
+               + "&Code=${DkeyVal}"
+               + "&Mode=UPDATE"
+               + "&AlphaKey=${AlphaKey}"
+               + "&Action=this"
+               + "&DBName=${DBName}"
+               + "&TableName="+TableName
+               + "&DBTable=${DBTable}"
+               + "&DocsDBName=${DocsDBName}"
+               + "&AllowDisplayDoc="+_AllowDisplayDoc
+               + "&ContextParams="+getContextParams()
+               + "&UseFM=yes";
+      window.open(vURL,vObjShow.name);
+      var vURL2 = "Doc?Action=SearchFromRecord&Template=${sd.hdsPrfPath}/templates/hdsUpload.htm"
+               + "&ModeDisp=Upd&ServiceName=HDS"
+               + "&DBName=${DBName}"
+               + "&TableName="+TableName
+               + "&Code=${DkeyVal}"
+               + "&DBTable=${DBTable}"
+               + "&DocsDBName=${DocsDBName}"
+               + "&ComFrom=ObjToolBar"
+               + "&ModeUpdFile="+_sModeUpdFile;
+      window.open(vURL2,vObjDocs.name);
+	 refreshToolBar("UPDATE");
+	  
+      //window.parent.frames.showDocs();
+    }
+    function dispObj() {
+      var vObjShow = parent.frames.ObjShow;
+      var vObjDocs = parent.frames.ObjDocs;
+	  var vObjToolBar = parent.frames.ObjToolBar;
+      var vURL = "ShowPage?Template="+_gRecordTpl
+               + "&Code=${DkeyVal}"
+               + "&AlphaKey=${AlphaKey}"
+               + "&Action=this"
+               + "&DBName=${DBName}"
+               + "&TableName=${TableName}"
+               + "&DBTable=${DBTable}"
+               + "&DocsDBName=${DocsDBName}"
+               + "&AllowDisplayDoc="+_AllowDisplayDoc
+               + "&ContextParams="+getContextParams()
+               + "&DisplayToolbar=${DisplayToolbar}"
+               + "&Mode=VIEW"
+               + "&UseFM=yes";
+      window.open(vURL,vObjShow.name);
+      var vURL2 = "Doc?Action=SearchFromRecord&Template=${sd.hdsPrfPath}/templates/hdsUpload.htm"
+               + "&ModeDisp=Disp&ServiceName=HDS"
+               + "&DBName=${DBName}"
+               + "&TableName=${TableName}"
+               + "&Code=${DkeyVal}"
+               + "&DBTable=${DBTable}"
+               + "&DocsDBName=${DocsDBName}"
+               + "&ComFrom=ObjToolBar"
+               + "&DisplayToolbar=${DisplayToolbar}"
+               + "&ModeUpdFile="+_sModeUpdFile;
+      window.open(vURL2,vObjDocs.name);
+	    refreshToolBar("VIEW");
+      //window.parent.frames.showDocs();
+    }
+	
+	function refreshToolBar( FormType){
+	  var vObjToolBar = parent.frames.ObjToolBar;
+	  if(document.getElementById("allViews")){
+			TableName = document.getElementById("allViews").value;
+		}
+	 var vURL ="ShowPage?Template=${sd.hdsPrfPath}/templates/ObjToolBar.htm"
+			+ "&DBName=${DBName}&TableName="+TableName+"&DBTable=${DBTable}"
+			+ "&DkeyVal=${DkeyVal}&DocsDBName=${DocsDBName}&AlphaKey=${AlphaKey}"
+			+ "&Rights=${Rights}&NodeID=${NodeID}&ObjectPrfURI=${ObjectPrfURI}"
+			+ "&LinkID=${LinkID}&Manage=${Manage}&ContextParams=${ContextParams}"
+			+ "&UseFM=yes&DisplayToolbar=${DisplayToolbar}&FormType="+FormType;
+	  window.open(vURL,vObjToolBar.name);
+	}
+    function docForm() {
+      fUploadForm('${DBName}','${TableName}','${DBTable}','${DocsDBName}','${DkeyVal}')
+    }
+    function copyDoc() {
+      if (_TreeFrame != null && _TreeFrame.callBackCopyDoc != null) {
+        _TreeFrame.callBackCopyDoc(getObjectURI('${DBName}', '${TableName}', '${DkeyVal}'),getObjName(),'')
+      }
+    }
+    function rightsObj() {
+      MngRightObject('${DBName}', '${TableName}', ${DkeyVal},getProfileURI(),getObjName());
+    }
+    function detachObj() {
+      if (_TreeFrame != null && _TreeFrame.getCurrentObject != null) {
+        var objectURI  = getObjectURI('${DBName}', '${TableName}', '${DkeyVal}');
+        var vLinkID = "${LinkID}";
+        var vNodeID = "${NodeID}";
+        var objName = getObjName();
+        var vSelectedObj = _TreeFrame.getCurrentObject(vLinkID,objectURI);
+        if (vSelectedObj != null) {
+          if (_TreeFrame.detachObj(vSelectedObj.text,vSelectedObj.parentNode.csNodeID,vSelectedObj.csObjectURI,vSelectedObj.csLinkId,vSelectedObj.csPrfUri)) {
+            vSelectedObj.remove();
+          }
+        } else {
+          _TreeFrame.detachObj(objName,vNodeID,objectURI,vLinkID,getProfileURI());
+        }
+        if (parent.parent.frames.ObjLst) {
+          parent.parent.frames.ObjLst.deleteRow(vLinkID);
+          window.open("ShowPage?Template=${sd.hdsPrfPath}/templates/Blank.htm","HeaderFrameObj");
+        }
+        if (window.parent.hideAll) {
+          window.parent.hideAll();
+        } else {
+          window.open("ShowPage?Template=${sd.hdsPrfPath}/templates/Blank.htm","ObjDocs");
+          window.open("ShowPage?Template=${sd.hdsPrfPath}/templates/Blank.htm","ObjShow");
+          window.open("ShowPage?Template=${sd.hdsPrfPath}/templates/Blank.htm","ObjToolBar");
+        }
+      }
+    }
+    function refreshAfterUploadDoc() {
+        dispObj();
+        //refreshAfterUploadClose();
+    }
+    function annotObj() {
+      var url = "Exec?Template=Records/annotations.htm&DataFlow=ras/List.dfl&URI="+getObjectURI('${DBName}', '${DBTable}', '${DkeyVal}');
+      var features = 'width=800, height=500, left=200, top= 200,resizable=1,scrollbars=1';
+      window.open(url, 'objAnnots', features);
+    }
+    function refreshAfterUploadClose() {
+      var vObjShow = parent.frames.ObjShow;
+      var vObjDocs = parent.frames.ObjDocs;
+      vObjShow.location.href = vObjShow.location;
+      vObjDocs.location.href = vObjDocs.location;
+    }
+	
+    function showVersion() {
+      var url = "ShowPage?UseFM=yes"
+              + "&DBName=${DBName}"
+              + "&TableName=${TableName}"
+              + "&Code=${DkeyVal}"
+              + "&Template=vRecordFrm.htm";
+      var context = getContextParams();
+      if (context) {
+        url += '&ContextParams=' + escape(context);
+      }
+      window.open(url,'ObjShow');
+    }
+	
+	function doOnchangeView(){
+	    refreshToolBar("VIEW");
+		var formSend = document.forms.send;
+		setTableName(formSend);
+		formSend.submit();
+    }
+  
+    function setTableName(formSend){
+		var TableNameObj = document.getElementById("allViews");
+		if (TableNameObj) {
+		  var TableName = TableNameObj.value;
+		  formSend.TableName.value = TableName;
+		}
+    }
+
+    </script>
+  </head>
+<assign R_READ = "0">
+<assign R_WRITE = "0">
+<assign R_MOVE = "0">
+<assign R_COPY = "0">
+<assign R_DEL = "0">
+<assign R_RIGHTS = "0">
+<assign R_LINKOBJ = "0">
+<assign R_ALLViews = "0">
+<if Rights?length == 7>
+  <assign R_READ = Rights[0..0]>
+  <assign R_WRITE = Rights[1..1]>
+  <assign R_MOVE = Rights[2..2]>
+  <assign R_COPY = Rights[3..3]>
+  <assign R_DEL = Rights[4..4]>
+  <assign R_RIGHTS = Rights[5..5]>
+  <assign R_LINKOBJ = Rights[6..6]>
+</if>
+      <if Manage && Manage=="yes">
+      <else>
+<assign R_WRITE = "0">
+<assign R_MOVE = "0">
+<assign R_COPY = "0">
+<assign R_DEL = "0">
+<assign R_RIGHTS = "0">
+<assign R_LINKOBJ = "0">
+<assign R_ALLViews = "0">
+      </if>
+
+  <body onload="javascript:doOnLoad();">
+
+ <table width="100%" border="0" cellspacing="0" cellpadding="0" class="GenTrTreeRoot">
+  <tr height="20px;">
+    <td>
+      <h1>&nbsp;&nbsp;&nbsp;${tr.Object}</h1>
+    </td>
+      <td align="right">
+        <div id="DispToolBar" style="display:none;">
+          <span id="dispImg">
+            <img  src="./apps/hds/images/port3.gif" title="${tr.DisplayToolBar}" onclick="javascript:fctDispToolBar();" style="cursor:pointer"/>
+          </span>
+        </div>
+        <div id="NoDispToolBar">
+          <span id="hideImg">
+            <img  src="./apps/hds/images/port2.gif" title="${tr.HideToolBar}" onclick="javascript:fctNoDispToolBar();" style="cursor:pointer"/>
+          </span>
+        </div>
+      </td>
+  </tr>
+  <tr>
+    <td colspan="2">
+    <form id="formObjToolBar">
+      <div id="DivToolBar">
+        <table BORDER="0">
+          <tr valign="top" align="center">
+            <td >
+              <span id="showImg" <if R_READ == "0">style="display:none;"</if>>
+                <img  src="icons/icon16/doc.gif" title="${tr.View}" onclick="javascript:dispObj();" style="cursor:pointer"/>
+              </span>
+            </td>
+            <td >
+              <span id="modifyImg" <if R_WRITE == "0">style="display:none;"</if>>
+                <img  src="icons/icon16/doc_write.gif" title="${tr.Modify}" onclick="javascript:modifyObj();" style="cursor:pointer"/>
+              </span>
+            </td>
+            <td >
+              <span id="uploadImg" <if R_WRITE == "0" || "${hasRight(RECORD.UPDATE.UPLOAD,ihm,user,${se.usercode})}" == "no">style="display:none;"</if>>
+                <img  src="icons/icon16/doc_add.gif" title="${tr.AttachDocument}" onclick="javascript:docForm();" style="cursor:pointer"/>
+              </span>
+            </td>
+            <td >
+              <span id="scanImg" <if R_WRITE == "0" || "${hasRight(RECORD.UPDATE.SCAN,ihm,user,${se.usercode})}" == "no">style="display:none;"</if>>
+                <img  src="icons/icon16/scan.gif" title="${tr.Scan}" onclick="javascript:hdsScan();" style="cursor:pointer"/>
+              </span>
+            </td>
+            <td>
+              <span id="rightImg" <if R_RIGHTS == "0">style="display:none;"</if>>
+                <img  src="icons/icon16/lock.gif" title="${tr.Rights}" onclick="javascript:rightsObj();" style="cursor:pointer"/>
+              </span>
+            </td>
+            <td >
+              <span id="delImg" <if R_LINKOBJ == "0">style="display:none;"</if>>
+                <img  src="icons/icon16/cancel.gif" title="${tr.Unattach}" onclick="javascript:detachObj();" style="cursor:pointer"/>
+              </span>
+            </td>
+            <td >
+              <span id="dispNodeImg" <if R_READ == "0" || "${hasRight(RECORD.VIEW.ANNOT,ihm,user,${se.usercode})}" == "no">style="display:none;"</if>>
+                <img  src="icons/icon16/notes.gif" title="${tr.Annotations}" onclick="javascript:annotObj();" style="cursor:pointer"/>
+              </span>
+            </td>
+              <if "${hasRight(RECORD.UPDATE.VERSION,ihm,user,${se.usercode})}" == "yes" >
+                <td id="tdVersion" width="30px" style="display:none;">
+                  <img style="cursor:pointer;"  src="icons/icon24/window_table.gif" title="${tr.Versions}"
+                   onclick="showVersion();"/>
+                </td>
+              </if>
+			   <td>
+			   <if "${hasRight(RECORD.UPDATE.ALLVIEWS,ihm,user,${se.usercode})}" == "yes" || "${hasRight(RECORD.VIEW.ALLVIEWS,ihm,user,${se.usercode})}" == "yes">
+		           ${inc#HDSUtilities?Template=apps/hds/prf/templates/allViews.htm;ObjectPrfURI=${ObjectPrfURI};HDSService=HDSALLViews;Command=ALLViews;DBName=${DBName};TBName=${TableName};UseFM=yes;FormType=${FormType}#}        
+			   </if>
+			   </td> 
+			   
+			</tr>
+        </table>
+      </div>
+    </form>
+    </td>
+  </tr>
+</table>
+
+	<form id="send"  name="send" method="POST" action="GetRecords" target="ObjShow">
+      <input type="hidden" id="Template" name="Template" value=<if FormType == "UPDATE"> "Records/done.htm" <else>"Records/gRecord.htm"</if>/>
+      <input type="hidden" id="DBName" name="DBName" value="${DBName}" />
+      <input type="hidden" id="TableName" name="TableName" value="${TableName}" />
+      <input type="hidden" id="Code" name="Code" value="${DkeyVal}" />
+      <input type="hidden" name="ContextParams" value="${ContextParams}" />
+    </form>
+	
+	<form id="esview"  name="esview" method="POST" action="ShowPage" target="frmRecord_tlb">
+      <input type="hidden" id="Template" name="Template" value="Records/gRecord_tlb.htm" />
+      <input type="hidden" id="DBName" name="DBName" value="${DBName}" />
+      <input type="hidden" id="TableName" name="TableName" value="${TableName}" />
+      <input type="hidden" id="Code" name="Code" value="${Code}" />
+      <input type="hidden" name="IsUKFieldAlpha" value="${IsUKFieldAlpha}" />
+      <input type="hidden" name="ContextParams" value="${ContextParams}" />
+      <input type="hidden" name="UseFM" value="yes" />
+    </form>
+	
+  </body>
+</html>
+

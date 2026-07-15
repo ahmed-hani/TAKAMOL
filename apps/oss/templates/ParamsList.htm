@@ -1,0 +1,174 @@
+<html>
+<!-- template ${Template} -->
+  <head>
+<!-- Version : $Revision: 1.19.2.1 $ -->
+    <title>${tr.EverSuite} - ${tr.OSSParametersList} </title>
+    
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=/apps/oss/scripts/common.js"></SCRIPT>
+
+	<script>
+
+function fDeleteRecord( paramname )
+{
+	if (confirm( "${tr.OSSConfirmParameterDeletion}" ))
+	{
+		fSendCommand_Form( "Exec?TransferToServer="+"${TransferToServer}"+"&MainDBName="+"${MainDBName}"+"&Action=OSSAdmin&Cmd=ParamDelete&DBName="+"${DBName}"+"&SiteId="+"${SiteId}"+"&PAName=" + paramname, document.forms.ParamsList );
+	}
+}
+
+function fUpdateRecord( paramname, paramvalue, paramcomment )
+{
+	document.forms.UpdateRecord.PAName.value = paramname;
+	document.forms.UpdateRecord.PAValue.value = paramvalue;
+	document.forms.UpdateRecord.PAComment.value = paramcomment;
+	document.forms.UpdateRecord.submit();
+}
+
+function fInsertRecord()
+{
+	document.forms.InsertRecord.submit();
+}
+
+var origClass;
+function highlight(move, obj){
+  if(move == "over"){
+    origClass = obj.getAttribute("CsClass");
+    obj.className = "bgOver";
+  }
+  if(move == "out"){
+    obj.className = origClass;
+  }
+}
+    </script>
+    <style>
+      .bgGrey{
+        background-color:#f2f2f2;
+      }
+      .bgWhite{
+        background-color:#FFFFFF;
+      }
+      .bgOver{
+        background-color:#cccccc;
+      }
+    </style>
+
+  </head>
+
+  <body>
+
+    <form id="work">
+
+      <if !results.OSSCMD_RESPONSEHEADER.Param>
+        <div align="center" class="fontred">${tr.EmptyResultSet}</div>
+      <else>
+
+		<table width="100%" border="0" cellspacing="0" cellpadding="5">
+		  <tr>
+			<td align="center" colspan="2">
+
+			<table width="80%" id="worktable" border="0" cellpadding="0" onkeyup="doKeyUp()">
+			  <caption style="font-size: 120%"><b>${tr.OSSParametersList}</b></caption>
+			  <col span="8"/>
+			  <col id="dropCol" style="display:none" span="1"/>
+			  <thead>
+				<tr>
+				  <assign fields = [{"tr":"${tr.Name}"			},
+									{"tr":"${tr.Value}"		},
+									{"tr":"${tr.Comment2}"	}]>
+				  <foreach field in fields>
+				  <th>
+					<table width="100%" cellpadding="5" cellspacing="" >
+					  <tr >
+						<th >${field.tr}</th>
+					  </tr>
+					</table >
+				  </th>
+				  </foreach>
+				</tr>
+			  </thead>
+
+			  <tbody>
+				<foreach param in results.OSSCMD_RESPONSEHEADER.Param>
+				  <tr onClick='fUpdateRecord("${param.PAName._text}","${param.PAValue._text}","${param.PAComment._text}");' onMouseOver="highlight('over', this);" onMouseOut="highlight('out', this);" style="cursor:pointer;"<if param_index % 2 == 0> class="bgGrey" CsClass="bgGrey" <else> class="bgWhite" CsClass="bgWhite" </if> >
+
+					<td>${param.PAName._text}</td>
+					<td>${param.PAValue._text}</td>
+					<td>${param.PAComment._text}</td>
+
+				  </tr>
+				</foreach>
+			  </tbody>
+			</table>
+      </if>
+
+      <table>
+        <tr>
+          <td>
+          
+          <a class="button" style="margin-top:25px;background:#99999a;" border="0" href="#" 
+<if SiteId == "0">
+                    onclick="javascript:window.open( 'Exec?Action=OSSAdmin&Cmd=GetMainSites&Template=/apps/oss/templates/ChooseServerMode&UseFM=yes', '_self' );"
+<else>                
+                    onclick="javascript:window.open( 'Exec?Action=OSSMain&Cmd=GetSites&MainDBName='+'${MainDBName}'+'&DBName='+'${MainDBName}'+'&Template=/apps/oss/templates/ActiveSitesList', '_self' );"
+</if>          
+          ><span>${tr.Back}</span></a>
+
+          <a class="button" style="margin-top:25px;" border="0" href="#" onclick="javascript:fInsertRecord();"><span>${tr.OSSAddParameter}</span></a>
+			</td>
+		  </tr>
+		</table>
+
+    </form>
+
+
+	<!-- =============================================================================  -->
+	<!--                Form to reload itself                                           -->
+	<!-- =============================================================================  -->
+	<form id="ParamsList" name="ParamsList" method="POST" action="Exec" target="_self">
+	  <input id="TransferToServer" name="TransferToServer" type="hidden" value="${TransferToServer}" />
+      <input id="MainDBName" name="MainDBName" type="hidden" value="${MainDBName}" />
+	  <input id="Action" name="Action" type="hidden" value="OSSAdmin" />
+	  <input id="Cmd" name="Cmd" type="hidden" value="ParamsList" />
+	  <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+	  <input id="SiteId" name="SiteId" type="hidden" value="${SiteId}" />
+	  <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/ParamsList" />
+	</form>
+
+	<!-- =============================================================================  -->
+	<!--                Form to Update a record                                         -->
+	<!-- =============================================================================  -->
+	<form id="UpdateRecord" name="UpdateRecord" method="POST" action="ShowPage" target="_self">
+	  <input id="TransferToServer" name="TransferToServer" type="hidden" value="${TransferToServer}" />
+      <input id="MainDBName" name="MainDBName" type="hidden" value="${MainDBName}" />
+	  <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+	  <input id="SiteId" name="SiteId" type="hidden" value="${SiteId}" />
+	  <input id="PAName" name="PAName" type="hidden" value="" />
+	  <input id="PAValue" name="PAValue" type="hidden" value="" />
+	  <input id="PAComment" name="PAComment" type="hidden" value="" />
+	  <input id="ExecMode" name="ExecMode" type="hidden" value="update" />
+	  <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/InsertParam" />
+	  <input id="UseFM" name="UseFM" type="hidden" value="yes" />
+	</form>
+
+	<!-- =============================================================================  -->
+	<!--                Form to Insert a record                                         -->
+	<!-- =============================================================================  -->
+	<form id="InsertRecord" name="InsertRecord" method="POST" action="ShowPage" target="_self">
+	  <input id="TransferToServer" name="TransferToServer" type="hidden" value="${TransferToServer}" />
+      <input id="MainDBName" name="MainDBName" type="hidden" value="${MainDBName}" />
+	  <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+	  <input id="SiteId" name="SiteId" type="hidden" value="${SiteId}" />
+	  <input id="ExecMode" name="ExecMode" type="hidden" value="insert" />
+	  <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/InsertParam" />
+	  <input id="UseFM" name="UseFM" type="hidden" value="yes" />
+	</form>
+
+
+	<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+	<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+  </body>
+</html>

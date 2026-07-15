@@ -1,0 +1,339 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.6.2.3 $ -->
+<!-- Template : ${Template} -->
+<title>${tr.EverSuite} - ${tr.ExpertSearch}</title>
+<META http-equiv="PRAGMA" content="NO-CACHE" />
+<link rel="stylesheet" id="csslink" type="text/css"
+	href="css/${se.stylesheet}" />
+<if "${sd.AppCSS}" !="">
+<link rel="stylesheet" type="text/css" href="${sd.AppCSS}" />
+</if>
+  <script type="text/javascript" src="scripts/jquery-ui/js/jquery-1.6.2.min.js"></script>
+  <script src="scripts/jquery-ui/js/jquery-ui-1.8.16.custom.min.js" type="text/javascript"></script>
+  <script type="text/javascript" src="scripts/jquery-ui/js/jquery.json-2.3.min.js"></script>
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="scripts/dynamic.js"></script>
+<script type="text/javascript" src="scripts/Search/expert.js"></script>
+<script type="text/javascript" src="scripts/Records/RecordSet.js"></script>
+<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+<script type="text/javascript" src="scripts/Records/Context.js"></script>
+<script type="text/javascript" src="scripts/assistants/showHelp.js"></script>
+
+<script type="text/javascript"
+	src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+<script type="text/javascript" src="scripts/date.js"></script>
+<script type="text/javascript" src="scripts/Search/utils.js"></script>
+<if "${sd.AppScript}" !=""> <script type="text/javascript"
+	src="${sd.AppScript}"></script> </if>
+</head>
+<script language="javascript">
+	function gogIdents() {
+		if (confirm("${tr.AreYouSureYouWantToCancelAdd}")) {
+			var frmSend = document.forms["rep"];
+			frmSend.Template.value = "apps/rpt/templates/createReport.htm";
+			frmSend.srvAction.value = "createRep";
+			frmSend.step.value = "0";
+			frmSend.code.value = "";
+			frmSend.description.value = "";
+			frmSend.type.value = "";
+			frmSend.isDynamic.value = "false";
+			frmSend.DBName.value = "";
+			frmSend.TableName.value = "";
+			frmSend.submit();
+		}
+	}
+
+	function GoNext() {
+		try {
+			var searchQuery = getSearchQuery()
+			var xmlstring = getSaveQuery();
+			document.forms["rep"].sqlwhere.value = searchQuery;
+			document.forms["rep"].xmlwhere.value = xmlstring;
+			document.forms["rep"].step.value = "2";
+			document.forms["rep"].srvAction.value = "createRep";
+			document.forms["rep"].submit();
+		} catch (e) {
+			alert(e);
+		}
+	}
+	function loadQuery(QueryString) {
+		reset(true);
+		var LikeNetScape = /Netscape/i;
+		var xmlDoc;
+		if (LikeNetScape.exec(navigator.appName)
+				|| navigator.userAgent.indexOf('Opera') != -1) {
+			xmlDoc = (new DOMParser()).parseFromString(QueryString, "text/xml");
+		} else {
+			xmlDoc = new ActiveXObject("Microsoft.XMLDOM");
+			xmlDoc.async = false;
+			xmlDoc.loadXML(QueryString);
+		}
+
+		var criterion = xmlDoc.firstChild.getElementsByTagName("CRITERION");
+		for ( var i = 0; i < criterion.length; i++) {
+			loadCriterion(criterion[i]);
+		}
+	}
+	function GoBack() {
+		var frmSend = document.forms["rep"]
+		frmSend.srvAction.value = "createRep";
+		frmSend.action = "ReportUtilities";
+		frmSend.step.value = "1";
+		frmSend.Template.value = "apps/rpt/templates/chooseDB.htm";
+		frmSend.submit();
+	}
+	function loadXMLQuery() {
+		var StrXml = document.forms["rep"].xmlwhere.value;
+		if (StrXml != "") {
+			loadQuery(StrXml);
+		}
+	}
+</script>
+<!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <Mode>createRep</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+	<code>${code}</code>
+    <type>${type}</type>
+	<description>${description}</description>
+	<isDynamic>${isDynamic}</isDynamic>
+  </param>
+</params>
+-->
+
+<body
+	onload="doOnload('${QueryMode}', '${Group}', '${QueryKey}');loadXMLQuery()"
+	onkeyup="doOnkeyUp(event)" onmouseup="closeDiv();">
+    ${inc#ShowPage?UseFM=yes;Template=webcomp/inc_assistants.htm;#}
+
+	<table border="0" cellpadding="0" cellspacing="0" height="40px"
+		width="95%" style="margin-left: 10px; margin-right: 10px;">
+		<tr>
+			<td>&nbsp;</td>
+			<td align="left">
+				<div class="toolbar_main">
+					<div class="toolbar_left"></div>
+					<div class="toolbar_center">
+						<table border="0" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px">
+							<tr>
+
+								<td id="btnPrevious" width="30px"><img
+									style="cursor: pointer;" class="iconMargin"
+									src="icons/icon22/previous.gif" title="${tr.Previous}"
+									onMouseOver="this.className='iconOver';"
+									onMouseOut="this.className='iconMargin';" onClick="GoBack()" />
+								</td>
+
+								<td id="btnBack" width="30px"><img style="cursor: pointer;"
+									class="iconMargin" src="icons/icon22/undo.gif"
+									title="${tr.Back}" onMouseOver="this.className='iconOver';"
+									onMouseOut="this.className='iconMargin';"
+									onclick="gogIdents();" /></td>
+
+								<td width="30px"><img style="cursor: pointer;"
+									class="iconMargin" src="icons/icon22/next.gif"
+									title="${tr.Next}" onMouseOver="this.className='iconOver';"
+									onMouseOut="this.className='iconMargin';" onclick="GoNext();" /></td>
+								<td><b>${tr.FillTheQuery}</b>
+									<div style="display: none">
+										<span id="selectedCountGlobal">(<span
+											id="selectedCountInfo"></span> SelectedElements)
+										</span>
+									</div></td>
+							</tr>
+						</table>
+					</div>
+					<div class="toolbar_right"></div>
+				</div>
+
+				<table>
+					<tr>
+						<td class="bggrey"><b>${tr.Database}:</b></td>
+						<td>${DBName}</td>
+					</tr>
+					<tr>
+						<td class="bggrey"><b>${tr.TableName}:</b></td>
+						<td>${TableName}</td>
+					</tr>
+					<tr>
+						<td class="bggrey" style="background-repeat: repeat-y;"><b>Where:</b></td>
+						<td>
+
+							<form id="work" onsubmit="return false">
+
+								<table width="100%" align="center" id="RecordSet.RS1"
+									csDBName="${DBName}" csTableName="${TableName}"
+									csDBTable="${DBTable}"
+									csInternalDateFormat="${sd.InternalDateFormat}"
+									csVisibleDateFormat="${sd.VisibleDateFormat}"
+									csParams="${ContextParams}" cellpadding="5" border="0">
+
+									<thead>
+										<tr id="Label_Container">
+											<td class="bggrey">${tr.Field}</td>
+											<td class="bggrey">${tr.Operator}</td>
+											<td class="bggrey" style="background-repeat: repeat-x;">${tr.Value}</td>
+											<td class="bggrey">${tr.InterOperator}</td>
+											<td class="bggrey" colspan="2" align="right"><img
+												src="icons/icon16/add1.gif" onclick="addCriteria()"
+												style="cursor: pointer;" title="${tr.AddOneRow}" /></td>
+										</tr>
+									</thead>
+									<tbody id="Criteria_Container"></tbody>
+								</table>
+
+								<input type="hidden" id="IntraOperator" name="IntraOperator"
+									value="OR" />
+
+								<div id="RecordSet.RS2" csDBName="${DBName}"
+									csTableName="${TableName}" csDBTable="${DBTable}"
+									csInternalDateFormat="${sd.InternalDateFormat}"
+									csVisibleDateFormat="${sd.VisibleDateFormat}"></div>
+								<div style="display: none">
+									<!--CRITERIA CONTAINER-->
+									<table border="0">
+										<tr id="Record.R1" csAttribute_GlobalUpdateOperation="Update">
+
+											<td><select id="Record.R1.FieldsContainer" size="1"
+												onchange="changeField(this)">
+													<assign currentGroup="">${Group} <list fields as
+														field> <if Group=="yes"> <if
+														currentGroup !=field.group>
+													<option value="${field.name}">${field.group}</option>
+													<assign currentGroup=field.group></if> <else>
+													<option value="${field.name}">${field.desc}</option></if> </list>
+											</select></td>
+											<td><select id="Record.R1.Operator" size="1"
+												onchange="changeOperator(this)">
+													<if QueryMode !="FT">
+													<option value="=" selected>=</option>
+													<option value=">">&gt;</option>
+													<option value="<">&lt;</option>
+													<option value=">=">&gt;=</option>
+													<option value="<=">&lt;=</option>
+													<option value="!=">!=</option>
+													<!--<option value="IN"         >IN         </option>
+                <option value="LIKE"       >LIKE       </option>-->
+													<option value="IS NULL">IS NULL</option>
+													<option value="IS NOT NULL">IS NOT NULL</option>
+													<else>
+													<option selected value=":">:</option>
+													<option value="[]">[]</option>
+													<option value="{}">{}</option></if>
+											</select></td>
+
+											<td>
+												<table>
+													<tr>
+														<td><list fields as field>
+															<div style="display: none"
+																id="Record.R1.F${field_index+1}" csDesc="${field.desc}"
+																csName="${field.name}" csGroup="${field.group}"
+																csControl="${field.control}" csType="${field.type}"
+																csSqlType="${field.sqlType}" csMulti="${field.multi}"
+																csSep="${field.separ}" csMandatory="${field.mandatory}">
+																<if Group=="yes"> <input id="${field.name}"
+																	size="60"> <else> ${field.htmlElement} </if>
+															</div>
+															</list></td>
+													</tr>
+													<tr>
+														<td id="Record.R2"><list fields as field>
+															<div style="display: none"
+																id="Record.R2.F${field_index+1}" csDesc="${field.desc}"
+																csName="${field.name}" csGroup="${field.group}"
+																csControl="${field.control}" csType="${field.type}"
+																csSqlType="${field.sqlType}" csMulti="${field.multi}"
+																csSep="${field.separ}" csMandatory="${field.mandatory}">
+																<if Group=="yes"> <input id="${field.name}"
+																	size="60"> <else> ${field.htmlElement} </if>
+															</div>
+															</list></td>
+													</tr>
+												</table>
+											</td>
+
+											<td><select id="Record.R1.InterOperator" disabled
+												size="1" onchange="">
+													<option value="AND" selected>AND</option>
+													<option value="OR">OR</option>
+													<option value="AND NOT">AND NOT</option>
+													<option value="OR NOT">OR NOT</option>
+											</select></td>
+											<td align="center"><img id="Record.R1.RemoveCriteria"
+												src="icons/icon16/delete1.gif" style="cursor: pointer;"
+												title="${tr.DeleteRow}" onclick="removeCriteria(this)" /></td>
+											<td><img src="icons/icon16/add1.gif"
+												onclick="addCriteria()" style="cursor: pointer;"
+												title="${tr.AddOneRow}" /></td>
+										</tr>
+									</table>
+						</td>
+					</tr>
+				</table>
+				</div> <!--        <input type="button" class="CommandButton" value="${tr.Search}" onClick="genericSend();">  -->
+				</form>
+				<form id="send" name="send" action="ShowPage"
+					target="frmSearchAndRecords_Records" method="POST">
+					<input name="UseFM" type="hidden" value="yes" /> <input
+						name="DBName" type="hidden" value="${DBName}" /> <input
+						name="TableName" type="hidden" value="${TableName}" /> <input
+						name="Template" type="hidden" value="Records/frmRecords.htm" /> <input
+						name="Where" type="hidden" value="" /> <input name="Query"
+						type="hidden" value="" /> <input name="BasketType" type="hidden"
+						value="${BasketType}" /> <input name="ContextParams"
+						type="hidden" value="${ContextParams}" />
+					<if QueryMode=="FT"> <input name="SaveQuery" type="hidden"
+						value="${sd.sisSaveQuery}" /> </if>
+				</form>
+
+
+				<form id="refresh" name="refresh" action="GetForm" target="_self"
+					method="POST">
+					<input name="DBName" type="hidden" value="${DBName}" /> <input
+						name="TableName" type="hidden" value="${TableName}" /> <input
+						name="Template" type="hidden" value="${Template}" /> <input
+						name="QueryMode" type="hidden" value="${QueryMode}" /> <input
+						name="Group" type="hidden" value="${Group}" /> <input
+						name="BasketType" type="hidden" value="${BasketType}" /> <input
+						name="ContextParams" type="hidden" value="${ContextParams}" />
+				</form>
+
+				<div id="div_queries"
+					style="display: none; position: absolute; z-index: 25; top: 0px; left: 0px;">
+					<iframe src=""
+						style="background-color: #F4F4F4; border-style: solid; border-color: #9D9DA1; border-width: 1px;"
+						frameborder="0" marginheight="0" marginwidth="0" height="200px"
+						width="310px"> </iframe>
+				</div>
+
+				<div id="div_saveQueries"
+					style="display: none; position: absolute; z-index: 30; top: 0px; left: 100px; width: 200px">
+					<iframe src="ShowPage?UseFM=yes&Template=Search/saveAs.htm"
+						style="background-color: #F4F4F4; border-style: solid; border-color: #9D9DA1; border-width: 1px;"
+						frameborder="0" marginheight="0" marginwidth="0" height="40px"
+						width="310px"> </iframe>
+				</div>
+				<form name="rep" method="POST" action="ReportUtilities">
+					<input type="hidden" name="srvAction" value="" /> <input
+						type="hidden" name="Template" value="" /> <input type="hidden"
+						name="step" value="" /> <input type="hidden" name="DBName"
+						value="${DBName}" /> <input type="hidden" name="TableName"
+						value="${TableName}" /> <input type="hidden" name="code"
+						value="${code}" /> <input type="hidden" name="description"
+						value="${description}" /> <input type="hidden" name="type"
+						value="${type}" /> <input type="hidden" name="isDynamic"
+						value="${isDynamic}" /> <input type="hidden" name="sqlwhere"
+						value="" /> <input type="hidden" name="xmlwhere"
+						value="${ContextParams}" /> <input type="hidden" name="isQuery"
+						value="true" /> <input type="hidden" name="key" value="${key}" />
+				</form>
+</body>
+</html>
+
+

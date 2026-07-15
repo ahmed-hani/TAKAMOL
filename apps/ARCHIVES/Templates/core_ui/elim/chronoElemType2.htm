@@ -1,0 +1,354 @@
+<html <if "${se.language}"=="AR">  dir="rtl" <else> dir="ltr" </if>>
+  <head>
+     <!-- Version  : $Revision: 1.3 $ -->
+     <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>
+
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+<!--
+
+<assign nbboite = 0>
+<list boites as bt>
+<assign nbboite = bt.TBOITE>
+</list>
+
+<assign nbdoc = 0>
+<list docs as bt>
+<assign nbdoc = bt.TDOCUMENT>
+</list>
+
+<assign nbbad = 0>
+<list bads as bt>
+<assign nbbad = bt.TBOITE>
+</list>
+
+<assign nbdad = 0>
+<list dads as bt>
+<assign nbdad = bt.TDOCUMENT>
+</list>
+
+<assign nbbeli = 0>
+<list beli as bt>
+<assign nbbeli = bt.TBOITE>
+</list>
+
+<assign nbdeli = 0>
+<list deli as bt>
+<assign nbdeli = bt.TDOCUMENT>
+</list>
+
+
+nboite        ${nbboite} ${nbdoc} <br />
+nboite elim   ${nbbeli} ${nbdeli} <br />
+nboite 2destr ${nbbad} ${nbdad} <br />
+
+<assign elemType = "">
+<if nbbad?number != 0 >
+    <if elemType == "">
+        <assign elemType = "BOITE_A_DETRUIRE">
+    </if>
+</if>
+<if nbdad?number != 0 >
+    <if elemType == "">
+        <assign elemType = "DOC_A_DETRUIRE">
+    </if>
+</if>
+<if nbbeli?number != 0 >
+    <if elemType == "">
+        <assign elemType = "BOITE_ELIM">
+    </if>
+</if>
+<if nbdeli?number != 0 >
+    <if elemType == "">
+        <assign elemType = "DOSSIER_ELIM">
+    </if>
+</if>
+<if nbboite?number != 0 >
+    <if elemType == "">
+        <assign elemType = "BOITE">
+    </if>
+</if>
+<if nbdoc?number != 0 >
+    <if elemType == "">
+        <assign elemType = "DOSSIER">
+    </if>
+</if>
+
+
+
+-->
+    <script>
+
+var elemType = "${elemType}";
+
+function recharge( elemt) {
+//var whr = "(CE_KEY = ${ceKey})";
+var whr = '<criteria oper="AND" ><criterion field="CE_KEY" oper="EQ" >${ceKey}</criterion>';
+var specialcol = "";
+var elmtname = "";
+
+ if ( elemt == "") {
+    return;
+ }
+ elemType = elemt;
+
+ var tabB = document.getElementById("tabB");
+ var tabD = document.getElementById("tabD");
+ var tabcur;
+
+ tabB.className = "tabOff";
+ tabD.className = "tabOff";
+
+ elmtname = elemType;
+
+ if (elemt ==  "BOITE_A_DETRUIRE") {
+    tabcur = tabB;
+    elemType = elemt;
+    whr += "";
+ }
+ else if (elemt ==  "BOITE") {
+    tabcur = tabB;
+    elemType = elemt;
+    elmtname = "ELIM_" + elemType;
+    whr += "";
+    specialcol = "R.SPECIALCOL=BT_ELIM_ETAT;";
+ }
+ else if (elemt ==  "BOITE_ELIM") {
+    tabcur = tabB;
+    elemType = elemt;
+    elmtname = elemt;
+    whr += "";
+ }
+ else if (elemt ==  "DOC_A_DETRUIRE") {
+    tabcur = tabD;
+    elemType = elemt;
+    elmtname = elemt;
+    //whr += " and (DOC_DC_KEY is null )";
+    whr += '<criteria oper="AND" ><criterion field="DOC_DC_KEY" oper="ISNULL" /></criteria>';
+ }
+ else if (elemt ==  "DOSSIER") {
+    tabcur = tabD;
+    elemType = elemt;
+    elmtname = "ELIM_" + elemType;
+    //whr += " and (DOC_DC_KEY is null and BT_KEY is null )";
+    whr += '<criteria oper="AND" ><criterion field="DOC_DC_KEY" oper="ISNULL" /></criteria>';
+
+    specialcol = "R.SPECIALCOL=DC_ELIM_ETAT;";
+ }
+ else if (elemt ==  "DOSSIER_ELIM") {
+    tabcur = tabD;
+    elemType = elemt;
+    elmtname = elemt;
+    //whr += " and (DOC_DC_KEY is null and BT_KEY is null )";
+    whr += '<criteria oper="AND" ><criterion field="DOC_DC_KEY" oper="ISNULL" /></criteria>';
+ }
+
+ whr += '</criteria>';
+
+ tabcur.className =  "tabOn";
+
+ var frmm = findFrame('elimheader');
+ if (frmm != null) {
+     frmm.setElemType( elemType);
+ }
+
+
+ var vUrl2 = "ShowPage?Template=apps/ARCHIVES/Templates/core_ui/blank";
+ window.open( vUrl2, 'chrono_elems');
+
+ var vUrl = "GetRecords?DBName=${sd.ArchiveDatabase}&TableName=" +     elmtname;
+ vUrl += "&Where="+whr+"&ContextParams=${ContextParams}"+specialcol;
+ if (frmm != null) {
+     vUrl += "R.LIST.OrderBy=CE_KEY;R.LIST.MaxRows=14;R.ONCLICK_TARGET=elimheader;R.ONCLICK_SRC=chrono_elems;";
+     vUrl += "R.EVENTS_SCRIPT=apps/ARCHIVES/Templates/core_ui/elim/ElimEventsScript.js;R.ONCLICK_METHOD=showBoxRecord;";
+ }
+ else {
+     vUrl += "R.LIST.OrderBy=CE_KEY;R.LIST.MaxRows=80;R.ONCLICK_TARGET=do_nothing";
+ }
+ vUrl += "&Template=apps/ARCHIVES/Templates/core_ui/Records/gIdents";
+
+ window.open( vUrl, 'chrono_elems');
+
+ try {
+     document.getElementById("tabB").className = (elemType=="BOITE")?"tabOn":"tabOff";
+ } catch(e) {}
+ try {
+     document.getElementById("tabD").className = (elemType=="DOSSIER")?"tabOn":"tabOff";
+ } catch(e) {}
+ try {
+     document.getElementById("tabBad").className = (elemType=="BOITE_A_DETRUIRE")?"tabOn":"tabOff";
+ } catch(e) {}
+ try {
+     document.getElementById("tabDad").className = (elemType=="DOC_A_DETRUIRE")?"tabOn":"tabOff";
+ } catch(e) {}
+ try {
+     document.getElementById("tabBeli").className = (elemType=="BOITE_ELIM")?"tabOn":"tabOff";
+ } catch(e) {}
+ try {
+     document.getElementById("tabDeli").className = (elemType=="DOSSIER_ELIM")?"tabOn":"tabOff";
+ } catch(e) {}
+
+}
+
+    </script>
+  </head>
+<!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>BOITE_A_DETRUIRE</TableName>
+    <Mode>query</Mode>
+    <command>select count(*) as TBOITE from BOITE_A_DETRUIRE where CE_KEY = ${ceKey}</command>
+    <OrderBy></OrderBy>
+    <generic>yes</generic>
+    <rs>bads</rs>
+    <Count>no</Count>
+    <FieldDescType>FieldDesc2</FieldDescType>
+    <LinkType>both</LinkType>
+  </param>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>DOC_A_DETRUIRE</TableName>
+    <Mode>query</Mode>
+    <command>select count(*) as TDOCUMENT from DOC_A_DETRUIRE where CE_KEY = ${ceKey} and DOC_DC_KEY is null</command>
+    <OrderBy>${OrderBy}</OrderBy>
+    <generic>yes</generic>
+    <rs>dads</rs>
+    <Count>yes</Count>
+    <FieldDescType>FieldDesc2</FieldDescType>
+    <LinkType>both</LinkType>
+  </param>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>BOITE_ELIM</TableName>
+    <Mode>query</Mode>
+    <command>select count(*) as TBOITE from BOITE_ELIM where CE_KEY = ${ceKey}</command>
+    <OrderBy></OrderBy>
+    <generic>yes</generic>
+    <rs>beli</rs>
+    <Count>no</Count>
+    <FieldDescType>FieldDesc2</FieldDescType>
+    <LinkType>both</LinkType>
+  </param>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>DOSSIER_ELIM</TableName>
+    <Mode>query</Mode>
+    <command>select count(*) as TDOCUMENT from DOCUMENT_ELIM where CE_KEY = ${ceKey} and DOC_DC_KEY is null</command>
+    <OrderBy>${OrderBy}</OrderBy>
+    <generic>yes</generic>
+    <rs>deli</rs>
+    <Count>yes</Count>
+    <FieldDescType>FieldDesc2</FieldDescType>
+    <LinkType>both</LinkType>
+  </param>
+
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>BOITE</TableName>
+    <Mode>query</Mode>
+    <command>select count(*) as TBOITE from BOITE where CE_KEY = ${ceKey}</command>
+    <OrderBy></OrderBy>
+    <generic>yes</generic>
+    <rs>boites</rs>
+    <Count>no</Count>
+    <FieldDescType>FieldDesc2</FieldDescType>
+    <LinkType>both</LinkType>
+  </param>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>DOSSIER</TableName>
+    <Mode>query</Mode>
+    <command>select count(*) as TDOCUMENT from DOCUMENT where CE_KEY = ${ceKey} and DOC_DC_KEY is null</command>
+    <OrderBy>${OrderBy}</OrderBy>
+    <generic>yes</generic>
+    <rs>docs</rs>
+    <Count>yes</Count>
+    <FieldDescType>FieldDesc2</FieldDescType>
+    <LinkType>both</LinkType>
+  </param>
+    </params>
+-->
+<foreach cstables in CSTABLES>
+    <assign DBTable=cstables.DBTABLE>
+</foreach>
+
+  <body csTableName="${TableName}" csDBName="${DBName}" csDBTable="${DBTable}" csUKType="${records_UKType}"
+        csTemplate="${Template}" csFirstRec="${records_FirstRecNbr}"
+        csLastRec="${records_LastRecNbr}" onLoad="recharge('${elemType}');">
+
+<!--pour écran complet-->
+<table class="fontAdjust" style="border-collapse: collapse;border-color:white;"  width="100%">
+<tr><td align="center">
+
+  <!--pour barre etats-->
+<if elemType == "" && ShowEliminated != "yes" && ShowToDestruct != "yes">
+${tr.EmptyResultSet}
+<else>
+
+<div class="tabs_container" style="display:block;" id="divTabs">
+
+    <div <if nbbad?number == 0 >style="display:none"</if> id="tabBad" valign="middle" align="center" <if elemType == "BOITE_A_DETRUIRE" >class="tabOn" <else> class="tabOff"</if> onclick="recharge('BOITE_A_DETRUIRE')" >
+            ${tr.BoxToDestruct}
+    </div>
+    <div <if nbdad?number == 0 >style="display:none"</if> id="tabDad" valign="middle" align="center" <if elemType == "DOC_A_DETRUIRE" >class="tabOn" <else> class="tabOff"</if> onclick="recharge('DOC_A_DETRUIRE')" >
+            ${tr.DocToDestruct}
+    </div>
+    <div <if nbbeli?number == 0 >style="display:none"</if> id="tabBeli" valign="middle" align="center" <if elemType == "BOITE_ELIM" >class="tabOn" <else> class="tabOff"</if> onclick="recharge('BOITE_ELIM')" >
+            ${tr.BoxElim}
+    </div>
+    <div <if nbdeli?number == 0 >style="display:none"</if> id="tabDeli" valign="middle" align="center" <if elemType == "DOSSIER_ELIM" >class="tabOn" <else> class="tabOff"</if> onclick="recharge('DOSSIER_ELIM')" >
+            ${tr.DocElim}
+    </div>
+    <div <if nbboite?number == 0 >style="display:none"</if> id="tabB" valign="middle" align="center" <if elemType == "BOITE" >class="tabOn" <else> class="tabOff"</if> onclick="recharge('BOITE')" >
+            ${tr.Boxes}
+    </div>
+    <div <if nbdoc?number == 0 >style="display:none"</if> id="tabD" valign="middle" align="center" <if elemType == "DOSSIER" >class="tabOn" <else> class="tabOff"</if> onclick="recharge('DOSSIER')" >
+            ${tr.Folders}
+    </div>
+    
+    
+</div>
+
+</if>
+
+  <!--FIN pour barre etats-->
+</td></tr>
+</table>
+<!--FIN pour écran complet-->
+
+
+
+    <form id="send" method="POST" action="GetRecords">
+      <input type="hidden" id="ChronosEtat" name="ChronosEtat" value="${ChronosEtat}" />
+      <input type="hidden" id="Template" name="Template" value="${Template}" />
+      <input type="hidden" id="DBName" name="DBName" value="${DBName}" />
+      <input type="hidden" id="DBTable" name="DBTable" value="${DBTable}" />
+      <input type="hidden" id="TableName" name="TableName" value="${TableName}" />
+      <input type="hidden" id="Code" name="Code" value="" />
+      <input type="hidden" id="Action" name="Action" value="this" />
+      <input type="hidden" id="Version" name="Version" value="" />
+      <input type="hidden" id="AlphaKey" name="AlphaKey" value="no" />
+      <input type="hidden" id="command" name="command" value="${command}" />
+      <input type="hidden" id="LastRec" name="LastRec" value="" />
+            <input type="hidden" id="Page" name="Page" value="<if page>${page.PageNbr}<else>1</if>" />
+            <input type="hidden" id="OrderBy" name="OrderBy" value="${OrderBy}" />
+      <input type="hidden" id="MaxRows" name="MaxRows" value="${MaxRows}" />
+      <input type="hidden" id="SortType" name="SortType" value="${SortType}" />
+      <input type="hidden" id="vKeysCsdocs" name="vKeysCsdocs" value="" />
+      <input type="hidden" id="Indicator" name="Indicator" value="${Indicator}" />
+      <input type="hidden" id="FieldList" name="FieldList" value="${FieldList}" />
+    </form>
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+
+
+
+  </body>
+</html>
+
+

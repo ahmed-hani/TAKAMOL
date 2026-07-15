@@ -1,0 +1,274 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+<head>
+<title>Untitled</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<link rel="stylesheet" type="text/css" href="apps/ihm/css/wizard.css">
+<!--
+<params>
+  <param>
+    <Mode>query</Mode>
+    <command>select * from CSMENU where NAME='${ParentMenu}'</command>
+    <TableName>CSMENU</TableName>
+    <rs>PARENTMENU</rs>    
+  </param>
+  <param>
+    <Mode>query</Mode>
+    <command>select * from CSMENU where NAME='${MenuName}'</command>
+    <TableName>CSMENU</TableName>
+    <rs>MENUNAME</rs>    
+  </param>
+  <param>
+    <Mode>query</Mode>
+    <command>select * from CSMENU where PARENTMENU='${MenuName}'</command>
+    <TableName>CSMENU</TableName>
+    <rs>SUBMENUS</rs>    
+  </param>
+</params>
+-->
+
+<script>
+    var mForm;
+    var menuIframe_state = "closed";
+    function doOnload() {
+        mForm = document.forms.menucreation;
+        fillForms();
+    }
+    function fillForms() {
+        <list MENUNAME as menu>
+        mForm.MenuName.value = "${menu.NAME}";
+        mForm.MenuTitle.value = "${menu.TITLE}";
+        mForm.MenuCaption.value = "${menu.CAPTION}";
+        mForm.MenuRank.value = "${menu.RANK}";
+        mForm.MenuTarget.value = "${menu.TARGET}";
+        mForm.MenuParentMenu.value = "${ParentMenu}";
+        mForm.MenuApplic.value = "${menu.APPLIC}";
+        mForm.MenuIcon.value = "${menu.ICON}";
+
+        mForm.MenuAction.value = "${menu.ACTION}";
+        mForm.Action.value = "Update";
+
+        document.getElementById("select_targetmenu").value = mForm.MenuTarget.value;
+
+        document.getElementById("MenuName").className = "readonly";
+        document.getElementById("MenuName").disabled = true;
+        document.getElementById("validation_label").innerHTML = "${tr.Update}";
+
+        document.getElementById("div_MenuUpdate").style.display = "block";
+        document.getElementById("div_MenuCreate").style.display = "none";
+        //window.frames['iconselection'].selectIcon();
+        </list>
+    }
+    function resetInputStyles() {
+        var inputlist = document.getElementsByTagName("input");
+        for (var i = 0; i < inputlist.length; i++) {
+            inputlist[i].className = "empty";
+        }
+        document.getElementById("iconselection").className = "empty";
+    }
+    function showDiv(div) {
+        if (menuIframe_state == "opened") {
+            document.getElementById(div).style.display = "none";
+            menuIframe_state = "closed";
+        } else {
+            document.getElementById(div).style.display = "block";
+            menuIframe_state = "opened";
+        }
+    }
+    function loadValues(mName, mAction) {
+        var mTitle = window.parent.parent.getMenuTitle("${count}");
+        document.getElementById('MenuTitle').value = mTitle;
+        document.getElementById('MenuAction').value = mAction;
+        if (mTitle) {
+            document.getElementById('labelCreate').style.display = "none";
+            document.getElementById('labelModif').style.display = "block";
+        }
+    }
+    function fCancel() {
+        if (confirm("${tr.ConfirmQuitWithoutSave}")) {
+            var vURL = "GetRecords?Template=apps/ihm/templates/frameset.htm&UseFM=yes&AppName=${AppName}&Mode=${Mode}";
+            window.open(vURL, '_top');
+        }
+    }
+    function manageTarget(vSelect) {
+        var target_select = document.forms.menucreation.MenuTarget;
+        var context_help = document.getElementById("target_exp");
+        target_select.value = vSelect.value;
+        if (vSelect.value == "_self") {
+            context_help.innerHTML = "${tr.AppWizarContextHelp_targetstandard}";
+        } else if (vSelect.value == "_top") {
+            context_help.innerHTML = "${tr.AppWizarContextHelp_targettop}";
+        } else if (vSelect.value == "_popup") {
+            context_help.innerHTML = "${tr.AppWizarContextHelp_targetpopup}";
+        }
+    }
+</script>
+</head>
+<body onload="doOnload();">
+    <form name="menucreation" id="menucreation" action="CoreMng" method="post" target="creationtarget">
+        <table cellpadding="5" cellspacing="4" width="95%" class="mainformtable">
+            <tr class="r1">
+                <td colspan="2">
+                    <div id="div_MenuUpdate" style="display: none">
+                        <list MENUNAME as menu>
+                        <assign menuicon = menu.ICON> 
+                        <h1>${tr.ModifyMenu} :</h1>
+                        <p class="t2">
+                            <b>${tr.MenuName}</b> : ${MenuName} <i>(${tr.CantBeModified})</i><br />
+                            ${tr.MenuTitle} : ${menu.TITLE}
+                        </p>
+                        </list>
+                    </div>
+                    <div id="div_MenuCreate" style="display: block">
+                        <list PARENTMENU as parentmenu>
+                        <h1>${tr.CreateSubmenuFor} :</h1>
+                        <p class="t2">
+                            <b>${tr.ParentMenuName}</b> :
+                            ${parentmenu.NAME}<br />
+                            ${tr.ParentMenuTitle} : ${parentmenu.TITLE}
+                        </list>
+                    </div>
+                </td>
+            </tr>
+            <tr>
+                <td>${tr.MenuName}</td>
+                <td>
+                    <input type="text" name="MenuName" id="MenuName" value="" class="" style="width: 300px;"> &nbsp;&nbsp;&nbsp;
+                    <font class="helpTxt">${tr.AppNameAddedToMenuNameToAvoidConflict}</font>
+                </td>
+            </tr>
+            <tr>
+                <td>${tr.MenuTitle}</td>
+                <td>
+                    <input type="text" name="MenuTitle" id="MenuTitle" value="" style="width: 300px;">
+                    &nbsp;&nbsp;&nbsp;<font class="helpTxt">${tr.UsedForToolbarTooltip}</font>
+                </td>
+            </tr>
+            <tr>
+                <td>${tr.MenuCaption}</td>
+                <td>
+                    <input type="text" name="MenuCaption" id="MenuCaption" value="" style="width: 300px;">
+                    &nbsp;&nbsp;&nbsp;<font class="helpTxt">${tr.UsedForSubMenuMouseOver}</font>
+                </td>
+            </tr>
+            <tr>
+                <td>${tr.MenuRank}</td>
+                <td>
+                    <input type="text" name="MenuRank" id="MenuRank" value="">&nbsp;&nbsp;&nbsp;
+                    <font class="helpTxt">${tr.MustBeSupToZero}</font>
+                </td>
+            </tr>
+            <tr>
+                <td>${tr.MenuTarget}</td>
+                <td>
+                    <select onchange="manageTarget(this)" id="select_targetmenu">
+                        <option value="_self" selected="selected">${tr.Standard}</option>
+                        <option value="_top">${tr.FullPage}</option>
+                    </select> &nbsp;&nbsp;&nbsp;
+                    <font class="helpTxt" id="target_exp"></font>
+                </td>
+            </tr>
+            <!-- 
+            <tr>
+                <td>${tr.MenuParentMenu}</td>
+                <td>
+                    <input type="text" name="MenuParentMenu" id="MenuParentMenu" value="${ParentMenu}" style="width: 300px;">
+                </td>
+            </tr>
+            <tr>
+                <td>${tr.MenuApplic}</td>
+                <td>
+                    <input type="text" name="MenuApplic" id="MenuApplic" value="${AppName}" style="width: 300px;">
+                </td>
+            </tr>
+            -->
+            <input type="hidden" name="MenuParentMenu" id="MenuParentMenu" value="${ParentMenu}">
+            <input type="hidden" name="MenuApplic" id="MenuApplic" value="${AppName}">
+            <tr>
+                <td>${tr.MenuAction}</td>
+                <td style="position:relative">
+                    <textarea id="MenuAction" name="MenuAction" value="" style="width:550px;" rows="2"></textarea> &nbsp;
+                    <img src="apps/ihm/images/icn_erase_opacity.png" 
+                        onmouseover="this.src='apps/ihm/images/icn_erase.png';"
+                        onmouseout="this.src='apps/ihm/images/icn_erase_opacity.png';"
+                        class="icn_erase" title="${tr.Erase}"
+                        onClick="document.getElementById('MenuAction').value = '';">
+                    <font class="helpTxt">${tr.KeepEmptyToCreateSubmenus}</font>
+                </td>
+            </tr>
+            <tr>
+                <td>${tr.ChooseIcon}</td>
+                <td>
+                    <iframe src="ShowDir?Template=apps/ihm/templates/menuManage_icon.htm&UseFM=yes&path=images/toolbar/icons&Filter=img&menuicon=${menuicon}" 
+                        frameborder="0" 
+                        name="iconselection"
+                        id="iconselection" 
+                        class="empty"
+                        style="width: 650px; height: 200px;">
+                    </iframe>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2" align="center">
+                    <a class="button" border="0" href="javascript:window.parent.save()">
+                        <span>
+                            <img src="icons/icon16/floppy.gif" border="0" class="icon">
+                            <div id="validation_label" style="text-align: center">${tr.Save}</div>
+                        </span>
+                    </a>
+                    <a class="button second-style" border="0" href="javascript:fCancel();">
+                        <span>
+                            <img src="icons/icon16/undo.gif" border="0" class="icon">
+                                <div style="text-align: center">${tr.cancel}</div>
+                        </span>
+                    </a>
+                </td>
+            </tr>
+            <tr>
+                <td class="subtitle" colspan="2"
+                    onClick="window.open('GetRecords?Template=/apps/core/templates/conf/menuConceptor/frmMenu.htm', '_popup');"
+                    style="cursor: pointer">&nbsp;<img
+                    src="icons/icon16/arrow_right.gif"
+                    style="position: relative; top: 3px;">&nbsp;&nbsp;${tr.ClickHereToGoToMenuConceptor}<br />
+                </td>
+            </tr>
+            <tr>
+                <td class="subtitle" colspan="2"
+                    onClick="showDiv('existing_menuList');"
+                    style="cursor: pointer">&nbsp;<img
+                    src="icons/icon16/arrow_right.gif"
+                    style="position: relative; top: 3px;">&nbsp;&nbsp;${tr.ClickHereToChooseAnExistingMenu}
+                    - <i>${tr.DoNotEraseFilledFields}</i><br />
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2">
+                    <div style="display: none; width: 100%;" id="existing_menuList">
+                        <iframe
+                            style="border: 1px solid #9F9F9F; width: 100%; height: 360px"
+                            src="GetRecords?Template=apps/ihm/templates/wizard/step_3_frmMenus.htm"
+                            scrolling="no" frameborder="0"
+                            framespacing="0" marginheight="0"
+                            marginwidth="0">
+                        </iframe>
+                    </div>
+                </td>
+            </tr>
+        </table>
+
+        <iframe name="creationtarget" style="display: none;"></iframe>
+
+        <input type="hidden" name="MenuIcon" id="MenuIcon" value="">
+        <input type="hidden" name="MenuTarget" id="MenuTarget" value="">
+        <input type="hidden" id="Action" name="Action" value="Create">
+        <input type="hidden" id="Category" name="Category" value="Menu">
+        <input type="hidden" id="TemplateRed" name="Template" value="">
+        <input type="hidden" id="FunctionCallBack" name="FunctionCallBack" value="">
+
+    </form>
+    <script>
+        doOnload();
+    </script>
+</body>
+</html>

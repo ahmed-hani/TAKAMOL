@@ -1,0 +1,170 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.8 $ -->
+<!-- Template : ${Template} -->
+
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.COLD} (GetBasesList)</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+</head>
+
+<script language="javascript">
+function fOnLoadColdTemplate( use_esspl )
+{
+	// Select the first base
+<if (COLD.GetBasesList.returncode.@value._text == "0")>
+    var combo = document.forms.work.Bases;
+    combo.selectedIndex = 0;
+	combo.focus();
+	// Just test the "false" case because if ESSPLParameters is not present,
+	//	 we are sure to use MaxCold, and MaxCold cannot use constants.
+	// If ESSPLParameters is present, the user can use constants or not by
+	//	 setting the "UseConstants" hydden input field to "1" or "0", and the
+	//	 test below must not change it.
+	if (use_esspl == "false")
+		document.forms.send.UseConstants.value = "0";
+
+	// Preselect the check boxes
+	var work = document.forms.work;
+	var send = document.forms.send;
+	work.CheckPagesOnly.checked = (send.ResultPagesOnly.value == "1") ? "checked" : "";
+	work.CheckLinesOnly.checked = (send.ResultLinesOnly.value == "1") ? "checked" : "";
+</if>
+}
+function fGetBaseName( baseid )
+{
+    switch (baseid)
+    {
+    <foreach ITEM in COLD.GetBasesList.items.item>
+      case "${ITEM.baseid.@value._text}": return "${ITEM.basename.@value._text}";
+    </foreach>
+      default: return "";
+    }
+}
+function fGetZoneList( simple )
+{
+    var combo = document.forms.work.Bases;
+    var formsend = document.forms.send;
+	var formwork = document.forms.work;
+
+    if (combo.selectedIndex == -1)
+    {
+        alert( "${tr.SelectADatabase}" );
+    }
+    else
+    {
+        formsend.BaseId.value = combo.value;
+        formsend.BaseName.value = fGetBaseName( combo.value );
+        formsend.Simple.value = simple;
+		formsend.ResultPagesOnly.value = (formwork.CheckPagesOnly.checked) ? "1" : "0";
+		formsend.ResultLinesOnly.value = (formwork.CheckLinesOnly.checked) ? "1" : "0";
+        formsend.submit();
+    }
+}
+
+function fKeyPressed( event )
+{
+	var key = 0;
+
+	if (event == undefined || event == null)
+		event = window.event;
+
+	if (vIE)
+		key = event.keyCode;
+	else
+		key = event.which;
+
+	if (key == 13)
+		fGetZoneList(0);
+}
+</script>
+
+<if "${sd.ESSPLParameters}" != "">
+  <assign use_esspl = "true">
+<else>
+  <assign use_esspl = "false">
+</if>
+<body onload="fOnLoadColdTemplate('${use_esspl}');">
+<Center>
+
+<if !(COLD.GetBasesList.returncode.@value._text == "0")>
+    <!---------------------------------------------------------------- D&eacute;but de traitement d'erreur -->
+    <BR><BR><BR>
+	<if use_esspl == "false">
+    <H2>${tr.MaxColdReturnedError_}&nbsp;${COLD.GetBasesList.returncode.@value._text}</H2>
+	<else>
+    <H2>${tr.SPLerror}&nbsp;${COLD.GetBasesList.returncode.@value._text}</H2>
+	</if>
+    <!---------------------------------------------------------------- Fin de traitement d'erreur -->
+<else>
+
+<!-- =============================================================================  -->
+<!--                Formulaire de choix de la base                                  -->
+<!-- =============================================================================  -->
+<form id="work" name="work">
+  <br>
+  <p class="pagetitle">${tr.EverSuiteCOLD}</p>
+  <BR>
+<BR>
+<hr>
+<BR>
+<p align="center">
+  ${tr.SelectDatabase_}
+</p>
+  <TABLE border="0">
+  <TR>
+  <TD align="center">
+  <select id="Bases" name="Bases" size="6" ondblclick='fGetZoneList(0);' onkeyup="fKeyPressed(event);">
+    <foreach ITEM in COLD.GetBasesList.items.item>
+      <option value="${ITEM.baseid.@value._text}">${ITEM.basename.@value._text}</option>
+    </foreach>
+  </select>
+  </TD>
+  </TR>
+  <if use_esspl == "true">
+  <TR><TD>&nbsp</TD></TR>
+  <TR><TD><input type="checkbox" name="CheckPagesOnly">&nbsp;&nbsp;${tr.DispPages}</TD></TR>
+  <TR><TD><input type="checkbox" name="CheckLinesOnly">&nbsp;&nbsp;${tr.DispLines}</TD></TR>
+  <else>
+  <input type="hidden" name="CheckPagesOnly">
+  <input type="hidden" name="CheckLinesOnly">
+  </if>
+  </TABLE>
+<BR>
+<hr>
+<BR>
+  <br>
+  <br>
+  <input type="button" value="${tr.SimpleSearch}" name="submitsimple" class="CommandButton" onclick="fGetZoneList(1);" />
+  <input type="button" value="${tr.ExpertSearch}" name="submit" class="CommandButton" onclick="fGetZoneList(0);" />
+</form>
+
+</if>
+
+<!-- =============================================================================  -->
+<!--                Formulaires d'envoi et de passage de param&egrave;tres                 -->
+<!-- =============================================================================  -->
+<form id="send" method="post" action="ColdQuery" target="_self">
+  <input id="Template" name="Template" type="hidden" value="/apps/spl/templates/GetZonesList.htm" />
+  <input id="BaseId" name="BaseId" type="hidden" value="" />
+  <input id="BaseName" name="BaseName" type="hidden" value="" />
+  <input id="Simple" name="Simple" type="hidden" value="" />
+  <input id="CriteriaCount" name="CriteriaCount" type="hidden" value="20" />
+  <input id="UseConstants" name="UseConstants" type="hidden" value="1" />
+  <input id="ResultPagesOnly" name="ResultPagesOnly" type="hidden" value="0" />
+  <input id="ResultLinesOnly" name="ResultLinesOnly" type="hidden" value="0" />
+  <input id="IfOnePageGoFusion" name="IfOnePageGoFusion" type="hidden" value="0" />
+  <input id="Action" name="Action" type="hidden" value="GetZonesList" />
+</form>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+
+</Center>
+</body>
+
+</html>

@@ -1,0 +1,426 @@
+<html>
+  <!-- template ${Template} -->
+  <!-- Version : $Revision: 1.1 $ -->
+  <head>
+  <title>${tr.EverSuite} - ${tr.CreateTable}</title>
+  
+  <meta http-equiv="pragma" content="no-cache"/>
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/>
+  <link rel="stylesheet" type="text/css" href="apps/core/css/wzd/table/TBConfigDMS.css"/>
+  <script language="JavaScript" src="ShowPage?Template=apps/core/scripts/wzd/table/TBConfigDMS.js"></script>
+  <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+  <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+   <script>
+
+     function openOptions(zDiv, originDiv){
+       var divState = document.getElementById(zDiv).style.display;
+       if(divState == "block"){
+        document.getElementById(zDiv).style.display = "none";
+        document.getElementById("togglebutton").src = "icons/icon16/toggle_plus.gif";
+      }else{
+        document.getElementById(zDiv).style.display = "block";
+        document.getElementById("togglebutton").src = "icons/icon16/toggle_minus.gif";        
+      }
+     }
+
+	function OpenForm(id){
+		document.getElementById("TableDesc").style.display = "block";
+		document.getElementById("nextButton").style.display = "none";
+		document.getElementById(id).innerHTML = "<table id=\"FieldTable\" align=\"left\"><tr><td><img src=\"images/orderedDown.gif\" style=\"cursor:pointer;\" title=\"${tr.CloseForm}\" onclick=\"CloseForm('"+id+"');\"></img></td><td align=\"left\">${tr.TableColumns}</td></tr></table>";
+	}
+
+	function CloseForm(id){
+		document.getElementById("TableDesc").style.display = "none";
+		document.getElementById(id).innerHTML = "<table id=\"FieldTable\" align=\"left\"><tr><td><img src=\"images/orderUp.gif\" style=\"cursor:pointer;\" title=\"${tr.OpenForm}\" onclick=\"OpenForm('"+id+"');\"></img></td><td align=\"left\">${tr.ShowTableColumns}</td></tr></table>";
+
+	}
+
+
+	function viewSQL(){
+		if(TBNameJustified=="true"){
+			var DBName = document.getElementById('DataBase').value;
+			var TBName = document.getElementById('TableName').value;
+			Fields = getFieldsXML('fieldsTBody');
+			if (Fields != "false" && Fields != -1 && DBName.length > 0 && TBName.length> 0 && Fields.length > 0){
+				vURL = "WZDUtilities?Template=/apps/core/templates/wzd/table/SqlQuery.htm&doAction=ShowCreateQuery&DBName="+DBName+"&DBTable="+TBName+"&Fields="+Fields+"&UseFM=yes";
+				window.open(vURL,'SqlQuery','width=700,height=400');
+			}
+
+		}else{
+			alert("${tr.Wrongtbname}");
+		}
+	}
+	
+	function openAltertableDiv(){
+		document.getElementById('altertablediv').style.display = "block";
+	}
+
+   </script>
+
+</head>
+
+<!--
+<params>
+ <param>
+   <DBName>${sd.dPortalDBName}</DBName>
+   <TableName>CSDATABASES</TableName>
+   <command>select dbname,dbdriver from CSDATABASES WHERE dbname = 'DMS'</command>
+   <rs>DBNAMES</rs>
+ </param>
+  <param>
+    <DBName>${sd.dPortalDBName}</DBName>
+    <command>Select distinct(DBTABLE) From CSTABLES WHERE dbname = 'DMS' Order By DBTABLE </command>
+    <TableName>CSTABLES</TableName>
+    <rs>CSTABLES</rs>
+  </param>
+</params>
+-->
+
+<function SetClassOfOneElt(Flag)>
+<if Flag==0> class="alternation" </if>
+</function>
+
+<body onkeyup="doKeyUp();" onload="eventInit();fInitWinList();applyColsStatut();">
+<form id="work" csFileToLoad="false" csFileToSave="false" >
+<center>
+<div>
+	<h2>${tr.Step1_2}</h2>
+</div>
+<div>
+  <table width="713px" border="0" cellpadding="0" cellspacing="0" style="margin-top:50px;" id="admCns_tablepanel" class="tablecontainer">
+    <tr>
+      <th class="frameheader">      
+              <div class="frametitle">${tr.CreateTable}</div>
+      </th>
+    </tr>
+		
+    <tr>
+      <td>
+    		<div>
+    		<table>
+    			<tr>
+    				<td>
+    					&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${tr.DataSource}&nbsp;&nbsp;&nbsp;
+    				</td>
+    				<td>
+    					<input id="DataBase" type="text" name="DataBase" size="35" readonly class="fontfield" value="" />
+    				</td>
+    				<td>
+    					<img src="icons/icon16/menu_multiNode.gif" title="${tr.InputList}" onclick="showMenuDiv(this,'MnuDataBase');" />
+    				</td>
+    			</tr>
+    			<tr>
+    				<td>
+    					&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${tr.TableName}&nbsp;&nbsp;&nbsp;
+    				</td>
+    				<td>
+    					<input id="TableName" type="text" name="TableName" size="35"  class="fontfield" value="" onkeypress="return specialchar(event)"  onblur="checkTBName(this.value);" onfocus="saveFileTableDesc();"/>
+    				</td>
+    				<td>
+    				<div id="TBName" >
+    				</div>
+    				</td>
+    			</tr>
+		     </table>
+         
+         <input type="hidden" id="vDriverDB" name="vDriverDB" value=""/>
+		   <div id="MnuDataBase" class="MenuDiv" style="display:none;" onclick="doOnClickOnMenuDiv();">
+          <if DBNAMES>
+            <foreach record in DBNAMES>
+              <if      record.DBDRIVER == "org.hsqldb.jdbcDriver"
+                    || record.DBDRIVER == "oracle.jdbc.driver.OracleDriver"
+                    || record.DBDRIVER == "net.sourceforge.jtds.jdbc.Driver"
+                    || record.DBDRIVER == "org.gjt.mm.mysql.Driver"
+                    || record.DBDRIVER == "com.sybase.jdbc2.jdbc.SybDriver"
+                    || record.DBDRIVER == "org.postgresql.Driver"
+                    || record.DBDRIVER == "com.informix.jdbc.IfxDriver" >
+                <div class="MenuElt" value="${record.DBNAME}" driver="${record.DBDRIVER}"
+                 onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltDataSce(this);">
+                 ${record.DBNAME}
+                </div>
+              </if>
+            </foreach>
+          </if>
+        </div>
+		</div>
+		
+		    <h4 onClick="openOptions('app_options_div', this);"><img src="icons/icon16/toggle_plus.gif" id="togglebutton">${tr.MoreOptions}</h4>
+        </div>
+
+		    <div id="app_options_div" style="display:none;">
+			  <table>
+				<tr height="20px">
+				  <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${tr.CreateAs}</td>
+				   <div style="display:none">
+            <td id="tdCreateAs">
+  					  <input id="CreateAs" type="text" name="CreateAs" size="35" readonly class="fontfield" value="" />
+  					  &nbsp;
+  					  <img src="icons/icon16/delete.gif" style="cursor:pointer;" title="${tr.ClearForm}" onclick="setEmptyTableDesc(true);" />
+					  </td>
+					</div>
+				  </td>
+				</tr>
+				<tr height="25px">
+				  <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${tr.LoadDescriptionFile}</td>
+
+					<div id="TableDescFilePath" style="display:none">
+					<td>
+					  <input type="text" readonly class="fontfield" size="55" value="" id="csFileOpen" name="csFileOpen" csControl="" csPath="" csFieldName="fData" />
+					<td align="left">
+				        <img onclick="fSelectFile('');" src="icons/icon16/browse.gif" align="absBottom" title="${tr.Selection}" />
+					</td>
+					<td align="left">
+						&nbsp;
+						<img src="icons/icon16/delete.gif" style="cursor:pointer;" title="${tr.ClearForm}" onclick="setEmptyTableDesc(true);" />
+					</td>
+					</div>
+
+				</tr>
+			  </table>
+           </div>
+
+		  </td>
+
+	  </tr>
+
+  </table>
+  <div id="DivFieldTable" style="display:none">
+   <table id="FieldTable" align="left"><tr>
+	<td><img src="images/orderedDown.gif" style="cursor:pointer;" title="${tr.CloseForm}" onclick="CloseForm('DivFieldTable');"></img></td>
+	<td align="left">${tr.TableColumns}</td></tr>
+   </table>
+  </div>
+  <br/><div id="TBName">
+   </div>
+	<div id="TableDesc" style="display:none">
+   <table name="fields" id="fields" border="1" style="border-color:#FFFFFF;border-collapse:collapse;" width="100%" cellpadding="0" cellspacing="0" ><!--onkeyup="doKeyUp2(this.event);"-->
+     <!-- Les colonnes a afficher de facon permanente ne dispose pas d'id -->
+     <thead >
+       <tr >
+         <th  class="thstl" width="20px">
+           <img src="icons/icon16/add.gif" style="cursor:pointer;" title="${tr.InsertLineBelow}" onclick="insertOneEmptyRow(0);"></img>
+         </th>
+         <th class="thstl" width="20px">
+           <img src="icons/icon16/delete_orangeBg.gif" style="cursor:pointer;" title="${tr.ClearForm}" onclick="setEmptyTableDesc(true);"></img>
+         </th>
+         <th class="thstl" id="order_" colLabel="${tr.Order}" title="${tr.Order}">${tr.Order}</th>
+         <th class="thstl" id="name_" colLabel="${tr.Name}" title="${tr.FieldName}">${tr.Name}</th>
+         <th class="thstl" id="sqlType_" colLabel="${tr.SqlType}" title="${tr.SqlType}">${tr.SqlType}</th>
+         <th class="thstl" id="sqlSize_" colLabel="${tr.SqlLength}" title="${tr.SqlLength}">${tr.SqlLength}</th>
+         <th class="thstl" id="sqlPK_" colLabel="${tr.SqlPK}" title="${tr.SqlPK}" >${tr.SqlPK}
+           <img src="icons/icon16/delete_orangeBg.gif" style="cursor:pointer;position:relative;top:2px;" title="${tr.Delete}" onclick="uncheckColumn('sqlPK_');updateSqlNullable();" />
+         </th>
+         <th class="thstl" id="sqlNullable_" colLabel="${tr.SqlNullable}" title="${tr.SqlNullable}">${tr.SqlNullable}</th>
+       </tr>
+     </thead>
+     <assign flag=0>
+     <assign row=1>
+     <tbody id='fieldsTBody'>
+     <tr onkeyup="vRowIndex = this.rowIndex;" onmouseup="vRowIndex = this.rowIndex;"
+           <call SetClassOfOneElt(flag)>/>
+         <td width="20px" align="center">
+           <img id="img" src="icons/icon16/add.gif" style="cursor:pointer;" title="${tr.InsertLineBelow}" onclick="insertOneEmptyRow('ROWINDEX');"></img>
+         </td>
+         <td width="20px" align="center">
+           <img align="center" id="img" src="icons/icon16/delete.gif" style="cursor:pointer;" title="${tr.DeleteLine}" onclick="removeOneRow();"></img>
+         </td>
+         <td align="center">
+           <input id="order_${row}" type="text" size="4" readonly value="20" name="order" style="background-color:#D4D0C8;" />
+         </td>
+         <td>
+           <input id="name_${row}" type="text" size="25" value="" name="name" onkeypress="return specialchar(event)" torqueAttribute="name" />
+         </td>
+         <td noWrap>
+           <input id="sqlType_${row}" type="text" size="25" readonly value="" name="sqlType" torqueAttribute="type" />&nbsp;
+           <img id="img" style="position:relative;top:3px;" src="icons/icon16/menu_multiNode.gif" title="${tr.InputList}" onclick="showMenuDiv(this,'DataType');" ></img>
+         </td>
+         <td align="center">
+           <input id="sqlSize_${row}" type="text" maxlength="4" size="4" align="right" value="" name="sqlSize" onkeypress="return isNumberKey(event)" torqueAttribute="size" />
+         </td>
+         <td align="center">
+           <input id="sqlPK_${row}" type="radio" name="sqlPK" torqueAttribute="primaryKey" onClick="updateSqlNullable();" value="ON" />
+         </td>
+         <td align="center">
+           <input id="sqlNullable_${row}" type="checkbox" checked name="sqlNullable" torqueAttribute="required" value="ON" />
+         </td>
+
+     </tr>
+     <assign flag=(flag+1)%2>
+     <assign row=row+1>
+     </tbody>
+
+   </table>
+	   <div id="DivButton" style="display:block">
+			<p align="center">
+		   <table border="0" cellpadding="7">
+			   <tr>
+			   <if "${hasRight(CORE_WZD.MANAGEWZD,core,user,${se.usercode})}" == "yes">
+						<td>
+	                <a class="button" border="0" href="javascript:createTB();"><span><img src="icons/icon16/pencil.gif" border="0" class="icon">${tr.Create}</span></a>
+						</td>
+		       </if>
+					<td> 
+            <a class="button" border="0" href="javascript:goToDeclaration();"><span><img src="icons/icon16/arrow_right.gif" border="0" class="icon">${tr.Next}</span></a>
+					</td >
+				</tr>
+			</table>
+		   </p>
+	   </div>
+   <input type="hidden" id="PrimaryKeyExits" value="false">
+   </div>
+
+   <div id="DivSqlSchema" style="display:none">
+       <textarea id="SqlSchema" name="SqlSchema" cols=70 rows=20 wrap="off"></textarea>
+   </div>
+
+   <center>
+     <table>
+       <tr>
+         <td>
+           <a style="display:none;" class="button" border="0" href="javascript:openAltertableDiv();"><span><img src="icons/icon16/icn_config.png" border="0" class="icon">${tr.AlterTable}</span></a>
+           <a id="nextButton" class="button" border="0" href="javascript:goToDeclaration();"><span><img src="icons/icon16/arrow_right.gif" border="0" class="icon">${tr.Next}</span></a>
+           
+         </td>
+       </tr>
+     </table>
+   </center>
+   
+   <div id="altertablediv" style="display:none">
+   <p><center><table><td>${tr.AddTheFollowingColumns}</td></table></p></center>
+    <table name="alterfields" id="alterfields" border="1" style="border-color:#FFFFFF;border-collapse:collapse;" width="100%" cellpadding="0" cellspacing="0" ><!--onkeyup="doKeyUp2();"-->
+     <!-- Les colonnes a afficher de facon permanente ne dispose pas d'id -->
+     <thead >
+       <tr >
+         <th  class="thstl" width="20px">
+           <img src="icons/icon16/add.gif" style="cursor:pointer;" title="${tr.InsertLineBelow}" onclick="insertOneEmptyRow(0,'alter');"></img>
+         </th>
+         <th class="thstl" width="20px">
+           <img src="icons/icon16/delete_orangeBg.gif" style="cursor:pointer;" title="${tr.ClearForm}" onclick="setEmptyTableDesc(true);"></img>
+         </th>
+         <th class="thstl" id="alterorder_" colLabel="${tr.Order}" title="${tr.Order}" >${tr.Order}</th>
+         <th class="thstl" id="altername_" colLabel="${tr.Name}" title="${tr.FieldName}">${tr.Name}</th>
+         <th class="thstl" id="altersqlType_" colLabel="${tr.SqlType}" title="${tr.SqlType}" >${tr.SqlType}</th>
+         <th class="thstl" id="altersqlSize_" colLabel="${tr.SqlLength}" title="${tr.SqlLength}" >${tr.SqlLength}</th>
+         <th class="thstl" id="altersqlPK_" colLabel="${tr.SqlPK}" title="${tr.SqlPK}" >${tr.SqlPK}
+           <img src="icons/icon16/delete_orangeBg.gif" style="cursor:pointer;" title="${tr.Delete}" onclick="uncheckColumn('altersqlPK_','alter');updateSqlNullable('alter');"></img>
+         </th>
+         <th class="thstl" id="altersqlNullable_" colLabel="${tr.SqlNullable}" title="${tr.SqlNullable}">${tr.SqlNullable}</th>
+          </tr>
+     </thead>
+     <assign flag=0>
+     <assign row=1>
+     <tbody id='alterfieldsTBody'>
+     <tr onkeyup="vRowIndex = this.rowIndex;" onmouseup="vRowIndex = this.rowIndex;"
+           <call SetClassOfOneElt(flag)>/>
+         <td width="20px" align="center">
+           <img id="alterimg" src="icons/icon16/add.gif" style="cursor:pointer;" title="${tr.InsertLineBelow}" onclick="insertOneEmptyRow('ROWINDEX','alter');"></img>
+         </td>
+         <td width="20px" align="center">
+           <img align="center" id="alterimg" src="icons/icon16/delete.gif" style="cursor:pointer;" title="${tr.DeleteLine}" onclick="removeOneRow('alter');"></img>
+         </td>
+         <td align="center">
+           <input id="alterorder_${row}" type="text" size="4" readonly value="1" name="order" style="background-color:#D4D0C8;" />
+         </td>
+         <td>
+           <input id="altername_${row}" type="text" size="25" value="" name="name" onkeypress="return specialchar(event)" torqueAttribute="name" />
+         </td>
+         <td noWrap>
+           <input id="altersqlType_${row}" type="text" size="25" readonly value="" name="altersqlType" torqueAttribute="type" />
+           <img id="alterimg" style="position:relative;top:3px;" src="icons/icon16/menu_multiNode.gif" title="${tr.InputList}" onclick="showMenuDiv(this,'alterDataType');" ></img>
+         </td>
+         <td align="center">
+           <input id="altersqlSize_${row}" type="text" maxlength="4" size="4" align="right" value="" name="sqlSize" onkeypress="return isNumberKey(event)" torqueAttribute="size" />
+         </td>
+         <td align="center">
+           <input id="altersqlPK_${row}" type="radio" name="altersqlPK" torqueAttribute="primaryKey"  onClick="updateSqlNullable('alter');" value="ON" DISABLED />
+         </td>
+         <td align="center">
+           <input id="altersqlNullable_${row}" type="checkbox" checked name="sqlNullable" torqueAttribute="required" value="ON" />
+         </td>
+
+     </tr>
+     <assign flag=(flag+1)%2>
+     <assign row=row+1>
+     </tbody>
+
+   </table>
+   <if "${hasRight(CORE_WZD.MANAGEWZD,core,user,${se.usercode})}" == "yes">
+	   <p align="center">
+		   <table border="0" cellpadding="7">
+			   <tr>
+					<td>
+	            <a class="button" border="0" href="javascript:alterTB();"><span><img src="icons/icon16/pencil.gif" border="0" class="icon">${tr.AlterTable}</span></a>
+					</td>
+			   </tr>
+			</table>
+	   </p>
+   </if>
+   </div>
+   
+</center>
+
+			<div id="GeneralInfo">
+				<div id="VARCHAR" 		defineSize="OPTIONAL"autoInc="NO" defaultSize=""/>
+				<div id="INTEGER" 		defineSize="NO" autoInc="YES"/>
+				<div id="DATE" 			defineSize="NO" autoInc="NO"/>
+				<div id="BIGINT" 		defineSize="NO" autoInc="YES"/>
+				<div id="TIMESTAMP" 	defineSize="NO" autoInc="NO" defaultSize=""/>
+				<div id="DATETIME"  	defineSize="NO" autoInc="NO" defaultSize=""/>
+				<div id="LONGVARCHAR" 	defineSize="OPTIONAL" autoInc="NO" defaultSize=""/>
+				<div id="FLOAT" 		defineSize="NO" autoInc="NO"/>
+				<div id="CHAR" 			defineSize="OPTIONAL" autoInc="NO" defaultSize=""/>
+				<div id="NUMERIC"	    defineSize="NO" autoInc="YES"/>
+				<div id="CLOB"	    defineSize="NO" autoInc="no"/>
+				<div id="BLOB"	    defineSize="NO" autoInc="no"/>
+				<div id="net.sourceforge.jtds.jdbc.Driver" TqTarget="mssql" />
+				<div id="oracle.jdbc.driver.OracleDriver" TqTarget="oracle" />
+				<div id="org.hsqldb.jdbcDriver" TqTarget="hypersonic" />
+				<div id="org.gjt.mm.mysql.Driver" TqTarget="mysql" />
+				<div id="com.informix.jdbc.IfxDriver" TqTarget="informix" />
+				<div id="com.sybase.jdbc2.jdbc.SybDriver" TqTarget="sybase" />
+				<div id="org.postgresql.Driver" TqTarget="postgresql" />
+		   </div>
+
+		   <div id="DataType" TqTarget="mssql" class="MenuDiv" style="display:none;" onclick="doOnClickOnMenuDiv();">
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="VARCHAR" 	defineSize="OBLIG">VARCHAR</div>
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="INTEGER" 	defineSize="NO">INTEGER</div>
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="DATE" 		defineSize="NO">DATE</div>
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="BIGINT" 		defineSize="NO">BIGINT</div>
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="TIMESTAMP" 	defineSize="NO">TIMESTAMP</div>
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="LONGVARCHAR" defineSize="OBLIG">LONGVARCHAR</div>
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="FLOAT" 		defineSize="NO">FLOAT</div>
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="CHAR" 		defineSize="OBLIG">CHAR</div>
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="NUMERIC"	    defineSize="OBLIG">NUMERIC</div>
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="CLOB"	    defineSize="OBLIG">CLOB</div>
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this);" value="BLOB"	    defineSize="OBLIG">BLOB</div>
+		   </div>
+
+		   <div id="alterDataType" TqTarget="mssql" class="MenuDiv" style="display:none;" onclick="doOnClickOnMenuDiv();">
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this,'alter');" value="VARCHAR" 	defineSize="OBLIG">VARCHAR</div>
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this,'alter');" value="INTEGER" 	defineSize="NO">INTEGER</div>
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this,'alter');" value="DATE" 		defineSize="NO">DATE</div>
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this,'alter');" value="BIGINT" 		defineSize="NO">BIGINT</div>
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this,'alter');" value="TIMESTAMP" 	defineSize="NO">TIMESTAMP</div>
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this,'alter');" value="LONGVARCHAR" defineSize="OBLIG">LONGVARCHAR</div>
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this,'alter');" value="FLOAT" 		defineSize="NO">FLOAT</div>
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this,'alter');" value="CHAR" 		defineSize="OBLIG">CHAR</div>
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this,'alter');" value="NUMERIC"	    defineSize="OBLIG">NUMERIC</div>
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this,'alter');" value="CLOB"	    defineSize="OBLIG">CLOB</div>
+				  <div  class="MenuElt" onmouseover="doMouseOverMnuElt(this);" onmouseout="doMouseOutMnuElt(this);" onClick="doOnClickMnuEltSqlType(this,'alter');" value="BLOB"	    defineSize="OBLIG">BLOB</div>
+		   </div>
+		   <div id="msg2" name="errorMessageDiv">
+		   </div>
+</form>
+
+<form name="send" method="POST" action="DMSC?s_cmd=CreateTable" target="_self" >
+		<input type="hidden" name="doAction"  value="CreateTable" />
+		<input type="hidden" name="DBName"    value="" />
+		<input type="hidden" name="Template"  value="apps/core/templates/wzd/declaration/frmfieldsDMS.htm" />
+		<input type="hidden" name="DBTable"   value="" />
+		<input type="hidden" name="Fields"    value="" />
+</form>
+ <INPUT type="hidden" size="30" style="font-size:10pt" value="" id="csFileSave" name="csFileSave" csControl="" csPath="" csFieldName="csFileSave" />
+
+</body>
+
+</html>

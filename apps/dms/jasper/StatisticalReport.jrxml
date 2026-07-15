@@ -1,0 +1,424 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="CTSReport" language="groovy" pageWidth="595" pageHeight="842" whenNoDataType="AllSectionsNoDetail" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" whenResourceMissingType="Empty" uuid="688fd10d-2536-49c8-9410-d62ef2d9baf1">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="todayHijri" class="java.lang.String"/>
+	<parameter name="from" class="java.lang.String"/>
+	<parameter name="to" class="java.lang.String"/>
+	<parameter name="fromGreg" class="java.lang.String"/>
+	<parameter name="toGreg" class="java.lang.String"/>
+	<parameter name="userSelectedSql2" class="java.lang.String">
+		<defaultValueExpression><![CDATA["and 1=1"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="departmentsSelected" class="java.lang.String">
+		<defaultValueExpression><![CDATA[213]]></defaultValueExpression>
+	</parameter>
+	<parameter name="hdsprofiles" class="java.lang.String"/>
+	<parameter name="nodeIds" class="java.lang.String"/>
+	<parameter name="categoriesSelected" class="java.lang.String"/>
+	<parameter name="createdUser" class="java.lang.String"/>
+	<parameter name="deptNames" class="java.lang.String"/>
+	<parameter name="catNames" class="java.lang.String"/>
+	<parameter name="userNames" class="java.lang.String"/>
+	<parameter name="imagePath" class="java.lang.String"/>
+	<parameter name="userSelectedSql1" class="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="oldQuery" class="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="lang" class="java.lang.String"/>
+	<queryString>
+		<![CDATA[select CT_DESCRIPTION, SUM(rec_count) rec_count, SUM(doc_count) doc_count, SUM(pageSum) pageSum, FIRSTNAME,USER_NAME, USERCODE
+FROM(
+select dc.CT_DESCRIPTION CT_DESCRIPTION, count(distinct h.dkey) rec_count , 0 doc_count, 0 pageSum, u.USERNAMEAR FIRSTNAME
+,u.USERNAMEAR USER_NAME, u.usercode USERCODE
+from NAJM_DMS..HDSDATALST h
+inner join NAJM_DMS..DMS_CTTYPE2 dc on h.OBJ_TABLENAME = dc.CT_NAME
+inner join NAJM_PORTAL..CSTABLES t on dc.TABLE_ID = t.DKEY
+inner join NAJM_PORTAL..CSUSERVIEW u on h.USERCREAT COLLATE Latin1_General_CI_AS = u.USERCODE COLLATE Latin1_General_CI_AS
+where CONVERT(DATE,DATECREAT, 103) >= CONVERT(DATE, '$P!{fromGreg}', 103)
+and CONVERT(DATE,DATECREAT, 103) <= CONVERT(DATE, '$P!{toGreg}', 103)
+$P!{userSelectedSql2}
+$P!{departmentsSelected}
+$P!{categoriesSelected}
+group by dc.CT_DESCRIPTION,u.USERNAMEAR,u.usercode
+union
+
+SELECT  dc.CT_DESCRIPTION CT_DESCRIPTION, 0 rec_count, count(distinct c.dkey) doc_count, ISNULL(SUM(CAST(c.NB_PAGES  AS int)),0) AS pageSum, u.USERNAMEAR FIRSTNAME
+,u.USERNAMEAR USER_NAME, u.usercode USERCODE
+
+ from NAJM_DMS..HDSDATALST h
+		inner join NAJM_DMS..DMS_CTTYPE2 dc on h.OBJ_TABLENAME = dc.CT_NAME
+		inner join NAJM_PORTAL..CSTABLES t on dc.TABLE_ID = t.DKEY
+		left outer join NAJM_PORTAL..CSDOCS c on c.RECORDKEY = h.OBJ_DKEY and t.DBTABLE = c.TABLENAME and c.DBNAME = 'DMS'
+		and c.CURRENT_VERSION = 'true'
+		left outer join NAJM_PORTAL..CSUSERVIEW u on c.creuser COLLATE Latin1_General_CI_AS = u.USERCODE COLLATE Latin1_General_CI_AS
+		where CONVERT(DATE,DATECREAT, 103) >= CONVERT(DATE, '$P!{fromGreg}', 103)
+		and CONVERT(DATE,DATECREAT, 103) <= CONVERT(DATE, '$P!{toGreg}', 103)
+		$P!{userSelectedSql1}
+		$P!{departmentsSelected}
+		$P!{categoriesSelected}
+		and c.CREUSER is not null
+ group by  dc.CT_DESCRIPTION, c.CREUSER,u.USERNAMEAR,u.usercode
+ ) TBL
+ GROUP BY  CT_DESCRIPTION,TBL.FIRSTNAME,TBL.USER_NAME, TBL.USERCODE]]>
+	</queryString>
+	<field name="USER_NAME" class="java.lang.String"/>
+	<field name="REC_COUNT" class="java.math.BigDecimal"/>
+	<field name="PAGESUM" class="java.math.BigDecimal"/>
+	<field name="DOC_COUNT" class="java.math.BigDecimal"/>
+	<field name="FIRSTNAME" class="java.lang.String"/>
+	<field name="USERCODE" class="java.lang.String"/>
+	<field name="CT_DESCRIPTION" class="java.lang.String"/>
+	<variable name="TOTAL_SUM" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{REC_COUNT}+$F{DOC_COUNT}+$F{PAGESUM}]]></variableExpression>
+	</variable>
+	<variable name="TOTAL_PAGES" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{PAGESUM}]]></variableExpression>
+	</variable>
+	<variable name="TOTAL_RECORDS" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{REC_COUNT}]]></variableExpression>
+	</variable>
+	<variable name="TOTAL_DOCS" class="java.lang.Integer" calculation="Sum">
+		<variableExpression><![CDATA[$F{DOC_COUNT}]]></variableExpression>
+	</variable>
+	<background>
+		<band splitType="Stretch"/>
+	</background>
+	<title>
+		<band height="186" splitType="Stretch">
+			<staticText>
+				<reportElement x="105" y="59" width="64" height="20" uuid="cf1484e7-0aaf-48ac-b768-6f0ca171d033"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="10" isBold="true" isItalic="false" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<text><![CDATA[منشئ التقرير:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="93" y="40" width="12" height="18" uuid="8a5e7285-09ea-4cb1-943a-2cb9986c0624"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="Arial" size="12" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<text><![CDATA[هـ]]></text>
+			</staticText>
+			<textField pattern="h.mm a">
+				<reportElement x="35" y="40" width="58" height="19" uuid="362f85c2-7620-416e-9598-b37dc93f1ea3"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="Arial" size="12" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+			</textField>
+			<textField pattern="dd/MM/yyyy HH.mm.ss" isBlankWhenNull="false">
+				<reportElement x="95" y="40" width="74" height="18" uuid="a49ad384-9951-407f-9322-925197536fd6"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle" markup="none">
+					<font fontName="Arial" size="12" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{todayHijri}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="0" y="58" width="102" height="20" uuid="55eda4bf-c707-4108-9a6f-4b96b044d6a3"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="Arial" size="10" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{createdUser}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="409" y="31" width="144" height="20" uuid="86cc1956-96af-47d5-8b6c-e45f690af187"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Arial" size="16" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<text><![CDATA[المملكة العربية السعودية ]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="409" y="51" width="144" height="20" uuid="f0ae27a3-75ae-4ca4-be66-9ac99acdbdf0"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Arial" size="16" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<text><![CDATA[شركة افيرتيم]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="112" y="79" width="57" height="20" uuid="97747cbb-e7cc-4b80-8ecc-25e4ad7d4d08"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="10" isBold="true" isItalic="false" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<text><![CDATA[تاريخ البداية:]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="45" y="79" width="67" height="20" uuid="9938f541-245e-4273-8dfc-b465d9593fdc"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="Arial" size="10" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{fromGreg}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="112" y="99" width="57" height="20" uuid="ffeb0dcc-b8a0-450b-b907-d7126af321a7"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="10" isBold="true" isItalic="false" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<text><![CDATA[تاريخ النهاية:]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="45" y="99" width="67" height="20" uuid="13da61a1-f419-4b37-b4a0-9ad8f3874683"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="Arial" size="10" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{toGreg}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="444" y="139" width="109" height="20" uuid="fb3c2894-ee64-4599-b3c6-9ef233ee462d"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font size="10" isBold="true" isItalic="false" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<text><![CDATA[الإدارات المختارة:]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="0" y="139" width="444" height="20" uuid="7b7ddd09-1027-414b-8cdf-35d647f7fe40"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font fontName="Arial" size="10" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+					<paragraph rightIndent="10"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{deptNames}]]></textFieldExpression>
+			</textField>
+			<image>
+				<reportElement stretchType="RelativeToTallestObject" x="242" y="31" width="110" height="98" uuid="1019d598-09e1-411d-ae6a-6f91c8de2e3e"/>
+				<imageExpression><![CDATA[$P{imagePath}+"NAJM-Logo-Header.png"]]></imageExpression>
+			</image>
+		</band>
+	</title>
+	<pageHeader>
+		<band height="35" splitType="Stretch">
+			<staticText>
+				<reportElement x="113" y="1" width="342" height="33" uuid="85fddc29-af3f-4466-81b7-08470ec07075"/>
+				<textElement textAlignment="Center" verticalAlignment="Top">
+					<font fontName="Arial" size="24" isBold="false" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<text><![CDATA[تقرير إحصائي]]></text>
+			</staticText>
+			<line>
+				<reportElement x="0" y="0" width="555" height="1" forecolor="#000000" uuid="65b8b147-d930-4fd2-a5c1-4bfe65778174"/>
+				<graphicElement>
+					<pen lineWidth="2.0" lineStyle="Solid"/>
+				</graphicElement>
+			</line>
+		</band>
+	</pageHeader>
+	<columnHeader>
+		<band height="20" splitType="Stretch">
+			<staticText>
+				<reportElement mode="Opaque" x="315" y="0" width="214" height="20" backcolor="#CCCCCC" uuid="c68ca680-9559-4525-846c-ad4f9317bf96"/>
+				<box>
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.5"/>
+					<leftPen lineWidth="0.5"/>
+					<bottomPen lineWidth="0.5"/>
+					<rightPen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Arial" size="15" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<text><![CDATA[اسم المستخدم]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="529" y="0" width="26" height="20" backcolor="#CCCCCC" uuid="d6e3ade6-0e1e-4be8-85c0-2246676b1ae4"/>
+				<box>
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.5"/>
+					<leftPen lineWidth="0.5"/>
+					<bottomPen lineWidth="0.5"/>
+					<rightPen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Arial" size="14" isBold="true" isItalic="false" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<text><![CDATA[م]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="206" y="0" width="109" height="20" backcolor="#CCCCCC" uuid="cfaf130c-d35f-4f3d-ba77-e467897c199e"/>
+				<box>
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.5"/>
+					<leftPen lineWidth="0.5"/>
+					<bottomPen lineWidth="0.5"/>
+					<rightPen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Arial" size="15" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<text><![CDATA[عدد السجلات]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="100" y="0" width="106" height="20" forecolor="#000000" backcolor="#CCCCCC" uuid="b86ffc0d-f77b-4cae-ab6b-86f0cd97ba4e"/>
+				<box>
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.5"/>
+					<leftPen lineWidth="0.5"/>
+					<bottomPen lineWidth="0.5"/>
+					<rightPen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle" rotation="None" markup="none">
+					<font fontName="Arial" size="15" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[عدد المستندات]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="0" y="0" width="100" height="20" backcolor="#CCCCCC" uuid="b86ffc0d-f77b-4cae-ab6b-86f0cd97ba4e"/>
+				<box>
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.5"/>
+					<leftPen lineWidth="0.5"/>
+					<bottomPen lineWidth="0.5"/>
+					<rightPen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Arial" size="15" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<text><![CDATA[عدد الصفحات]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+	<detail>
+		<band height="20" splitType="Stretch">
+			<textField>
+				<reportElement x="529" y="0" width="26" height="20" uuid="a46bf7db-cedb-490b-b5ec-17a95771300d"/>
+				<box>
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.5"/>
+					<leftPen lineWidth="0.5"/>
+					<bottomPen lineWidth="0.5"/>
+					<rightPen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Arial" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{REPORT_COUNT}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToTallestObject" x="315" y="0" width="214" height="20" uuid="735ad635-4ca7-4de2-bc3d-3537a271b72c"/>
+				<box>
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.5"/>
+					<leftPen lineWidth="0.5"/>
+					<bottomPen lineWidth="0.5"/>
+					<rightPen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Arial" isBold="true" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FIRSTNAME} + " - " + $F{CT_DESCRIPTION}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="206" y="0" width="109" height="20" uuid="043a2921-1237-4c9e-8bac-4e91587f34f0"/>
+				<box>
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.5"/>
+					<leftPen lineWidth="0.5"/>
+					<bottomPen lineWidth="0.5"/>
+					<rightPen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{REC_COUNT}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="100" y="0" width="106" height="20" uuid="3144283f-77fd-4c84-9c7a-c661b1cc681e"/>
+				<box>
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.5"/>
+					<leftPen lineWidth="0.5"/>
+					<bottomPen lineWidth="0.5"/>
+					<rightPen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{DOC_COUNT}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="0" y="0" width="100" height="20" uuid="3144283f-77fd-4c84-9c7a-c661b1cc681e"/>
+				<box>
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.5"/>
+					<leftPen lineWidth="0.5"/>
+					<bottomPen lineWidth="0.5"/>
+					<rightPen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PAGESUM}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+	<pageFooter>
+		<band height="38" splitType="Stretch"/>
+	</pageFooter>
+	<summary>
+		<band height="24" splitType="Stretch">
+			<printWhenExpression><![CDATA[!$V{TOTAL_SUM}.equals( null )]]></printWhenExpression>
+			<textField pattern="" isBlankWhenNull="false">
+				<reportElement mode="Transparent" x="206" y="0" width="109" height="20" forecolor="#000000" backcolor="#FFFFFF" uuid="ca05dddc-3995-48a8-be93-bc220c824a30"/>
+				<box>
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.5"/>
+					<leftPen lineWidth="0.5"/>
+					<bottomPen lineWidth="0.5"/>
+					<rightPen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle" rotation="None" markup="none">
+					<font fontName="SansSerif" size="10" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false" pdfEncoding="Cp1252" isPdfEmbedded="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{TOTAL_RECORDS}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement mode="Opaque" x="315" y="0" width="240" height="20" forecolor="#000000" backcolor="#CCCCCC" uuid="0313c162-e816-49c8-b5cc-b5182e0179c1"/>
+				<box>
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.5"/>
+					<leftPen lineWidth="0.5"/>
+					<bottomPen lineWidth="0.5"/>
+					<rightPen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle" rotation="None" markup="none">
+					<font fontName="Arial" size="15" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false" pdfFontName="ARIAL.TTF" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[المجموع]]></text>
+			</staticText>
+			<textField pattern="" isBlankWhenNull="false">
+				<reportElement mode="Transparent" x="0" y="0" width="100" height="20" forecolor="#000000" backcolor="#FFFFFF" uuid="de5a0bc4-e712-4fa0-8665-d93a29899b7b"/>
+				<box>
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.5"/>
+					<leftPen lineWidth="0.5"/>
+					<bottomPen lineWidth="0.5"/>
+					<rightPen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle" rotation="None" markup="none">
+					<font fontName="SansSerif" size="10" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false" pdfEncoding="Cp1252" isPdfEmbedded="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{TOTAL_PAGES}+""]]></textFieldExpression>
+			</textField>
+			<textField pattern="" isBlankWhenNull="false">
+				<reportElement mode="Transparent" x="100" y="0" width="106" height="20" forecolor="#000000" backcolor="#FFFFFF" uuid="ca05dddc-3995-48a8-be93-bc220c824a30"/>
+				<box>
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.5"/>
+					<leftPen lineWidth="0.5"/>
+					<bottomPen lineWidth="0.5"/>
+					<rightPen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle" rotation="None" markup="none">
+					<font fontName="SansSerif" size="10" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false" pdfEncoding="Cp1252" isPdfEmbedded="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{TOTAL_DOCS}+""]]></textFieldExpression>
+			</textField>
+		</band>
+	</summary>
+</jasperReport>

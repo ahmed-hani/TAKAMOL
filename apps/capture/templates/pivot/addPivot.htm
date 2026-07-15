@@ -1,0 +1,95 @@
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.6 $ -->
+  <title> ${tr.EverSuite}- ${tr.NewPivot}</title>
+  <link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+  <link rel="stylesheet" type="text/css" href="apps/capture/css/default.css" />
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+ 	<script type="text/javascript" src="scripts/xmlextras.js"></script> 
+  <script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+ 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+ 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script>  
+  <script type="text/javascript" src="apps/capture/scripts/pivot/TabCloseMenu.js"></script>	
+	<script type="text/javascript" src="apps/capture/scripts/pivot/tools.js"></script>  
+	
+<!-- Translations for the context menu -->
+<script>
+Ext.onReady(function(){
+
+			var toolbar = new Ext.Toolbar({
+				renderTo: 'toolbar',
+		    	height: 25,
+		        items:[
+					<if "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes">
+		                new Ext.Toolbar.Button({
+				            text: "${tr.Save}",
+							id:'id_save',
+				            handler:save,
+				            iconCls :'icon_save'
+			        }),
+					</if>
+					    new Ext.Toolbar.Button({
+				            text:"${tr.Reset}",
+				            handler:function(){document.radioForm.reset()},
+				            iconCls :'icon_refresh'
+					})
+	
+			]});	
+});  
+function save(){
+	var pivotName = document.getElementById('PIVOTNAME').value;
+	if(pivotName == ""){
+			Ext.MessageBox.show({
+			   title: 'Error',
+			   msg: "${tr.PivotNameCannotBeEmpty}",
+			   buttons: Ext.MessageBox.OK,
+			   animEl: 'id_save',           
+			   icon: Ext.MessageBox.ERROR
+		   });
+		   return;
+	}
+	
+	document.forms.send.PivotName.value=pivotName;
+	var path = "";
+	radios = document.forms.radioForm.rdPivotPath;
+	var radioLength = radios.length;
+	
+	for(var i = 0; i < radioLength; i++) {
+		if(radios[i].checked) {
+			if(radios[i].value == "path"){
+				path = document.getElementById('pivotPath').value;
+			}else{
+				path="/tmp";
+			}
+		}
+	}
+	document.forms.send.PivotPath.value=path;
+	document.forms.send.Template.value= "apps/capture/templates/pivot/done.htm";
+	document.forms.send.submit();
+}
+</script>
+</head>
+<body >
+<div><div id="toolbar"></div></div>
+<form name="radioForm">
+<table border="0"  class="cttable" id="TARGET" width="100%"  >
+  <tr>
+	  <td>${tr.PivotName}</td>
+	  <td width="10"></td><td><input id="PIVOTNAME" value="" size="40" /></td>
+  </tr>  
+  <tr>
+	  <td rowspan="2">${tr.PivotPath}</td>
+	  <td width="10"><input type="radio" name="rdPivotPath" value="path" checked></td><td><input id="pivotPath" size="40" value="/tmp"></td>
+  <tr>
+	  <td width="10"><input type="radio" name="rdPivotPath" value="tempPath"></td><td>${tr.EversuiteTemp}</td>
+  </tr>
+</table>
+</form>
+<form name="send" action="PivotUtilities?Command=addPivot" target="" method="post">
+	<input type="hidden" name="PivotName" value="">
+	<input type="hidden" name="PivotPath" value="">
+	<input type="hidden" name="Template" value="">
+</form>
+ </body>
+</html>

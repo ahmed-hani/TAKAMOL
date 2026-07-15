@@ -1,0 +1,151 @@
+<html>
+  <head>
+    <!-- version : $Revision: 1.6 $  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+    <title>${tr.Initialization}</title>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+    
+   <script>
+	function $(idx){
+		return document.getElementById(idx)
+	}
+
+	function init(){
+		try{
+			var dboptions=$("DBSelect").options;
+			var selectedDb = "";
+			for (var i = 0; i < dboptions.length; i++){ 
+				if (dboptions[ i ].selected){ 
+					if(selectedDb!=""){
+						selectedDb = selectedDb + "," + dboptions[i].value;
+					}else{
+						selectedDb = dboptions[i].value;
+					}
+				}
+			}
+		
+			if(selectedDb=="" && ($("chk_rec_init").checked || $("chk_doc_init").checked)){
+				$("DBSelect").focus();
+				throw "${tr.YouMustChooseADatabase}";
+			}
+			if($("chk_rec_init").checked || $("chk_doc_init").checked ||  $("chk_def_init").checked || $("chk_cont_init").checked || $("chk_cws_init").checked){
+				document.forms["frmInit"].srvAction.value = "init";
+				document.forms["frmInit"].DBName.value=selectedDb;
+				document.forms["frmInit"].BErase.value=$("EraseChk").checked;
+				document.forms["frmInit"].BRec.value=$("chk_rec_init").checked;
+				document.forms["frmInit"].BDef.value=$("chk_def_init").checked;
+				document.forms["frmInit"].BDoc.value=$("chk_doc_init").checked;
+				document.forms["frmInit"].BCont.value=$("chk_cont_init").checked;
+				document.forms["frmInit"].BCws.value=$("chk_cws_init").checked;
+				document.forms["frmInit"].submit();
+			}else{
+				throw "${tr.YouMustChooseALeastOneOption}";
+			}
+		
+		}catch(e){
+			alert(e);
+		}
+	}
+	
+	function MigrateTableDoc() {
+		document.forms["frmInit"].srvAction.value = "migrateDocs";	
+		document.forms["frmInit"].submit();
+	}
+
+  </script>
+  <style>
+  .info-div {
+	margin:10px 10px 10px 10px;	
+	padding:2px 2px;
+	border-width:1px ;
+	background-color:rgb(255,255,209);
+	cursor:pointer;
+	}
+	font{
+	font-size:14px;
+	font-family : Verdana,Arial;
+	}
+  </style>
+  </head>
+  
+  <!--
+    <params>
+      <param>
+        <DBName>${sd.dPortalDBName}</DBName>
+        <TableName>CSDATABASES</TableName>
+        <command>SELECT DBNAME FROM CSDATABASES</command>
+        <rs>dbnames</rs>
+      </param>
+    </params>
+    -->
+
+  <body style="background-color:#F2F2F2">
+    <table  width="100%" border="0" cellpadding="2" cellspacing="2"  >
+       	<tr>
+            <th align="left">${tr.Initialization}</th>
+            <th align="left">${tr.DBName}</th>
+        </tr>
+        <tr>
+		  <td>
+		    <table>
+				<tr><td><input type="checkbox" id="chk_rec_init" name="chk_rec_init" />${tr.Records}</td></tr>
+				<tr><td><input type="checkbox" id="chk_doc_init" name="chk_doc_init" />${tr.Documents}</td></tr>
+				<tr><td colspan="2"><input type="checkbox" id="chk_cont_init" name="chk_cont_init" />${tr.Parameters} (<i>${sd.dPortalDBName}</i>)</td></tr>
+				<tr><td colspan="2"><input type="checkbox" id="chk_cws_init" name="chk_cws_init" />${tr.CWS} (<i>${sd.EverLinked_DBNAME}</i>)</td></tr>
+				<tr><td><input type="checkbox" id="chk_def_init" name="chk_def_init" />${tr.Others}</td></tr>
+			</table>
+		  </td>
+		  <td>
+			<table align="center">
+				<tr>
+					<td rowspan="4">	
+					<select id="DBSelect" name="DBSelect" multiple  size="4">
+						<foreach dbname in dbnames>
+						<option value="${dbname.DBNAME}">
+						${dbname.DBNAME}
+						</option>
+						</foreach>
+					</select>
+					</td>
+				</tr>
+			</table>
+		  </td>
+		</tr>
+		<tr>
+          <td colspan="2">
+		    <table>
+				<tr>
+				  <td>
+					<input type="checkbox" id="EraseChk" />${tr.DropExistESTAGTables}
+				  </td>
+				</tr>
+			</table>
+          </td>
+        </tr>
+		
+		<tr><td colspan="2" align="center"><input type="button" value="${tr.Submit}" onclick="init()"/></td></tr>
+    </table>
+	
+    <table width="100%" border="0" cellpadding="2" cellspacing="2" >
+		<tr><th align="left" colspan="2">${tr.Migration}</th></tr>
+		<tr>
+			<td colspan="2" align="center">
+                <input type="button" value="${tr.MigrateDocs}" onclick="MigrateTableDoc()" id="divBtn_migrate"/>
+			</td>
+		</tr>
+    </table>
+
+	<form id="frmInit" name="frmInit" action="ESTAG" method="post" target="frmresult">
+		<input type="hidden" name="srvAction" value="">
+		<input type="hidden" name="DBName" value="">
+		<input type="hidden" name="BErase" value="">
+		<input type="hidden" name="BDef" value="">
+		<input type="hidden" name="BRec" value="">
+		<input type="hidden" name="BDoc" value="">
+		<input type="hidden" name="BCont" value="">
+		<input type="hidden" name="BCws" value="">
+		<input type="hidden" name="Template" value="apps/core/templates/tags/dbinit/initResult.htm">		
+	</form>
+  </body>
+</html>

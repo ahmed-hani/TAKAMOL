@@ -1,0 +1,401 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<!-- ***************** Must set DOCTYPE for Dropdown menu on IE9 - Do not remove ***************** -->
+<html<if "${se.language}"=="AR"> dir="rtl" <else> dir="ltr" </if>>
+<head>
+<!-- Version : $Revision: 1.2 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE"/>
+<title>${tr.EverSuite} - ${tr.Records}</title>
+<link rel="stylesheet"  href="scripts/jquery-ui-1.11.4.custom/jquery-ui.css">
+<link rel="stylesheet" id="csslink" type="text/css" href="css/default.css" />
+
+<script type="text/javascript" src="scripts/jquery/jquery-1.9.0.js"></script>
+<script src="scripts/jquery-ui-1.11.4.custom/jquery-ui.min.js" type="text/javascript"></script>
+<script type="text/javascript" src="scripts/jquery-ui/js/jquery.json-2.3.min.js"></script>
+<script type="text/javascript" src="ShowPage?Template=scripts/Records/gIdents.js"></script>
+<script type="text/javascript" src="scripts/Records/RecordSet.js"></script>
+<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+<script type="text/javascript" src="scripts/Records/Context.js"></script>
+<script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="scripts/dynamic.js"></script>
+<script type="text/javascript" src="apps/ihm/scripts/uiManager.js"></script>
+<script type="text/javascript" src="ShowPage?Template=scripts/Records/gIdents_tlb.js"></script>
+
+<assign appscript = "${decode(ContextParams, AppScript, AppScript)}">
+<if appscript != "">
+    <script type="text/javascript" src="${appscript}"></script>
+</if>
+<if "${sd.AppScript}" != "">
+  <script type="text/javascript" src="${sd.AppScript}"></script>
+</if>
+
+<style>
+
+<if Origin && Origin != "">
+  <assign toolbar_margin = "20">
+  <assign container_margin = "40">
+<else>
+  <assign toolbar_margin = "0">
+  <assign container_margin = "20">
+</if>
+#record_detail{
+    position:fixed;
+    right:-100%;
+    top:140px;
+    bottom:0px;
+    background-color:#f2f2f2;
+    z-index:500000;
+    -webkit-transition: all 0.4s ease;
+    -moz-transition: all 0.4s ease;
+    -o-transition: all 0.4s ease;
+    -ms-transition: all 0.4s ease;
+    transition: all 0.4s ease;
+    border-left:4px solid #00ae8d;
+    overflow:hidden;
+}
+#frmIdents_tlb{
+  width:expression(document.body.clientWidth-20);
+  height:45px;
+  height:expression(document.body.clientHeight-${container_margin});
+}
+#frmIdents_container{
+  width:expression(document.body.clientWidth-5);
+  height:expression(document.body.clientHeight-${container_margin});
+  float:left;
+}
+#frmIdents_messsages{
+    display:none;
+    height:150px;
+    width:100%;
+}
+#frmIdents_updateMultiple{
+    display:none;
+    height:160px;
+    width:100%;
+    float:left;
+}
+#maindiv_list{
+  position:absolute;
+  top:70px;
+  left:0px;
+  bottom:0px;
+  right:0px;
+  overflow:auto;
+  -webkit-transition: all 0.4s ease;
+  -moz-transition: all 0.4s ease;
+  -o-transition: all 0.4s ease;
+  -ms-transition: all 0.4s ease;
+  transition: all 0.4s ease;
+}
+#cssmenu li.li_select{
+    padding-right:15px;
+    margin-top:8px;
+}
+#allViews{
+    width:140px;
+}
+@media all and (max-width: 1320px){
+    #cssmenu ul ul li a{
+        padding:2px;
+        padding-top:5px;
+        padding-bottom:5px;
+    }
+    #cssmenu>ul>li.has-sub a{
+        max-width:100px;
+        white-space : nowrap; 
+        overflow : hidden; 
+        text-overflow : ellipsis; 
+    }
+    #cssmenu ul li.last a{
+        max-width:220px;
+    }
+}
+@media all and (max-width: 1140px){
+    #cssmenu ul ul li a{
+        padding:2px;
+        padding-top:5px;
+        padding-bottom:5px;
+    }
+    span img{
+        display:none;
+    }
+    select{
+        max-width:190px;
+    }
+    #cssmenu>ul>li.has-sub a{
+        max-width:70px;
+        white-space : nowrap; 
+        overflow : hidden; 
+        text-overflow : ellipsis; 
+    }
+    #cssmenu ul li.last a{
+        max-width:220px;
+    }
+    #cssmenu>ul>li.has-sub>a{
+        padding-right:5px;
+        padding-left:5px;
+    }
+    #cssmenu li.li_select{
+        padding-right:5px;
+    }
+}
+@media all and (max-width: 920px){
+    #cssmenu ul ul li a{
+        padding:2px;
+        padding-bottom:10px;
+    }
+    select{
+        max-width:70px;
+    }
+    #cssmenu>ul>li.has-sub a{
+        max-width:70px;
+        white-space : nowrap; 
+        overflow : hidden; 
+        text-overflow : ellipsis; 
+    }
+    #cssmenu ul li.last a{
+        max-width:220px;
+    }
+    #cssmenu>ul>li.has-sub>a{
+        padding-right:1px;
+        padding-left:1px;
+    }
+    #cssmenu li.li_select{
+        padding-right:1px;
+    }
+}
+</style>
+<script>
+var VM;
+function doOnload(){
+    var tlb_list = window.parent.parent.frames['frmSearchAndRecords_tlb'];
+    if(tlb_list){
+        window.parent.parent.frames['frmSearchAndRecords_tlb'].RESULTLIST = true;
+    }
+    VM = window.parent.frames['tlb'].getViewManager();
+    
+    var userAgent = navigator.userAgent.toLowerCase();
+    $.browser = {
+       version: (userAgent.match( /.+(?:rv|it|ra|ie|me)[/: ]([d.]+)/ ) || [])[1],
+       chrome: /chrome/.test( userAgent ),
+       safari: /webkit/.test( userAgent ) && !/chrome/.test( userAgent ),
+       opera: /opera/.test( userAgent ),
+       msie: /msie/.test( userAgent ) && !/opera/.test( userAgent ),
+       mozilla: /mozilla/.test( userAgent ) && !/(compatible|webkit)/.test( userAgent )
+    };
+    
+}
+function manageView(viewMode){
+    VM.setView(viewMode)
+}
+$(function() {
+	$("#frmIdents_tlb").hide();
+	setLoader(); 
+    doAfterLoad_Toolbar();
+/*     $.ajax( {
+        type : 'POST',
+        url : "ShowPage?UseFM=yes&Template=Records/gIdents_tlb.htm&DBName=${DBName}&TableName=${TableName}&ServiceName=${ServiceName}&BasketType=${BasketType}&ContextParams=${URLEncode(${ContextParams})}&SaveQuery=${SaveQuery}",
+        success : function(result) {
+          $("#frmIdents_tlb").html(result);
+          doAfterLoad_Toolbar();
+        },
+        dataType : "html"
+    }); */
+    $(window).resize(function() {
+        doResize();
+        setSizes();
+        var recordDetailPosition = $("#record_detail").css("right");
+        if(recordDetailPosition && recordDetailPosition.indexOf("-") != 0){
+            //avoid to re-open detail frame on return to list
+            closeDetailFrame();
+        }
+    });
+})
+
+function sendForm(){
+  if ("${Keys}" != "") {
+    $('input[name="Keys"]').val("${Keys}");
+  }
+  $.ajax( {
+    type : 'POST',
+    url : $('#send').attr('Action'),
+    data : $('#send').serialize(),
+    contentType: "application/x-www-form-urlencoded;charset=UTF-8",
+    success : function(result) {
+    	var expr = new RegExp('>[ \t\r\n\v\f]*<', 'g');
+    	var expr_RecordDetail = new RegExp('onclick="showRecordDetail(.*);"', 'g');
+    	var html_NO_RecordDetail= result.replace(expr_RecordDetail, '')
+    	var response_html_fixed = html_NO_RecordDetail.replace(expr, '><'); //Removes space between open and close <td> tags for IE9.
+    	$('#frmIdents_container').html(response_html_fixed);
+    	//$("#frmIdents_container").html(result); // Proper coding, but not compatible with IE9
+      doAfterLoad_Container('RS1', '${L_DoAfterOnload}');
+      templateLoaded();
+    },
+    dataType : "html"
+  });
+}
+function templateLoaded() {
+}
+function sendUpdateMultiple(){
+	var cp = document.getElementById("div-contextParams").innerHTML;
+	var url = 'ShowPage?Template=Records/frmUpdateMultiple.htm&DBName=${DBName}&UseFM=yes&TableName=${TableName}&ContextParams=' + cp;
+	window.open(url,"frmIdents_updateMultiple_iframe");
+    //sendForm();
+}
+
+function setSizes(){
+    var offset = 0;
+    try {
+        offset = getOffsetWidth();
+    }
+    catch(e){}
+    var paginTlbMain = document.getElementById("paginationToolbarMain");
+    var widthTlbMain = (screenWidth)*1 - 150 - offset;
+    
+    if(paginTlbMain){
+        paginTlbMain.style.width = widthTlbMain + "px";
+    }
+    
+    var mainTableContainer = document.getElementById("frmIdents_container");
+    var mainTable = document.getElementById("maindiv_list");
+    if(mainTableContainer){
+        mainTableContainer.style.width = (screenWidth - offset) + "px";
+        mainTableContainer.style.height = (screenHeight - offset) - 73 + "px";
+    }
+    if(mainTable){
+        var mainTableParentCoord = mainTable.parentNode.offsetTop;
+    }
+
+}
+
+function setLoader(){
+	  var mainTableContainer = document.getElementById("frmIdents_container");
+	  var loaderimg = document.getElementById("loaderimg");
+	  mainTableContainer.style.width = screenWidth + "px";
+	  mainTableContainer.style.height = screenHeight -73 + "px";
+
+	  loaderimg.style.left = (screenWidth*0.4) + "px";
+	  loaderimg.style.top = "150px";
+
+}
+
+function showNextDetailRecord() {
+        var nextRecord =  RS.getNextRecord();
+        if (nextRecord) {
+            var rURL = "GetDMSRecords?Template=Records/gRecordDetail.htm&Code="+nextRecord.getCleanKey()+"&DBName="+nextRecord.getDBName()+"&IsUKFieldAlpha=false&TableName="+nextRecord.getTableName()+"&RecIndex="+nextRecord.getIndex()+"&ContextParams=${URLEncode(${ContextParams})}";
+            $.ajax( {
+                type : 'POST',
+                url : rURL,
+                success : function(result) {
+                  $("#record_detail").html(result);
+                  var recordObj = nextRecord.getObj();
+                  var container = $('#maindiv_list');
+                  var scrollTo = $(recordObj);
+                  container.animate({
+                      scrollTop: scrollTo.offset().top - container.offset().top + container.scrollTop()
+                  });
+                },
+                dataType : "html"
+            });
+        }
+        else if (RS.getCurrentRecord().getRealIndex() < RS.getCount() && RS.getSelectedCount()==0) {
+            RS.gotoNextPage('SHOW_FIRST_RECORD');
+        }
+}
+
+function showPrevDetailRecord() {
+        var prevRecord =  RS.getPrevRecord();
+        if (prevRecord) {
+            var rURL = "GetDMSRecords?Template=Records/gRecordDetail.htm&Code="+prevRecord.getCleanKey()+"&DBName="+prevRecord.getDBName()+"&IsUKFieldAlpha=false&TableName="+prevRecord.getTableName()+"&RecIndex="+prevRecord.getIndex()+"&ContextParams=${URLEncode(${ContextParams})}";
+            $.ajax( {
+                type : 'POST',
+                url : rURL,
+                success : function(result) {
+                  $("#record_detail").html(result);
+                  var recordObj = prevRecord.getObj();
+                  var container = $('#maindiv_list');
+                  var scrollTo = $(recordObj);
+                  container.animate({
+                      scrollTop: scrollTo.offset().top - container.offset().top + container.scrollTop()
+                  });
+                },
+                dataType : "html"
+            });
+        }
+        else if (RS.getCurrentRecord().getRealIndex()> RS.getFirstRecordIndex() &&  RS.getSelectedCount()==0) {
+            RS.gotoPrevPage('SHOW_LAST_RECORD');
+        }
+ }
+
+function showRecordFullPage(recordIndex) {
+    showRecordFromIndex(recordIndex);
+    manageView(VM.VIEW_NOLIST);
+}
+
+$(document).on('keypress', function (event) {
+    var code = (event.keyCode ? event.keyCode : event.which);
+    if (code == 106) {
+        showPrevDetailRecord();
+    } else if (code == 107) {
+        showNextDetailRecord();
+    }
+});
+
+</script>
+</head>
+
+<body style="margin:0" onload="doOnload();setSizes();" csParams = "${ContextParams}">
+<!-- <if "${Origin}" == "Relational">
+  ${inc#UserMenus?Template=Records/include/userOrigin.htm;ParentMenu=Core_MENU1;Origin=Relational#}
+<elseif "${Origin}" == "Profile">
+  ${inc#UserMenus?Template=Records/include/userOrigin.htm;ParentMenu=Core_MENU1;Origin=Profile#}
+<else>
+  ${inc#UserMenus?Template=Records/include/userOrigin.htm;ParentMenu=Core_MENU1;Origin=None#}
+</if> -->
+
+<div id="div-contextParams" style="display: none;">${ContextParams}</div>
+<div id="frmIdents_tlb"></div>
+<div id="frmIdents_updateMultiple">
+  <iframe src="" name="frmIdents_updateMultiple_iframe" id="frmIdents_updateMultiple_iframe" width="100%" height="160px" frameborder="0" marginheight="0" marginwidth="0"></iframe>
+</div>
+<div id="frmIdents_container" class="closed" style="position:relative;"><center><img src="images/loader2.gif" id="loaderimg" /></center></div>
+<div id="frmIdents_messsages"></div>
+
+
+<!--  send from gIdents_tlb -->
+<form name="send" id="send" method="POST" action="">
+  <input type="hidden" name="Servlet" value="" />
+  <input type="hidden" name="Template" value="Records/gIdents.htm" />
+  <input type="hidden" name="ServiceName"  value="${ServiceName}" />
+  <input type="hidden" name="DBName" value="${DBName}" />
+  <input type="hidden" name="TableName" value="${TableName}" />
+  <input type="hidden" name="Where" value="${Where}" />
+  <input type="hidden" name="OrderBy" value="${OrderBy}" />
+  <input type="hidden" name="Keys" value="${Keys}" />
+  <input type="hidden" name="KeepKeys" value="" />
+  <input type="hidden" name="SaveQuery" value="true"/>
+  <input type="hidden" name="BasketType" value="${BasketType}" />
+  <input type="hidden" name="command" value="<if command>${command}<else>${decode(ContextParams, R.LIST.command)}</if>" />
+  <input type="hidden" name="Query" value="${Query}" />
+  <input type="hidden" name="FieldList" value="min" />
+  <input type="hidden" name="ContextParams" value="${ContextParams}" />
+  <input type="hidden" name="SaveQuery" value="${SaveQuery}" />
+  <!-- From gIdents -->
+  <input type="hidden" name="MaxRows" value="${L_MaxRows}" />
+  
+  <!-- used when pagination is disabled  -->
+  <input type="hidden" name="PageToDisplay" value="1" />
+  
+  <input type="hidden" name="Action" value="this" />
+  <input type="hidden" name="LastRec" value="" />
+  <input type="hidden" name="DoAfterOnload" value="" />
+  <input type="hidden" name="RSMode" value="${RSMode}" />
+  <textarea name="Query" style="display:none">${Query}</textarea>
+  <input type="hidden" name="UpdatedRecordCode" value="${UpdatedRecordCode}" />
+  <input type="hidden" name="SelectionRecordCode" value="${SelectionRecordCode}" />
+  <input type="hidden" name="SelectionRecordIndex" value="${SelectionRecordIndex}" />
+  <input type="hidden" name="MemorySelectedKeys" value="${MemorySelectedKeys}" />
+</form>
+</body>
+</html>
+

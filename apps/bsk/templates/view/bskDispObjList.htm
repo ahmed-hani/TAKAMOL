@@ -1,0 +1,576 @@
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+
+    <if BSKDOM.BskAPI.RootMngObj.DirectURL && BSKDOM.BskAPI.RootMngObj.DirectURL._text != "">
+      <form id="send" method="post" action="${BSKDOM.BskAPI.RootMngObj.DirectURL._text}">
+        <if "${se.CSRFId}" != "">
+            <input id="CSRFId" name="CSRFId" type="hidden" value="${se.CSRFId}"/>
+        </if>
+      </form>
+      <script>document.forms.send.submit();</script>
+    </if>
+    <title>${tr.bskDispObjList}</title>
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/>
+<if "${BasketTypeCode}" == "WKFTYPE" || "${BasketTypeCode}" == "WKFTYPEDFS" || "${BasketTypeCode}" == "STATICOBJLSTTYPE">
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="apps/dfs/scripts/utils.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&Template=apps/dfs/scripts/tasksList.js"></SCRIPT>
+</if>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=.${sd.bskPath}/scripts/COMMON.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=.${sd.bskPath}/scripts/${BasketTypeCode}.js"></SCRIPT>
+    <script type="text/javascript" language="JavaScript" src="scripts/dynamic.js"></script>
+	  
+    <script>
+
+      var _sBasketCode     = "${BasketCode}";
+      var _sBasketTypeCode = "${BasketTypeCode}";
+
+      <if BSKDOM.BskAPI.RootMngObj.Objects.Object>
+	      <if BSKDOM.BskAPI.RootMngObj.Objects.Object[0]>
+	        <list BSKDOM.BskAPI.RootMngObj.Objects.Object[0].InfosData.Attr as objAttr>
+	          var _s${objAttr.Name._text} = "";
+	        </list>
+	      </if>
+	  </if>
+      function uncheckAll() {
+        var tabChk = document.getElementsByTagName('input');
+        var obj;
+        for (var i = 0; i < tabChk.length; i++) {
+          obj = tabChk[i];
+          if (obj && obj.getAttribute("name") == 'chkBox') {
+            obj.checked = false;
+          }
+        }
+      }
+      function onClickChkBoxTH() {
+        var objP = document.getElementById('chkBoxTH');
+        var tabChk = document.getElementsByTagName('input');
+        var obj;
+        for (var i = 0; i < tabChk.length; i++) {
+          obj = tabChk[i];
+          if (obj && obj.getAttribute("name") == 'chkBox') {
+            obj.checked = objP.checked;
+          }
+        }
+      }
+      function getSelectedObjects() {
+        var sReturn = "";
+        var tabChk = document.getElementsByTagName('input');
+        var obj;
+        for (var i = 0; i < tabChk.length; i++) {
+          obj = tabChk[i];
+          if (obj && obj.getAttribute("name") == 'chkBox') {
+            if (obj.checked) {
+              sReturn += obj.getAttribute("csObjectURI")+",";
+            }
+          }
+        }
+        return sReturn;
+      }
+      var _LastConsultAction = "identmnuTable_VIEW";
+      function onObjClick(obj) {
+      	uncheckAll();
+        var sIdChkBox = obj.getAttribute("csIdChkBox");
+        var objChkBox = document.getElementById(sIdChkBox);
+        if (objChkBox) {
+          getObjectAttributes(objChkBox);
+          var obFirstMenu = document.getElementById(_LastConsultAction);
+          if (obFirstMenu != null) {
+            doAction(obFirstMenu);
+          }
+        }
+      }
+      var _LastClicked = null;
+      function getObjectAttributes(objChkBox) {
+      _LastClicked = objChkBox;
+      <if BSKDOM.BskAPI.RootMngObj.Objects.Object>
+        <if BSKDOM.BskAPI.RootMngObj.Objects.Object[0]>
+          <list BSKDOM.BskAPI.RootMngObj.Objects.Object[0].InfosData.Attr as objAttr>
+            _s${objAttr.Name._text} = _LastClicked.getAttribute("cs${objAttr.Name._text}");
+          </list>
+        </if>
+      </if>
+
+      }
+      function doAction(objMenu) {
+        if (_LastClicked != null || getSelectedObjects() != "") {
+          var sAction = objMenu.getAttribute("csAction");
+          sAction = URLObjectDataInfos(sAction);
+          if (sAction != "done") {
+            openRight(sAction);
+          } else {
+            refreshBSK();
+          }
+        } else {
+        }
+      }
+      function onClickChkBox(objChlBox) {
+      }
+      function animate( state , mnu ){
+          var mnu_left = "identmnu_"+mnu+"_left";
+          var mnu_right = "identmnu_"+mnu+"_right";
+          var mnu_center = "identmnu_"+mnu+"_center";
+          var mnu_font = "font_"+mnu;
+          var imgValue = document.getElementById(mnu_left);
+          var imgSrc = imgValue.getAttribute("csImage");
+
+        if(state == "over"){
+          document.getElementById(mnu_center).className = "identmnu_cornerCenter_over";
+          document.getElementById(mnu_right).className = "identmnu_cornerRight_over";
+          imgValue.setAttribute("src", imgSrc+"_over.gif");
+          document.getElementById(mnu_font).className = "font_over";
+        }
+        if(state == "out"){
+          document.getElementById(mnu_center).className = "identmnu_cornerCenter";
+          document.getElementById(mnu_right).className = "identmnu_cornerRight";
+          imgValue.setAttribute("src", imgSrc+".gif");
+          document.getElementById(mnu_font).className = "font";
+        }
+      }
+			function showHideDivCriteria(){
+			  var zDiv = document.getElementById("div_criteriaMainContainer");
+				if(zDiv.style.display == "none"){
+				  zDiv.style.display = "block";
+				}else{
+				  zDiv.style.display = "none";
+				}
+			}
+			function setIHMSize(){
+			    var winH;
+      	  var main_toolbar_height = 40;
+            if (document.body && document.body.offsetWidth) {
+             winH = document.body.offsetHeight;
+            }
+            if (document.compatMode=='CSS1Compat' &&
+                document.documentElement &&
+                document.documentElement.offsetWidth ) {
+             winH = document.documentElement.offsetHeight;
+            }
+            if (window.innerWidth && window.innerHeight) {
+             winH = window.innerHeight;
+            }
+
+      		var frame1 = document.getElementById("mainTableContainer");
+      		iframe_size = winH - main_toolbar_height;
+      	  frame1.style.height = iframe_size;
+			}
+
+    </script>
+    <style>
+      .identmnu_cornerRight{
+         background-color : #FFFFFF;
+         width : 9px;
+         height : 37px;
+      }
+      .identmnu_cornerRight_over{
+         background-image : url('apps/bsk/images/tlb/ident_tlbright_over.gif');
+         background-repeat : no-repeat;
+         width : 9px;
+         height : 37px;
+      }
+      .identmnu_cornerCenter{
+         background-color : #FFFFFF;
+         height : 37px;
+      }
+      .identmnu_cornerCenter_over{
+         background-image : url('apps/bsk/images/tlb/ident_tlbcenter_over.gif');
+         background-repeat : repeat-x;
+         height : 37px;
+      }
+      .font{
+         color : #393939;
+         font-size:11px;
+         font-family:Verdana;
+         font-weight:bold;
+      }
+      .font_over{
+         color : #EFEFEF;
+         font-size:11px;
+         font-family:Verdana;
+         font-weight:bold;
+      }
+			#div_criteriaMainContainer{
+          background: #f9f9f9; /* Old browsers */
+          background: -moz-linear-gradient(top,  #f9f9f9 0%, #e9e9e9 100%); /* FF3.6+ */
+          background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,#f9f9f9), color-stop(100%,#e9e9e9)); /* Chrome,Safari4+ */
+          background: -webkit-linear-gradient(top,  #f9f9f9 0%,#e9e9e9 100%); /* Chrome10+,Safari5.1+ */
+          background: -o-linear-gradient(top,  #f9f9f9 0%,#e9e9e9 100%); /* Opera 11.10+ */
+          background: -ms-linear-gradient(top,  #f9f9f9 0%,#e9e9e9 100%); /* IE10+ */
+          background: linear-gradient(top,  #f9f9f9 0%,#e9e9e9 100%); /* W3C */
+          filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#f9f9f9', endColorstr='#e9e9e9',GradientType=0 ); /* IE6-9 */
+          position:absolute;
+          top:45px;
+          left:-10px;
+          background-color:#FEFEFE;
+          border:1px solid #C9C9C9;
+          padding:10px;
+          z-index:500;
+					-moz-border-radius: 10px;
+          border-radius: 10px;
+			}
+			#mainTableContainer{
+          width:100%;
+					height:90%;
+					overflow : scroll;
+					float:left;
+			}
+
+    </style>
+  </head>
+<!--
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<BskAPI>
+  <Basket>
+    <BasketId>2</BasketId>
+    <BasketCode>BL</BasketCode>
+    <BasketLabel>Bon de livraison</BasketLabel>
+    <BasketTypeCode>DYNAMICOBJLSTTYPE</BasketTypeCode>
+    <Rights>
+      <Read>true</Read>
+      <Update>true</Update>
+      <Delete>true</Delete>
+      <Transfer>true</Transfer>
+    </Rights>
+  </Basket>
+  <RootMngObj>
+   <DirectURL></DirectURL>
+   <RootParams></RootParams>
+   <Objects>
+     <Object>
+       <InfosData>
+         <Attr>
+           <Name></Name>
+           <Label></Label>
+           <Value></Value>
+         </Attr>
+       </InfosData>
+       <Attr>
+         <Name></Name>
+         <Label></Label>
+         <Value></Value>
+       </Attr>
+     </Object>
+   </Objects>
+  </RootMngObj>
+  <Info>
+    <Command>GetList</Command>
+    <Return>true</Return>
+  </Info>
+</BskAPI>
+-->
+<body onload="setIHMSize()" onresize="setIHMSize()">
+  <if BSKDOM.BskAPI.Info.Return>
+    <if BSKDOM.BskAPI.Info.Return._text == "true">
+      <assign sMaxNbRows = ""+BSKDOM.BskAPI.RootMngObj.Objects.TotalCount._text>
+      <assign sMaxPgNum  = ""+BSKDOM.BskAPI.RootMngObj.Objects.LastPage._text>
+      <assign sCurPg     = ""+BSKDOM.BskAPI.RootMngObj.Objects.CurrentPage._text>
+      <assign iMaxNbRows = sMaxNbRows?number>
+      <assign iMaxPgNum  = sMaxPgNum?number>
+      <assign iCurPg     = sCurPg?number>
+
+
+
+<if iMaxNbRows &gt;0>
+
+<div class="toolbar_container">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+
+            <table border="0">
+              <tr >
+                <if BSKDOM.BskAPI.Basket.Rights.Read._text == "true">
+
+                <TD align="center">
+                  <TABLE onClick     = "_LastConsultAction = 'identmnuTable_VIEW';doAction(this);"
+                         style       = "cursor:pointer;"
+                         title       = "${tr.Read}"
+                         id          = "identmnuTable_VIEW"
+                         csAction    = "VIEW"
+                         cellpadding = "0"
+                         cellspacing = "0"
+                         border      = "0">
+                    <TR>
+                      <TD>
+
+                          <img src = "icons/icon16/doc_search.gif" id = "identmnu_VIEW_left" class="out" onmouseover="this.className='over'" onmouseout="this.className='out'"/>
+
+                       </TD>
+                     </TR>
+                   </TABLE>
+                </TD>
+                </if>
+                <if BSKDOM.BskAPI.Basket.Rights.Update._text == "true">
+                <TD align="center">
+                  <TABLE onClick     = "_LastConsultAction = 'identmnuTable_UPDATE';doAction(this);"
+                         style       = "cursor:pointer;"
+                         title       = "${tr.Update}"
+                         id          = "identmnuTable_UPDATE"
+                         csAction    = "UPDATE"
+                         cellpadding = "0"
+                         cellspacing = "0"
+                         border      = "0">
+                    <TR>
+                      <TD>
+                          <img src = "icons/icon16/doc_update.gif" id = "identmnu_UPDATE_left" class="out" onmouseover="this.className='over'" onmouseout="this.className='out'"/>
+                       </TD>
+                     </TR>
+                   </TABLE>
+                </TD>
+
+
+				</if>
+                <if BSKDOM.BskAPI.Basket.Rights.Delete._text == "true">
+
+				  <TD align="center">
+                  <TABLE onClick     = "doAction(this);"
+                         style       = "cursor:pointer;"
+                         title       = "${tr.Delete}"
+                         csAction    = "DELETE"
+                         cellpadding = "0"
+                         cellspacing = "0"
+                         border      = "0">
+                    <TR>
+                      <TD>
+                         <img src = "icons/icon16/cancel.png" id = "identmnu_DELETE_left" class="out" onmouseover="this.className='over'" onmouseout="this.className='out'"/>
+                       </TD>
+                     </TR>
+                   </TABLE>
+                </TD>
+				<TD>
+					   <TABLE>
+					   <TR>
+					    <td width="20px"><img src="icons/icon16/icn_filter.png" onclick="showHideDivCriteria()" title="${tr.ShowHideFilters}" class="out" onmouseover="this.className='over'" onmouseout="this.className='out'"/></td>
+				<td colspan="3" width="10px">
+				  <div id="div_criteriaMainContainer" style="display:none;" class="opaque">
+				  ${inc#GetForm?Template=${sd.bskPath}/templates/view/SearchRecordFieldsBasket.htm;DBName=${FilterDBName};TableName=${FilterTBName};ShowMessageError=false#}
+					</div>
+                </td>
+                     </TR>
+                   </TABLE>
+                </TD>
+
+                </if>
+
+                  ${inc#UserMenus?Template=${sd.bskPath}/templates/view/bskIdentMenu.htm;ParentMenu=bsk${BasketTypeCode};AppName=ES-BSK#}
+                <if BSKDOM.BskAPI.Basket.Rights.Transfer._text == "true">
+
+                  ${inc#BSKUtilities?BSKService=MngBasket&Command=GetTrsfToBskList&BskTypesCodes=STATICOBJLSTTYPE,_MASTERTYPE&BasketCode=${BasketCode}&Template=${sd.bskPath}/templates/view/incBskStaticList.htm&BasketCode=${BasketCode}&DbgTemplateName=no#}
+                </if>
+
+              </tr>
+            </table>
+
+			</div>
+      <div class="toolbar_right"></div>
+</div>
+
+            <form id="formViewBasket"    name="formViewBasket" method="POST" action="BSKUtilities">
+              <input id="BasketCode"     name="BasketCode"     type="hidden" value="${BasketCode}" />
+              <input id="BSKService"     name="BSKService"     type="hidden" value="MngObj" />
+              <input id="Command"        name="Command"        type="hidden" value="getList" />
+      			  <input id="FilterTBName"     name="FilterTBName"     type="hidden" value="${FilterTBName}" />
+              <input id="FilterDBName"        name="FilterDBName"        type="hidden" value="${FilterDBName}" />
+              <input id="BasketTypeCode" name="BasketTypeCode" type="hidden" value="${BasketTypeCode}" />
+              <input id="Template"       name="Template"       type="hidden" value="${sd.bskPath}/templates/view/bskDispObjList.htm" />
+			  <input id="Order"       name="Order"       type="hidden"
+			  <if BSKDOM.BskAPI.RootMngObj.SORTS>
+			   value="${BSKDOM.BskAPI.RootMngObj.SORTS}"
+			   <else>
+			   value=""
+			  </if>
+			  />
+			  <input id="Filter"       name="Filter"       type="hidden"
+			  <if BSKDOM.BskAPI.RootMngObj.FILTERS>
+				value="${BSKDOM.BskAPI.RootMngObj.FILTERS}"
+			  <else>
+				value=""
+			  </if>
+				/>
+
+
+
+<div class="toolbar_container" style="float:right;margin-right:5px;">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+			    <span style="font-size:11px;position:relative;top:8px;">
+                    <b>${tr.MaxRows}</b>
+                    <input id="Count" name="Count" style="width : 30px" value="${Count}" />/${sMaxNbRows}
+                    <img src     = "./icons/icon16/refresh.gif"
+                         title   = "${tr.Refresh}"
+                         onclick = "doRefresh()"
+                         style   = "cursor:pointer;position:relative;top:4px;" />
+			  <script>
+			  function doRefresh(){
+			  if(window.getFilterXML && getFilterXML()!=""){
+			    var filterValue="<FILTERS>" + getFilterXML() + "</FILTERS>";
+				//alert(filterValue)
+				document.forms.formViewBasket.Filter.value=filterValue;
+				document.forms.formViewBasket.submit();
+				}
+				else{
+				document.forms.formViewBasket.submit();
+				}
+
+			  }
+
+				function createOrder(name,value){
+					var order="<SORT><FIELD_NAME>"+name+"</FIELD_NAME>";
+					order+="<IS_ASCENDING>"+value+"</IS_ASCENDING></SORT>";
+					return order;
+				}
+			    function doOrder(obj){
+				var name=obj.getAttribute("csOrderFieldName");
+				var type=obj.getAttribute("csOrderFieldValue");
+  	    var order="<SORTS>" + createOrder(name,type) + "</SORTS>";
+				document.forms.formViewBasket.Order.value=order;
+				document.forms.formViewBasket.submit();
+				}
+
+			  </script>
+				  </span>
+
+					<span style="position:relative;top:8px;margin-left:30px;font-size:11px;">
+
+                  <if iMaxPgNum &gt; 1>
+                      <b>${tr.Page}</b>
+                    <assign iFirst    = 1>
+                    <assign iPrevious = iCurPg-1>
+                    <assign bShowPrev = 0>
+                    <if iPrevious &gt; 0>
+                      <assign bShowPrev = 1>
+                    <else>
+                      <assign iPrevious = 1>
+                    </if>
+                    <assign iNext = iCurPg+1>
+                    <assign iLast = iMaxPgNum>
+                    <assign bShowNext = 0>
+                    <if iNext &lt; iLast+1>
+                      <assign bShowNext = 1>
+                    <else>
+                      <assign iNext = iLast>
+                    </if>
+                    <script>
+                        function goto(iPg) {
+                          document.forms.formViewBasket.PgNb.value=iPg;
+                          document.forms.formViewBasket.submit();
+                        }
+                    </script>
+                      <if bShowPrev ==1>
+                        <img src     = "./icons/icon16/previous_fast.gif"
+                             title   = "${tr.First}"
+                             onclick = "goto(${iFirst});"
+                             style   = "cursor:pointer;position:relative;top:4px;" />
+                      </if>
+                      <if bShowPrev ==1>
+                        <img src     = "./icons/icon16/previous.gif"
+                             title   = "${tr.Previous}"
+                             onclick = "goto(${iPrevious});"
+                             style   = "cursor:pointer;position:relative;top:4px;" />
+                      </if>
+                      <select id="PgNb" name="PgNb"  onChange="document.forms.formViewBasket.submit();">
+                        <list 1..iMaxPgNum as iCpt>
+                          <option <if iCpt?number == iCurPg?number>selected="selected"</if> value="${iCpt}">${iCpt}</option>
+                        </list>
+                      </select>
+                      <if bShowNext ==1>
+                        <img src     = "./icons/icon16/next.gif"
+                             title   = "${tr.Next}"
+                             onclick = "goto(${iNext});"
+                             style   = "cursor:pointer;position:relative;top:4px;" />
+                      </if>
+                      <if bShowNext ==1>
+                        <img src     = "./icons/icon16/next_fast.gif"
+                             title   = "${tr.Last}"
+                             onclick = "goto(${iLast});"
+                             style   = "cursor:pointer;position:relative;top:4px;" />
+                      </if>
+                  <else>
+                    <input id="PgNb" name="PgNb" type="hidden" value="1" />
+                  </if>
+						</span>
+			</div>
+			<div class="toolbar_right"></div>
+		</div>
+
+            </form>
+
+      <div id="mainTableContainer">
+      <table width="100%">
+        <assign cptTd = 0>
+        <assign cptTr = 0>
+        <list BSKDOM.BskAPI.RootMngObj.Objects.Object as objObject>
+          <assign cptTr = cptTr+1>
+          <if cptTr==1>
+            <tr>
+              <th width="10px">
+<input type="checkbox" style = "width:25px" id="chkBoxTH" name="chkBoxTH"  onclick="javascript:onClickChkBoxTH();"/>
+              </th>
+              <list objObject.Attr as objAttr>
+                <assign cptTd = cptTd+1>
+                <th>
+				${objAttr.Label._text}
+				<if BSKDOM.BskAPI.RootMngObj.SORTS.SORT>
+				<list BSKDOM.BskAPI.RootMngObj.SORTS.SORT as sort>
+				<if sort.FIELD_NAME._text==objAttr.Name._text>
+					<if sort.IS_ASCENDING._text=="true">
+						<img src="images/orderDown.gif" onclick="doOrder(this)" style="cursor:hand" alt="${tr.Desc}" csOrderFieldName="${objAttr.Name._text}" csOrderFieldValue="false" />
+					<else>
+						<img src="images/orderedUp.gif" onclick="doOrder(this)" style="cursor:hand" alt="${tr.Asc}" csOrderFieldName="${objAttr.Name._text}" csOrderFieldValue="true" />
+					</if>
+				</if>
+				</list>
+				<else>
+				<img src="images/orderedUp.gif" onclick="doOrder(this)" alt="${tr.Asc}" style="cursor:hand" csOrderFieldName="${objAttr.Name._text}" csOrderFieldValue="true" />
+				</if>
+				</th>
+              </list>
+            </tr>
+          </if>
+          <tr <if cptTr%2==0>class="alternation"</if>>
+            <td width="10px">
+              <input  type = "checkbox"
+                        id = "chkBox_${cptTr}"
+                      name = "chkBox"
+                     style = "width:25px"
+                     <list objObject.InfosData.Attr as objAttr>
+                       cs${objAttr.Name._text}="${objAttr.Value._text}"
+                     </list>
+                     onclick="javascript:onClickChkBox(this);"/>
+            </td>
+            <list objObject.Attr as objAttr>
+              <td  onclick="javascript:onObjClick(this);" csIdChkBox="chkBox_${cptTr}" style="cursor:pointer">
+                ${objAttr.Value._text}
+              </td>
+            </list>
+          </tr>
+        </list>
+      </table>
+      </div>
+<if "${BasketTypeCode}" == "WKFTYPE" || "${BasketTypeCode}" == "WKFTYPEDFS" || "${BasketTypeCode}" == "STATICOBJLSTTYPE">
+    <form id="sendVisu" method="POST" action="Wkf" target="bskObj">
+      <input type="hidden" id="TaskId" name="TaskId" value="" />
+      <input type="hidden" id="TemplateError" name="TemplateError" value="apps/dfs/templates/TplError.htm" />
+      <input type="hidden" id="xmlrpc" name="xmlrpc" value="" />
+    </form>
+</if>
+
+<else>
+<div style="position:absolute;left:40%;top:25%">
+       <img src="apps/bsk/images/imgAlert.gif">
+    </div>
+    <div style="position:absolute;left:60%;top:30%;color:#394388;font-family:Verdana,Arial;font-size:17px;font-style:italic;">
+      ${tr.BasketEmpty}
+    </div>
+</if>
+    <else>
+        <h1>${tr.Error} : </h>
+        <h3>${BSKDOM.BskAPI.ERROR._text}</h3>
+    </if>
+  </if>
+  </body>
+</html>
+

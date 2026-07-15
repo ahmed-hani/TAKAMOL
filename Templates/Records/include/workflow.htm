@@ -1,0 +1,139 @@
+<if "${hasRight(RECORD.${FormType}.WORKFLOW,ihm,user,${se.usercode})}" == "yes" >
+<script>
+    var _sFeatures = 'toolbar=no,menubar=no,status=no,resizable=yes,scrollbars=yes';
+
+    function getFirstDemandId(demandsId) {
+        var firstDemandId = demandsId;
+        var idx = demandsId.indexOf(',');
+        if (idx >0) {
+            firstDemandId = demandsId.substring(0,idx);
+        }
+        return firstDemandId;
+    }
+
+    
+    function statsDoc() {
+        var record = getRecord();
+        var url = "GetRecords?Template=/apps/bam/templates/stats/DocsStats.htm"
+                + "&RecDBName="  + record.getDBName()
+                + "&RecTBName="  + record.getTableName()
+                + "&RecDBTable=" + record.getDBTable()
+                + "&RecCode="    + record.getCleanKey();
+        window.open(url,'_blank',_sFeatures);
+    }
+
+    
+    function historyDemande(demandsId){
+        var url;
+        var record = getRecord();
+       
+        url = "ShowPage?UseFM=yes"
+          + "&Template=Records/frmIdents.htm"
+          + "&DBName=${sd.cfsDBName}"
+          + "&TableName=CASE_HISTORIC"
+          + "&Where=DEMAND_KEY="+ getFirstDemandId(demandsId)
+          + "&ContextParams=R.LIST.Browse=no";
+        window.open(url,'_blank',_sFeatures);
+    }
+
+
+    
+    
+    function gotoFolder() {
+        var record = getRecord();
+        var sURL = "ShowPage?Template=${sd.hdsPrfPath}/templates/FolderFrameTree.htm"
+                 + "&Manage=yes"
+                 + "&NodeLst=True"
+                 + "&UseFM=yes"
+                 + "&NodeType=${sd.hdsDfltNodeType}"
+                 + "&ObjectURI=esdb:///"+record.getDBName()+"/"+record.getTableName()+"/"+record.getCleanKey()
+                 + "&PrfURI="+record.getProfileURI();
+        window.open(sURL,'_blank',_sFeatures);
+    }
+
+    
+    function printCFS (docTemplate) {
+        var document = getRecord()
+        var roles    = document.getContext().getParam('UserRoles');
+        var recDB    = document.getDBName();
+        var recTable = document.getTableName();
+        var recCode  = document.getKey();
+        
+        var vurl = "Doc?Action=MergeFromRecord&DBName=" + recDB;
+        vurl += "&TableName=" + recTable;
+        vurl += "&Code=" + recCode;
+        vurl += "&DocInfo=insert";
+        vurl += "&Template=" + docTemplate;
+        vurl += "&WantAnnot=yes";
+        vurl += "&NotPrintable=no";
+        vurl += "&AddAnnotTemplate=Publish/annotationFO.xsl" ;
+        window.open( vurl);
+    }
+
+    
+    function showTasksCFS(tasksId){
+        var vurl = "ShowPage?UseFM=yes"
+            + "&Template=apps/cfs/templates/tasks/frmTasks.htm"
+            + "&DBName=${sd.cfsDBName}"
+            + "&TableName=${sd.cfsSearchTableName}"
+            + "&DisplayTasks=${sd.cfsShowTasks}"
+            + "&FilterXML="+getFilter(tasksId);
+        window.open( vurl);
+    }
+
+    function showTasksDFS(tasksId){
+        var vurl =  "Wkf?Template=apps/dfs/templates/TasksList.htm"
+            + "&StateTask=ACTIVE"
+            + "&TemplateError=apps/dfs/templates/TplError.htm"
+            + "&SortFieldName=ID"
+            + "&SortAscending=false"
+            + "&FiltersXML=" +  getFilter(tasksId);
+            + "&Page=0"
+            + "&MaxPerPage=20"  
+        window.open( vurl);
+    }
+
+
+    function showProcessInstances(pisId){
+        var vurl = "Wkf?Template=apps/dfs/templates/ProcessInstancesList.htm"
+            + "&FiltersXML=" +  getFilter(pisId);
+            + "&TemplateError=apps/dfs/templates/TplError.htm"
+            + "&SortFieldName=ID"
+            + "&SortAscending=false"
+            + "&Page=0"
+            + "&MaxPerPage=20"
+        window.open( vurl);
+    }
+
+
+    function getFilter(Id){
+    	var filter = "<FILTER><FIELD_NAME>ID</FIELD_NAME><OPERATOR>IN</OPERATOR><VALUE>"+Id+"</VALUE></FILTER>";
+    	return filter;
+    }
+</script>
+            
+<list ESADOM.root.Services.Service as service>
+<li class="active has-sub"><a href='#'><span>${tr.Tasks}</span></a>
+    <ul>
+    <if service._text == "dfs">
+        <if service.@ProcessInstancesId._text>
+            <li class='last'><a href="javascript:showProcessInstances('${service.@ProcessInstancesId._text}');"><span>${tr.ViewProcessInstances}</span></a></li>
+        </if>
+        <if service.@TasksId._text>
+            <li class='last'><a href="javascript:showTasksDFS('${service.@TasksId._text}');"><span>${tr.ViewTasks}</span></a></li>
+        </if>
+    </if>
+    <if service._text == "cfs">
+        <li id="cfsStatsDoc" class='last'><a href="javascript:statsDoc();"><span>${tr.ViewDocsStats}</span></a></li>
+        <li id="cfsDemandsHisto" class='last'><a href="javascript:historyDemande('${service.@DemandsId._text}');"><span>${tr.ViewDemandsHisto}</span></a></li>
+        <li id="cfsTree" class='last'><a href="javascript:gotoFolder();"><span>${tr.ViewTree}</span></a></li>
+        <li id="cfsPrintPDF_RcdDocsAnnot" class='last'><a href="javascript:printCFS('Publish/VerticalFO.xsl');"><span>${tr.PrintRecordAndDocs}</span></a></li>
+        <li id="cfsPrintPDF_DocsAnnot" class='last'><a href="javascript:printCFS('');"><span>${tr.PrintPDF}</span></a></li>
+        <if service.@TasksId._plaintext>
+            <li id="cfsViewTasks" class='last'><a href="javascript:showTasksCFS('${service.@TasksId._text}');"><span>${tr.ViewTasks}</span></a></li>
+        </if>
+    </if>
+    </ul>
+</li>
+</list>
+</if>

@@ -1,0 +1,554 @@
+<if "${se.ARCH_ENV_USER_USERCODE}" != ""> <!-- only archives connected users -->
+<assign arch_obj = "${decode(ContextParams, A.Archive_Obj, "")}">
+<assign hideArchToolBar = "${decode(ContextParams, A.hideArchToolBar)}"/>
+<!--
+<params>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>${TableName}</TableName>
+    <Mode>query</Mode>
+    <FieldList>min</FieldList>
+    <generic>yes</generic>
+    <rs>natures</rs>
+    <Count>no</Count>
+    <MaxRows>200</MaxRows>
+<assign arch_obj = "${decode(ContextParams, A.Archive_Obj, "")}">
+
+		<if arch_obj == "VERSEMENT">
+		    <command>select VE_STATUS as ETATO FROM VERSEMENT WHERE VE_KEY = '${Code}'</command>
+		<else><if arch_obj == "BOITE">
+		    <command>select BT_STATUS as ETATO FROM BOITE WHERE BT_KEY = '${Code}'</command>
+		<else><if arch_obj == "DOCUMENT" || arch_obj == "DOSSIER">
+		    <command>select DC_STATUS as ETATO FROM DOCUMENT WHERE DC_KEY = '${Code}'</command>
+		</if></if>
+</if>
+  </param>
+</params>
+-->
+<list natures as  record>
+<assign Etat = record.ETATO >
+<assign Support=record.SUPP>
+</list>
+
+
+	 <script type="text/javascript" language="JavaScript"
+	  src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></script>
+	 <script type="text/javascript" language="JavaScript"
+	  src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+   <SCRIPT language=JavaScript src="scripts/xmlextras.js"></SCRIPT>
+<if sd>
+<if sd.AppScript>
+<script type="text/javascript" language="JavaScript"
+	SRC="${sd.AppScript}"></script>
+</if>
+</if>
+<script type="text/javascript" language="JavaScript"
+	src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+   <SCRIPT language=JavaScript>
+
+
+
+var strCle = "<noparse>${Code}</noparse>";
+
+var Etat = "${Etat}";
+
+
+function API_trimResult( strRes) {
+  return strRes.replace( '\r', '').replace( '\n', '').replace( ' ', '');
+}
+
+
+function fXmlHttp(p_sUrl, p_sCmd, p_sRet) {
+  var xmlHttp = XmlHttp.create();
+  xmlHttp.open('POST', p_sUrl, false);
+  xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+  xmlHttp.setRequestHeader('charset', 'UTF-8');
+  xmlHttp.send(p_sCmd);
+  if(p_sRet == 'text')
+    return xmlHttp.responseText;
+  else if(p_sRet == 'xml')
+    return xmlHttp.responseXML;
+  else
+    return null;
+}
+
+// call from duplicate button
+function copier( ObjDocument, strDBName, strTableName) {
+
+    //--- Copy
+    var record = getRecord();
+    if (record) {
+        var name = record.getDBName() + '_' + record.getDBTable() + "_DUPLICATE";
+        var val = record_getFieldsToString( record );
+        fXmlHttp( "SetAttribute", "Template=AutoClose&Name=" + name + "&Value=" + val, "text" );
+    }
+
+    //--- Paste
+    var context = record.getContext();
+    if (context) {
+    	// to avoid confusion, we create two buffer , one for copy and one for duplicate  
+        context.setParams( "R.MassiveInsert", "Enable" );
+        context.setParams( "R.MassiveInsertKey", "DUPLICATE" );
+    }
+    addRecordWithParams( record.getDBName(), record.getTableName(), context );
+}
+
+function integrate( ObjDocument, strDBName, strTableName) {
+    var strCmd = "Action=" ;
+    if (strCle && strCle != ""){
+            strCmd = "Action=BridgeDocIntegrate";
+            strCmd += "&Cles=" + strCle;
+
+        if (strDBName && strDBName != ""){
+          strCmd += "&DBName=" + strDBName ;
+        }
+        if (strTableName && strTableName != ""){
+          strCmd += "&TableName=" + strTableName ;
+        }
+        strCmd += "&Support=E";
+
+  		var stt = API_trimResult(fXmlHttp("Archives", strCmd, "text"));
+
+   		if (stt) {
+   			alert(stt);
+     	  	if (stt != "") {
+               findFrame('frmIdents_container').refresh();
+               showRecord( "UPDATE", strDBName, strTableName, strTableName, stt);
+      		}
+   		}
+    }
+    return
+}
+
+function extract( ObjDocument, strDBName, strTableName) {
+    var strCmd = "Action=" ;
+    if (strCle && strCle != ""){
+            strCmd = "Action=BridgeDocExtract";
+            strCmd += "&Cles=" + strCle;
+
+        if (strDBName && strDBName != ""){
+          strCmd += "&DBName=" + strDBName ;
+        }
+        if (strTableName && strTableName != ""){
+          strCmd += "&TableName=" + strTableName ;
+        }
+
+  		var stt = API_trimResult(fXmlHttp("Archives", strCmd, "text"));
+
+   		if (stt) {
+   			alert(stt);
+     	  	if (stt != "") {
+               findFrame('frmIdents_container').refresh();
+               showRecord( "UPDATE", strDBName, strTableName, strTableName, stt);
+      		}
+   		}
+    }
+    return
+}
+
+
+function detruire( ObjDocument, strDBName, strTableName) {
+    var strCmd = "Action=" ;
+
+<if arch_obj == "VERSEMENT">
+    strCmd += "DescVersementsDelete&VersementsCles=" + strCle ;
+</if><if arch_obj == "PALETTE">
+    strCmd += "DescPalettesDelete&PalettesCles=" + strCle ;
+</if><if arch_obj == "BOITE">
+    strCmd += "DescBoitesDelete&BoitesCles=" + strCle ;
+</if><if arch_obj == "DOCUMENT" || arch_obj == "DOSSIER" >
+    strCmd += "DescDocsDelete&DocsCles=" + strCle ;
+</if>
+
+    if (strDBName && strDBName != ""){
+      strCmd += "&DBName=" + strDBName ;
+    }
+    if (strTableName && strTableName != ""){
+      strCmd += "&TableName=" + strTableName ;
+    }
+
+	var stt = fXmlHttp("Archives", strCmd, "text");
+    alert("${tr.RecordDestroyed}");
+    findFrame('frmIdents_container').refresh();
+}
+
+
+
+
+
+function prevalider( ObjDocument) {
+  strUrl = "Action=DescVersementsPrevalide";
+  strUrl += "&DBName=${DBName}&VersementsCles="+ strCle;
+  strUrl += "&Where=(VE_STATUS = 0)";
+  strCle = fXmlHttp("Archives", strUrl, "text");
+  if (strCle.length > 0) {
+    showRecord( "VIEW", '${DBName}', '${TableName}', '${TableName}', strCle);
+  }
+
+}
+
+
+function CreeDoc( ObjDocument, strDBName, strTableName) {
+	var strCmd = "Action=DescDocCreeEnfant" ;
+	if (strDBName && strDBName != ""){
+		strCmd += "&DBName=" + strDBName ;
+	}
+	if (strTableName && strTableName != ""){
+		strCmd += "&TableName=" + strTableName ;
+	}
+	if (strCle && strCle != ""){
+		strCmd += "&DocCle=" + strCle ;
+	}
+	strCmd += "&Champs=DC_DOCTYPE:2";
+
+	var stt = fXmlHttp("Archives", strCmd, "text");
+	if (stt) {
+		if (stt != "") {
+			showRecord( "UPDATE", strDBName, 'DOCUMENT', 'DOCUMENT', stt);
+		}
+	}
+	return ;
+}
+
+
+function valider( ObjDocument) {
+<if arch_obj == "DOCUMENT" || arch_obj == "DOSSIER">
+  var strUrl = "Action=DescDocumentsValide";
+  strUrl += "&DBName=${DBName}&DocsCles=" + strCle;
+  strUrl += "&Where=(DC_STATUS < 10)";
+</if>
+<if arch_obj == "VERSEMENT" >
+  var strUrl = "Action=DescVersementsValide";
+  strUrl += "&DBName=${DBName}&VersementsCles=" + strCle;
+  strUrl += "&Where=(VE_STATUS < 10)";
+</if>
+<if arch_obj == "BOITE">
+  var strUrl = "Action=DescBoitesValide";
+  strUrl += "&DBName=${DBName}&BoitesCles="+ strCle ;
+  strUrl += "&Where=BT_STATUS < 10";
+</if>
+<if arch_obj == "PALETTE">
+  var strUrl = "Action=DescPalettesValide";
+  strUrl += "&DBName=${DBName}&PalettesCles="+ strCle ;
+  strUrl += "&Where=PA_STATUS < 10";
+</if>
+
+  fXmlHttp("Archives", strUrl, "text");
+
+  if (strCle.length > 0) {
+    showRecord( "VIEW", '${DBName}', '${TableName}', '${TableName}', strCle);
+  }
+
+}
+
+function manageSortieDef(mwState){
+	if(mwState == "open"){
+    document.getElementById("mw-background").style.display = "block";
+    document.getElementById("mw-container").style.display = "block";
+	}else{
+	    document.getElementById("mw-background").style.display = "none";
+	    document.getElementById("mw-container").style.display = "none";
+	}
+}
+
+
+function SortieDef( ) {
+
+    var m=prompt("${tr.Motif}","${tr.MotifExemple}");
+    
+    if(m!=null) {
+    	
+    	var tt = strCle;
+
+        if (tt.length > 0) {
+          var strUrl = "";
+
+          if (confirm("${tr.ThisActionIsIrreversibleClickOkToContinue}")) {
+              if ("${arch_obj}" == "BOITE") {
+                  strUrl = "Action=DescBoitesSortieDef";
+                  strUrl += "&Motif="+encodeURIComponent(m)+"&DBName=${DBName}&BoitesCles=" + tt;
+                  strCle = fXmlHttp("Archives", strUrl, "text");
+                }
+              if ("${arch_obj}" == "DOCUMENT" || "${arch_obj}" == "DOSSIER") {
+                  strUrl = "Action=DescDocumentsSortieDef";
+                  strUrl += "&Motif="+encodeURIComponent(m)+"&DBName=${DBName}&DocsCles=" + tt;
+                  strCle = fXmlHttp("Archives", strUrl, "text");
+                }
+              if (strCle.length > 0) {
+                alert ("${tr.ARCHUpdateDone}");
+              }
+          }
+        }
+        else {
+            alert("${tr.YouMustSelectAtLeastOneRecord}");
+        }
+    }
+}
+
+function AddService() {
+    var strCmd = "Action=DescServiceCreeSousService&DBName=${sd.ArchiveDatabase}";
+    strCmd += "&TableName=SERVICE&ServiceCle=" + strCle ;
+    var date = new Date();
+    var code = (date.getMonth()+1)+"/"+date.getDate()+" "+(date.getHours())+":"+date.getMinutes()+":"+date.getSeconds();
+
+    strCmd += "&Champs=SER_CODE:"+code+"|SER_LIBELLE:${tr.*NewServiceLabelToBeRenamed}&SeparateurDeChamp=|" ;
+
+   	var strRet = fXmlHttp("Archives", strCmd, "text");
+
+   	var frm = findFrame("Services");
+
+
+    if ( strRet > 0) {
+       	if (frm) {
+          	 var vUrl = "Export?Template=/apps/ARCHIVES/Templates/core_ui/creation/service/treeService.htm&TableName=CSUSER&multi=no&Current="+strRet ;
+             window.open( vUrl, 'Services', null, true);
+          	}
+        var vUrl = "GetRecords?Template=Records/frmOneRecord.htm&Mode=&DBName=${sd.ArchiveDatabase}&TableName=SERVICE&Code="+strRet+"&ContextParams=A.Archive_Obj=SERVICE;R.ServicesList=ARCHIVES;A.Archive_cb_frame=Services";
+        window.open( vUrl, '_self');
+    }
+    else {
+        alert("${tr.CannotCreateService}");
+    }
+
+}
+
+
+function DeleteService() {
+    var strCmd = "Action=DescServicesDelete&DBName=${sd.ArchiveDatabase}";
+    strCmd += "&TableName=SERVICE&ServicesCles=" + strCle ;
+    strCmd += "&DetruireSousServices=yes" ;
+
+    if (strCle != "") {
+    		if (confirm("${tr.DeleteAllServices}")) {
+        	var strRet = fXmlHttp("Archives", strCmd, "text");
+            if ( strRet == "1") {
+            	var frm = findFrame("Services");
+            	if (frm) {
+                    var vUrl = "Export?Template=/apps/ARCHIVES/Templates/core_ui/creation/service/treeService.htm&TableName=CSUSER&multi=no" ;
+       		        window.open( vUrl, 'Services', null, true);
+            	}
+            }
+            else {
+                alert("${tr.CannotDelete}");
+            }
+    		}
+    }
+}
+
+ </SCRIPT>
+
+<li class="active has-sub" id="Record.<noparse>${RecordId}</noparse>.TB_ARCHIVES"><a href='#'><span>${tr.Archive_menu}</span></a>
+    <ul>
+    <if arch_obj== "BOITE" || arch_obj == "DOCUMENT" || arch_obj == "DOSSIER">
+            <if "${hasModuleRight(RM.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes" >
+                <li class='active'><a title="${tr.ActionsFollowUp}" href="javascript:fJournalElem('<if arch_obj=="DOSSIER">DOCUMENT<else>${arch_obj}</if>', '${Code}');"><span>${tr.ActionsFollowUp}</span></a></li>
+            </if>
+    </if>
+
+    <if hideArchToolBar!="true">
+    <if arch_obj=="BOITE">
+        <if "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.SAISIE.BOITE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes" >
+            <li class='active'><a title="${tr.CreateCopyBox}" href="javascript:copier(getRecordDocument(), '${DBName}', '${TableName}');"><span>${tr.CreateCopyBox}</span></a></li>
+        </if>
+        <if "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.VALIDATION.BOITE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes" >
+            <li class='active'><a title="${tr.ValidateInput}" href="javascript:valider(getRecordDocument());"><span>${tr.ValidateInput}</span></a></li>
+        </if>
+    </if>
+
+    <if Support !="E">
+        <if arch_obj=="DOSSIER">
+            <if "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.SAISIE.DOSSIER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes" >
+                <li class='active'><a title="${tr.CreateCopyFolder}" href="javascript:copier(getRecordDocument(), '${DBName}', '${TableName}');"><span>${tr.CreateCopyFolder}</span></a></li>
+            </if>
+            <if "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.SAISIE.DOCUMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes" >
+                <li class='active'><a title="${tr.CreateDocFromFolder}" href="javascript:CreeDoc(getRecordDocument(), '${DBName}', '${TableName}');"><span>${tr.CreateDocFromFolder}</span></a></li>
+            </if>
+            <if "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.VALIDATION.DOSSIER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes" >
+                <li class='active'><a title="${tr.ValidateInput}" href="javascript:valider(getRecordDocument());"><span>${tr.ValidateInput}</span></a></li>
+            </if>
+        </if>
+        <if arch_obj=="DOCUMENT">
+            <if "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.SAISIE.DOCUMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes" >
+                <li class='active'><a title="${tr.CreateCopyDocument}" href="javascript:copier(getRecordDocument(), '${DBName}', '${TableName}');"><span>${tr.CreateCopyDocument}</span></a></li>
+            </if>
+            <if "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.VALIDATION.DOCUMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" =="yes" >
+                <li class='active'><a title="${tr.ValidateInput}" href="javascript:valider(getRecordDocument());"><span>${tr.ValidateInput}</span></a></li>
+            </if>
+        </if>
+    </if>
+
+    <if arch_obj=="VERSEMENT">
+        <if "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.VALIDATIONSERVICEVERSANT.VERSEMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" && Etat=="0" >
+            <li class='active'><a title="${tr.PrevalidVersement}" href="javascript:prevalider(getRecordDocument(), '${DBName}', '${TableName}');"><span>${tr.PrevalidVersement}</span></a></li>
+        </if>
+        <if ("${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.SUPPRESSION.VERSEMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" && Etat== "0") ||
+            ("${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.SUPPRESSIONAPRESVALID.VERSEMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" && Etat=="10") ||
+            ("${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.SUPPRESSIONAPRESPREVALID.VERSEMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" && Etat== "5") >
+            <li class='active'><a title="${tr.DeleteTransfer}" href="javascript:detruire(getRecordDocument(), '${DBName}', '${TableName}');"><span>${tr.DeleteTransfer}</span></a></li>
+        </if>
+        <if ("${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.VALIDATION.VERSEMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" && ( Etat== "0" || Etat=="5")) >
+            <li class='active'><a title="${tr.ValidateTransfer}" href="javascript:valider(getRecordDocument());"><span>${tr.ValidateTransfer}</span></a></li>
+        </if>
+    </if>
+
+    <if arch_obj=="BOITE">
+        <if "${hasModuleRight(ELIMINATION.UTILISATION.SORTIEDEFINITIVE.BOITE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" && Etat != "30" >
+            <li class='active'><a title="${tr.DefinitiveExit}" href="javascript:SortieDef();"><span>${tr.DefinitiveExit}</span></a></li>
+        </if>
+        <if ("${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.SUPPRESSION.BOITE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" &&  Etat== "0" ) ||
+            ("${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.SUPPRESSIONAPRESVALID.BOITE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" && Etat=="10") ||
+            ("${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.SUPPRESSIONAPRESPREVALID.BOITE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" &&  Etat== "5" ) >
+            <li class='active'><a title="${tr.DeleteBox}" href="javascript:detruire(getRecordDocument(), '${DBName}', '${TableName}');"><span>${tr.DeleteBox}</span></a></li>
+        </if>
+    </if>
+
+    <if arch_obj == "DOCUMENT">
+        <if "${hasModuleRight(ELIMINATION.UTILISATION.SORTIEDEFINITIVE.DOCUMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" && Etat != "30" >
+            <li class='active'><a title="${tr.DefinitiveExit}" href="javascript:SortieDef();"><span>${tr.DefinitiveExit}</span></a></li>
+        </if>
+        <if ("${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.SUPPRESSION.DOCUMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" &&  Etat== "0" ) ||
+            ("${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.SUPPRESSIONAPRESVALID.DOCUMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" && Etat=="10") ||
+            ("${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.SUPPRESSIONAPRESPREVALID.DOCUMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" && Etat=="5") >
+            <li class='active'><a title="${tr.DeleteDocument}" href="javascript:detruire(getRecordDocument(), '${DBName}', '${TableName}');"><span>${tr.DeleteDocument}</span></a></li>
+        </if>
+    </if>
+
+    <if arch_obj == "DOSSIER">
+        <if "${hasModuleRight(ELIMINATION.UTILISATION.SORTIEDEFINITIVE.DOSSIER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" && Etat != "30" >
+            <li class='active'><a title="${tr.DefinitiveExit}" href="javascript:SortieDef();"><span>${tr.DefinitiveExit}</span></a></li>
+        </if>
+        <if ("${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.SUPPRESSION.DOSSIER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" &&  Etat== "0" ) ||
+            ("${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.SUPPRESSIONAPRESVALID.DOSSIER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" && Etat=="10") ||
+            ("${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.SUPPRESSIONAPRESPREVALID.DOSSIER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" && Etat=="5")>
+            <li class='active'><a title="${tr.DeleteFolder}" href="javascript:detruire(getRecordDocument(), '${DBName}', '${TableName}');"><span>${tr.DeleteFolder}</span></a></li>
+        </if>
+    </if>
+</if>
+<if arch_obj=="SERVICE">
+    <if "${hasModuleRight(ADMINISTRATION.SERVICE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" == "yes" >
+        <li class='active'><a title="${tr.CreateSubDepartment}" href="javascript:AddService();"><span>${tr.CreateSubDepartment}</span></a></li>
+        <li class='active'><a title="${tr.DeleteDepartmentAndItsSubs}" href="javascript:DeleteService();"><span>${tr.DeleteDepartmentAndItsSubs}</span></a></li>
+    </if>
+
+    <script language="JavaScript"type="text/javascript">
+    function hideButtons() {
+        //hideBtnAdd
+        if (document.getElementById('btnAdd')) {
+          document.getElementById('btnAdd').style.width = "0px";
+        }
+    
+    }
+    
+    hideButtons();
+    
+    //redefine function ADD
+    function addRecord() {
+        checkAddSecurityToken();
+        document.location = window.__ESSecurity.addSecurityToken("GetRecords?Template=Records/frmInsert.htm&Mode=&DBName=${sd.ArchiveDatabase}&TableName=SERVICE&Code=&ContextParams=A.Archive_Obj=SERVICE;R.ServicesList=ARCHIVES;");
+        
+    }
+    
+    function checkAddSecurityToken() {
+         if (!window.__ESSecurity){
+             window.__ESSecurity = {};
+         }
+         if (!window.__ESSecurity.addSecurityToken) {
+            window.__ESSecurity.addSecurityToken = donothing;
+          }
+     }
+    function donothing(url) {
+           return url;
+    }
+    //redefine function UPDATE
+    function setModeUpdate() {
+        checkAddSecurityToken();
+        document.location = window.__ESSecurity.addSecurityToken("GetRecords?Template=Records/frmOneRecord.htm&Mode=&DBName=${sd.ArchiveDatabase}&TableName=SERVICE&Code=${Code}&ContextParams=A.Archive_Obj=SERVICE;R.ServicesList=ARCHIVES;");
+    }
+    </script>
+</if>
+    </ul>
+</li>
+
+<if arch_obj=="VERSEMENT" || arch_obj == "DOCUMENT" || arch_obj == "DOSSIER" || arch_obj=="BOITE" || arch_obj=="BOITE_CAND_ELIM" >
+    <script language="JavaScript"type="text/javascript">
+    <if ( Etat=="10" &&
+            ((arch_obj=="VERSEMENT" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESVALID.VERSEMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes") ||
+            (arch_obj=="BOITE" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESVALID.BOITE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes") ||
+            (arch_obj=="DOSSIER" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESVALID.DOSSIER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes") ||
+            (arch_obj=="DOCUMENT" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESVALID.DOCUMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes")) ) ||
+        ( Etat=="5" &&
+        ((arch_obj=="VERSEMENT" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESPREVALID.VERSEMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes") ||
+        (arch_obj=="BOITE" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESPREVALID.BOITE.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes") ||
+        (arch_obj=="DOSSIER" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESPREVALID.DOSSIER.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes") ||
+        (arch_obj=="DOCUMENT" && "${hasModuleRight(DESCRIPTIONARCHIVES.DEFAUT.MODIFAPRESPREVALID.DOCUMENT.,ARCHIVES,${sd.ArchiveDatabase},user,${se.usercode})}" != "yes")) ) >
+        
+        function hideModif() {
+            if (document.getElementById("btnUpdate")) {
+                document.getElementById("btnUpdate").style.width = "0px";
+            }
+        }
+        hideModif();
+    </if>
+    
+    function showArbo() {
+        //for security check :
+        var sec1 = "${DBName}" + '${DBName}';
+        var sec2 = "${TableName}" + '${TableName}';
+        var sec3 = "${Code}" + '${Code}';
+    
+        <assign tb = TableName>
+        <if  arch_obj=="BOITE_CAND_ELIM" >
+            <assign tb = "BOITE">
+        </if>
+        var url="GetRecords?Template=apps/ARCHIVES/Templates/core_ui/consultation/arboDescr&DBName=${DBName}&TableName=${tb}&Code=${Code}";
+        window.open(url,"frmDoc");
+        var VM = getViewManager();
+        if (VM) {
+            var frmDocCols = "";
+            DS= getDocSet();
+            // if there is no document attached, just left 310 px to display the container tree
+            if (DS==null || DS.count==0) {
+                VM.getFrame('frmView').cols = "*,310px";
+                frmDocCols = "0,*";
+            }
+            // if there is documents, we take 560px for displaying thumbnails and the container tree
+            else {
+                VM.getFrame('frmView').cols = "*,560px";
+                frmDocCols = "250px,*";
+            }
+            var frmDocs = findFrame("frmDocs");
+            frmDocs.cols = frmDocCols;
+        }
+    }
+    
+    if (findFrame('frmDoc')) {
+        setTimeout(function(){showArbo()},1200);
+    }
+    
+    </script>
+</if>
+
+<if arch_obj=="CHRONO_ELIMINATION" >
+    <script language="JavaScript"type="text/javascript">
+        function showChronoContent() {
+            <assign tb = TableName>
+            <if  arch_obj=="BOITE_CAND_ELIM" >
+                <assign tb = "BOITE">
+            </if>
+            var url="ShowPage?Template=apps/ARCHIVES/Templates/core_ui/elim/frm_ChronosVisu.htm&UseFM=yes&DBName=${DBName}&TableName=${tb}&Code=${Code}";
+            window.open(url,"frmDoc");
+             DS= getDocSet();
+             if (DS != null) {
+                 DS.setAutoView(false);
+             }
+             var VM = getViewManager();
+            if (VM) {
+                VM.getFrame('frmView').cols = "45%,55%";
+            }
+        }
+        document.getElementById("Record.R1.TB_ARCHIVES").style.display = "none";
+        setTimeout(function(){showChronoContent()},600);
+    </script>
+</if>
+</if>
+

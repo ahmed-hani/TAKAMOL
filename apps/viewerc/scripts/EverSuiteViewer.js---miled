@@ -1,0 +1,1754 @@
+﻿//AnnotationsButtons    (List<AnnotationButtonProperties>)
+//pagesCount            (int)
+//arrayPages            (list<ViewerFilePage>)
+//menuStatus            (MenuStatus)
+//savedAnnotations      ()
+var pageNbrSet;
+var firstP  = 1;
+var lastP   = 4;
+var pdfPagesCount = 0;
+var fromAction = "";
+var fromCache = false;
+
+var pendingRequests = new Array(); //contains the pages indexes of the requested pages and not received yet
+var currentPageIndex = 1;
+var actions = new Array();//actions performed on the document and not undo
+var undo = new Array();//actions already undone
+var selectedRegion = null;
+var jcrop_api = null;
+var deltaZoom = 1;
+var fitWidth = false;
+var fitHeight = false;
+var displayMode = null;
+var isIEAndAboveEight = bowser.msie == true && bowser.name == 'Internet Explorer' && bowser.version != "8.0" && bowser.version != "7.0" && bowser.version != "6.0";
+var isIE = bowser.msie == true || bowser.name == 'Internet Explorer';
+var arrayPages = [];
+var pushed = [];
+var isSigned = false; //mha
+var testCounter = 0;
+var ajaxPageCounter = 0;
+var filePath=null;
+
+var isCheckedOut;
+var isCheckedOutBy;
+var lockedByUser;
+var LockedByCheckOut;
+var fromAction = "";
+
+
+var editInOffice=false;
+/*$(document).ready(function() {
+	SelectTab('FileTab');
+	firstTime=true; 
+	$("#DialogDiv",parent.document).parent().css("display", "block");
+//	window.parent.hideLoading();
+	prepare();
+});*/
+
+$(document).ready(function() {
+	 SelectTab('FileTab');
+	 firstTime=true; 
+	// $("#DialogDiv",parent.document).parent().css("display", "block");
+	// window.parent.hideLoading();
+	 prepare();
+	});
+
+function testSuccess(){
+	
+}
+
+function testError(){
+	
+}
+
+//adds hasScrollBar to any element
+$.fn.hasVerticalScrollBar = function () {
+    return this.get(0) ? this.get(0).scrollHeight > this.innerHeight() : false;
+}
+
+//function AddSignaturePopup_Click() {
+//    alert("inside");
+//    var url = "/_layouts/15/EverSuite.Viewer/Signatures/AddEditSignature.aspx";
+//    OpenDialog('SignatureIframe', 'SignatureEntryDialog', url, '350', '350', resources_AddSignature, function (result, data) {
+//        RefreshSignatureDiv();
+//    }, false);
+//}
+
+function RefreshSignatureDiv() {
+    if (typeof (allSignatures) != "undefined") {
+        if (allSignatures.length >= 1) {
+            $("#NoSignatureDivision").hide();
+//            ClearSignatures();
+            DrawSignatures(allSignatures);
+        }
+        else {
+            $("#NoSignatureDivision").show();
+        }
+    }
+    else {
+        $("#NoSignatureDivision").show();
+    }
+}
+
+function SetViewerDisplayMode() {
+	
+    displayMode = GetQueryVariable("DisplayMode");
+    //alert("SetViewerDisplayMode():: displayMode: "+displayMode);
+    switch (displayMode.toLowerCase()) {
+        case "fitwidth":
+            FitWidthButton_Click();
+            break;
+        case "fitheight":
+            FitHeightButton_Click();
+            break;
+        default:
+            OriginalZoomButton_Click();
+            break;
+    }
+}
+
+function BindMouseClickOnPage() {
+    $("#CurrentPageImage").click(function () {
+        if (currentAnnotation != null) {
+            //Text Annotation
+            if (typeof (currentAnnotation.AnnotationProperties) != "undefined") {
+                if (currentAnnotation.AnnotationProperties.Type == 2) {
+                    UnselectTextAnnotation(currentAnnotation);
+                }
+                UpdateAnnotationDivImage(currentAnnotation);
+                SelectNewAnnotation(null);
+            }
+            else 
+            {
+                ClearSelectionSignatures();
+            }
+        }
+    });
+}
+
+window.onresize = function (event) {
+    ResizeThumbnailsAndPageDiv();
+    if (fitWidth) {
+        FitWidthButton_Click();
+    }
+    if (fitHeight) {
+        FitHeightButton_Click();
+    }
+    ResizeInternalPageDiv();
+    LoadVisibleThumbnails();
+};
+
+function MonitorPageNumberTextBox() {
+    var pageNumberTextBox = $('#PageNumberTextBox');
+    pageNumberTextBox.bind("enterKey", function (e) {
+        var goToPageNum = parseInt(pageNumberTextBox.val());
+        if (goToPageNum <= pagesCount && goToPageNum > 0) {
+            StopMonitoringThumbnailsScrollBar();
+            SelectPage(goToPageNum);
+            MonitorThumbnailsScrollBar();
+            LoadThumbnails(GetVisibleUnloadedThumbnails());
+
+            //else {
+            //    EnableDisableBackwardButtons(false);
+            //    EnableDisableForwardButtons(true);
+            //}
+            //if (currentPageIndex + 2 < pagesCount) {
+            //    EnableDisableBackwardButtons(true);
+            //    EnableDisableForwardButtons(true);
+            //}
+            //else {
+            //    EnableDisableBackwardButtons(true);
+            //    EnableDisableForwardButtons(false);
+            //}
+        }
+        else {
+            alertMessage(resources_Warning, resources_NumberShouldBeBetween + pagesCount + ".", resources_Okay);
+            pageNumberTextBox.val(currentPageIndex);
+        }
+
+        if (currentPageIndex > 1) {
+            EnableDisableBackwardButtons(true);
+            //EnableDisableForwardButtons(true);
+        } else {
+            EnableDisableBackwardButtons(false);
+        }
+        if (currentPageIndex < pagesCount) {
+            EnableDisableForwardButtons(true);
+        } else {
+            EnableDisableForwardButtons(false);
+        }
+    });
+
+    pageNumberTextBox.keyup(function (e) {
+        if (e.keyCode == 13) {
+            $(this).trigger("enterKey");
+        }
+    });
+}
+
+function EnableDisableNavigationButtons() {
+    if (currentPageIndex == pagesCount) {
+        EnableDisableForwardButtons(false);
+    }
+    else {
+        EnableDisableForwardButtons(true);
+    }
+    if (currentPageIndex == 1) {
+        EnableDisableBackwardButtons(false);
+    }
+    else {
+        EnableDisableBackwardButtons(true);
+    }
+}
+
+
+function SetButtonsVisibility() 
+{
+	/*alert("isCheckedOut:: "+isCheckedOut+"--isCheckedOutBy: "+isCheckedOutBy+"--lockedByUser: " +
+			+lockedByUser+ "---LockedByCheckOut: "+LockedByCheckOut+" fromAction: "+fromAction+ "--currentUser "+currentUser);*/
+	$("#BackButtonLi").hide();
+    $("#BackSeparator").css("display", "none");
+    $("#EditInOfficeLi").hide();
+    $("#EditInOfficeLi").css("display", "none");
+    $("#CheckInButtonLi").hide();
+    $("#DiscardCheckOutButtonLi").hide();
+    $("#CheckOutButtonLi").hide();
+    $("#PrintButtonLi").hide();
+    $("#DownloadButtonLi").hide();
+    $("#SaveButtonLi").hide();
+    $("#DeskewMultipleButtonLi").hide();
+	 $("[tabid$='EditTab']").hide();
+	 $("[tabid$='ReviewTab']").hide();
+    $("[tabid$='ReviewTab']").hide();
+    $(".AnnotationButton").hide();
+    $("[tabid$='SignatureTab']").hide();
+    $("#signatureMainDiv").show();
+    $("#FlipHorizontalButtonLi").hide();
+    $("#FlipVerticalButtonLi").hide();   
+    $("#RotateByAngleButtonLi").hide();
+    $("#DeleteMultipleButtonLi").hide();
+    $("#ActionsLogButtonLi").hide();
+    $("#DownloadWithoutAnnotationsButtonLi").hide();
+    $("#DownloadWithAnnotationsButtonLi").hide();
+    $("#DownloadButtonLi").find('.dropDown').hide();
+    $("#PrintWithAnnotationsButtonLi").hide();
+    $("#PrintButtonLi").find('.dropDown').hide();
+    
+   // $("#CheckInButtonLi").show();
+   // $("#CheckOutButtonLi").show();
+    //debugger;
+    if((lockedByUser==currentUser) || (fromAction == "checKOutAction"))
+    {
+    	 menuStatus.IsCheckInVisible = true;
+ 		//fromcheckOut
+ 		$("[tabid$='EditTab']").show();
+ 		
+ 		$("[tabid$='ReviewTab']").show();
+ 		$(".AnnotationButton").show();
+ 		
+ 		$("#CheckInButtonLi").show();
+ 		
+ 		 $("#DiscardCheckOutButtonLi").show();
+ 		 
+ 		 $("[tabid$='SignatureTab']").show();
+        // $("#signatureMainDiv").show();
+ 		
+        
+        //resizeSignatureDiv();
+        ShowSignaturePart();
+        //$("#signatureMainDiv").css("width", "200px");
+        //$("#pageDiv").css("width", "500px");
+        $("#SignatureDiv").show();
+        
+ 		RefreshSignatureDiv();
+ 		
+    }
+    else
+    {
+    	menuStatus.IsCheckInVisible = false;
+		$("#CheckInButtonLi").hide();
+	
+		//if(menuStatus.IsCheckOutVisible)
+		{
+			menuStatus.IsCheckOutVisible = true;
+			$("#CheckOutButtonLi").show();
+		}
+		
+		//if(menuStatus.IsEditTabVisible)
+		{
+			menuStatus.IsEditTabVisible = false;
+			$("[tabid$='EditTab']").hide();
+		}
+		
+		 //if (menuStatus.IsReviewTabVisible)
+		{
+			 menuStatus.IsReviewTabVisible = false;
+			 $("[tabid$='ReviewTab']").hide();
+		}
+		 
+		 if (menuStatus.IsPrintVisible)
+			 menuStatus.IsPrintVisible = false;
+		 
+		 if(menuStatus.IsPrintWithAnnotationsVisible)
+			 menuStatus.IsPrintWithAnnotationsVisible = false;
+			 
+	     if(menuStatus.IsPrintWithoutAnnotationsVisible)
+	    	 menuStatus.IsPrintWithoutAnnotationsVisible = false;
+	     
+	     if (menuStatus.IsDownloadVisible) 
+	    	 menuStatus.IsDownloadVisible = false;
+	     
+	     if(menuStatus.IsDownloadWithAnnotationsVisible)
+	    	 menuStatus.IsDownloadWithAnnotationsVisible = false;
+	    	 
+	    if(menuStatus.IsDownloadWithoutAnnotationsVisible)
+	    	menuStatus.IsDownloadWithoutAnnotationsVisible = false;
+    
+    //if (menuStatus.IsDiscardCheckOutVisible) 
+        $("#DiscardCheckOutButtonLi").show();
+        
+       $("[tabid$='SignatureTab']").hide();
+       $("#signatureMainDiv").hide();
+       $("#SignatureDiv").hide();
+       // $("#signatureMainDiv").css("width", "0px");
+       // $("#pageDiv").css("width", "690px");
+        //$("#SignatureDiv").css("width", "0px");
+        //$("#signatureMainDiv").css("width", "0px");
+        //$("#signatureMainDiv > div > span").hide();
+        //HideSignaturePart();
+        ResizeMiddleSection();
+        
+    }
+    
+    
+// for DMS
+    /*
+    
+    $("#SignatureLogButton").hide();
+       $("[tabid$='SignatureTab']").hide();
+       $("#signatureMainDiv").hide();
+       $("#SignatureDiv").hide();
+       ResizeMiddleSection();
+      */
+       
+
+     $("#DownloadButtonLi").show();
+	 $("#DownloadWithoutAnnotationsButtonLi").show();
+	 $("#DownloadWithAnnotationsButtonLi").show();
+	//HandleDownloadVisibility(menuStatus);
+	 
+	 $("#PrintButtonLi").show();
+	 $("#PrintWithAnnotationsButtonLi").show();
+	 $("#PrintButtonLi").find('.dropDown').show();
+    
+    /*
+    if((fromAction == "checKInAction") || (lockedByUser == -1 ) ||(fromAction == "" && lockedBy == -1))
+    {
+    	//checkOut is visible
+    	//if (menuStatus.IsCheckInVisible) 
+    		menuStatus.IsCheckInVisible = false;
+    		$("#CheckInButtonLi").hide();
+    	
+    	//if(menuStatus.IsCheckOutVisible)
+    	{
+    		menuStatus.IsCheckOutVisible = true;
+    		$("#CheckOutButtonLi").show();
+    	}
+    	
+    	//if(menuStatus.IsEditTabVisible)
+    	{
+    		menuStatus.IsEditTabVisible = false;
+    		$("[tabid$='EditTab']").hide();
+    	}
+    	
+    	 //if (menuStatus.IsReviewTabVisible)
+    	{
+    		 menuStatus.IsReviewTabVisible = false;
+    		 $("[tabid$='ReviewTab']").hide();
+    	}
+    	 
+    	 if (menuStatus.IsPrintVisible)
+    		 menuStatus.IsPrintVisible = false;
+    	 
+    	 if(menuStatus.IsPrintWithAnnotationsVisible)
+    		 menuStatus.IsPrintWithAnnotationsVisible = false;
+    		 
+         if(menuStatus.IsPrintWithoutAnnotationsVisible)
+        	 menuStatus.IsPrintWithoutAnnotationsVisible = false;
+         
+         if (menuStatus.IsDownloadVisible) 
+        	 menuStatus.IsDownloadVisible = false;
+         
+         if(menuStatus.IsDownloadWithAnnotationsVisible)
+        	 menuStatus.IsDownloadWithAnnotationsVisible = false;
+        	 
+        if(menuStatus.IsDownloadWithoutAnnotationsVisible)
+        	menuStatus.IsDownloadWithoutAnnotationsVisible = false;
+        
+        //if (menuStatus.IsDiscardCheckOutVisible) 
+            $("#DiscardCheckOutButtonLi").show();
+        
+        
+        if(menuStatus.IsSignatureTabVisible)
+        {
+        	menuStatus.IsSignatureTabVisible = false;
+        	$("#signatureMainDiv").hide();
+        }
+        	
+    }
+    else
+    	{
+	    	//if(lockedByUser == currentUser || lockedByUser == -1 || fromAction=="checKOutAction")
+    		if((lockedByUser != -1) && (lockedByUser == currentUser))
+	    	{
+	    	     menuStatus.IsCheckInVisible = true;
+	    		//fromcheckOut
+	    		$("[tabid$='EditTab']").show();
+	    		
+	    		$("[tabid$='ReviewTab']").show();
+	    		$(".AnnotationButton").show();
+	    		
+	    		$("#CheckInButtonLi").show();
+	    		
+	    		 $("#DiscardCheckOutButtonLi").show();
+	    	}
+    	}
+    
+    $("#DownloadButtonLi").show();
+	 $("#DownloadWithoutAnnotationsButtonLi").show();
+	 $("#DownloadWithAnnotationsButtonLi").show();
+	//HandleDownloadVisibility(menuStatus);
+	 
+	 $("#PrintButtonLi").show();
+	 $("#PrintWithAnnotationsButtonLi").show();
+	 $("#PrintButtonLi").find('.dropDown').show();
+	 */
+}
+
+function  resizeSignatureDiv()
+{
+	
+	vpw = $(window).width();
+	vph = $(window).height();
+	
+	alert("windowWidth: "+vpw+""+ "  midleDiv.width: "+$("#middleDiv").width()+"--pageDiv: "+$("#pageDiv").width()+" treeDiv.width: "+$("#treeDiv").width()+
+			"DocumentmainPageRighPanel.width: "+$("#DocumentmainPageRighPanel").width());
+	
+	//var usedHeight = $("#topDiv").height();
+	//var newSize = vph - usedHeight - 71;
+	//$("#middleDiv").height(newSize);
+	//$("#pageDiv").height(newSize);
+	//$("#internalPageDiv").height(newSize);
+	//$("#ThumbnailsDiv").height(newSize - 22);
+}
+
+
+function HandleDownloadVisibility(menuStatus) 
+{
+	$("#DownloadWithoutAnnotationsButtonLi").hide();
+        $("#DownloadWithAnnotationsButtonLi").hide();
+        $("#DownloadButtonLi").find('.dropDown').hide();
+        $("#DownloadButtonLi").children()[0].setAttribute("onclick", "DownloadWithAnnotationButton_Click()");
+        $("#DownloadButtonLi").find('img')[0].src = "/_layouts/15/EverSuite.Viewer/Icons/DownloadWithAnnotationImage.png";
+	/*
+    if (menuStatus.IsDownloadWithAnnotationsVisible && !menuStatus.IsDownloadWithoutAnnotationsVisible) {
+        $("#DownloadWithoutAnnotationsButtonLi").hide();
+        $("#DownloadWithAnnotationsButtonLi").hide();
+        $("#DownloadButtonLi").find('.dropDown').hide();
+        $("#DownloadButtonLi").children()[0].setAttribute("onclick", "DownloadWithAnnotationButton_Click()");
+        $("#DownloadButtonLi").find('img')[0].src = "/_layouts/15/EverSuite.Viewer/Icons/DownloadWithAnnotationImage.png";
+    }
+    else {
+        if (!menuStatus.IsDownloadWithAnnotationsVisible && menuStatus.IsDownloadWithoutAnnotationsVisible) {
+            $("#DownloadWithAnnotationsButtonLi").hide();
+            $("#DownloadButtonLi").find('.dropDown').hide();
+            $("#DownloadWithoutAnnotationsButtonLi").hide();
+        }
+    }
+    */
+    
+}
+
+
+/*
+function SetButtonsVisibility() {
+    //IsBackVisible
+    if (menuStatus.IsBackVisible) {
+        $("#BackButtonLi").show();
+        $("#BackSeparator").css("display", "block");
+    }
+    else {
+        $("#BackButtonLi").hide();
+        $("#BackSeparator").css("display", "none");
+    }
+    //Edit in office
+    if (menuStatus.IsEditInOfficeVisible) {
+        $("#EditInOfficeLi").show();
+        $("#EditInOfficeLi").css("display", "block");
+    }
+    else {
+        $("#EditInOfficeLi").hide();
+        $("#EditInOfficeLi").css("display", "none");
+    }
+    //IsCheckInVisible
+    if (menuStatus.IsCheckInVisible) {
+        $("#CheckInButtonLi").show();
+    }
+    else {
+        $("#CheckInButtonLi").show();
+    }
+    //IsDiscardCheckOutVisible
+    if (menuStatus.IsDiscardCheckOutVisible) {
+        $("#DiscardCheckOutButtonLi").show();
+    }
+    else {
+        $("#DiscardCheckOutButtonLi").hide();
+    }
+    //IsCheckOutVisible
+    if (menuStatus.IsCheckOutVisible) {
+        $("#CheckOutButtonLi").show();
+    }
+    else {
+        $("#CheckOutButtonLi").show();
+    }
+    //Print
+    if (menuStatus.IsPrintVisible) {
+        $("#PrintButtonLi").show();
+        HandlePrintVisibility(menuStatus);
+    }
+    else {
+        $("#PrintButtonLi").hide();
+    }
+    //Download
+    if (menuStatus.IsDownloadVisible) {
+        $("#DownloadButtonLi").show();
+        HandleDownloadVisibility(menuStatus);
+    }
+    else {
+        $("#DownloadButtonLi").hide();
+    }
+
+    //IsSaveVisible
+    if (menuStatus.IsSaveVisible) {
+        $("#SaveButtonLi").show();
+    }
+    else {
+        $("#SaveButtonLi").hide();
+    }
+    //IsEditTabVisible
+    if (menuStatus.IsEditTabVisible && !isSigned) {
+        $("[tabid$='EditTab']").show();
+    }
+    else {
+        $("[tabid$='EditTab']").hide();
+        if ($(".selected-menu-tab").attr("tabid") === "EditTab") {
+            SelectTab("FileTab");
+        }
+    }
+
+    //CanMultiDeskew
+    if (menuStatus.CanMultiDeskew) {
+        $("#DeskewMultipleButtonLi").show();
+    } else {
+        $("#DeskewMultipleButtonLi").hide();
+    }
+
+    //IsReviewTabVisible
+    if (menuStatus.IsReviewTabVisible) {
+        if (relocateAnnotations !== true) {
+            $("[tabid$='ReviewTab']").show();
+        } else {
+            $("[tabid$='ReviewTab']").hide();
+        }
+        $(".AnnotationButton").show();
+    }
+    else {
+        $("[tabid$='ReviewTab']").hide();
+        $(".AnnotationButton").hide();
+    }
+    //IsSignatureTabVisible
+    if (menuStatus.IsSignatureTabVisible) {
+        $("[tabid$='SignatureTab']").show();
+        $("#signatureMainDiv").show();
+    }
+    else {
+        $("[tabid$='SignatureTab']").hide();
+        $("#signatureMainDiv").hide();
+    }
+    //Flip
+    if (menuStatus.CanFlip) {
+        $("#FlipHorizontalButtonLi").show();
+        $("#FlipVerticalButtonLi").show();
+    }
+    else {
+        $("#FlipHorizontalButtonLi").hide();
+        $("#FlipVerticalButtonLi").hide();
+    }
+  //RotateAngle
+
+    if (menuStatus.CanRotateAngle) {
+        $("#RotateByAngleButtonLi").show();
+    }
+    else {
+        $("#RotateByAngleButtonLi").hide();
+    }
+    //Delete Multiple
+    if (menuStatus.CanDeleteMultiple) {
+        $("#DeleteMultipleButtonLi").show();
+    } else {
+        $("#DeleteMultipleButtonLi").hide();
+    }
+
+
+
+    if (GetQueryVariable('mode') == 'integration') {
+        $("#ActionsLogButtonLi").hide();
+    }
+}
+
+*/
+/*
+function HandleDownloadVisibility(menuStatus) {
+    if (menuStatus.IsDownloadWithAnnotationsVisible && !menuStatus.IsDownloadWithoutAnnotationsVisible) {
+        $("#DownloadWithoutAnnotationsButtonLi").hide();
+        $("#DownloadWithAnnotationsButtonLi").hide();
+        $("#DownloadButtonLi").find('.dropDown').hide();
+        $("#DownloadButtonLi").children()[0].setAttribute("onclick", "DownloadWithAnnotationButton_Click()");
+        $("#DownloadButtonLi").find('img')[0].src = "/_layouts/15/EverSuite.Viewer/Icons/DownloadWithAnnotationImage.png";
+    }
+    else {
+        if (!menuStatus.IsDownloadWithAnnotationsVisible && menuStatus.IsDownloadWithoutAnnotationsVisible) {
+            $("#DownloadWithAnnotationsButtonLi").hide();
+            $("#DownloadButtonLi").find('.dropDown').hide();
+            $("#DownloadWithoutAnnotationsButtonLi").hide();
+        }
+    }
+}
+
+function HandlePrintVisibility(menuStatus) {
+    if (menuStatus.IsPrintWithAnnotationsVisible && !menuStatus.IsPrintWithoutAnnotationsVisible) {
+        $("#PrintWithoutAnnotationsButtonLi").hide();
+        $("#PrintWithAnnotationsButtonLi").hide();
+        $("#PrintButtonLi").find('.dropDown').hide();
+        $("#PrintButtonLi").children()[0].setAttribute("onclick", "PrintWithAnnotationButton_Click()");
+        $("#PrintButtonLi").find('img')[0].src = "/_layouts/15/EverSuite.Viewer/Icons/PrintWithAnnotation.png";
+    }
+    else {
+        if (!menuStatus.IsPrintWithAnnotationsVisible && menuStatus.IsPrintWithoutAnnotationsVisible) {
+            $("#PrintWithAnnotationsButtonLi").hide();
+            $("#PrintButtonLi").find('.dropDown').hide();
+            $("#PrintWithoutAnnotationsButtonLi").hide();
+        }
+    }
+}
+*/
+function RefreshViewerPage(pageIndex) {
+	//alert("Eversuite.js/RefreshViewerPage")
+    var viewerFilePage = arrayPages.FirstOrNull(function (page) {
+        return page.PageIndex == pageIndex;
+    });
+    if (viewerFilePage != null) {// && viewerFilePage.Mode != modeString) {
+        var index = arrayPages.indexOf(viewerFilePage);
+        arrayPages.splice(index, 1);
+    }
+    
+    UnloadThumbnail(pageIndex);
+    //alert("Eversuite.js/RefreshViewerPage/going to CallGetFilePageFromServer")
+    CallGetFilePageFromServer(pageIndex);
+}
+
+function SelectPage1(pageIndex) {
+	//alert("EversuiteViewer/SelectPage");
+    CancelCropButton_Click();
+    if (pageIndex != currentPageIndex) {
+        ClearThumbnailSelectionTheme(currentPageIndex);
+    }
+    currentPageIndex = pageIndex;
+    $("#PageNumberTextBox").val(currentPageIndex);
+    SetThumbnailSelectionTheme(pageIndex);
+    var viewerFilePage = GetSelectedViewerFilePage();
+    if (viewerFilePage != null) {
+        LoadThumbnailByPageIndex(pageIndex);
+        SetSelectedPageUrl(viewerFilePage.PageImageUrl + "?date=" + (new Date().toJSON().replace(/:/gi, "-")));
+        SetViewerDisplayMode();
+    }
+    else {
+    	//alert("EversuiteViewer/SelectPage/going to CallGetFilePageFromServer");
+        CallGetFilePageFromServer(pageIndex);
+    }
+    ScrollToPage(pageIndex);
+    ShowAnnotationsForPage(pageIndex);
+    ShowSignature(pageIndex);
+    EnableDisableNavigationButtons();
+    var pageDiv = GetPageDiv();
+    pageDiv.scrollTop(2);
+}
+
+function ScrollToPage(pageIndex) {
+	//alert("ScrollToPage::pageIndex "+pageIndex);
+    var selectedDiv = GetThumbnailDiv(pageIndex);
+    //alert("ScrollToPage:; selectedDiv "+pageIndex);
+    if (!IsElementTotallyVisible($("#ThumbnailsDiv"), selectedDiv)) 
+    {
+        var divHeight = selectedDiv.clientHeight;
+        $("#ThumbnailsDiv").scrollTo($(selectedDiv));
+    }
+    //alert("after ScrollToPage");
+}
+
+function GetSelectedViewerFilePage() {
+	//alert("GetSelectedViewerFilePage::page ");
+    return arrayPages.FirstOrNull(function (page) {
+        return page.PageIndex == currentPageIndex;
+    });
+}
+
+Array.prototype.FirstOrNull = function (fn) {
+    var retVal = null;
+
+    for (var i = 0; i < this.length; i++) {
+        if (fn(this[i])) {
+            retVal = this[i];
+            break;
+        }
+    }
+
+    return retVal;
+}
+
+function LoadFilePage(pageIndex) {
+    var alreadyRequested = pendingRequests.FirstOrNull(function (pi) {
+        return pi == pageIndex;
+    });
+    if (alreadyRequested == null) {
+        pendingRequests.push(pageIndex);
+    }
+} 
+/*
+function CallGetFilePageFromServer(pageIndex) {
+
+	console.log(pendingRequests.indexOf(pageIndex))
+	console.log(pageIndex)
+	if (pendingRequests.indexOf(pageIndex) == -1) {
+		pendingRequests.push(pageIndex); 
+		console.log(pendingRequests)
+//		if(!UrlExists("apps/Viewer/files/TestPdf/SplitTemp/_tmp_"+fileName+"/Images_"+fileName+"/Converted_Image"+pageIndex+".jpg")){
+			if (pushed.indexOf(pageIndex) == -1) {
+				CallWebMethod("LoadDocument?pageIndex=" + pageIndex	+ "&Action=getPage", "", function(data) {
+	
+					// arrayPages[pageIndex-1]=data.pages[0];
+					arrayPages.push(data.pages[0]);
+					//console.log("single Page Requested");
+					//console.log(data.pages[0]);
+					pushed.push(pageIndex);
+					pendingRequests.splice(pendingRequests.indexOf(pageIndex), 1);
+					ResizeThumbnailsAndPageDiv();
+					ResizeInternalPageDiv();
+					ResizeMiddleSection();
+					LoadVisibleThumbnails();
+					if(firstTime==true){
+						SelectPage(1);
+						firstTime=false;
+						FitWidthButton_Click();
+					}
+				}, function() {
+				});
+//			}
+		}else{
+				var _page = {};
+				_page.Mode = "1";
+				_page.OriginFile	="";
+				_page.PageImage	="apps/Viewer/files/TestPdf/SplitTemp/_tmp_"+fileName+"/Images_"+fileName+"/Converted_Image"+pageIndex+".jpg";
+				_page.PageImageHeight=	792;
+				_page.PageImagePath	="apps/Viewer/files/TestPdf/SplitTemp/_tmp_"+fileName+"/Images_"+fileName+"/Converted_Image"+pageIndex+".jpg";
+				_page.PageImageUrl	="apps/Viewer/files/TestPdf/SplitTemp/_tmp_"+fileName+"/Images_"+fileName+"/Converted_Image"+pageIndex+".jpg";
+				_page.PageImageWidth	=612;
+				_page.PageIndex	=1;
+				_page.TemporaryPageId	="GUID";
+				_page.ThumbnailFilePath	="apps/Viewer/files/TestPdf/SplitTemp/_tmp_"+fileName+"/Images_thumb_"+fileName+"/Converted_Image_thumb_"+pageIndex+".jpg";
+				_page.ThumbnailUrl=	"apps/Viewer/files/TestPdf/SplitTemp/_tmp_"+fileName+"/Images_thumb_"+fileName+"/Converted_Image_thumb_"+pageIndex+".jpg";
+				
+				arrayPages.push(_page);;
+				pushed.push(pageIndex);
+				ResizeThumbnailsAndPageDiv();
+				ResizeInternalPageDiv();
+				ResizeMiddleSection();
+				LoadVisibleThumbnails();
+				if(firstTime==true){
+					SelectPage(1);
+					firstTime=false;
+					FitWidthButton_Click();
+				}
+		}
+	}
+	// }
+}
+ */ 
+
+
+function CallGetFilePageFromServer1(pageIndex) {
+	alert("CallGetFilePageFromServer");
+    if (pendingRequests.indexOf(pageIndex) == -1) {
+        pendingRequests.push(pageIndex);
+        //int pageIndex, String listId, String itemId, String modeString, String sessionName
+//        if ($("[id$='FilePathHiddenField']").val() == "") {
+            var pageAdded = 0;
+            for (var i = 0; i < actions.length; i++) {
+                var actionObject = JSON.parse(actions[i]);
+                if (actionObject.ClassName == "InsertPageAction") {
+                    pageAdded -= 1;
+                }
+                if (actionObject.ClassName == "DeletePageAction") {
+                    pageAdded += 1;
+                }
+            }
+            alert("CallGetFilePageFromServer1: "+viewerOpenMode);
+            var data = JSON.stringify({
+                pageIndex: pageIndex,
+                sessionDescription: GetSessionDescription(),
+                pageAdded: pageAdded,
+                viewerOpenMode: viewerOpenMode,
+                docId : getParameterByName("id"),
+                pagesCount: pageCount
+                
+            });
+        	data = JSON.parse(data);
+        	ajaxWebMethodCall("ViewerConnector?C=GetPage", data, GetFilePageFromServerCompleted, onError);
+//        }
+//        else {
+//        	
+//            var data = JSON.stringify({
+//                pageIndex: pageIndex,
+//                fullPath: $("[id$='FilePathHiddenField']").val(),
+//                fileId: GetItemId(),
+//                viewerOpenMode: viewerOpenMode
+//                //sessionDescription: GetSessionDescription()
+//            });
+//
+//            CallWebMethod("EverSuiteViewer.html/GetESFilePage", data, GetFilePageFromServerCompleted, onError);
+//        }
+    }
+}
+
+function GetFilePageFromServerCompleted1(msg) {
+	alert("EversuiteViewer.js/GetFilePageFromServerCompleted");
+	alert("EversuiteViewer.js/GetFilePageFromServerCompleted/serverMessage : "+serverMessage)
+	var serverMessage = msg.d;
+	if(serverMessage == "error"){
+		ajaxWebMethodCall("ViewerConnector?C=GetPage", msg, GetFilePageFromServerCompleted, onError);
+	}else{
+		//alert("EversuiteViewer.js/GetFilePageFromServerCompleted/serverMessage "+serverMessage)
+    var fetchedPageIndex = msg.d.PageIndex;
+    var fetchedPageAnnotations = msg.d.Annotations;
+    if(msg.responseFromCMD=="EditInOffice")
+    	{
+    	var Jarray=msg.d;
+    	//alert(arrayPages.length);
+//    	var pagesToBeAdded = Jarray.length  - arrayPages.length;
+//    	var indexToBeAdded = arrayPages.length + pagesToBeAdded;
+    	if(arrayPages.length<Jarray.length)
+    	for(var i=arrayPages.length;i<Jarray.length;i++)
+    		{
+    		 AddEmptyThumbnail(i+1);
+             SetThumbnailUrlById(i+1, "apps/viewerc/images/thumbnailLoading.gif");
+    		
+    		}
+    	else if(arrayPages.length>Jarray.length)
+    		for(var i=Jarray.length;i<arrayPages.length;i++)
+    		{
+//    			  DeletePage(i+1);
+    			  DeletePageAnnotations(i+1);
+                  DeleteThumbnail(i+1);
+
+//    		        var thumbnailUl = $("#ThumbnailsUl");
+//    		        if (thumbnailUl.hasClass('ui-sortable')) {
+//    		            thumbnailUl.sortable("destroy");
+//    		        }
+    		
+    		}
+         arrayPages=[];
+    	for(var i=0;i<Jarray.length;i++)
+    		{
+    		
+    	 arrayPages.push(Jarray[i]);
+    	 fetchedPageIndex = Jarray[i].PageIndex;
+    	 fetchedPageAnnotations = Jarray[i].Annotations;
+    	 if (fetchedPageIndex == currentPageIndex) {
+             SelectPage(currentPageIndex);
+             LoadAnnotations(fetchedPageAnnotations);
+             ShowAnnotationsForPage(currentPageIndex);
+         }
+         else {
+             LoadThumbnailByPageIndex(fetchedPageIndex);
+             LoadAnnotations(fetchedPageAnnotations);
+             ShowAnnotationsForPage(currentPageIndex);
+         }
+    	}
+    }
+    else if (pendingRequests.indexOf(fetchedPageIndex) != -1) {
+    	//alert("EversuiteViewer.js/GetFilePageFromServerCompleted/pendingRequests.indexOf(fetchedPageIndex) != -1");
+        arrayPages.push(msg.d);
+        pendingRequests.splice(pendingRequests.indexOf(fetchedPageIndex), 1);
+        if (fetchedPageIndex == currentPageIndex) 
+        {
+        	//alert("EversuiteViewer.js/GetFilePageFromServerCompleted / go to selected page again");
+            SelectPage(currentPageIndex);
+           // alert("EversuiteViewer.js/GetFilePageFromServerCompleted / go to LoadAnnotations");
+            LoadAnnotations(fetchedPageAnnotations);
+           // alert("EversuiteViewer.js/GetFilePageFromServerCompleted / go to ShowAnnotationsForPage");
+            ShowAnnotationsForPage(currentPageIndex);
+        }
+        else {
+            LoadThumbnailByPageIndex(fetchedPageIndex);
+            LoadAnnotations(fetchedPageAnnotations);
+            ShowAnnotationsForPage(currentPageIndex);
+        }
+    }
+	}
+}
+
+function onError(xhr, ajaxOptions, thrownError) {
+    HideWaitScreen();
+    HideActionInProgressScreen();
+    alertMessage(resources_Error, thrownError + "-" + xhr.status, resources_Okay);
+}
+
+function GetRequestData() {
+    var listId = $("[id$='ListIdHiddenField']").val();
+    var itemId = $("[id$='ItemIdHiddenField']").val();
+    var modeString = $("[id$='AccessModeHiddenField']").val();
+    var sessionName = $("[id$='SessionNameHiddenField']").val();
+    var data = JSON.stringify({
+        pageIndex: pageIndex,
+        listId: listId,
+        itemId: itemId,
+        modeString: modeString,
+        sessionName: sessionName
+    });
+    return data;
+}
+
+function GetCurrentMode() {
+    return $("[id$='AccessModeHiddenField']").val()
+}
+
+function GetFileExtension() {
+
+    return fileExtension.toLowerCase();
+}
+
+function SetPagesCount(pagesCount) {
+    $("#PageNumberSpan").text(pagesCount);
+}
+
+function ShowWaitScreen(message) {
+    $("#WaitMessage").text(message);
+    $("#WaitScreenBackgroundDiv").show();
+    $("#WaitScreenDiv").show();
+}
+
+function HideWaitScreen() {
+    $("#WaitScreenBackgroundDiv").hide();
+    $("#WaitScreenDiv").hide();
+}
+
+function ShowActionInProgressScreen(message) {
+    $("#MenuBlockerMessageSpan").text(message);
+    $("#MenuBlockerBackgroundDiv").show();
+    $("#MenuBlockerMessageDiv").show();
+}
+
+function HideActionInProgressScreen() {
+    $("#MenuBlockerBackgroundDiv").hide();
+    $("#MenuBlockerMessageDiv").hide();
+}
+
+function GetListId() {
+    return $("[id$='ListIdHiddenField']").val();
+}
+
+function GetItemId() {
+    return $("[id$='ItemIdHiddenField']").val();
+}
+
+function GetSessionName() {
+    return $("[id$='SessionNameHiddenField']").val();
+}
+
+function GetModeString() {
+    return $("[id$='AccessModeHiddenField']").val();
+}
+
+function GetSessionDescription() {
+    return {
+        listId: GetListId(),
+        itemId: GetItemId(),
+        sessionName: GetSessionName(),
+        mode: GetModeString()
+    };
+}
+
+var scrollPosition;
+function MonitorPageScrollbar() {
+    //var pageDiv = GetPageDiv();
+    //pageDiv.scroll(function () {
+    //    var scrollTop = pageDiv.scrollTop();
+    //    if (scrollTop > scrollPosition) { // Scrolling down
+    //        if (scrollPosition + pageDiv[0].clientHeight + 1 >= pageDiv[0].scrollHeight) {
+    //            //move to next page
+    //            GoToNextPageButton_Click();
+    //            pageDiv.scrollTop(2);
+    //        }
+    //        if (currentPageIndex >= 1 && currentPageIndex < pagesCount - 1) {
+    //            if (pageDiv.scrollTop() + pageDiv[0].clientHeight >= pageDiv[0].scrollHeight) {
+    //                pageDiv.scrollTop(pageDiv.scrollTop() - 1);
+    //            }
+    //        }
+    //    }
+    //    else { // Scrolling up
+    //        if (scrollPosition == 1) {
+    //            //move to previous page
+    //            GoToPreviousPageButton_Click();
+    //            pageDiv.scrollTop(pageDiv[0].scrollHeight - pageDiv[0].clientHeight - 1);
+    //        }
+    //        if (currentPageIndex > 1) {
+    //            if (pageDiv.scrollTop() == 0) {
+    //                pageDiv.scrollTop(1);
+    //            }
+    //        }
+    //    }
+    //    scrollPosition = pageDiv.scrollTop();
+    //    scrollFromLoad = false;
+    //    //for (var i = 0; i < annotations.length; i++) {
+    //    //    //UpdateAnnotationDivXYWH(annotations[i].AnnotationDiv(), annotations[i].AnnotationProperties);
+    //    //}
+    //});
+}
+
+function alertMessage(title, message, confirmButtonText) {
+    swal({
+        title: title,
+        text: message,
+        confirmButtonText: confirmButtonText,
+        confirmButtonColor: "#3498DB",
+        customClass: "ButtonFullWidth",
+        cancelButtonText: resources_Cancel
+    });
+}
+
+function confirmMessage(title, message, confirmButtonText, closeOnConfirmation, confirmFunction, cancelFunction) {
+    swal({
+        title: title,
+        text: message,
+        showCancelButton: true,
+        cancelButtonColor: "#3498DB",
+        confirmButtonColor: "#3498DB",
+        confirmButtonText: confirmButtonText,
+        closeOnConfirm: closeOnConfirmation,
+        cancelButtonText: resources_Cancel
+    },
+    function (isConfirm) {
+        if (isConfirm) {
+            confirmFunction();
+        }
+        else {
+            if (typeof (cancelFunction) != "undefined") {
+                cancelFunction();
+            }
+        }
+    });
+}
+
+function messagePrompt(title, text, inputText, inputType, confirmFunction, cancelFunction, closeOnConfirm, confirmButtonText) {
+    if (confirmButtonText === undefined) {
+        confirmButtonText = resources_Okay;
+    }
+    if (closeOnConfirm === undefined) {
+        closeOnConfirm = true;
+    }
+    swal({
+        title: title,
+        text: text,
+        type: "input",
+        inputType: inputType,
+        showCancelButton: true,
+        cancelButtonText: resources_Cancel,
+        confirmButtonText: confirmButtonText,
+        closeOnConfirm: closeOnConfirm,
+        inputPlaceholder: inputText
+    }, function (inputValue) {
+        if (inputValue === false)
+            cancelFunction();
+        else {
+            confirmFunction(inputValue);
+        }
+    });
+}
+
+//function RefreshToolbar() {
+//    var moreChildNodes = document.getElementById("MoreOptionsList").children;
+//    var moreButton = $("#MoreDropdown").detach();
+//    for (var i = moreChildNodes.length - 1; i >= 0; i--) {
+//        $("#FileTab").append(moreChildNodes[i]);
+//    }
+//    $("#FileTab").append(moreButton);
+//    $("#MoreDropdown").css("display", "none");
+//    ResizeToolbarButtons();
+//}
+
+//function ResizeToolbarButtons() {
+//    var toolbarHeight = document.getElementById("FileTab").clientHeight;
+//    if (toolbarHeight > 35) $("#MoreDropdown").css("display", "block");
+//    var menuChildNodes = document.getElementById("FileTabUl").children;
+//    for (var i = menuChildNodes.length - 2; i >= 0; i--) {
+//        if (toolbarHeight > 35) {
+
+//            if ($(menuChildNodes[i]).is(':visible')) {
+//                if ($(menuChildNodes[i]).find("div.separator").length > 0) {
+//                    $(menuChildNodes[i]).hide();
+//                }
+//                else {
+//                    if (menuChildNodes[i].id == "PageNumberTextLi" || menuChildNodes[i].id == "PageNumberSplitterLi" || menuChildNodes[i].id == "PageCountTextLi" ||
+//                        menuChildNodes[i].id == "NextPageButtonLi" || menuChildNodes[i].id == "GoToLastPageButtonLi" || menuChildNodes[i].id == "PreviousPageButtonLi" ||
+//                        menuChildNodes[i].id == "GotToFirstPageButtonLi") {
+//                        continue;
+//                    }
+//                    else {
+//                        $("#MoreOptionsList").prepend(menuChildNodes[i]);
+//                    }
+//                }
+//            }
+//            else {
+//                continue;
+//            }
+//            toolbarHeight = document.getElementById("FileTab").clientHeight;
+//        }
+//    }
+//}
+
+//function RefreshToolbar() {
+//    var moreChildNodes = document.getElementById("MoreOptionsList").childNodes;
+//    console.log("moreChildNodes " + moreChildNodes);
+//    if (moreChildNodes > 1) {
+//        var moreButton = $("#MoreDropdown").detach();
+//        for (var i = moreChildNodes.length - 2; i >= 0; i--) {
+//            if ($(moreChildNodes[i]).is(':visible')) {
+//                if ($(moreChildNodes[i]).find("div.separator").length > 0) {
+//                    $(moreChildNodes[i]).show();
+//                    $("#FileTabUl").append(moreChildNodes[i]);
+//                }
+//                else {
+//                    $("#FileTabUl").append(moreChildNodes[i]);
+//                }
+//            }
+//        }
+//        $("#FileTabUl").append(moreButton);
+//        $("#MoreDropdown").css("display", "none");
+//    }
+//    ResizeToolbarButtons();
+//}
+
+//function ResizeToolbarButtons() {
+//    var toolbarHeight = document.getElementById("FileTab").clientHeight;
+//    console.log("toolbarHeight " + toolbarHeight);
+//    if (toolbarHeight > 35) {
+//        $("#MoreDropdown").css("display", "block");
+//        var menuChildNodes = document.getElementById("FileTabUl").children;
+//        console.log(menuChildNodes);
+//        var i = menuChildNodes.length - 2;
+//        while (toolbarHeight > 35 && i >= 0) {
+//            if ($(menuChildNodes[i]).is(':visible')) {
+//                if ($(menuChildNodes[i]).find("div.separator").length > 0) {
+//                    $(menuChildNodes[i]).css("display", "none");
+//                    $("#MoreOptionsList").prepend(menuChildNodes[i]);
+//                }
+//                else {
+//                    if (menuChildNodes[i].id != "PageNumberTextLi" || menuChildNodes[i].id != "PageNumberSplitterLi" || menuChildNodes[i].id != "PageCountTextLi" ||
+//                        menuChildNodes[i].id != "NextPageButtonLi" || menuChildNodes[i].id != "GoToLastPageButtonLi" || menuChildNodes[i].id != "PreviousPageButtonLi" ||
+//                        menuChildNodes[i].id != "GotToFirstPageButtonLi") {
+//                        $("#MoreOptionsList").prepend(menuChildNodes[i]);
+//                    }
+//                }
+//            }
+//            toolbarHeight = document.getElementById("FileTab").clientHeight;
+//            i--;
+//        }
+//    }
+//}
+
+
+function prepare1() { 
+		
+
+        alert("Eversuite.js/prepare going to loadDocument.java/prepare");
+	    CallWebMethod("LoadDocument?docUri="+ getParameterByName("id") + "&Action=prepare", "", function(data) {
+		pagesCount 				= 0;
+		currentUser 			= "${se.usercode}";
+		isSigned 				= false;
+		fileName 				= data.fileName;
+		filePath				= data.filePath;
+		AnnotationsButtons		= data.AnnotationsButtons;
+		savedAnnotations		= data.savedAnnotations;
+		allSignatures			= data.allSignatures;
+
+		//alert("Eversuite.js/prepare data.fromCache: "+data.fromCache);
+		if(data.fromCache=="true")
+		{
+			arrayPages = arrayPages.concat(data.allPagesFromCache);
+		}
+		fileExtension			="."+data.extension;
+		pagesCount 				= data.nbPages;
+		menuStatus 				= data.menuStatus;
+	    digitalSignatureMode = $.inArray("digitalsignature", decodeURIComponent(GetQueryVariable("mode")).split(/[+ ]/)) >= 0 ? true : false;
+	    if (digitalSignatureMode && menuStatus.IsSignatureTabVisible && (ext.toLowerCase() === ".pdf")) {
+	        SelectTab("SignatureTab");
+	    } else {
+	        SelectTab("FileTab");
+	    }
+	    if (!isIEAndAboveEight || !isIE) {
+	        $("#TopazLi").hide();
+	    }
+		ResizeThumbnailsAndPageDiv();
+		var ext = data.extension;
+		CreateEmptyThumbnails(pagesCount);
+
+//		var visibileThumbs=LoadVisibleThumbnails();
+
+
+		var threadData = {
+			docId: getParameterByName("id"),
+//			visibileThumbs:visibileThumbs
+			visibleThumbs:1
+		};
+
+        //alert("Eversuite.js/prepare before startsplitthread ");
+        //getViewerDataFromServToClient();
+		//CallWebMethod("ViewerConnector?C=startsplitthread",threadData,onSuccessThreadSplit,onErrorThreadSplit);
+
+       
+		
+        SelectPage(1);
+		Translate();
+		
+		SetButtonsVisibility();
+
+		MonitorThumbnailsScrollBar();
+		BindContextMenuToThumbnails();
+		SetPagesCount(pagesCount);
+		MonitorPageNumberTextBox();
+		$("#CancelCropButtonLi").hide();
+		CreateAnnotationsButtons();
+		MonitorPageScrollbar();
+
+
+
+
+		LoadAnnotations(savedAnnotations);
+		ShowAnnotationsForPage(1);
+		DisableUndoButton();
+		DisableRedoButton();
+		ResizeThumbnailsAndPageDiv();
+		ResizeInternalPageDiv();
+  
+		ResizeMiddleSection();
+		BindMouseClickOnPage();
+		HideContextMenu();
+		EnableDisableNavigationButtons();
+		var pageDiv = GetPageDiv();
+		scrollPosition = pageDiv.scrollTop();
+	
+		showHideSignatureLog();
+		//TranslateDropDown("LanguagesDropDown");
+		RefreshSignatureDiv(); 
+		SwapPages();
+		 
+
+
+
+
+
+
+		if (typeof (allSignatures) != "undefined") {
+			if (allSignatures.length >= 1) {
+				ClearSignatures();
+				DrawSignatures(allSignatures);
+			}
+		}
+	    if (IsImage(ext)) {
+	        $("#thumbnailsMainDiv").hide();
+	        $("#pageDiv").width("100%");
+	    }
+	}, function() {
+	});
+	
+	
+	
+/*	var threadData = {
+		docId: getParameterByName("id")
+	};
+	
+
+	setTimeout(function(){
+		CallWebMethod("ViewerConnector?C=startsplitthread",threadData,onSuccessThreadSplit,onErrorThreadSplit);
+	},3000);*/
+        
+        
+}
+
+
+
+
+
+
+
+function prepare() 
+{
+	//alert(refNbr);
+	//alert("Eversuite.js/my/prepare going to loadDocument.java/prepare");
+    CallWebMethod("LoadDocument?docUri="+ getParameterByName("id") + "&Action=prepare", "", function(data) {
+    //alert("Eversuite.js/my/prepare going to loadDocument.java/after prepare");
+	pagesCount 				= 0;
+	//currentUser 			= "${se.usercode}";
+	currentUser 			= data.usercode;
+	isSigned 				= false;
+	fileName 				= data.fileName;
+	filePath				= data.filePath;
+	AnnotationsButtons		= data.AnnotationsButtons;
+	savedAnnotations		= data.savedAnnotations;
+	allSignatures			= data.allSignatures;
+	fromCache = data.fromCache;
+	//alert("Eversuite.js/prepare data.fromCache: "+data.fromCache);
+	if(data.fromCache=="true")
+	{
+		arrayPages = arrayPages.concat(data.allPagesFromCache);
+	}
+	
+	fileExtension			="."+data.extension;
+	pagesCount 				= data.nbPages;
+	menuStatus 				= data.menuStatus;
+	digitalSignatureMode = $.inArray("digitalsignature", decodeURIComponent(GetQueryVariable("mode")).split(/[+ ]/)) >= 0 ? true : false;
+	/**
+	 * 
+	 */
+	$("[tabid$='FileTab']").show();
+	SelectTab("FileTab");
+	/**
+	 * 
+	 */
+   /* if (digitalSignatureMode && menuStatus.IsSignatureTabVisible && (ext.toLowerCase() === ".pdf")) {
+        SelectTab("SignatureTab");
+    } else {
+        SelectTab("FileTab");
+    }*/
+        
+    if (!isIEAndAboveEight || !isIE) 
+        $("#TopazLi").hide();
+    
+	
+	var ext = data.extension;
+	/*
+	 * handle check out check in actions
+	 * 
+	 */
+	var fromActionCheckIn = getParameterByName("fromAction");
+	if(fromActionCheckIn != null)
+		fromAction = fromActionCheckIn;
+	lockedByUser = data.lockedByUser;
+	//alert(lockedByUser)
+	
+	
+	ResizeThumbnailsAndPageDiv();
+    CreateEmptyThumbnails(pagesCount);
+	SetButtonsVisibility();
+	$("#PageNumberSpan").text(pagesCount);
+	Translate();
+	CreateAnnotationsButtons();
+	
+	var firstPage = 1;
+	pdfPagesCount = pagesCount;
+	
+	sendDataToVmodeServer(1);
+	
+	//showHideSignatureLog();
+	 
+	// DrawSignatures(allSignatures);
+}, function() {
+});
+}
+
+
+
+
+function successiveCalls(curLogicPage,pagesCount)
+{
+	//alert("successiveCalls:: getViewerDataFromServToClient")
+	/*if(curLogicPage == 3)
+		{
+		return;
+		
+		}*/
+	//alert("sucessiveCalls go to getViewerDataFromServToClient");
+    getViewerDataFromServToClient(curLogicPage);
+    curLogicPage = curLogicPage+1;
+    //alert("if(curLogicPage < pagesCount)::  curLogicPage: "+curLogicPage +" pagesCount:: "+pagesCount);
+   // alert("curLogicPage:: "+curLogicPage+"  curLogicPage%2:  "+curLogicPage%2)
+    if(curLogicPage <= pagesCount /*&& (curLogicPage%2 == 0)*/)
+    {
+    	if(!fromCache)
+    	/*setTimeout(function (){
+    			     successiveCalls(curLogicPage,pagesCount)},30*curLogicPage);*/
+    		setTimeout(function (){
+			     successiveCalls(curLogicPage,pagesCount)},getTime(curLogicPage));
+    	else
+    		successiveCalls(curLogicPage,pagesCount);
+    }
+}
+
+function getTime(curLogicPage)
+{
+	var time = 0;
+	if(curLogicPage <= 10)
+		time = 200;
+	else
+		if(10 <curLogicPage <= 20)
+			time = 40;
+		else 
+			time = 50;
+	return time;
+}
+
+function getViewerDataFromServToClient(pageIndex)
+{
+	//alert("getViewerDataFromServToClient");
+	var viewerFilePage = GetSelectedViewerFilePage();
+	//alert(viewerFilePage);
+	//CallGetFilePageFromServer(pageIndex);
+	
+	//alert("getViewerDataFromServToClient:: pendingRequests.indexOf(pageIndex): "+pendingRequests.indexOf(pageIndex))
+	    if (pendingRequests.indexOf(pageIndex) == -1) 
+	    {
+	    	//alert("getViewerDataFromServToClient: "+ pageIndex)
+	        pendingRequests.push(pageIndex);
+			var pageAdded = 0;
+			for (var i = 0; i < actions.length; i++) {
+				var actionObject = JSON.parse(actions[i]);
+				if (actionObject.ClassName == "InsertPageAction") {
+					pageAdded -= 1;
+				}
+				if (actionObject.ClassName == "DeletePageAction") {
+					pageAdded += 1;
+				}
+			}
+			//alert("getViewerDataFromServToClient: viewerOpenMode"+ viewerOpenMode+" pageAdded : "+pageAdded+"docId:: "+docId);
+			var data = JSON.stringify({
+				pageIndex: pageIndex,
+				sessionDescription: GetSessionDescription(),
+				pageAdded: pageAdded,
+				viewerOpenMode: viewerOpenMode,
+				docId : getParameterByName("id"),
+				pagesCount: pageCount
+				
+			});
+			data = JSON.parse(data);
+			
+			//alert("getViewerDataFromServToClient/  data: "+data)
+			//console.log(data);
+			ajaxWebMethodCall("ViewerConnector?C=GetPage", data, GetFilePageFromServerCompleted, onError);
+			//**  after writting to cache read from xml  **//
+			//GetFilePageFromServerCompleted();
+			//alert("my called are finished")
+	    }
+}
+
+function GetFilePageFromServerCompleted(msg) 
+{
+	//alert("GetFilePageFromServerCompleted -----msg.d.:  "+msg.d)
+	//alert("EversuiteViewer.js/me/GetFilePageFromServerCompleted");
+	//alert("EversuiteViewer.js/GetFilePageFromServerCompleted/serverMessage : "+serverMessage)
+	var serverMessage = msg.d;
+	//alert(serverMessage);
+	//alert("GetFilePageFromServerCompleted:: serverMessage: "+serverMessage)
+	if(serverMessage == "error")
+	{
+		//alert("serverMessage:: error")
+		ajaxWebMethodCall("ViewerConnector?C=GetPage", msg, GetFilePageFromServerCompleted, onError);
+	}
+	else
+	{
+		
+		//alert("EversuiteViewer.js/GetFilePageFromServerCompleted/serverMessage "+serverMessage)
+		//console.log(msg.d.Annotation);
+	    var fetchedPageIndex = msg.d.PageIndex;
+	    var fetchedPageAnnotations = msg.d.Annotations;
+	    //console.log("pendingRequests");
+	    //console.log(pendingRequests);
+	    //alert("pendingRequests.indexOf(fetchedPageIndex):: "+pendingRequests.indexOf(fetchedPageIndex))
+	    if (pendingRequests.indexOf(fetchedPageIndex) != -1) 
+	    {
+	    	
+	    	//alert("fetchedPageIndex:: "+fetchedPageIndex+"  msg.d.Annotations: "+msg.d.Annotations+" msg.d.Annotations.length: "+msg.d.Annotations.length/*+msg.d.Annotations[0].PageId*/);
+	    	//console.log(msg);
+	    	//alert("EversuiteViewer.js/GetFilePageFromServerCompleted/pendingRequests.indexOf(fetchedPageIndex) != -1");
+	        arrayPages.push(msg.d);
+	        pendingRequests.splice(pendingRequests.indexOf(fetchedPageIndex), 1);
+	        //alert("msg.d.PageIndex   "+msg.d.PageIndex);
+	        //alert("GetFilePageFromServerCompleted")
+	        //alert("fetchedPageIndex: "+fetchedPageIndex+" currentPageIndex: "+currentPageIndex )
+	        if (fetchedPageIndex == currentPageIndex) 
+	        {
+	        	//alert("GetFilePageFromServerCompleted if")
+	        	//alert("if(fetchedPageIndex == currentPageIndex) --- msg.d.PageIndex:: " + msg.d.PageIndex)
+	        //	alert("EversuiteViewer.js/GetFilePageFromServerCompleted / go to selected page again");
+	            SelectPage(currentPageIndex);
+	           // alert("EversuiteViewer.js/GetFilePageFromServerCompleted / go to LoadAnnotations");
+	            LoadAnnotations(fetchedPageAnnotations);
+	           // alert("EversuiteViewer.js/GetFilePageFromServerCompleted / go to ShowAnnotationsForPage");
+	            ShowAnnotationsForPage(currentPageIndex);
+	          //  alert("EversuiteViewer.js/GetFilePageFromServerCompleted / after show annotations for page");
+	        }
+	        else 
+	        {
+	        	//alert("GetFilePageFromServerCompleted else")
+	        	//alert("else (fetchedPageIndex == currentPageIndex) go  LoadThumbnailByPageIndex")
+	            LoadThumbnailByPageIndex(fetchedPageIndex);
+	        	//alert("else (fetchedPageIndex == currentPageIndex) go LoadAnnotations: ")
+	            LoadAnnotations(fetchedPageAnnotations);
+	        	//alert("else (fetchedPageIndex == currentPageIndex)  go ShowAnnotationsForPage: ")
+	            ShowAnnotationsForPage(currentPageIndex);
+	        	//alert("else (fetchedPageIndex == currentPageIndex)  end ")
+	        }
+	    }
+	  }
+}
+
+function SelectPage(pageIndex) 
+{
+	//alert("SelectPage--pageIndex:: "+pageIndex);
+	//alert("EversuiteViewer/SelectPage");
+    CancelCropButton_Click();
+    if (pageIndex != currentPageIndex) {
+        ClearThumbnailSelectionTheme(currentPageIndex);
+    }
+    currentPageIndex = pageIndex;
+    $("#PageNumberTextBox").val(currentPageIndex);
+    SetThumbnailSelectionTheme(pageIndex);
+    var viewerFilePage = GetSelectedViewerFilePage();
+    if (viewerFilePage != null) {
+    	//alert("EversuiteViewer/SelectPage/viewerFilePage != null");
+        LoadThumbnailByPageIndex(pageIndex);
+        //alert("SelectPage---SetSelectedPageUrl: ");
+        SetSelectedPageUrl(viewerFilePage.PageImageUrl + "?date=" + (new Date().toJSON().replace(/:/gi, "-")));
+        //alert("SelectPage---after SetSelectedPageUrl: do to setViewerDisplayMode");
+        
+       // SetViewerDisplayMode();
+        //alert("SelectPage---SetViewerDisplayMode:");
+    }
+    else {
+    	//alert("EversuiteViewer/SelectPage/going to CallGetFilePageFromServer");
+        CallGetFilePageFromServer(pageIndex);
+    }
+    ScrollToPage(pageIndex);
+    ShowAnnotationsForPage(pageIndex);
+    //alert("after ShowAnnotationsForPage");
+    ShowSignature(pageIndex);
+   // alert("after ShowSignature");
+    EnableDisableNavigationButtons();
+   // alert("after EnableDisableNavigationButtons");
+    var pageDiv = GetPageDiv();
+   // alert("after getPageDiv");
+    pageDiv.scrollTop(2);
+   // alert("after getPageDiv");
+}
+/*
+SelectPage(1);
+Translate();
+
+SetButtonsVisibility();
+
+MonitorThumbnailsScrollBar();
+BindContextMenuToThumbnails();
+SetPagesCount(pagesCount);
+MonitorPageNumberTextBox();
+$("#CancelCropButtonLi").hide();
+CreateAnnotationsButtons();
+MonitorPageScrollbar();
+
+
+
+
+LoadAnnotations(savedAnnotations);
+ShowAnnotationsForPage(1);
+DisableUndoButton();
+DisableRedoButton();
+ResizeThumbnailsAndPageDiv();
+ResizeInternalPageDiv();
+
+ResizeMiddleSection();
+BindMouseClickOnPage();
+HideContextMenu();
+EnableDisableNavigationButtons();
+var pageDiv = GetPageDiv();
+scrollPosition = pageDiv.scrollTop();
+
+showHideSignatureLog();
+//TranslateDropDown("LanguagesDropDown");
+RefreshSignatureDiv(); 
+SwapPages();
+
+*/
+
+function CallGetFilePageFromServer(pageIndex) {
+	
+	//alert("CallGetFilePageFromServer:pageIndex "+pageIndex);
+    if (pendingRequests.indexOf(pageIndex) == -1) {
+        pendingRequests.push(pageIndex);
+            var pageAdded = 0;
+            for (var i = 0; i < actions.length; i++) {
+                var actionObject = JSON.parse(actions[i]);
+                if (actionObject.ClassName == "InsertPageAction") {
+                    pageAdded -= 1;
+                }
+                if (actionObject.ClassName == "DeletePageAction") {
+                    pageAdded += 1;
+                }
+            }
+            var data = JSON.stringify({
+                pageIndex: pageIndex,
+                sessionDescription: GetSessionDescription(),
+                pageAdded: pageAdded,
+                viewerOpenMode: viewerOpenMode,
+                docId : getParameterByName("id"),
+                pagesCount: pdfPagesCount
+                
+            });
+        	data = JSON.parse(data);
+        	ajaxWebMethodCall("ViewerConnector?C=GetPage", data, GetFilePageFromServerCompleted, onError);
+    }
+}
+
+
+
+
+
+function onSuccessThreadSplit()
+{
+	
+}
+
+function onErrorThreadSplit(){
+	
+}
+function getParameterByName(name, url) {
+	if (!url)
+		url = window.location.href;
+	name = name.replace(/[\[\]]/g, "\\$&");
+	var regex = new RegExp("[?&]" + name + "(=([^&#]*)|&|#|$)"), results = regex
+			.exec(url);
+	if (!results)
+		return null;
+	if (!results[2])
+		return '';
+	return decodeURIComponent(results[2].replace(/\+/g, " "));
+}
+function LoadAnnots(){
+	ShowAnnotationsForPage(currentPageIndex);
+}
+/*
+ * 
+ * 
+ * myLogic
+ * 
+ * 
+ * */
+
+function sendDataToVmodeServer(pageIndx)
+{
+	pageNbrSet = pageIndx;
+	var data = JSON.stringify({
+		pageIndex: pageNbrSet,
+		sessionDescription: GetSessionDescription(),
+		pageAdded: 0,
+		viewerOpenMode: viewerOpenMode,
+		docId : getParameterByName("id"),
+		pagesCount: pdfPagesCount
+		
+	});
+	data = JSON.parse(data);
+	pendingRequests.push(pageIndx);
+	ajaxWebMethodCall("ViewerConnector?C=GetPage", data, successResponseVMode, onError,true);
+}
+
+function successResponseVMode(msg) 
+{
+	
+	var currentPageIndex = pageNbrSet;
+	//alert("successResponseVMode");
+	var serverMessage = msg.d;
+	
+    var fetchedPageIndex = msg.d.PageIndex;
+    var fetchedPageAnnotations = msg.d.Annotations;
+    
+    if (pendingRequests.indexOf(fetchedPageIndex) != -1) 
+    {
+        arrayPages.push(msg.d);
+        pendingRequests.splice(pendingRequests.indexOf(fetchedPageIndex), 1);
+      /*  if (fetchedPageIndex == currentPageIndex) 
+        {
+            SelectPage(currentPageIndex);
+            LoadAnnotations(fetchedPageAnnotations);
+            ShowAnnotationsForPage(currentPageIndex);
+        }
+        else 
+        {
+            LoadThumbnailByPageIndex(fetchedPageIndex);
+            LoadAnnotations(fetchedPageAnnotations);
+            ShowAnnotationsForPage(currentPageIndex);
+        }*/
+        LoadThumbnailByPageIndex(fetchedPageIndex);
+        LoadAnnotations(fetchedPageAnnotations);
+        ShowAnnotationsForPage(currentPageIndex);
+    }
+    //debugger;
+   // alert(currentPageIndex + 1 +"-----"+nbrOfpages);
+    if(currentPageIndex + 1 <= pdfPagesCount)
+    {
+    	sendDataToVmodeServer(currentPageIndex+1);
+    	if(currentPageIndex == 1)
+    	SelectPage(1);
+    	// ShowAnnotationsForPage(1);
+    }
+    if(currentPageIndex == pdfPagesCount)
+    	HidePageAnnotationsToFixView();
+    if(pdfPagesCount == 1)
+    	SelectPage(1);
+    
+    
+}
+
+function HidePageAnnotationsToFixView() 
+{
+    for (var i = annotations.length - 1; i >= 0 ; i--) 
+    {
+       	annotations[i].AnnotationDiv().hide();
+        if (annotations[i].AnnotationProperties.PageId == 1) 
+        {
+        	
+        	annotations[i].AnnotationDiv().show();
+        }
+    }
+}
+
+
+function ajaxWebMethodCall(url, data, onSucceess, onError, async) {
+	$.ajax({
+        type: "POST",
+        url: url,
+       // async: async,
+        async: true,
+        data: data,
+//        contentType: "application/json; charset=utf-8",
+        dataType: "json",
+        success: onSucceess,
+        error: onError
+    });
+}

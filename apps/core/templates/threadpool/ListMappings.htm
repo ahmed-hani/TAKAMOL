@@ -1,0 +1,231 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+  <HEAD>
+    <!-- Version: $Revision: 1.10.2.1 $ -->
+    <!-- Template: ${Template}
+    
+    Use example:
+    
+        ThreadPool?Action=Admin&Cmd=ListMappings&Template=/apps/core/templates/threadpool/ListMappings
+    
+    URL parameters:
+    
+        Template    Template used to show the resulting XML
+        
+    XML Result example:
+    
+        <ESThreadPoolResult>
+           <Action>Admin</Action>
+           <Cmd>ListMappings</Cmd>
+           <ResultCode>0</ResultCode>
+           <ResultMsg />
+           <APIMappings>
+              <Mappings>
+                 <Mapping>
+                    <dKey>7</dKey>
+                    <WFName>Work Family 1</WFName>
+                    <GroupId>1</GroupId>
+                 </Mapping>
+              </Mappings>
+              <WorkFamilies>
+                 <WorkFamily>
+                    <dKey>1</dKey>
+                    <Name>Service_core</Name>
+                 </WorkFamily>
+              </WorkFamilies>
+              <ExeGroups>
+                 <ExeGroup>
+                    <dKey>1</dKey>
+                    <Name>Default</Name>
+                    <MaxThreads>10</MaxThreads>
+                    <Priority>5</Priority>
+                 </ExeGroup>
+                 <ExeGroup>
+                    <dKey>2</dKey>
+                    <Name>SystemDefault</Name>
+                    <MaxThreads>10</MaxThreads>
+                    <Priority>5</Priority>
+                 </ExeGroup>
+              </ExeGroups>
+           </APIMappings>
+        </ESThreadPoolResult>
+    -->
+		<if "${se.stylesheet}" == "blue.css">
+		  <assign CSS = "default.css">
+		<else>
+		  <assign CSS = "${se.stylesheet}">
+		</if>
+    <link rel="stylesheet" type="text/css" href="css/${CSS}" />
+    <link rel="stylesheet" type="text/css" href="apps/capture/css/capture.css" />
+    <link rel="stylesheet" type="text/css" href="apps/core/css/threadpool/style.css" />
+    <link rel="stylesheet" type="text/css" href="apps/core/css/frameset/toolbar_${CSS}" />
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=../scripts/xmlextras.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=../scripts/AsyncCmd.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+    <script src="ShowPage?Template=scripts/scriptaculous/prototype.js" type="text/javascript"></script>
+    <script src="ShowPage?Template=scripts/scriptaculous/scriptaculous.js" type="text/javascript"></script>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=apps/core/scripts/frameset/toolbar.js&CSS=${CSS}"></script>
+    <TITLE>${tr.ES-Capture}</TITLE>
+		<SCRIPT>
+      function fAddMapping()
+      {											
+			 document.getElementById("divBtn_save").style.display = "none";
+			 document.getElementById("waiting_loader").style.display = "block";
+			 document.getElementById("anim_success").style.display = "none";
+			 
+					var exegroup_list = document.getElementById("executive_group").childNodes;
+          
+					if(exegroup_list){
+  					for( i=0 ; i<exegroup_list.length ; i++){
+  					  if(exegroup_list[i].tagName == "DIV"){
+  
+  						   //entering in an Executive Group
+  							 var exe_group_name = exegroup_list[i].childNodes.item(0).innerHTML;
+  
+  							 if(exegroup_list[i].childNodes.length > 1){
+  							   for( j=1 ; j<exegroup_list[i].childNodes.length ; j++){
+  
+    							   //getting name of associated work families
+    							   var work_family_associated = exegroup_list[i].childNodes.item([j]).innerHTML;
+  
+  									 //sending save
+
+                     fSendCommand_Method( "ThreadPool?Action=Admin&Cmd=AddMapping&WFName=" + work_family_associated + "&EGName=" + exe_group_name, null, null, null);
+  								 }
+  							 } 
+  						 }				
+            }
+					}
+          var wf_list = document.getElementById("work_families").childNodes;
+					for( k=1 ; k<wf_list.length ; k++){
+					  var wf_free_name = wf_list.item([k]).innerHTML;
+						fRemoveMapping(wf_free_name);
+				  }
+			 document.getElementById("divBtn_save").style.display = "none";
+			 document.getElementById("waiting_loader").style.display = "none";
+			 document.getElementById("anim_success").style.display = "block";
+			 setTimeout("fSuccess()",2000);
+      }
+    
+      function fRemoveMapping( wfname )
+      {
+          fSendCommand_Method( "ThreadPool?Action=Admin&Cmd=RemoveMapping&WFName=" + wfname, null, null, null);
+      }
+			
+		function fSuccess(){
+			 document.getElementById("divBtn_save").style.display = "block";
+			 document.getElementById("waiting_loader").style.display = "none";
+			 document.getElementById("anim_success").style.display = "none";
+		}
+
+		</SCRIPT>
+		</HEAD>
+
+  <BODY>
+  <div id="curseur" class="infobulle"><i></i></div>
+  <if !FMRoot.ESThreadPoolResult>
+     <div align="center" class="fontred">${tr.EmptyResultSet}</div>
+  <else>
+	
+  <assign APIMAPPINGS = FMRoot.ESThreadPoolResult.APIMappings>
+  <assign newid = 0>
+  <list APIMAPPINGS.Mappings._children as map>
+   <if map.dKey._plaintext?number &gt; newid>
+     <assign newid = map.dKey._plaintext?number>
+   </if>
+   </list>
+   <assign newid = newid + 1>
+
+  <div id="tools">
+	  <table border="0" cellpadding="0" cellspacing="0">
+		  <tr>
+			  <td>
+			    <div class="toolbar_main">
+			    <div class="toolbar_left"></div>
+			    <div class="toolbar_center">
+					  <a class="button" style="float:left;background:#99999a; border="0" href="#" onclick="window.location.href=window.location"><span><img src="icons/icon16/icon_cancel.png" border="0" class="icon">${tr.Cancel}</span></a>
+					  <img src="icons/icon16/icon_faq.png" style="float:left;margin-top:10px;" onmouseover="tooltipShow('${tr.listMappingHelp_1}')" onmouseout="tooltipHide()" style="cursor:pointer;margin-left:30px">
+				  </div>
+				  <div class="toolbar_right"></div>
+				  </div>
+				</td>
+			  <td>
+			    <div class="toolbar_main">
+			    <div class="toolbar_left"></div>
+			    <div class="toolbar_center">
+			  
+							  <div style="display:block;width:150px;float:left;" id="divBtn_save">
+							    <a class="button" border="0" href="#" onclick="fAddMapping()"><span><img src="icons/icon16/icon_save.png" border="0" class="icon">${tr.Save}</span></a>
+							  </div>
+								<div style="display:none;width:150px;float:left;" id="waiting_loader"><img src="images/loader_mini.gif"></div>
+								<div style="display:none;width:150px;float:left;" id="anim_success"><img src="images/loader_mini.gif"></div>
+							  <img src="icons/icon16/icon_faq.png" onmouseover="tooltipShow('${tr.listMappingHelp_2}')" onmouseout="tooltipHide()" style="cursor:pointer;float:left;margin-top:10px;">
+            	</div>
+        	<div class="toolbar_right"></div>
+        	</div>
+				</td>
+			</tr>
+		</table>
+  </div>
+
+	<div id="work_families" class="section" style="position: relative;">
+		<h2>${tr.WorkFamilies}</h2>
+	  <assign WF_count = 1>				
+    <list APIMAPPINGS.WorkFamilies._children as wf>
+  	   <div id="div_wf_${WF_count}" csName="${wf.Name._text}" class="lineitem" style="position: relative;">${wf.Name._text}</div>
+		 <assign WF_count = WF_count + 1>
+    </list>
+	</div>
+	
+	<div id="executive_group" class="section" style="position: relative;">
+	<h2>${tr.ExecutiveGroups}</h2>
+	
+	<assign EG_count = 0>
+  <assign div_wfeg_count = 0>
+
+  <list APIMAPPINGS.ExeGroups._children as wf>
+	  <assign EG_count = EG_count + 1>
+    <div id="div_eg_${EG_count}" csName="${wf.Name._text}" class="blockitem" style="position: relative;font-weight:bold;"><div>${wf.Name._text}</div>		
+
+       <list wf.WorkFamilies.Name as wf>
+         <assign div_wfeg_count = div_wfeg_count + 1>
+				 <div id="div_wfeg_${div_wfeg_count}" csName="${wf._text}" class="lineitem" style="position: relative;">${wf._text}</div>
+  		 </list>
+		  
+		</div>
+
+		
+	</list>
+	<script type="text/javascript">
+  <list 1..EG_count as x>
+	Sortable.create(
+    "div_eg_${x}",
+    {
+      tag:"div",
+      dropOnEmpty: true,
+      containment: ["work_families"<list 1..EG_count as x>,"div_eg_${x}"</list>],
+	    constraint:false
+    }
+  );
+	</list>
+	Sortable.create(
+    "work_families",
+    {
+      tag:"div",
+      dropOnEmpty: true,
+      containment: ["work_families"<list 1..APIMAPPINGS.ExeGroups._children?size as x>,"div_eg_${x}"</list>],
+  	  constraint:false
+    }
+  );
+	</script>
+</if>
+    <!-- ================================================ -->
+    <!--                Form to show this template        -->
+    <!-- ================================================ -->
+    <form id="Form_ListMappings" name="Form_ListMappings" method="POST" action="ThreadPool" target="_self">
+      <input id="Action"   name="Action"   type="hidden" value="Admin" />
+      <input id="Cmd"      name="Cmd"      type="hidden" value="ListMappings" />
+      <input id="FM"       name="FM"       type="hidden" value="yes" />
+      <input id="Template" name="Template" type="hidden" value="/apps/core/templates/threadpool/ListMappings" />
+    </form>
+</body>
+</html>

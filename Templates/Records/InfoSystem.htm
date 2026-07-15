@@ -1,0 +1,234 @@
+<html<if "${se.language}"=="AR"> dir="rtl" <else> dir="ltr" </if>>
+  <!-- Version  : $Revision: 1.14 $ -->
+  <!-- Template : ${Template} -->
+  <head>
+  <META http-equiv="PRAGMA" content="NO-CACHE"/>
+  
+  <title>${tr.EverSuite} - ${tr.ServiceDisplay}</title>
+  <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+  <style>
+  .alternation {
+		-moz-background-clip:border;
+		-moz-background-inline-policy:continuous;
+		-moz-background-origin:padding;
+		background:#E6E6E6 none repeat scroll 0 0;
+	}
+  </style>
+  <script type="text/javascript" src="scripts/xmlextras.js"></script> 
+    <script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+  <script>
+  function showObject(obj) {
+    var sService = obj.getAttribute("Service");
+    if (sService == "hds") {
+      openHDS();
+    } 
+    else if (sService == "mms") {
+
+    } 
+    else if (sService == "cfs") {
+        openCFS(obj.getAttribute("ProcessInstancesId"),obj.getAttribute("TasksId"));
+    }
+    else if (sService == "dfs") {
+        openDFS(obj.getAttribute("ProcessInstancesId"),obj.getAttribute("TasksId"));
+    }
+    else if (sService == "fld") {
+        openFLD(obj.getAttribute("FolderKeys"));
+    }
+  }
+  function openHDS(){
+        var vUrl = 'ShowPage?Template=${sd.hdsPrfPath}/templates/FolderFrameTree.htm'
+                 + '&Manage=yes'
+                 + '&NodeLst=True'
+                 + '&UseFM=yes'
+                 + '&ObjectURI=${ESADOM.root.Object.@ObjectURI._text}'
+                 + '&PrfURI=${ESADOM.root.Profile.@URI._text}'
+                 + '&NodeType=${sd.hdsDfltNodeType}';
+        window.open(vUrl,'hdsFilingPlan');
+  }
+  function openFLD(FolderKeys){
+	window.open("ShowPage?Template=apps/fld/templates/pli/frmMain.htm&fldKey="+FolderKeys,"fldFolders");
+  }
+
+  function openCFS(pisId, tasksId) {
+      var sURL
+      if (tasksId) {
+          sURL = "ShowPage?UseFM=yes"
+                 + "&Template=apps/cfs/templates/tasks/frmTasks.htm"
+                 + "&DBName=${sd.cfsDBName}"
+                 + "&TableName=${sd.cfsSearchTableName}"
+                 + "&DisplayTasks=${sd.cfsShowTasks}"
+                 + "&FilterXML="+getFilter(tasksId);
+      }
+      else if (pisId) {
+          sURL = "Wkf?Template=apps/dfs/templates/ProcessInstancesList.htm"
+                + "&FiltersXML=" +  getFilter(pisId);
+                + "&TemplateError=apps/dfs/templates/TplError.htm"
+                + "&SortFieldName=ID"
+                + "&SortAscending=false"
+                + "&Page=0"
+                + "&MaxPerPage=20"
+      }
+      window.open(sURL,"cfsDemand");
+  }
+
+  function openDFS(pisId, tasksId) {
+      var sURL
+      if (tasksId) {
+          var sURL =  "Wkf?Template=apps/dfs/templates/TasksList.htm"
+                
+                + "&StateTask=ACTIVE"
+                + "&TemplateError=apps/dfs/templates/TplError.htm"
+                + "&SortFieldName=ID"
+                + "&SortAscending=false"
+                + "&FiltersXML=" +  getFilter(tasksId);
+                + "&Page=0"
+                + "&MaxPerPage=20"  
+      }
+      else if (pisId) {
+          sURL = "Wkf?Template=apps/dfs/templates/ProcessInstancesList.htm"
+              + "&FiltersXML=" +  getFilter(pisId);
+              + "&TemplateError=apps/dfs/templates/TplError.htm"
+              + "&SortFieldName=ID"
+              + "&SortAscending=false"
+              + "&Page=0"
+              + "&MaxPerPage=20"
+      }
+      window.open(sURL,"dfs");
+  }
+
+  
+  
+  function getFilter(Id){
+	var filter = "<FILTER><FIELD_NAME>ID</FIELD_NAME><OPERATOR>IN</OPERATOR><VALUE>"+Id+"</VALUE></FILTER>";
+	return filter;
+  }
+    
+  </script>
+  </head>
+  <function SetClassOfOneElt(Flag)>
+    <if Flag==0> class="alternation" </if>
+  </function>
+    <body style="font-size:11px;" height="100%">
+        <table width ="100%" border="0" cellpadding="0" cellspacing="0">
+          <thead>
+            <tr>
+              <td colspan="2" class="sectionHeader">
+                ${tr.ProfileInfo}
+              </td>
+            </tr>
+          </thead>
+      <if ESADOM.root.Profile>
+          <tbody>
+                <tr <call SetClassOfOneElt(0)>>
+                    <td width="20%"><b>${tr.ProfileLabel}</b></td>
+                    <td>${ESADOM.root.Profile.@Label._text}</td>
+                </tr>
+              <if ESADOM.root.Profile.@PurgeDateVDF._text != "">
+                <tr>
+                  <td width="20%"><b>${tr.PurgeDate}</b></td>
+                  <td>${ESADOM.root.Profile.@PurgeDateVDF._text}</td>
+                </tr>
+              </if>
+          </tbody>
+      <else>
+            <tr>
+              <td colspan="2" align="center">
+                <img src="icons/icon16/alert.gif" style="position:relative;top:6px;">&nbsp;<b>${tr.NoProfileControlThisRecord}</b>
+              </td>
+            </tr>              
+      </if>
+        </table>
+      <br/>
+        <table width ="100%" border="0">
+        <!--
+          <thead>
+            <tr>
+              <td colspan="2" class="sectionHeader">
+                ${tr.ServiceInfo}
+              </td>
+            </tr>
+          </thead>
+        -->
+      <if ESADOM.root.Services.Service>
+          <tbody>
+            <assign flag=1>
+            <list ESADOM.root.Services.Service as service>
+            <tr>
+              <td colspan="2" class="sectionHeader">
+                ${tr.ServiceInfo}&nbsp;:&nbsp;${service._text}
+              </td>
+            </tr>
+				<tr>
+          <td colspan="2">
+            <div style="margin-left:30px">
+              <div <if service.@ShowLink._text == "true"> style="cursor:pointer;" onclick="showObject(this);"</if>
+				  Service="${service._text}"
+				  FolderKeys="${service.@FolderKeys._text}"
+				  TreatmentsId="${service.@TreatmentsId._text}"
+				  TasksId="${service.@TasksId._text}"
+                  ProcessInstancesId="${service.@ProcessInstancesId._text}">
+                <if service.@ShowLink._text == "true">
+                  <img src="icons/icon16/doc_go.gif" style="position:relative;top:5px;">&nbsp;&nbsp;${tr.AccessToService}
+                <else>
+                  &nbsp;&nbsp;${tr.RecordNotVisibleInService}
+                </if>
+              </div>
+              <if service.@PurgeDateVDF._text != "">
+                <div>
+                  <img src="icons/icon16/doc_purge.gif" style="position:relative;top:5px;">&nbsp;&nbsp;${tr.PurgeDate}&nbsp;:&nbsp;${service.@PurgeDateVDF._text}
+                </div>
+              </if>
+            </div>
+          </td>
+        </tr>
+              <assign flag=(flag+1)%2>
+            </list>
+          </tbody>
+      <else>
+            <tr>
+              <td colspan="2" align="center">
+                <img src="icons/icon16/alert.gif" style="position:relative;top:6px;">&nbsp;<b>${tr.NoServiceControlThisRecord}</b>
+              </td>
+            </tr>    
+      </if>
+        </table>
+		<br/>
+        <table width ="100%" border="0">
+		<thead>
+            <tr>
+              <td colspan="3" class="sectionHeader">
+                ${tr.CategoriesInfo}
+              </td>
+            </tr>
+         </thead>
+		
+		<assign cat=0>
+		<list ESADOM.root.TAGS.TAGGED.TAG as TAG>
+			<if TAG.@HASRIGHT._text == "true">
+			   <assign cat = cat + 1>
+			</if>
+		</list>
+		<if cat==0>
+			<tr>
+              <td colspan="3" align="center">
+                <img src="icons/icon16/alert.gif" style="position:relative;top:6px;">&nbsp;<b>${tr.NoCategoryTagsThisRecord}</b>
+              </td>
+            </tr>
+		<else>
+		<tbody>
+            
+			<list ESADOM.root.TAGS.TAGGED.TAG as TAG>
+			<if TAG.@HASRIGHT._text == "true">
+			<tr> 
+				
+                <td colspan="3">${TAG.LABEL._text}</td>
+			</tr>
+			</if>
+			</list>		
+        </tbody> 
+		</if>
+       
+		</table>
+    </body>
+</html>
+

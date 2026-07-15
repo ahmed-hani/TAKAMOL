@@ -1,0 +1,603 @@
+<html <if "${se.language}"=="AR">  dir="rtl" <else> dir="ltr" </if>>
+  <head>
+    <!-- Version : $Revision$ -->
+    <!-- Template : /apps/ARCHIVES/Templates/core_ui/genUpdate -->
+    <title>${tr.EverSuite} - ${tr.RecordUpdate}</title>
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+	<link rel="stylesheet" type="text/css" href="">
+
+<style type="text/css">
+@import url(scripts/HtmlArea/htmlarea.css);
+</style>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<script type="text/javascript" src="scripts/window.js"></script>
+<script type="text/javascript" src="scripts/HtmlArea/htmlarea.js"></script>
+<script type="text/javascript" src="scripts/HtmlArea/htmlarea-lang-en.js"></script>
+<script type="text/javascript" src="scripts/HtmlArea/dialog.js"></script>
+<script>
+
+var vFirstName = '';
+var FirstdKey = 0
+var vRow = 0;
+var xmlHttp;
+
+function deleteXmlDoc() {
+  var obj;
+  if (vIE) {
+    obj = event.srcElement;
+  } else {
+    obj = event.target;
+  }
+  var vTD;
+  var vQuery = confirm ("${tr.YouAreGoingToDeleteRecords}\n \${tr.ConfirmCancel}");
+  if (vQuery == true ) {
+    vTD = obj.parentNode;
+    var vRowObj = obj.parentNode.parentNode;
+    vRow = vRowObj.rowIndex;
+    var vUrl = 'Delete?DBName=dPortal&TableName=XMLCONTENT&Code=' + vTD.getAttribute('csKey');
+    xmlHttp = sendRequest(vUrl, doAfterDeleteXmlDoc);
+  }
+}
+
+function doAfterDeleteXmlDoc() {
+  var vStr = xmlHttp.responseText;
+  if (vStr.indexOf('<!-- msgerr -->') != -1) {
+    var vMsgDiv = document.getElementById('MsgDiv');
+    vMsgDiv.innerHTML = vStr;
+    vMsgDiv.style.display = 'block';
+  } else {
+    document.getElementById('XmlDocs').deleteRow(vRow);
+  }
+}
+
+//----------------------------------------
+//Parametrage de l'affichage des documents
+
+
+
+
+
+
+
+
+
+
+
+//----------------------------------------
+
+var DisplayDocOnLoad = false;
+var FirstdKey = 0;
+var AppletHtmlCode = "";
+
+function prepSend() {
+  obj_redirect = document.forms.send.redirect;
+
+  redirect=obj_redirect.value;
+  redirect=redirect.replace(/&/g, '~');
+  obj_redirect.value = "GetRecords?Template=Records/frmUpdate&DBName=${sd.ArchiveDatabase}&TableName=TYPOLOGIE&Code=23&dtlb=display:none";
+  obj_redirect.value += "&redirect=" + redirect;
+  if (sendData('UpdateData', document, 'XmlHttp'))
+  	 sendXmlHttp();
+}
+
+function sendXmlHttp() {
+  var xmlHttp = XmlHttp.create();
+  var bAsync = false;
+
+  var vMsgDiv;
+  if (document.getElementById('MsgDiv') == null) {
+    var vNew = document.createElement('<div id="MsgDiv" />');
+    document.body.appendChild(vNew);
+  }
+  vMsgDiv = document.getElementById('MsgDiv');
+  vMsgDiv.innerHTML = '';
+  vMsgDiv.style.display = 'none';
+
+  xmlHttp.open('POST', 'Modify?DBName=${sd.ArchiveDatabase}&TableName=TYPOLOGIE&Mode=update', bAsync);
+  xmlHttp.setRequestHeader('charset', 'UTF-8');
+  xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+  xmlHttp.send(document.forms.send.xmldata.value);
+  var vStr = xmlHttp.responseText;
+  if (vStr.substr(0, 2) == 'OK' || vStr.substr(0, 6) == 'NewKey') {
+    vChangesSaved = true;
+    window.open(document.forms.send.redirect.value, '_self');
+  } else {
+    if (vIE) {
+      vMsgBody.innerHTML = vStr;
+      vMsgPopup.show((screen.width - 600) / 2, (screen.height - 400) / 2, 600, 400);
+    } else {
+      vMsgDiv.innerHTML = vStr;
+      vMsgDiv.style.display = 'block';
+    }
+  }
+}
+
+
+function fLoader() {
+  try {
+    vCurrent = 'update';
+    if ((parent != null) && (parent.header != null)) {
+      if (parent.header.fUpdateButtons != null) {
+        parent.header.fUpdateButtons();
+      }
+      if (parent.header.document.forms.work != null) {
+        parent.header.document.forms.work.uploadform.style.display='';
+      }
+    }
+
+
+
+      var vCount = 0;
+      var vFirst = true;
+      var vTabs = document.getElementsByTagName('TBODY');
+      for (var i = 0; i < vTabs.length; i++) {
+        if (vTabs[i].getAttribute('csGroup') == 'yes') {
+            var vNew = document.createElement('td');
+            var vText = document.createTextNode(vTabs[i].id);
+            vNew.appendChild(vText);
+            vNew.setAttribute('csName', vTabs[i].id);
+            vNew.id = 'tab_' + vTabs[i].id;
+            if (i == 1) vFirstName = vTabs[i].id;
+            vCount++;
+            if (vFirst) {
+              vFirstName = vTabs[i].id;
+              vFirst = false;
+            } else {
+              vTabs[i].style.display = 'none';
+            }
+            document.getElementById('rowtabs').appendChild(vNew);
+        }
+      }
+      if (vCount == 0) {
+        document.getElementById('tabs').style.display = 'none';
+      } else {
+        if (vFirstName != '') {
+          fSelectTab(vFirstName);
+        }
+      }
+
+
+  }
+  catch (e) {
+//    alert('genUpdate: (fLoader) --> ' +  e.description);
+  }
+}
+
+function fSelectTab(vName) {
+  var vCells = document.getElementById('rowtabs').getElementsByTagName('TD');
+  for (var i = 0; i < vCells.length; i++) {
+    vCells[i].className = '';
+  }
+
+  var vTabs = document.getElementsByTagName('TBODY');
+  for (var i = 0; i < vTabs.length; i++) {
+    if (vTabs[i].getAttribute('csGroup') == 'yes') {
+      if (vName == 'allfields') {
+        vTabs[i].style.display = '';
+      } else {
+        vTabs[i].style.display = 'none';
+      }
+    }
+  }
+
+  document.getElementById('tab_' + vName).className = 'seltab';
+  if (vName != 'allfields') {
+    document.getElementById(vName).style.display = '';
+  }
+}
+
+var editor = null;
+var vTextArea = '';
+function fInitUpdate() {
+  fLoader();
+  fInitFields();
+  fOnLoad();
+
+  redirect = "GetRecords?Template=/apps/ARCHIVES/Templates/core_ui/recherche/gIdents&DBName=${sd.ArchiveDatabase}&DBTable=TYPOLOGIE&TableName=TYPOLOGIE&OrderBy=&SortType=&MaxRows=&Page=1&LastRec=1&Action=next";
+  redirect=redirect.replace(/~/g, '&');
+  document.forms.send.redirect.value=redirect;
+  var vTA = document.getElementsByTagName('TEXTAREA');
+  for (var i = 0; i < vTA.length; i++) {
+    var vFType = vTA[i].getAttribute('csFType');
+    if (vFType == 'HtmlArea') {
+      vTextArea = vTA[i].id;
+      editor = new HTMLArea(vTA[i].id);
+      editor.generate();
+      break;
+    }
+  }
+  if (FirstdKey != 0 && DisplayDocOnLoad == true) {
+    fShowDoc(document.frmDoc.lstDoc.options[document.frmDoc.lstDoc.selectedIndex].value);
+  }
+}
+
+
+
+
+
+/* ------------------------------------------- */
+/*  variables et constantes                    */
+/* ------------------------------------------- */
+var strSepField = "¤";
+var strSepValue = ":";
+
+
+/* ------------------------------------------------- */
+/* Fonctions de gestion creation modif suppression   */
+/* ------------------------------------------------- */
+function fMakeFieldsTypologie(ddc, ObjForm) {
+  var strReturn = "";
+  for (var i = 0; i < ObjForm.elements.length; i++) {
+    var elt = ObjForm.elements[i];
+		
+    if (	elt.getAttribute('csChanged') == 'true') {
+        if (elt.getAttribute('csFieldName') != undefined ) {
+            if (elt.getAttribute('csFieldName') == "TY_OBSOLETE") {
+                if (elt.checked == true) {
+                    strReturn += 'TY_OBSOLETE'+strSepValue+ '1'+ strSepField;
+                }
+                else {
+                    strReturn += 'TY_OBSOLETE'+strSepValue+ '0'+ strSepField;
+                }
+            }
+            else if (elt.getAttribute('csFieldName') == "TY_ELIMINABLE") {
+                if (elt.checked == true) {
+                    strReturn += 'TY_ELIMINABLE'+strSepValue+ '1'+ strSepField;
+                }
+                else {
+                    strReturn += 'TY_ELIMINABLE'+strSepValue+ '0'+ strSepField;
+                }
+            }
+            else if (elt.getAttribute('csFieldName') == "TY_EXTERNALISABLE") {
+                if (elt.checked == true) {
+                    strReturn += 'TY_EXTERNALISABLE'+strSepValue+ '1'+ strSepField;
+                }
+                else {
+                    strReturn += 'TY_EXTERNALISABLE'+strSepValue+ '0'+ strSepField;
+                }
+            }
+            else if (elt.getAttribute('csFieldName') == "TY_COMMUNICABLE") {
+                if (elt.checked == true) {
+                    strReturn += 'TY_COMMUNICABLE'+strSepValue+ '1'+ strSepField;
+                }
+                else {
+                    strReturn += 'TY_COMMUNICABLE'+strSepValue+ '0'+ strSepField;
+                }
+            }
+            else {
+                strReturn += elt.getAttribute('csFieldName') + strSepValue + elt.value + strSepField;
+            }
+        }
+    }	
+  }	
+	return strReturn;
+}
+
+
+         
+function API_UpdateTypo( strCle) {
+    var strCmd = "Action=DescTypologieCreeOuModifie&DBName=${sd.ArchiveDatabase}";
+    strCmd += "&TableName=TYPOLOGIE&TypologieCle=" + strCle ;
+    
+    
+    var obTypo = document;
+    var obTypos = findFrame("Typologies").document;
+    var frm = obTypo.forms.work;
+    
+  if (frm.TY_CODE.value == "") {
+      alert("{tr.CodeIsMandatory}");
+      frm.TY_CODE.focus();
+      return;
+  }
+
+  if (frm.TY_LIBELLE.value == "") {
+      alert("{tr.LabelIsMandatory}");
+      frm.TY_LIBELLE.focus();
+      return;
+  }
+
+	var flds = fMakeFieldsTypologie(obTypo, frm);
+		if (flds.length == 0) {
+		   alert("${tr.NoModifDone}");
+		} else {
+    		strCmd += getParamChamps(flds);
+    		strCmd += "&SeparateurDeChamp="+ strSepField;
+    
+    		strCle = fXmlHttp("Archives", strCmd, "text");
+            obTypo.location.href = obTypo.location.href; 
+            var hrefList = obTypos.location.href;
+            var pos = hrefList.indexOf("TypoChecked");
+            if (pos > 0) {
+                var pos2 = hrefList.indexOf("&", pos);
+                if (pos2 > 0) {
+                    hrefList = hrefList.substring(0, pos+12) + "${Code}" + hrefList.substring(pos2);
+                }
+                else {
+                    hrefList = hrefList.substring(0, pos+12) + "${Code}";
+                }
+            }
+            else {
+            	hrefList += "&TypoChecked=${Code}"
+            }
+            obTypos.location.reload();
+		}
+}
+
+//
+// Met a jour l'affichage pour TY_ELIMINABLE , TY_EXTERNALISABLE ou TY_COMMUNICABL
+//
+function updateCheckBoxDiv(cb,div,cbvalue){
+	var elt = document.getElementById(cb);
+	var div = document.getElementById(div);
+	if (elt.checked == cbvalue) {
+		div.style.display="none";
+	}else div.style.display="block";
+}
+
+//
+// Update des div liees a TY_ELIMINABLE , TY_EXTERNALISABLE et TY_COMMUNICABLE
+//
+function updateAllCheckBoxDiv(){
+	updateCheckBoxDiv('TY_ELIMINABLE','TY_ELIMINABLE_Div',false);
+	updateCheckBoxDiv('TY_EXTERNALISABLE','TY_EXTERNALISABLE_Div',false);
+	updateCheckBoxDiv('TY_COMMUNICABLE','TY_COMMUNICABLE_Div',false);
+}
+
+
+
+
+
+</script>
+<style>
+  input{
+    margin:0px;
+    padding:0px;
+  }
+</style>
+</head>
+<!--
+<?xml version="1.0"?>
+<params>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>TYPOLOGIE</TableName>
+    <DBTable>TYPOLOGIE</DBTable>
+    <Mode>query</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <rs>records</rs>
+    <Keys></Keys>
+    <command>select * from TYPOLOGIE where TY_KEY = ${Code}</command>
+    <LinkType>both</LinkType>
+  </param>
+<if "${sd.TypoHierarchie}" == "true">
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>TYPOLOGIE</TableName>
+    <DBTable>TYPOLOGIE</DBTable>
+    <Mode>query</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <rs>peres</rs>
+    <Keys></Keys>
+    <command>select TY_KEY,TY_CODE from TYPOLOGIE order by TY_CODE</command>
+    <LinkType>both</LinkType>
+  </param>
+</if>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>CATEGORIE</TableName>
+    <Mode>query</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <rs>categories</rs>
+    <Keys></Keys>
+    <command>select * from CATEGORIE where CAT_KEY in (select CAT_KEY from TYPOLOGIE where TY_KEY = ${Code})</command>
+  </param>
+</params>
+
+
+-->
+
+  <body class="insert" csTableName="TYPOLOGIE" csDBName="${sd.ArchiveDatabase}"
+     onLoad="fInitUpdate();updateAllCheckBoxDiv();" csTemplate="/apps/ARCHIVES/Templates/core_ui/genUpdate"  csWork="work"
+      csCallMode="update"
+     csDBTable="TYPOLOGIE" csKeyCode="F2" csTermCount="10">
+<TABLE WIDTH="100%" BORDER="0" CELLSPACING="1" CELLPADDING="1">
+ <TR>
+  <TD valign="top" align="center" border="0" cellspacing="1">
+
+    <form id="work" method="POST" action="Modify">
+
+        <table id="tabs" style="cursor:pointer;border-collapse: collapse;" border="1" cellpadding="6">
+          <tr id="rowtabs" onclick="vSrc = (event.srcElement)?event.srcElement:event.target; if (vSrc.tagName == 'TD') fSelectTab(vSrc.getAttribute('csName'))">
+            <td id="tab_allfields" csName="allfields" class="seltab">**</td>
+          </tr>
+        </table>
+        
+      <div style="border: 1 solid">
+         <foreach record in records>
+
+<table border="0px" width="100%">
+  <tr>
+    <td style="text-align:center;">
+      <caption>
+      <font style="font-size:15px;font-weight:bold;">${record.TY_LIBELLE}</font>
+      </caption>
+    </td>
+  </tr>
+</table>
+
+        <table class="fontAdjust" id="tblwork" border="0" width="100%">
+          <tbody id="" style="display:" csGroup="">
+
+            <tr  style="vertical-align:middle">
+              <td align="right" >
+              <br /><br />
+<if categories>
+  <if categories[0]>
+              ${tr.Category}
+  </if>
+</if>
+              <br /><br />
+              </td>
+              <td width="10px"></td>
+              <td >
+              <br />
+<if categories>
+  <if categories[0]>
+              ${categories[0].CAT_LIBELLE}
+                <input id="CAT_KEY" type="hidden" size="40" maxlength="50" class="tbmunchecked" name="${sd.ArchiveDatabase}.TYPOLOGIE.CAT_KEY" csFieldName="CAT_KEY" csMandatory="unchecked" csMulti="unchecked" csType="String" csControl="" value="${categories[0].CAT_KEY}" csSep="" csFTType="" />
+  </if>
+</if>
+              <br />
+              <br />
+
+              </td>
+              <td width="10px"></td>
+              <td rowspan="20" width="40%">
+
+                          <input onclick="updateCheckBoxDiv('TY_ELIMINABLE','TY_ELIMINABLE_Div',false);" type="checkbox" id="TY_ELIMINABLE" name="${sd.ArchiveDatabase}.TYPOLOGIE.TY_ELIMINABLE" csFieldName="TY_ELIMINABLE" csMandatory="unchecked" csMulti="unchecked" csType="Numeric" csControl="" value="${record.TY_ELIMINABLE}" csSep="" csFTType="" />
+                    	  ${tr.Eliminable}
+                    
+                    	  <div id="TY_ELIMINABLE_Div" style="display: none;white-space:nowrap;">
+	                          ${tr.Retention}&nbsp;
+	                          <input id="TY_ELIM_AN" size="4" maxlength="4"  class="tbmunchecked" name="${sd.ArchiveDatabase}.TYPOLOGIE.TY_ELIM_AN" csFieldName="TY_ELIM_AN" csMandatory="unchecked" csMulti="unchecked" csType="Numeric" csControl="" value="${record.TY_ELIM_AN}" csSep="" csFTType="" />
+	                          &nbsp;${tr.Year}&nbsp;
+	                                <input id="TY_ELIM_MOIS" size="4" maxlength="2" class="tbmunchecked" name="${sd.ArchiveDatabase}.TYPOLOGIE.TY_ELIM_MOIS" csFieldName="TY_ELIM_MOIS" csMandatory="unchecked" csMulti="unchecked" csType="Numeric" csControl="" value="${record.TY_ELIM_MOIS}" csSep="" csFTType="" />
+	                          &nbsp;${tr.Month}&nbsp;
+	                                <input id="TY_ELIM_JOUR" size="4" maxlength="2" class="tbmunchecked" name="${sd.ArchiveDatabase}.TYPOLOGIE.TY_ELIM_JOUR" csFieldName="TY_ELIM_JOUR" csMandatory="unchecked" csMulti="unchecked" csType="Numeric" csControl="" value="${record.TY_ELIM_JOUR}" csSep="" csFTType="" />
+	                          &nbsp;${tr.Day}
+                          </div>
+                          
+                          <br />
+                          <input <if "${sd.ConsiderOutSrcCommDates}" == "true">onclick="updateCheckBoxDiv('TY_EXTERNALISABLE','TY_EXTERNALISABLE_Div',false);"</if> type="checkbox" id="TY_EXTERNALISABLE" name="${sd.ArchiveDatabase}.TYPOLOGIE.TY_EXTERNALISABLE" csFieldName="TY_EXTERNALISABLE" csMandatory="unchecked" csMulti="unchecked" csType="Numeric" csControl="" value="${record.TY_EXTERNALISABLE}" csSep="" csFTType="" />
+                    	  ${tr.Externalisable}
+                          <if "${sd.ConsiderOutSrcCommDates}" == "true">
+                          <div id="TY_EXTERNALISABLE_Div" style="display: none;white-space:nowrap;">
+	                          ${tr.Externalisation}&nbsp;
+	                          <input id="TY_EXTE_AN" size="4" maxlength="4" class="tbmunchecked" name="${sd.ArchiveDatabase}.TYPOLOGIE.TY_EXTE_AN" csFieldName="TY_EXTE_AN" csMandatory="unchecked" csMulti="unchecked" csType="Numeric" csControl="" value="${record.TY_EXTE_AN}" csSep="" csFTType="" />
+	                          &nbsp;${tr.Year}&nbsp;
+	                               <input id="TY_EXTE_MOIS" size="4" maxlength="2" class="tbmunchecked" name="${sd.ArchiveDatabase}.TYPOLOGIE.TY_EXTE_MOIS" csFieldName="TY_EXTE_MOIS" csMandatory="unchecked" csMulti="unchecked" csType="Numeric" csControl="" value="${record.TY_EXTE_MOIS}" csSep="" csFTType="" />
+	                          &nbsp;${tr.Month}&nbsp;
+	                                <input id="TY_EXTE_JOUR" size="4" maxlength="2" class="tbmunchecked" name="${sd.ArchiveDatabase}.TYPOLOGIE.TY_EXTE_JOUR" csFieldName="TY_EXTE_JOUR" csMandatory="unchecked" csMulti="unchecked" csType="Numeric" csControl="" value="${record.TY_EXTE_JOUR}" csSep="" csFTType="" />
+	                          &nbsp;${tr.Day}
+                          </div>
+                          </if>
+                          <br />
+                          
+                    	  <input <if "${sd.ConsiderOutSrcCommDates}" == "true">onclick="updateCheckBoxDiv('TY_COMMUNICABLE','TY_COMMUNICABLE_Div',false);"</if> type="checkbox" id="TY_COMMUNICABLE" name="${sd.ArchiveDatabase}.TYPOLOGIE.TY_COMMUNICABLE" csFieldName="TY_COMMUNICABLE" csMandatory="unchecked" csMulti="unchecked" csType="Numeric" csControl="" value="${record.TY_COMMUNICABLE}" csSep="" csFTType="" />
+                    	  ${tr.Communicable}
+                    	  <if "${sd.ConsiderOutSrcCommDates}" == "true">
+                          <div id="TY_COMMUNICABLE_Div" style="display: none;white-space:nowrap;">
+	                          ${tr.Communicability}&nbsp;
+	                          <input id="TY_COMMU_AN" size="4" maxlength="4" class="tbmunchecked" name="${sd.ArchiveDatabase}.TYPOLOGIE.TY_COMMU_AN" csFieldName="TY_COMMU_AN" csMandatory="unchecked" csMulti="unchecked" csType="Numeric" csControl="" value="${record.TY_COMMU_AN}" csSep="" csFTType="" />
+	                          &nbsp;${tr.Year}&nbsp;
+	                               <input id="TY_COMMU_MOIS" size="4" maxlength="2" class="tbmunchecked" name="${sd.ArchiveDatabase}.TYPOLOGIE.TY_COMMU_MOIS" csFieldName="TY_COMMU_MOIS" csMandatory="unchecked" csMulti="unchecked" csType="Numeric" csControl="" value="${record.TY_COMMU_MOIS}" csSep="" csFTType="" />
+	                          &nbsp;${tr.Month}&nbsp;
+	                                <input id="TY_COMMU_JOUR" size="4" maxlength="2" class="tbmunchecked" name="${sd.ArchiveDatabase}.TYPOLOGIE.TY_COMMU_JOUR" csFieldName="TY_COMMU_JOUR" csMandatory="unchecked" csMulti="unchecked" csType="Numeric" csControl="" value="${record.TY_COMMU_JOUR}" csSep="" csFTType="" />
+	                          &nbsp;${tr.Day}
+                          </div>
+                          </if>
+              </td>
+            </tr>
+<if "${sd.TypoHierarchie}" == "true">
+
+            <tr style="vertical-align:middle"  >
+              <td align="right" >${tr.TypoPere} </td>
+              <td ></td>
+              <td >
+			  <select id="TY_TY_KEY" name="TY_TY_KEY" csFieldName="TY_TY_KEY" csChanged="true" onChange="this.setAttribute('csChanged', 'true')" csMandatory="unchecked" >
+                      	<option value="" ></option>
+                      <foreach rec in peres>
+                      	<option value="${rec.TY_KEY}" <if rec.TY_KEY == record.TY_TY_KEY> selected="selected"</if>>${rec.TY_CODE}</option>
+                      </foreach>
+
+                  </select>
+
+              </td>
+            </tr>
+</if>
+
+            <tr style="vertical-align:middle"  >
+              <td align="right" >${tr.Code} * </td>
+              <td ></td>
+              <td ><input id="TY_CODE" size="40" maxlength="50" class="tbmunchecked" name="${sd.ArchiveDatabase}.TYPOLOGIE.TY_CODE" csFieldName="TY_CODE" csMandatory="unchecked" csMulti="unchecked" csType="String" csControl="" value="${record.TY_CODE}" csSep="" csFTType="" />
+              </td>
+            </tr>
+
+
+            <tr style="vertical-align:middle">
+              <td align="right" >${tr.Label} * </td>
+              <td ></td>
+              <td ><textarea id="TY_LIBELLE"  class="tamunchecked" cols="30" rows="2" name="${sd.ArchiveDatabase}.TYPOLOGIE.TY_LIBELLE" csFieldName="TY_LIBELLE" maxlength="500"  csMandatory="unchecked" csMulti="unchecked" csType="String" csControl="" csSep="" csFTType="" >${record.TY_LIBELLE}</textarea>
+              </td>
+
+            </tr>
+
+
+            <tr style="vertical-align:middle">
+              <td align="right" >&nbsp;</td>
+              <td ></td>
+              <td >
+              <input id="TY_OBSOLETE" type="checkbox" class="tbmunchecked" name="${sd.ArchiveDatabase}.TYPOLOGIE.TY_OBSOLETE" csFieldName="TY_OBSOLETE" csMandatory="unchecked" csMulti="unchecked" csType="String" csControl="" csSep="" csFTType="" value="${record.TY_OBSOLETE}" />&nbsp;${tr.Obsolete}&nbsp;
+              </td>
+
+            </tr>
+
+          </tbody>
+        </table>
+        <table class="TableDefault" id="tblwork2" border="0" width="100%">
+          <tbody id="" style="display:" csGroup="">
+
+
+          </tbody>
+        </table>
+
+         </foreach>
+      </div>
+
+
+  </TD>
+ </TR>
+</TABLE>
+
+
+      <!-- Afficher les documents xml si HideXMLDocs != yes -->
+
+    <a onclick="API_UpdateTypo( '${Code}');" href="#" border="0" style="margin-left:40%" class="button"><span>${tr.Confirm}</span></a>
+    <a onclick="document.forms.work.reset();" href="#" border="0" class="button" style="background:#99999a;"><span>${tr.reset}</span></a>
+
+    <img src="icons/icon16/cancel.gif" title="${tr.Cancel}" width="0" height="0" name="resetCmd" id="resetCmd" />
+    </form>
+    <div id="MsgDiv"></div>
+    <form id="send" method="post" action="Modify">
+      <input id="Mode" name ="Mode" type="hidden" value="update" />
+      <input id="redirect" name ="redirect" type="hidden" value="" />
+      <input id="xmldata" name="xmlrpc" type="hidden" value="">
+    </form>
+
+    <form id="save" method="post" action="SetAttribute" target="hframe">
+      <input id="Template" name="Template" type="hidden" value="AutoClose" />
+      <input id="AttName" name="Name" type="hidden" value="" />
+      <input id="AttValue" name="Value" type="hidden" value="" />
+    </form>
+
+    <form id="control" method="post" action="" target="_blank">
+    </form>
+
+		  <DIV id=DisplayFile ></DIV>
+	
+  <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+  <SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+  <SCRIPT LANGUAGE="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></SCRIPT>
+
+  <script type="text/javascript" language="JavaScript">
+    var tlb = openToolbar('ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/tlb/tlb_genUpdate_TYPOLOGIE&UseFM=yes&DBName=${DBName}&TableName=TYPOLOGIE&Code=${Code}', 'tlb', null, true);
+</script>
+
+  </body>
+</html>
+

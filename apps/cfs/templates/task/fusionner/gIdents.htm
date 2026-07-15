@@ -1,0 +1,380 @@
+<html>
+  <head>
+    <!-- Version  : $Revision$ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Results}</title>
+    <meta http-equiv="pragma" content="no-cache">
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+    </if>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/default.css" />
+    <script type="text/javascript" src="scripts/Records/gIdents.js"></script>
+    <script type="text/javascript" src="scripts/Records/RecordSet.js"></script>
+    <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+    <script type="text/javascript" src="scripts/Records/Context.js"></script>
+    <script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+    <script type="text/javascript" src="scripts/xmlextras.js"></script>
+    <if "${sd.AppScript}" != "">
+      <script type="text/javascript" src="${sd.AppScript}"></script>
+    </if>
+  </head>
+<script>
+function doOnload(recordSetID, doAfterOnload) {
+    doAfterLoad_Container(recordSetID, doAfterOnload);
+}
+
+
+function sendForm() {
+    document.forms.send.submit();
+}
+
+var DEMANDTOMERGE = null;
+
+function showDemandDocs(code,TableViewDocument){
+var demandKey = getDemandKey(code)
+
+var url = "ShowPage?UseFM=yes&DemandKey=" + demandKey + "&ContextParams=${ContextParams}&Template=apps/cfs/templates/task/documents/frmGeneralView.htm";
+var frameDoc = window.parent.frames["templateDoc"];
+var frameParent = window.parent;
+if(document.all){
+   frameParent.frames['mainFrame'].cols="60%,*";
+   frameParent.frames['frmSearch'].rows="50px,*";
+
+}else{
+  window.parent.document.getElementById('frmFusion_main').setAttribute('cols','60%,*');
+  window.parent.document.getElementById('frmSearch').setAttribute('rows','50px,*');
+}
+frameParent.document.getElementById('templateQBE').setAttribute('scrolling', 'no');
+frameParent.frames['templateQBE'].document.getElementById('genDivForm').style.display = "none";
+frameParent.frames['templateQBE'].document.getElementById('genDivFormSumUp').style.display = "block";
+document.getElementById("button_div").style.display="";
+checkAddSecurityToken();
+frameDoc.location.href = window.__ESSecurity.addSecurityToken(url);
+DEMANDTOMERGE = demandKey;
+}
+function checkAddSecurityToken() {
+    if (!window.__ESSecurity){
+        window.__ESSecurity = {};
+    }
+    if (!window.__ESSecurity.addSecurityToken) {
+        window.__ESSecurity.addSecurityToken = donothing;
+    }
+  }
+  function donothing(url) {
+     return url;
+  }
+
+function getDemandKey(treatmentKey) {
+   var demandKey = null
+      var strURL=  "GetRecords?DBName=${DBName}&TableName=${TableName}&Keys=" + treatmentKey;
+      strURL+= "&FieldList=DEMAND_KEY&Indicator=FieldList"
+  var xmlHttp = XmlHttp.create();
+  xmlHttp.open("POST", strURL, false);
+  xmlHttp.send(null);
+  var doc = xmlHttp.responseXML;
+  if (doc.documentElement) {
+    var elts = doc.getElementsByTagName('DEMAND_KEY');
+    if (elts.length >0) {
+      demandKey =elts .item(0).firstChild.nodeValue;
+    }
+  }
+  return demandKey;
+ }
+
+function redistribute(treatmentKey, actionCode) {
+      var dkey = null
+      var strURL=  "CaseManager?Action=RestartProcess&TreatmentKey=" + treatmentKey;
+      if (actionCode) {
+        strURL += "&ActionCode=" + actionCode;
+      }
+      var xmlHttp = XmlHttp.create();
+      xmlHttp.open("POST", strURL, false);
+      xmlHttp.send(null);
+
+      var doc = xmlHttp.responseXML;
+      if (doc.documentElement) {
+        var elts = doc.getElementsByTagName('DKEY');
+        if (elts.length >0) {
+
+          window.parent.parent.fRedirectTask();
+        }
+      }
+      return dkey;
+   }
+
+function ValiderFusion() {
+
+if (DEMANDTOMERGE) {
+    var url = "CaseManager?Template=apps/cfs/templates/task/fusionner/done.htm";
+    url+="&Action=MergeDemand";
+    url+="&DemandKey=${DemandKey}"
+    url+="&DemandKeyToMerge=" + DEMANDTOMERGE;
+
+    var frameDoc = window.parent.frames["templateDoc"];
+    checkAddSecurityToken();
+    frameDoc.location = window.__ESSecurity.addSecurityToken(url);
+
+
+}
+
+}
+
+</script>
+  <!--
+  <params>
+    <assign L_OrderBy="${decode(ContextParams, R.LIST.OrderBy, OrderBy)}">
+    <assign L_SortType="${decode(ContextParams, R.LIST.SortType, SortType)}">
+    <assign L_Keys="${decode(ContextParams, R.LIST.Keys, Keys)}">
+    <assign L_MaxRows="${decode(ContextParams, R.LIST.MaxRows, MaxRows)}">
+    <assign L_Where="${decode(ContextParams, R.LIST.Where, Where)}">
+    <param>
+      <DBName>${DBName}</DBName>
+      <TableName>${TableName}</TableName>
+      <ProfileURI>${decode(ContextParams, R.ProfileURI)}</ProfileURI>
+      <ProfileContext>${decode(ContextParams, R.ProfileContext)}</ProfileContext>
+      <Mode>query</Mode>
+      <Where>${L_Where}</Where>
+      <OrderBy>${L_OrderBy}</OrderBy>
+      <SortType>${L_SortType}</SortType>
+      <FieldList>min</FieldList>
+      <generic>yes</generic>
+      <Keys>${L_Keys}</Keys>
+      <rs>records</rs>
+      <Count>yes</Count>
+      <MaxRows>25</MaxRows>
+      <FieldDescType>FieldDesc2</FieldDescType>
+      <LinkType>both</LinkType>
+      <DocCount>${sd.DocCount}</DocCount>
+      <Distinct>yes</Distinct>
+    </param>
+  </params>
+  -->
+
+  <assign DBTable=records_DBTable>
+  <body onload="doOnload('RS1', '${DoAfterOnload}');">
+
+    <form id="work"  name="work" method="POST" action="">
+      <table style="background-color: #FFFFFF; border-width:0px;border-style:solid;border-color:#000000;"
+       width="100%" align="center">
+        <tr style="vertical-align:middle;">
+
+          <if records>
+	<tr align="center"><td><b>${tr.SelectFusionDemand}</b></td></tr>
+          <td align="center">
+              ${tr.Pages}
+              &nbsp;
+              <if records_CurrentPage == "1">
+                <img src="images/Records/gIdent_prevPage_off.gif">
+              <else>
+                <img src="images/Records/gIdent_prevPage_on.gif" style="cursor:pointer;" onClick="showPrevPage()">
+              </if>
+              &nbsp;
+              <foreach page in records_Pages>
+                <assign lastPage = page.PageNbr>
+                <if records_CurrentPage == page.PageNbr >
+                  <assign LastRecCurrentPage = page.LastRecNbr>
+                  <strong>${page.PageNbr}&nbsp;</strong>
+                <else>
+                  <a href="javascript:showPage(${page.LastRecNbr});"/>${page.PageNbr}</a>&nbsp;
+                </if>
+                <if (records_CurrentPage?number)-1 == page.PageNbr?number>
+                  <assign prevLastRecIndex=page.LastRecNbr>
+                </if>
+                <if (records_CurrentPage?number) + 1 == page.PageNbr?number>
+                  <assign nextLastRecIndex=page.LastRecNbr>
+                </if>
+             </foreach>
+              &nbsp;
+             <if records_CurrentPage == lastPage>
+                <img src="images/Records/gIdent_nextPage_off.gif">
+             <else>
+                <img src="images/Records/gIdent_nextPage_on.gif" style="cursor:pointer;" onClick="showNextPage()">
+             </if>
+          </td>
+          </if>
+
+
+          <input id="prevLastRecIndex" type="hidden" value="${prevLastRecIndex}">
+          <input id="nextLastRecIndex" type="hidden" value="${nextLastRecIndex}">
+
+        </tr>
+      </table>
+
+      <if !records>
+        <div align="center" class="fontred"><br/><br/>${tr.EmptyResultSet}</div>
+      </if>
+      <br/>
+      <table id="RecordSet.RS1"  csDBName="${DBName}" csDBTable="${records_DBTable}"
+        csTableName="${TableName}" csMode="${RSMode}" csCount="${records_RecordCount}"
+        csPageCount="${records_NumberOfRecords}"
+        csKeys="<if Keys>${Keys}<else>${se.keys}</if>"
+        csWhere="${L_Where}"
+        csATTRIBUTE_KeepKeys="${KeepKeys}"
+        csATTRIBUTE_BasketType="${BasketType}"
+        csParams = "${ContextParams}"
+        border="0" style="border-collapse: collapse;border-color:white;"
+        width="100%" >
+        <if records>
+        <thead>
+          <tr>
+            <th width=20>${tr.Nbr}</th>
+
+			<if records[0] && records[0].score>
+            	<th width=20><img id="score.SORT.desc" src="images/orderedDownGrey.gif"
+							 onclick="sortOneColumn('', '');"
+							 title="${tr.DescendingOrder}" class="cursorPointer"/>
+							 ${tr.score}
+							 </th>
+           </if>
+            <if "${sd.DocCount}" == "yes">
+            <th width=20 style="text-align:center">
+              <img src="images/attached.gif">
+            </th>
+            </if>
+            <if FieldDesc2>
+              <foreach fides in FieldDesc2>
+                <th align="center" >
+                  <table width="100%" cellpadding="0" cellspacing="0" >
+                    <tr class="cursorPointer">
+
+                      <if fides.SortType == "asc">
+                        <assign FieldSortType = "desc">
+                      <else>
+                        <assign FieldSortType = "asc">
+                      </if>
+                      <td onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+                       title="${tr.SortBy} ${fides.Description}" class="underTH">${fides.Description}
+                      </td>
+
+                      <td align="right" width="10" class="underTH">
+                        <if fides.SortType>
+                          <if fides.SortType == "asc">
+                            <img id="${fides.Name}.SORT.asc" src="images/orderedUp.gif"
+							 onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+                             title="${tr.AscendingOrder}" class="cursorPointer"/>
+                          </if>
+                          <if fides.SortType == "desc">
+                            <img id="${fides.Name}.SORT.desc" src="images/orderedDown.gif"
+							 onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+                             title="${tr.DescendingOrder}" class="cursorPointer"/>
+                          </if>
+					    <else>
+							<img id="${fides.Name}.SORT.asc" src="images/orderedUpGrey.gif"
+							 onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+							 title="${tr.AscendingOrder}" class="cursorPointer"/>
+							<img id="${fides.Name}.SORT.desc" src="images/orderedDownGrey.gif"
+							 onclick="sortOneColumn('${fides.Name}', '${FieldSortType}');"
+							 title="${tr.DescendingOrder}" class="cursorPointer"/>
+                        </if>
+                      </td>
+
+                    </tr>
+                  </table>
+                </th>
+              </foreach>
+            <else>
+              <foreach item in FieldDesc>
+                <th>${item}</th>
+              </foreach>
+            </if>
+          </tr>
+        </thead>
+        </if>
+        <tbody>
+
+
+          <list records as  record>
+            <assign ClassTR = "">
+            <if (record.csRow?number)%2==0><assign ClassTR = "alternation"></if>
+            <tr id="RecordSet.RS1.R${record_index+1}" csCode="${record.UniqueKeyValue}"
+              csIndex="${record.csRow}" csDocCount="${record.DocCount}"
+              csATTRIBUTE_ViewThumbnails="${sd.ViewThumbnails}"
+              onclick="showDemandDocs(${record.UniqueKeyValue},'${TableViewDocument}')"
+              onmouseover="onMouseOverRecord(this)"  onmouseout="onMouseOutRecord(this)"
+              style="cursor:pointer;" class="${ClassTR}">
+              <td class="GridContentCenter" width=20 >${record.csRow}</td>
+              			 <if record.score>
+              <td class="GridContentCenter" width=20 >${record.score}</td>
+			</if>
+              <if "${sd.DocCount}" == "yes">
+              <td class="GridContentCenter" width=20 align="center" >
+                <if record.DocCount && record.DocCount &gt;0><img src="images/attached.gif" title="${record.DocCount} ${tr.Documents}"></if>
+              </td>
+
+              </if>
+              <list record.fields as field >
+                <td id="RecordSet.RS1.R${record_index+1}.F${field_index+1}"
+                  csValue="" csName="${field.name}" csType="${field.type}"
+                  csControl="${field.control}" csMulti="${field.multi}" csSep="${field.sep}">
+        					<if field.links && !Version>
+               		  <foreach lnk in field.links>
+                      <a id="Record.R${record_index+1}.F${field_index+1}.L${lnk_index+1}"
+                        csDBName="${lnk.DBName}"
+                        csTableName="${lnk.TableName}"
+                        csCode="${lnk.RealValue}"
+                        csParentControl="${field.control}"
+                        >
+                        ${lnk.VisibleValue}
+                      </a>
+                      <br/>
+               		  </foreach>
+                  <else>
+                    <if field.control && field.control?length&gt;3 && field.control[0..3] == "url:">
+                      <a class="ctrlUrl" href="${field.value}" target="_blank">${field.value}</a>
+                    <else>
+                      ${field.value}
+                    </if>
+        	        </if>
+                </td>
+              </list>
+            </tr>
+          </list>
+        </tbody>
+      </table>
+    </form>
+    <center>
+    <div id="button_div" style="display:none">
+      <table id="tbButtons">
+        <tr>
+          <td align="center">
+            <a class="button" border="0" href="javascript:ValiderFusion();"><span><img src="icons/icon16/icn_accept.png" border="0" class="icon">${tr.ValidateFusion}</span></a>
+          </td>
+          <td align="center">
+            <a class="button" border="0" href="javascript:window.parent.close();"><span><img src="icons/icon16/application_delete.gif" border="0" class="icon">${tr.Cancel}</span></a>
+          </td>
+        </tr>
+      </table>
+    </div>
+    </center>
+
+<form id="send" name="send" method="POST" action="${Servlet}">
+      <input type="hidden" name="Template" value="${Template}" />
+      <input type="hidden" name="DBName" value="${DBName}" />
+      <input type="hidden" name="TableName" value="${TableName}" />
+      <input type="hidden" name="Action" value="this" />
+      <input type="hidden" name="LastRec" value="" />
+      <input type="hidden" name="FirstRec" value="${records_FirstRecNbr}" />
+      <input type="hidden" name="OrderBy" value="${L_OrderBy}" />
+      <input type="hidden" name="MaxRows" value="${L_MaxRows}" />
+      <input type="hidden" name="SortType" value="${SortType}" />
+      <input type="hidden" name="Keys" value="${L_Keys}" />
+      <input type="hidden" name="Where" value="${L_Where}" />
+
+      <input type="hidden" name="KeepKeys" value="${KeepKeys}" />
+      <input type="hidden" name="RSMode" value="${RSMode}" />
+      <input type="hidden" name="DoAfterOnload" value="" />
+      <input type="hidden" name="Servlet" value="${Servlet}" />
+      <input type="hidden" name="ContextParams" value="${ContextParams}" />
+    </form>
+
+    <form name="deleteRecord" method="POST" action="" target="frmIdents_messsages">
+      <input type="hidden" name="redirect" value="" />
+      <input type="hidden" name="DBName" value="${DBName}" />
+      <input type="hidden" name="TableName" value="${TableName}" />
+      <input type="hidden" name="Code" value="" />
+    </form>
+
+  </body>
+</html>
+
+

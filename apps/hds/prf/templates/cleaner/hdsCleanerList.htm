@@ -1,0 +1,521 @@
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.4 $ -->
+  <title> ${tr.EverSuite}- ${tr.HDSCleaner}</title>
+  <link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+ 
+  <link rel="icon" href="favicon.ico" />
+  <link rel="shortcut icon" href="favicon.ico" />
+ <script type="text/javascript" src="scripts/xmlextras.js"></script> 
+ <script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+ <script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+ <script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script>  
+
+<style>
+.icon_refresh {background-image:url(apps/hds/images/cleaner/refresh.png)!important;}
+.icon_Clean {background-image:url(icons/icon16/delete.gif)!important;}
+.icon_start {background-image:url(apps/core/scripts/lib/ext-3.4.0/resources/images/default/grid/page-next.gif)!important;}
+.icon_stop {background-image:url(apps/hds/images/cleaner/square.gif)!important;}
+.icon_reset {background-image:url(apps/hds/images/cleaner/reset.gif)!important;}
+.icon_pause {background-image:url(apps/hds/images/cleaner/pause.png)!important;}
+.icon_batch {background-image:url(apps/hds/images/cleaner/batchMode.png)!important;}
+.icon_wait {background-image:url(apps/hds/images/cleaner/wait.gif)!important;}
+</style>
+
+
+
+<script>
+if ((typeof Range !== "undefined") && !Range.prototype.createContextualFragment)
+{
+    Range.prototype.createContextualFragment = function(html)
+    {
+        var frag = document.createDocumentFragment(),
+        div = document.createElement("div");
+        
+        frag.appendChild(div);
+        div.outerHTML = html;
+       // div.style.height= document.documentElement.clientHeight+'px';
+        return frag;
+    };
+}
+//for the paging
+Ext.namespace('Ext.ux');
+
+Ext.ux.PageSizePlugin = function(itemsPerPageText) {
+	this.itemsPerPageText = itemsPerPageText || "items per page";
+	Ext.ux.PageSizePlugin.superclass.constructor.call(this, {
+		store: new Ext.data.SimpleStore({
+			fields: ['text', 'value'],
+			data: [['10', 10], ['20', 20], ['30', 30], ['50', 50], ['100', 100],['200', 200]]
+		}),
+		mode: 'local',
+		displayField: 'text',
+		valueField: 'value',
+		editable: false,
+		allowBlank: false,
+		triggerAction: 'all',
+		width: 50
+	});
+};
+
+Ext.extend(Ext.ux.PageSizePlugin, Ext.form.ComboBox, {
+	init: function(paging) {
+		paging.on('render', this.onInitView, this);
+	},
+	
+	onInitView: function(paging) {
+		paging.add('-',this.itemsPerPageText,this);
+		this.setValue(paging.pageSize);
+		this.on('select', this.onPageSizeChanged, paging);
+	},
+	
+	onPageSizeChanged: function(combo) {
+		this.pageSize = parseInt(combo.getValue());
+		this.doLoad(0);
+	}
+});
+
+//end for the paging
+var paging,store, sm,comboListTypes,intervalID,isChecking,spanStatus,propPanel;
+Ext.BLANK_IMAGE_URL = "apps/core/scripts/lib/ext-3.4.0/resources/images/default/s.gif";
+Ext.onReady(function(){
+	Ext.QuickTips.init();
+	var xg = Ext.grid;
+	var Plant = Ext.data.Record.create([
+	      {name: 'id',mapping:"@id", type: 'float'},
+	      {name: 'name',mapping:"@name", type: 'string'},
+	      {name: 'label',mapping:"@label", type: 'string'}
+	 ]);
+	  
+    store = new Ext.data.Store({  
+    	url: 'HDSUtilities?HDSService=HDSCleaner&Command=refresh',	    
+		reader: new Ext.data.XmlReader({ record: 'node',id: 'id',totalRecords: 'total'}, Plant)
+	});
+    sm = new xg.CheckboxSelectionModel();
+	var cm = new xg.ColumnModel([
+			sm,
+	        {header: "${tr.ID}", width: 40, dataIndex: 'id', sortable: true,fixed:true},
+	        {header: "${tr.Folder}", width:'*', dataIndex: 'label', sortable: true,fixed:true}
+	      
+	]);
+    // create the grid
+   paging= new Ext.PagingToolbar({
+            pageSize: 100,
+            store: store,
+            displayInfo: true,
+           	plugins: [new Ext.ux.PageSizePlugin("${tr.LinesPerPage}")],
+            displayMsg: "${tr.Folders} {0} - {1} ${tr.Of} {2}",
+            emptyMsg: "${tr.NoEmptyFolderToDisplay}"           
+        });
+     paging.firstText="${tr.First}";
+     paging.lastText ="${tr.Last}";
+     paging.nextText ="${tr.Next}";
+     paging.prevText ="${tr.Previous}";
+     paging.refreshText ="${tr.Refresh}";  
+     paging.afterPageText  ="${tr.Of} {0}"; 
+     paging.beforePageText ="${tr.Page}"; 
+     
+     
+    var grid = new xg.EditorGridPanel({
+        id:'cleanGrid',
+        region:'center',
+        store: store,
+        cm: cm,
+        sm: sm,
+        listeners:{
+        	rowclick :onrowdblclick 
+        },
+    	bbar:paging
+    });
+ 
+   storeTypes = new Ext.data.Store({
+		url: 'HDSUtilities?HDSService=HDSCleaner&Command=getFolderTypes',
+		reader: new Ext.data.XmlReader({record:'profile'}, [{name:'id', type: 'int'},{name:'label', type: 'string'}])
+	});
+                                                                   
+comboListTypes = new Ext.form.ComboBox({
+                store:storeTypes, 
+				typeAhead:true, 
+                editable:true,
+                allowBlank :false,
+                forceSelection:true,
+                selectOnFocus :true,
+                triggerAction:'all', 
+                valueField:'id', 
+                displayField:'label', 
+             
+                listClass:'x-combo-list-small'              
+	});
+
+  spanStatus = document.createElement("span");
+   
+    var toolbar= new Ext.Toolbar({ // raw
+        id:'tbr',
+        region:'north',
+        height: 25,
+        items:[
+			{text: '${tr.Delete}',id:'btn_Clean',iconCls: 'icon_Clean',handler:deleteIDS},			
+			'-',
+			"${tr.FolderType} ",
+			comboListTypes,
+			{text: '${tr.Start}',id:'btn_start',iconCls: 'icon_start',disabled:true,handler:startChecking},
+			
+			{text: '${tr.Refresh}',id:'btn_refresh',iconCls: 'icon_refresh',disabled:true,handler:refreshStore},
+			
+			{text: '${tr.Stop}',id:'btn_stop',iconCls: 'icon_stop',disabled:true,handler:stopChecking},
+			{text: '${tr.reset}',id:'btn_reset',iconCls: 'icon_reset',handler: resetCleaner},
+			'-',
+			"<b>${tr.Type} </b> ",
+			
+			{text: '${tr.Root}',toggleGroup :"checkType",enableToggle :true,id:'btn_root_type',pressed :true,listeners:{toggle:onToggleType}},
+			{text: '${tr.Leaf}',toggleGroup :"checkType",enableToggle :true,id:'btn_leaf_type',listeners:{toggle:onToggleType}},
+			'-',
+			"<b>${tr.Mode} </b> ",
+			
+			{text: '${tr.Interactive}',toggleGroup :"checkMode",enableToggle :true,id:'btn_inter',pressed :true,listeners:{toggle:onToggleMode}},
+			{text: '${tr.Batch}',toggleGroup :"checkMode",enableToggle :true,id:'btn_batch',listeners:{toggle:onToggleMode}}
+			
+			
+			
+		]
+	})
+	var bbar= new Ext.Toolbar({ id:'tbrsouth',region:'south',items:["${tr.Status}:",' ',spanStatus]});
+    
+   propPanel= new Ext.Panel({
+				region:'east',
+				id:'prop-panel',
+				title:'${tr.Properties}',
+				split:true,
+				width: 600,
+				minSize: 300,
+				maxSize: 600,
+				collapsible: true,
+				collapsed:false,
+				margins:'0 0 0 2',
+		
+
+				activeOnTop:true,
+				layoutConfig:{
+					animate:true
+				},
+				html:"<iframe id='frm_prop' name='frm_prop' src='' scrolling=auto  width='100%' height='100%'  frameborder=0 />"
+				
+				});
+	viewport = new Ext.Viewport({layout:'border',  items:[toolbar,grid,propPanel,bbar] })
+  	init();
+ 
+   
+});
+
+function refreshStore(){
+	store.reload();
+}
+
+function startChecking(){
+var prfid=comboListTypes.getValue();
+var type=Ext.getCmp("btn_root_type").pressed==true?"1":"2";
+
+	if(!comboListTypes.isValid(false)&&type=="1"){
+		alert("${tr.ChooseTypeFirst}");
+	}else{
+		var mode=Ext.getCmp("btn_batch").pressed==true?"1":"2";
+		if(mode=="1"&&!confirm("${tr.InBatchModeEmptyFoldersAreClearedAutomatically}\n${tr.Confirm?}")){
+			return;
+		}			
+		
+	    var url = "HDSUtilities?HDSService=HDSCleaner&Command=start&type="+type+"&mode="+mode+"&prfid="+prfid;
+	        var retemp =SendXmlHttp(url);  
+	        var xmlDoc = XmlDocument.create();
+	        try{
+	            xmlDoc.loadXML(retemp);
+	        	var result=xmlDoc.getElementsByTagName('result')[0]
+	        	if(result.firstChild.nodeValue!="ok"){
+	            	throw result.firstChild.nodeValue;     
+	          	}else{	          		
+	          		isChecking=true;	          		
+          			updateBTN();
+	          		store.removeAll();
+	            }
+	        }catch(e){
+	           alert("${tr.Error} \""+e+"\"");    
+	        }
+		
+	}
+
+}
+
+
+function stopChecking(){
+
+    	var url = "HDSUtilities?HDSService=HDSCleaner&Command=stop";
+        var retemp =SendXmlHttp(url);  
+        var xmlDoc = XmlDocument.create();
+        try{
+            xmlDoc.loadXML(retemp);
+        	var result=xmlDoc.getElementsByTagName('result')[0]
+        	if(result.firstChild.nodeValue!="ok"){
+            	throw result.firstChild.nodeValue;     
+          	}else{
+          		isChecking=false;
+          		updateBTN();
+          	}
+        }catch(e){
+           alert("${tr.Error} \""+e+"\"");    
+        }
+
+}
+function resetCleaner(){
+
+    	var url = "HDSUtilities?HDSService=HDSCleaner&Command=reset";
+        var retemp =SendXmlHttp(url);  
+        var xmlDoc = XmlDocument.create();
+        try{
+            xmlDoc.loadXML(retemp);
+        	var result=xmlDoc.getElementsByTagName('result')[0]
+        	if(result.firstChild.nodeValue!="ok"){
+            	throw result.firstChild.nodeValue;     
+          	}else{
+          		isChecking=false;
+          		updateBTN();
+          		store.removeAll();
+          	}
+        }catch(e){
+        	e=e.message?e.message:e;
+           alert("${tr.Error} \""+e+"\"");    
+        }
+
+}
+
+function init(){
+isChecking=true;
+updateBTN();
+intervalID = window.setInterval("try{if(isChecking){updateBTN();}}catch(e){window.clearInterval(intervalID)}",5000);
+}
+function updateBTN(){
+	var url = "HDSUtilities?HDSService=HDSCleaner&Command=status";
+	retemp =SendXmlHttp(url);  
+	
+	var xmlDoc = XmlDocument.create();
+	xmlDoc.loadXML(retemp);
+	var res=xmlDoc.getElementsByTagName('result')[0]
+	var msg="<b>${tr.Type}:</b> ";
+	var stat=res.getAttribute("status");
+	var mode=res.getAttribute("mode");	
+	var start=res.getAttribute("start");
+	var end=res.getAttribute("end");
+	var count=res.getAttribute("count");
+
+	if(start!=""){
+		var type=res.getAttribute("type");
+		if(type=="R"){
+			Ext.getCmp("btn_root_type").toggle(true);
+			msg+="${tr.Root}";
+		}else if(type=="L"){
+			Ext.getCmp("btn_leaf_type").toggle(true);
+			msg+="${tr.Leaf}";
+		}
+		msg+=" | <b>${tr.Mode}:</b> ";
+		if(mode=="B"){
+			Ext.getCmp("btn_batch").toggle(true);
+			msg+="${tr.Batch}";
+			
+		}else if(mode=="I"){
+			Ext.getCmp("btn_inter").toggle(true);
+			msg+="${tr.Interactive}";
+		}
+		msg+=" | <b>${tr.StartDate}:</b> "+start;
+		msg+=" | <b>${tr.EndDate}:</b> ";
+		if(end!=""){
+			msg+=end;
+		}else{
+			msg+=" <img src='apps/hds/images/cleaner/loading-balls.gif'> ";
+		}
+		if(count!=""){
+			if(mode=="I"){
+				msg+=" | <b>${tr.Found} </b> "+count;
+			}else{
+				msg+=" | <b>${tr.Deleted} </b> "+count;
+			}
+			
+		}
+		if(end!=""){
+			msg="<font color='green'>"+msg+"</font>";
+		}else{
+			msg="<font color='red'>"+msg+"</font>";
+		}		
+	}else{
+		 msg="${tr.Idle}"
+	}
+	spanStatus.innerHTML=msg;
+	switch(stat){
+		
+		case "R"://running
+			Ext.getCmp("btn_start").disable();		
+			Ext.getCmp("btn_stop").enable();
+			Ext.getCmp("btn_refresh").enable();
+			
+			Ext.getCmp("btn_root_type").disable();
+			Ext.getCmp("btn_leaf_type").disable();	
+			Ext.getCmp("btn_batch").disable();
+			Ext.getCmp("btn_inter").disable();			
+			
+			isChecking=true;
+			Ext.getCmp("btn_start").setIconClass("icon_wait")
+			
+			break;
+		case "T"://terminated
+			Ext.getCmp("btn_start").enable();		
+			Ext.getCmp("btn_stop").disable();
+			Ext.getCmp("btn_refresh").enable();
+			
+			Ext.getCmp("btn_root_type").enable();
+			Ext.getCmp("btn_leaf_type").enable();	
+			Ext.getCmp("btn_batch").enable();
+			Ext.getCmp("btn_inter").enable();
+			
+			isChecking=false;
+			Ext.getCmp("btn_start").setIconClass("icon_start");
+			if(mode=="I"){
+				if(confirm("${tr.CheckingTerminated}!\n${tr.Refresh?}")){
+					refreshStore();
+				}
+			}else{
+				alert("${tr.BatchModeClearingTerminated}!")
+			}
+			
+			break;
+		case "N"://not started yet
+			Ext.getCmp("btn_start").enable();		
+			Ext.getCmp("btn_stop").disable();
+			Ext.getCmp("btn_refresh").disable();
+			
+			Ext.getCmp("btn_root_type").enable();
+			Ext.getCmp("btn_leaf_type").enable();	
+			Ext.getCmp("btn_batch").enable();
+			Ext.getCmp("btn_inter").enable();
+			
+			isChecking=false;
+			Ext.getCmp("btn_start").setIconClass("icon_start")
+            break;
+	}
+	
+	
+}
+
+function deleteIDS(){
+if(sm.getCount()>0){
+	var recs=sm.getSelections();
+	var ids="";
+	for(var i=0;i<recs.length;i++){
+		if(ids!=""){
+			ids+=","+recs[i].data.id;
+		}else{
+			ids+=recs[i].data.id;
+		}
+	}
+	if(confirm("${tr.AreYouSureYouWantToDelete?}")){
+    var url = "HDSUtilities?HDSService=HDSCleaner&Command=Delete&ids="+ids;
+        var retemp =SendXmlHttp(url);  
+        var xmlDoc = XmlDocument.create();
+        try{
+     
+            xmlDoc.loadXML(retemp);
+        	var result=xmlDoc.getElementsByTagName('result')[0]
+        	if(result.firstChild.nodeValue!="ok"){
+            	throw result.firstChild.nodeValue;     
+          	}else{
+          		for(var i=0;i<recs.length;i++){
+					store.remove(recs[i]);
+				}
+				
+            }
+        }catch(e){
+	        if(e.message){
+	        	e=e.message;
+	        }
+           alert("${tr.ErrorWhileDeleting} \""+e+"\"");    
+        }
+	}
+}
+
+}
+
+function onrowdblclick(grid ,rowIndex, e){
+
+	var id=grid.getStore().getAt(rowIndex).data.id;
+	var surl="ShowPage?Template=/apps/hds/prf/templates/FolderFrameTree.htm";
+	surl+="&NodeLst=True&UseFM=yes&Manage=yes&ServiceName=HDS&NodeID="+id;	
+	propPanel.expand();
+	window.open(surl,'frm_prop');
+
+}
+
+function onToggleMode(btn,isPressed){
+	if(isPressed==false){
+	var id=btn.id;
+	//alert(id+" is not pressed et btn_inter:"+Ext.getCmp("btn_inter").pressed+" et btn_batch:"+Ext.getCmp("btn_batch").pressed)
+		if(id=="btn_batch"&&Ext.getCmp("btn_inter").pressed==false){
+			//alert("press")
+			btn.toggle(true);
+		}else if(id=="btn_inter"&&Ext.getCmp("btn_batch").pressed==false){
+			//alert("press")
+			btn.toggle(true);
+		}
+		
+	}
+}
+
+function onToggleType(btn,isPressed){
+
+	if(isPressed==false){
+	var id=btn.id;
+	//alert(id+" is not pressed et btn_inter:"+Ext.getCmp("btn_inter").pressed+" et btn_batch:"+Ext.getCmp("btn_batch").pressed)
+		if(id=="btn_root_type"&&Ext.getCmp("btn_leaf_type").pressed==false){
+			//alert("press")
+			btn.toggle(true);
+		}else if(id=="btn_leaf_type"&&Ext.getCmp("btn_root_type").pressed==false){
+			//alert("press")
+			btn.toggle(true);
+		}		
+	}
+	if(Ext.getCmp("btn_root_type").pressed){
+		comboListTypes.enable();
+	}else if(Ext.getCmp("btn_leaf_type").pressed){
+		comboListTypes.disable();
+	}
+	
+}
+
+function SendXmlHttp(sURL,sData, bAsync) //it works with FIREFOX and IE
+	{
+	
+		var rtVal = "";
+		if (bAsync == null) 
+						bAsync = false;
+		var xmlHttp = XmlHttp.create();
+		xmlHttp.open("POST", sURL, bAsync);
+		var LikeNetScape = /Netscape/i;
+		if (LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) 
+		{
+			xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); // Netscape Browser
+			xmlHttp.setRequestHeader('charset','UTF8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send(sData);
+		}  
+		else
+		{
+			xmlHttp.setRequestHeader('charset', 'UTF-8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send();
+		}                              
+		if (!bAsync) 
+			rtVal = xmlHttp.responseText;
+		return rtVal;
+	}
+ </script>
+ </head>
+<body>
+
+ </body>
+</html>

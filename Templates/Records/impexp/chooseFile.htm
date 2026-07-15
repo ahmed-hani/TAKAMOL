@@ -1,0 +1,155 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.4.2.1 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.Folders} & ${tr.Files}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=../scripts/xmlextras.js"></script>
+<script LANGUAGE="JavaScript" SRC="scripts/tablesort.js"></script>
+<script language="JavaScript" type="text/javascript"  src="ShowPage?Template=../scripts/assistants/idir/idir.js"></script>
+<style>
+
+.FctButton, .tlb { cursor: pointer; border: 1px solid #F0F0F0;}
+
+tr {background: window;}
+
+.hover {
+	background:	rgb(234,242,255);/*#ffeedd;*/
+	/* border:			1px solid rgb(120,172,255); */ /*#ff8800;*/
+}
+
+td {color: windowtext; font: menu;}
+span {
+  color: windowtext;
+  font: menu;
+  border: 1px solid window;
+  padding: 1px;
+  padding-left: 5px;
+  padding-right: 5px;
+  height: 16;
+  }
+
+.sel {
+	background:	rgb(234,242,255);/*#ffeedd;*/
+	border:			1px solid rgb(120,172,255);/*#ff8800;*/
+}
+
+.thumb {
+  width: 100px;
+  height: 100px;
+  border: 1px solid silver;
+  background-position: center center;
+  background-repeat: no-repeat;
+}
+
+thead td	{background: buttonface; font: menu; border: 1px outset white;
+			 cursor: default; padding-top: 0; padding: bottom: 0;
+			 border-top: 1px solid buttonhighlight;
+			 border-left: 1px solid buttonhighlight;
+			 border-right: 1px solid buttonshadow;
+			 border-bottom: 1px solid buttonshadow;
+			 height: 18px;
+			 }
+thead .arrow {font-family: webdings; color: black; padding: 1; font-size: 10px;
+			height: 11px; width: 10px; overflow: hidden; border-width: 0;
+			margin-bottom: 2; margin-top: -3; padding: 0; padding-top: 0; padding-bottom: 2;}
+			/*nice vertical positioning :-) */
+</style>
+
+<script>
+function sendPath() {
+    var filename = document.getElementById('FileName').value;
+    var curPath = document.getElementById('CurrentPath').innerHTML;
+    var fileSeparator = getFileSeparator(curPath);
+    if (!filename) {
+       alert("${tr.YouMustSelectAFile}");
+    }
+    else {
+      if("${Type}" == "ImportDocs"){
+      	window.opener.document.getElementById("DBNameSys").value = "dPortal";
+      	window.opener.document.getElementById("FolderId").value = "";
+      	window.opener.document.getElementById("DBName").value = "";
+      	window.opener.document.getElementById("TableName").value = "";
+      
+        var folderId = curPath.substring(curPath.lastIndexOf(fileSeparator) + 1, curPath.length);
+        if(folderId.indexOf("/")==-1){
+        	window.opener.document.getElementById("FolderId").value = folderId;
+        }       
+
+        curPath = curPath.substring(0, curPath.lastIndexOf(fileSeparator));
+        var dbtb = curPath.substring(curPath.lastIndexOf(fileSeparator) +1 , curPath.length);
+     	var i = dbtb.indexOf("_");
+      	if(i!=-1){
+      		var dbname =dbtb.substring(0, i);
+      		window.opener.document.getElementById("DBName").value = dbname;
+      		
+      		var tbname = dbtb.substring(i + 1, dbtb.length);      		
+      		window.opener.document.getElementById("TableName").value = tbname;
+      	}
+      	window.opener.setPath(curPath);
+      	window.close();
+      }else{
+	      window.opener.document.getElementById("FilePath").value = curPath + "/" + filename;
+	      window.close();
+      }
+      
+    }
+}
+
+// return the file separator used in the file path
+// return "\\" by default
+function getFileSeparator(path){
+    if(path){
+        var separator = "\\";
+        if(path.indexOf("\\") >= 0){
+            return separator;
+        }else if(path.indexOf("/") >= 0){
+            separator = "/";
+        }
+    }
+    return separator;
+}
+
+
+</script>
+
+
+</head>
+
+<body csPath="${path}" onload="doInitFS('${Filter}', '${View}', '${AccessMode}', '${FieldName}');">
+<form id="work" method="POST" action="javascript:openFile(vSel, '${NextAction}');">
+
+<!-- toolbar -->
+<div id="header" style="background-color: #F0F0F0; margin-top:0; cursor: pointer;" >
+  ${fct.FS_ParentDir}&nbsp;
+  ${fct.FS_NewDir}
+  ${fct.FS_Delete}
+  <img src="images/xmledit/Vbreak.gif" class="tlb" unselectable="on" align="absmiddle" />
+  <img src="apps/core/images/deploy/tlbView_List.gif" class="tlb" unselectable="on" align="absmiddle" onclick="doViewDetail();" />
+  <img src="apps/core/images/deploy/tlbView_SmallIcons.gif" class="tlb" unselectable="on" align="absmiddle" onclick="doViewList();" />
+  <img src="apps/core/images/deploy/tlbView_BigIcons.gif" class="tlb" unselectable="on" align="absmiddle" onclick="doViewThumbs();" />
+  <img src="images/xmledit/Vbreak.gif" class="tlb" unselectable="on" align="absmiddle" />
+  &nbsp;&nbsp;<span id="CurrentPath" style="font: menu;"></span>
+</div>
+
+<div id="FileList" style="height: 360; border: 1px solid buttonshadow; width: 100%; overflow: auto; margin-top: 4">
+${inc#ShowDir?Template=webcomp/Files&path=${path}&View=${View}#}
+</div>
+
+<div style="border: 1px solid buttonshadow; margin-top: 10;">
+<table width="98%">
+<tr>
+  <td width="100">${tr.FileName}</td>
+  <td width="200"><input id="FileName" type="text" size="60" /></td> 
+  <td> <img src="icons/icon22/save.gif" onclick="sendPath()"/></td>
+</tr>
+</table>
+</div>
+
+<input id="OpenerFields" type="hidden" value="${OpenerFields}">
+<input id="OpenerIndex" type="hidden" value="${OpenerIndex}">
+</form>
+
+<if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+</body>
+</html>

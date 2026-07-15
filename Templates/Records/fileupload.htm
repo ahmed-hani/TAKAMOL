@@ -1,0 +1,347 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+     <!-- Version  : $Revision: 1.14.2.7 $ -->
+     <!-- Template : ${Template}           -->
+<link rel="stylesheet" id="csslink" type="text/css" href="css/default.css">
+<script src="scripts/Records/upload.js"></script>
+<style>
+.options {
+    display: none;
+    padding: 20px;
+    -webkit-box-shadow: 0 0 15px 5px #99999a;
+    box-shadow: 0 0 15px 5px #99999a;
+    -webkit-transition: all 0.4s ease;
+    -moz-transition: all 0.4s ease;
+    transition: all 0.4s ease;
+    opacity: 0;
+    position: absolute;
+    margin-left: -15px;
+    z-index: 900;
+    background-color: #ffffff;
+}
+.visible {
+    -webkit-transition: all 0.4s ease;
+    -moz-transition: all 0.4s ease;
+    opacity: 1;
+    display: block;
+}
+
+.pw_prompt {
+    -webkit-box-shadow: 0 0 15px 5px #99999a;
+    box-shadow: 0 0 15px 5px #99999a;
+    position:fixed;
+    left: 50%;
+    top:50%;
+    margin-left:-100px;
+    padding:20px;
+    width:215px;
+    border:1px solid #99999a;
+    background-color: #ffffff;
+    text-align:center;
+}
+.pw_prompt label {
+    display:block; 
+    margin-bottom:5px;
+}
+.pw_prompt input {
+    margin-bottom:10px;
+}
+.pw_prompt img {
+    margin-bottom:10px;
+    float: right;
+}
+.cancel-button{
+    position: absolute;
+    right: 10px;
+    top: 10px;
+    cursor:pointer;
+}
+</style>
+
+<script>
+    var VM;
+    function doOnload() {
+        var frameTLB = window.parent.parent.frames['tlb'];
+        if (frameTLB) {
+            VM = frameTLB.getViewManager();
+        }
+        var frameSR = window.parent.parent.parent.frames['frmSearchAndRecords_tlb'];
+        if (frameSR) {
+            frameSR.RESULTLIST = true;
+        }
+
+        fHasPrivateKeysToSign();
+    }
+
+    function deleteFile(r) {
+        var i = r.parentNode.parentNode.rowIndex;
+        document.getElementById("filesTable").deleteRow(i);
+
+    }
+
+    function manageView(viewMode) {
+        VM.setView(viewMode);
+    }
+    
+    function fHasPrivateKeysToSign() {
+        var cmd = "PKI?Action=Admin&Cmd=HasPrivateKeys";
+        fSendCommand_Method( cmd, fHasPrivateKeysToSign_Result, "HasKeysToSign" );
+    }
+    
+    function fHasPrivateKeysToSign_Result( tag_haskey ) {
+        var elt = document.getElementById( "SignImg" );
+        var elt_Container = document.getElementById( "signatureContainer" );
+        var tagtext = fGetText( tag_haskey );
+        if (tagtext == "true") {
+            // Set the image
+            elt.src = getSignatureImage();
+            elt_Container.style.display = "block";
+        }
+        else {
+            // Hide the image button
+            elt.style.display = "none";
+        }
+    }
+    
+</script>
+</head>
+<body onload="doOnload();">
+
+    <div style="padding: 5%; width: 90%; text-align: center;">
+        <center>
+            <h1>${tr.AddDocuments}</h1>
+            <h3>${tr.AddFilesUsingDragAndDrop}</h3>
+            <assign uploadSize = "${sd.UploadMaxSize}">
+            <assign SizeUnit = "${tr.unitBytes}">
+            <if uploadSize?substring(uploadSize?length-3,uploadSize?length) == "000">
+                <if uploadSize?length &gt; 4 && uploadSize?substring(uploadSize?length-6,uploadSize?length-3) == "000">
+                    <assign uploadSize = uploadSize?substring(0,uploadSize?length-6)>
+                    <assign SizeUnit = "${tr.unitMOctets}">
+                <else>
+                    <assign uploadSize = uploadSize?substring(0,uploadSize?length-3)>
+                    <assign SizeUnit = "${tr.unitKOctets}">
+                </if>
+            </if>
+            <h4>${tr.UploadMaxSizeParamDesc} ${uploadSize} ${SizeUnit}</h4>
+        </center>
+        <!-- The file upload form used as target for the file upload widget -->
+        <form id="fileupload" method="POST" data-url="Doc?TemplateError=Records/docError.htm" enctype="multipart/form-data">
+
+            <!-- The fileinput-button span is used to style the file input field as button -->
+            <span class="fileinput-button">
+                <input type="file" name="files[]" id="fileinput" multiple>
+            </span>
+
+            <!-- The table listing the files available for upload/download -->
+            <table id="filesTable" role="presentation">
+                <tbody class="files"></tbody>
+            </table>
+
+            <!-- Input for password -->
+            <input type="hidden" id="Password" name="Password">
+
+            <!-- The fileupload-buttonbar contains buttons to add/delete files and start/cancel the upload -->
+            <div class="fileupload-buttonbar">
+                <div class="fileupload-buttons">
+                    <input type="submit" name="submitSave" class="start" value="${tr.Attach}" />
+                    <input type="button" style="background-color: #99999a" value="${tr.Back}" onclick="back()" />
+                    <span class="fileupload-process" style="display: none"></span>
+                    <br/>
+                    <div id="signatureContainer" style="display:none;">
+                        <img title="${tr.ActivateSignature}" style="cursor:pointer;position:relative;top:6px;" src="images/blank.png" id="SignImg" name="Signimg" onclick="openDlgPromptPassword( '${tr.PasswordForPrivateKey}', '${tr.ConfirmPassword}', '${tr.ActivateSignature}', callbackPasswordOK, '${tr.PasswordsNotMatch}' );" />&nbsp;<font style="font-size:0.9em;">${tr.ActivateSignature}</font>
+                    </div>
+                </div>
+                <!-- The global progress state -->
+                <div class="fileupload-progress fade" style="display: none">
+                    <!-- The global progress bar -->
+                    <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" style="display:none"></div>
+                    <!-- The extended global progress state -->
+                    <div class="progress-extended" style="display: none">&nbsp;</div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- The template to display files available for upload -->
+    <script id="template-upload" type="text/x-tmpl">
+ {%    
+ var CONVERSION_TYPES = new Array();
+      <if "${hasRight(GLOBALRIGHT.CONVERT.OFFICE2PDF,dcs,user,${se.usercode})}" == "yes" >
+      CONVERSION_TYPES["Office2PDF"] = "${tr.Office2PDF}";
+      </if>
+      <if "${hasRight(GLOBALRIGHT.CONVERT.OFFICE2PDFA,dcs,user,${se.usercode})}" == "yes" >
+      CONVERSION_TYPES["Office2PDFA"] = "${tr.Office2PDFA}";
+      </if>
+      <if "${hasRight(GLOBALRIGHT.CONVERT.OFFICE2RTF,dcs,user,${se.usercode})}" == "yes" >
+        CONVERSION_TYPES["Office2RTF"] = "${tr.Office2RTF}";
+      </if>
+      <if "${hasRight(GLOBALRIGHT.CONVERT.OFFICE2HTML,dcs,user,${se.usercode})}" == "yes" >
+        CONVERSION_TYPES["Office2HTML"] = "${tr.Office2HTML}";
+      </if>
+      <if "${hasRight(GLOBALRIGHT.CONVERT.OFFICE2TEXT,dcs,user,${se.usercode})}" == "yes" >
+        CONVERSION_TYPES["Office2TEXT"] = "${tr.Office2TEXT}";
+      </if>
+      <if "${hasRight(GLOBALRIGHT.CONVERT.TIFF2PDF,dcs,user,${se.usercode})}" == "yes" >
+        CONVERSION_TYPES["TIFF2PDF"] = "${tr.TIFF2PDF}";
+      </if>
+      <if "${hasRight(GLOBALRIGHT.CONVERT.PDF2TIFF,dcs,user,${se.usercode})}" == "yes" >
+        CONVERSION_TYPES["PDF2TIFF"] = "${tr.PDF2TIFF}";
+      </if>
+      <if "${hasRight(GLOBALRIGHT.CONVERT.PDF2PDFLINEARIZED,dcs,user,${se.usercode})}" == "yes" >
+        CONVERSION_TYPES["PDF2PDFLINEARIZED"] = "${tr.PDF2PDFLINEARIZED}";
+      </if>
+      <if "${hasRight(GLOBALRIGHT.CONVERT.PDF2DOCX,dcs,user,${se.usercode})}" == "yes" >
+        //CONVERSION_TYPES["PDF2DOCX"] = "${tr.PDF2DOCX}";
+      </if>
+      <if "${hasRight(GLOBALRIGHT.CONVERT.RASTER2PDFTEXT,dcs,user,${se.usercode})}" == "yes" >
+        CONVERSION_TYPES["RASTER2PDFTEXT"] = "${tr.RASTER2PDFTEXT}";
+      </if>
+%}
+
+
+{% for (var i=0, file; file=o.files[i]; i++) { %}
+    <tr class="template-upload fade">
+{% 
+    var rowid = file.name + '_' + file.size + '_' + file.type + '_' + file.lastModifiedDate.getTime() + '_' + Date.now();
+ %}
+        
+        <td>
+            <span class="preview"></span>
+        </td>
+        <td>
+            <img id="DigestProgress_{%=rowid%}" src="{%=getFirstProgressImage( '${sd.DocDigest}' )%}" />
+        </td>
+        <td>
+            <input type="hidden" name="Action"    value="Attach"  />
+            <input type="hidden" name="actionEdi" value=""  />
+            <input type="hidden" name="DBName"    value="${DBName}" />
+            <input type="hidden" name="TableName" value="${TableName}"/>
+            <input type="hidden" name="Code"      value="${UniqueKeyValue}"/>
+            <input type="hidden" name="ShuntGroup"      value="${decode(ContextParams, R.UPLOAD.ShuntGroup, ShuntGroup)}"/>
+            <input type="hidden" name="ShuntURI"        value="${decode(ContextParams, R.UPLOAD.ShuntURI, ShuntURI)}"/>
+            <input type="hidden" name="ProfileURI"      value="${decode(ContextParams, R.ProfileURI)}"/>
+            <input type="hidden" name="ProfileContext"  value="${decode(ContextParams, R.ProfileContext)}"/>
+
+            <input type="text"   name="metadata_DESCRIPTION"  required value="{%=file.name%}"/>
+            <input type="hidden" name="first_fileName" required value="{%=o.files[0].name%}"/>
+            <strong class="error"></strong>
+
+            <input type="hidden" name="SignId" class="SignId" value=""/>
+{% 
+    var digestname = 'DigestSHA256'; 
+    var digestid = digestname + '_' + rowid;
+ %}
+            <input type="hidden" name="{%=digestname%}" id="{%=digestid%}" value="{%=startComputeFileDigest( file, rowid, digestid, '${sd.DocDigest}' )%}"/>
+        </td>
+
+        
+{% var conversions =[];
+if (isRaster(file.name)) { 
+    conversions = ["TIFF2PDF", "RASTER2PDFTEXT"];
+}
+else if (isOffice(file.name)) {
+    conversions = ["Office2PDF","Office2PDFA","Office2RTF","Office2HTML","Office2TEXT"];
+}
+else if (isPDF(file.name)) {
+    conversions = ["PDF2TIFF", "PDF2PDFLINEARIZED", "PDF2DOCX"];
+}
+%}
+
+        <td>
+            {% if (!i && !o.options.autoUpload) { %}
+                <button class="start" disabled style="display:none">Start</button>
+            {% } %}
+            
+            <img src="icons/icon16/icon_param.png" onclick="onOptions(this)" title="${tr.Options_}" style="cursor:pointer;"/>
+            {% if (!i) { %}
+                <img src="icons/icon16/icon_bin.png" onclick="deleteFile(this)" class="cancel" title="${tr.Delete}" style="cursor:pointer;"/>
+            {% } %}
+            
+        </td>
+
+        <td>    
+            <div class="options" style="text-align:left;">
+            <img src="icons/icon16/icon_cancel.png" style="cursor:pointer;float:right;" onclick="$('.files .options').removeClass('visible');">
+            <table width="500px">
+                <tr style="vertical-align:top;">
+                    {% if (conversions.length>0) { %}
+                    <td style="white-space:nowrap;"> 
+                    ${tr.ConversionTypes} <br/><br/>
+                    <select id="ConversionType" name="ConversionType" >
+                         <option value=""></option>
+                            {% for (var j=0, c; c=conversions[j]; j++) { 
+                            if (CONVERSION_TYPES[c]) {  %}
+                                <option value="{%=c%}">{%=CONVERSION_TYPES[c]%}</option>
+                            {%  } 
+                            } %}
+    
+                    </select>
+                    <img id="ConversionPreview" src="icons/icon16/icon_report.png" border="0" title="${tr.Preview}" onclick="javascript:previewConversion();" style="cursor:pointer;"/>
+                    <br/><br/>
+                    <input id="KeepOriginal" name="KeepOriginal"  type="checkbox"/>&nbsp;${tr.KeepOriginal} <br/>
+                    </td>
+                    {% } %} 
+                    <td style="white-space:nowrap;">
+                    ${tr.Categories} <br/><br/>
+                    ${inc#ESTAG?srvAction=getCategoriesbyUser;Template=Records/include/comboCategory.htm#}
+                    <INPUT type="hidden" name="Category" size="32">
+                    </td>
+                </tr>        
+            </table>
+            </div>              
+        <td>
+
+</tr>
+
+{% } %}
+
+</script>
+    <!-- The template to display files available for download -->
+    <script id="template-download" type="text/x-tmpl">
+
+</script>
+    <script src="scripts/jquery/jquery-1.9.0.js"></script>
+    <script src="scripts/jquery-ui/js/jquery-ui-1.11.4.min.js"></script>
+    <!-- The Templates plugin is included to render the upload/download listings -->
+    <script src="scripts/JavaScript-Templates/js/tmpl.min.js"></script>
+    <!-- The Load Image plugin is included for the preview images and image resizing functionality -->
+    <script src="scripts/JavaScript-Load-Image/js/load-image.all.min.js"></script>
+    <script
+        src="scripts/jQuery-File-Upload-9.11.2/js/jquery.iframe-transport.js"></script>
+    <!-- The basic File Upload plugin -->
+    <script
+        src="scripts/jQuery-File-Upload-9.11.2/js/jquery.fileupload.js"></script>
+    <!-- The File Upload processing plugin -->
+    <script
+        src="scripts/jQuery-File-Upload-9.11.2/js/jquery.fileupload-process.js"></script>
+    <!-- The File Upload image preview & resize plugin -->
+    <script
+        src="scripts/jQuery-File-Upload-9.11.2/js/jquery.fileupload-image.js"></script>
+    <!-- The File Upload audio preview plugin -->
+    <script
+        src="scripts/jQuery-File-Upload-9.11.2/js/jquery.fileupload-audio.js"></script>
+    <!-- The File Upload video preview plugin -->
+    <script
+        src="scripts/jQuery-File-Upload-9.11.2/js/jquery.fileupload-video.js"></script>
+    <!-- The File Upload validation plugin -->
+    <script
+        src="scripts/jQuery-File-Upload-9.11.2/js/jquery.fileupload-validate.js"></script>
+    <!-- The File Upload user interface plugin -->
+    <script
+        src="scripts/jQuery-File-Upload-9.11.2/js/jquery.fileupload-ui.js"></script>
+    <!-- The File Upload jQuery UI plugin -->
+    <script
+        src="scripts/jQuery-File-Upload-9.11.2/js/jquery.fileupload-jquery-ui.js"></script>
+    <!-- The main application script -->
+    <script src="ShowPage?Template=scripts/Records/fileupload.js&UseFM=yes"></script>
+    
+    <!-- Allow xmlhttp -->
+    <script src="scripts/xmlextras.js"></script>
+    <!-- Use event methods from xmlhttp -->
+    <script src="scripts/AsyncCmd.js"></script>
+    <!-- Compute hash -->
+    <script src="scripts/sha256.js"></script>
+
+</body>
+</html>

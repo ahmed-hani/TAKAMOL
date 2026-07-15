@@ -1,0 +1,581 @@
+<html>
+  <head>
+    <!-- version : $Revision$  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE" />
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+    <link rel="stylesheet"  id="csslink" type="text/css" href="apps/hds/css/popup.css" />   
+    <title>${tr.AddRuleObj}</title>
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/mngUri.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=${sd.hdsPrfPath}/scripts/HdsTpl.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="scripts/jquery/jquery-1.5.1.js"></SCRIPT>
+   	<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="apps/hds/prf/scripts/popup.js"></SCRIPT>
+    <SCRIPT LANGUAGE="JavaScript" type="text/javascript">
+      function doClearRef() {
+        document.forms.work.NODESKEL.value = "-1";
+        var elPath = document.getElementById("NODESKELPATH");
+        if(elPath) {
+          elPath.innerHTML = "";
+        }
+
+      }
+      function doClearDest() {
+        document.forms.work.NODEDEST.value = "-1";
+        var elPath = document.getElementById("NODEDESTPATH");
+        if(elPath) {
+          elPath.innerHTML = "";
+        }
+      }
+      function addRuleXmlHttp() {
+        document.forms.send.RuleName.value     = document.forms.work.NAME.value;
+        document.forms.send.SQLRule.value      = document.forms.work.SQLRULE.value;
+        document.forms.send.NodeName.value     = document.forms.work.INTERPRETERB.value
+                                               + document.forms.work.INTERPRETERM.value
+                                               + document.forms.work.INTERPRETERE.value
+                                               + document.forms.work.NODENAME.value;
+        document.forms.send.NodeSkel.value     = document.forms.work.NODESKEL.value;
+        document.forms.send.NodeDest.value     = document.forms.work.NODEDEST.value;
+        document.forms.send.Path.value         = "SubPath="+document.forms.work.SUBPATHINTERPRETERB.value
+                                               + document.forms.work.SUBPATHINTERPRETERM.value
+                                               + document.forms.work.SUBPATHINTERPRETERE.value
+                                               + document.forms.work.SUBPATH.value
+                                               + "EltName="+document.forms.work.ELTNAMEINTERPRETERB.value
+                                               + document.forms.work.ELTNAMEINTERPRETERM.value
+                                               + document.forms.work.ELTNAMEINTERPRETERE.value
+                                               + document.forms.work.ELTNAME.value;
+        document.forms.send.SepPath.value      = document.forms.work.SEPPATH.value;
+        document.forms.send.ObjDBName.value    = document.forms.work.DBNAME.value;
+        document.forms.send.ObjTableName.value = document.forms.work.TABLENAME.value;
+        document.forms.send.ObjDataType.value  = document.forms.work.DATATYPE.value;
+        document.forms.send.RuleMode.value     = document.forms.work.RULEMODE.value;
+        document.forms.send.AisRef.value       = document.forms.work.DOCREF.value;
+
+        if (document.forms.send.ObjDataType.value == "") {
+          document.forms.send.ObjDataType.value = "-1";
+        }
+
+        <if RuleId && RuleId != "-1">
+          document.forms.send.RuleId.value   = "${RuleId}";
+          document.forms.send.Command.value  = "modifObjRule";
+          document.forms.send.redirect.value = "HDSUtilities?HDSDBName="+incDBName+"&HDSService=HDSRules&Command=dispObjRule&Template=${sd.hdsPrfPath}/templates/MngRuleObj.htm&RuleId=${RuleId}&ServiceName=${ServiceName}";
+        <else>
+          document.forms.send.RuleId.value   = "-1";
+          document.forms.send.Command.value  = "addObjRule";
+          document.forms.send.redirect.value = "HDSUtilities?HDSDBName="+incDBName+"&HDSService=HDSRules&Command=dispObjRule&Template=${sd.hdsPrfPath}/templates/MngRuleObj.htm&ServiceName=${ServiceName}";
+        </if>
+
+        if (document.forms.work.TRUNCPATH.checked) {
+          document.forms.send.TruncPath.value = "1";
+        }
+        else {
+          document.forms.send.TruncPath.value = "0";
+        }
+        document.forms.send.submit();
+      }
+
+      function fAssistant(p_sId) {
+        var sUrl = "";
+        sUrl += "HDSTreeView?Template=${sd.hdsPrfPath}/templates/TreeRoot.htm&DefaultDBName=" + incDBName + "&Command=GetListNode&FullNodes=True&FullObjects=True&Refresh=True&NodeLst=True&ExecMode=assistant&Id="+p_sId;
+        window.open(sUrl, "_blank", "resizable=yes, toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=500, height=400, left=200, top=200");
+      }
+//      function fRapatriateId(p_sId, p_sNodeId) {
+//        var el = document.getElementById(p_sId);
+//        if(el) {
+//          el.value = p_sNodeId;
+//        }
+//      }
+      function fRapatriateNameIDPath(sIdCtrl, p_sVal, p_sValId, p_sValPath) {
+        var el = document.getElementById(sIdCtrl);
+        if(el) {
+          el.value = p_sValId;
+        }
+        var elPath = document.getElementById(sIdCtrl+"PATH");
+        if(elPath) {
+          elPath.innerHTML = "<b>"+p_sValPath+"</b>";
+        }
+      }
+      function fAssistantDocRef(p_sId) {
+        var sUrl = "";
+        sUrl = "AisManager?Template=${sd.hdsPrfPath}/templates/DocRefList.htm&Action=GetURIRefList&Id="+p_sId;
+        window.open(sUrl, "_blank", "resizable=yes, toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=500, height=400, left=200, top=200");
+      }
+      function fRapatriateDocRef(p_sId, sDocRef) {
+        var el = document.getElementById(p_sId);
+        if(el) {
+          el.value = sDocRef;
+        }
+      }
+      function onSelChangeRuleMode() {
+        var selValue = document.forms.work.RULEMODESEL.value;
+        document.forms.work.RULEMODE.value = selValue;
+        var objtrNodeSkel = document.getElementById('trNodeSkel');
+        var objtrNodeDest = document.getElementById('trNodeDest');
+        var objtrNodeName = document.getElementById('trNodeName');
+        var objtrSubPath  = document.getElementById('trSubPath');
+        var objtrEltName  = document.getElementById('trEltName');
+        var objtrAisRef   = document.getElementById('trAisRef');
+        if (selValue == "DocMask") {
+          objtrNodeSkel.style.display = "none";
+          objtrNodeDest.style.display = "none";
+          objtrNodeName.style.display = "none";
+          objtrSubPath.style.display  = "none";
+          objtrEltName.style.display  = "none";
+          objtrAisRef.style.display   = "";
+        }
+        else {
+          objtrAisRef.style.display   = "none";
+          objtrNodeSkel.style.display = "";
+          objtrNodeDest.style.display = "";
+          objtrNodeName.style.display = "";
+          objtrSubPath.style.display  = "";
+          objtrEltName.style.display  = "";
+        }
+      }
+      function onSelChangeObjTyp() {
+        var selValue = document.forms.work.DATATYPESEL.value;
+        document.forms.work.DATATYPE.value  = document.forms.work.DATATYPESEL[selValue].getAttribute("csObjType");
+        document.forms.work.DBNAME.value    = document.forms.work.DATATYPESEL[selValue].getAttribute("csDBName");
+        document.forms.work.TABLENAME.value = document.forms.work.DATATYPESEL[selValue].getAttribute("csTableName");
+      }
+
+      function onSelChangeInterpreterB() {
+        var selValue = document.forms.work.INTERPRETERB.value;
+        var objINTERPRETERM = document.getElementById('INTERPRETERM');
+        if (selValue.indexOf("interpret:") == 0) {
+          objINTERPRETERM.style.display  = "none";
+          document.forms.work.INTERPRETERM.value = "";
+          document.forms.work.INTERPRETERE.value = "";
+        } else if (selValue.indexOf("interpretLk:") == 0) {
+          objINTERPRETERM.style.display  = "none";
+          document.forms.work.INTERPRETERM.value = "";
+          document.forms.work.INTERPRETERE.value = "";
+        } else if (selValue.indexOf("interpretJS:") == 0) {
+          objINTERPRETERM.style.display  = "none";
+          document.forms.work.INTERPRETERE.value = "";
+          document.forms.work.INTERPRETERE.value = "";
+        }else if (selValue.indexOf("class[") == 0) {
+          objINTERPRETERM.style.display  = "";
+          document.forms.work.INTERPRETERE.value = "]";
+        } else if (selValue.indexOf("class{") == 0) {
+          objINTERPRETERM.style.display  = "";
+          if (objINTERPRETERM.value == "") {
+            objINTERPRETERM.value = "es.cls.core.tools.Interpreter";
+          }
+          document.forms.work.INTERPRETERE.value = "}";
+        } else if (selValue.indexOf("nointer:") == 0) {
+          objINTERPRETERM.style.display  = "none";
+          document.forms.work.INTERPRETERM.value = "";
+          document.forms.work.INTERPRETERE.value = "";
+        } else {
+          objINTERPRETERM.style.display  = "none";
+          document.forms.work.INTERPRETERM.value = "";
+          document.forms.work.INTERPRETERE.value = "";
+        }
+      }
+      function onSelChangeSubPathInterpreterB() {
+        var selValue = document.forms.work.SUBPATHINTERPRETERB.value;
+        var objSUBPATHINTERPRETERM = document.getElementById('SUBPATHINTERPRETERM');
+        if (selValue.indexOf("interpret:") == 0) {
+          objSUBPATHINTERPRETERM.style.display  = "none";
+          document.forms.work.SUBPATHINTERPRETERM.value = "";
+          document.forms.work.SUBPATHINTERPRETERE.value = "";
+        } else if (selValue.indexOf("interpretLk:") == 0) {
+          objSUBPATHINTERPRETERM.style.display  = "none";
+          document.forms.work.SUBPATHINTERPRETERM.value = "";
+          document.forms.work.SUBPATHINTERPRETERE.value = "";
+        }else if (selValue.indexOf("interpretJS:") == 0) {
+          objSUBPATHINTERPRETERM.style.display  = "none";
+          document.forms.work.SUBPATHINTERPRETERE.value = "";
+          document.forms.work.SUBPATHINTERPRETERE.value = "";
+        } else if (selValue.indexOf("class[") == 0) {
+          objSUBPATHINTERPRETERM.style.display  = "";
+          document.forms.work.SUBPATHINTERPRETERE.value = "]";
+        } else if (selValue.indexOf("class{") == 0) {
+          objSUBPATHINTERPRETERM.style.display  = "";
+          if (objSUBPATHINTERPRETERM.value == "") {
+            objSUBPATHINTERPRETERM.value = "es.cls.core.tools.Interpreter";
+          }
+          document.forms.work.SUBPATHINTERPRETERE.value = "}";
+        } else if (selValue.indexOf("nointer:") == 0) {
+          objSUBPATHINTERPRETERM.style.display  = "none";
+          document.forms.work.SUBPATHINTERPRETERM.value = "";
+          document.forms.work.SUBPATHINTERPRETERE.value = "";
+        } else {
+          objSUBPATHINTERPRETERM.style.display  = "none";
+          document.forms.work.SUBPATHINTERPRETERM.value = "";
+          document.forms.work.SUBPATHINTERPRETERE.value = "";
+        }
+      }
+      function onSelChangeEltNameInterpreterB() {
+        var selValue = document.forms.work.ELTNAMEINTERPRETERB.value;
+        var objELTNAMEINTERPRETERM = document.getElementById('ELTNAMEINTERPRETERM');
+        if (selValue.indexOf("interpret:") == 0) {
+          objELTNAMEINTERPRETERM.style.display  = "none";
+          document.forms.work.ELTNAMEINTERPRETERM.value = "";
+          document.forms.work.ELTNAMEINTERPRETERE.value = "";
+        } else if (selValue.indexOf("interpretLk:") == 0) {
+          objELTNAMEINTERPRETERM.style.display  = "none";
+          document.forms.work.ELTNAMEINTERPRETERM.value = "";
+          document.forms.work.ELTNAMEINTERPRETERE.value = "";
+        }else if (selValue.indexOf("interpretJS:") == 0) {
+          objELTNAMEINTERPRETERM.style.display  = "none";
+          document.forms.work.ELTNAMEINTERPRETERE.value = "";
+          document.forms.work.ELTNAMEINTERPRETERE.value = "";
+        }else if (selValue.indexOf("class[") == 0) {
+          objELTNAMEINTERPRETERM.style.display  = "";
+          document.forms.work.ELTNAMEINTERPRETERE.value = "]";
+        } else if (selValue.indexOf("class{") == 0) {
+          objELTNAMEINTERPRETERM.style.display  = "";
+          if (objELTNAMEINTERPRETERM.value == "") {
+            objELTNAMEINTERPRETERM.value = "es.cls.core.tools.Interpreter";
+          }
+          document.forms.work.ELTNAMEINTERPRETERE.value = "}";
+        } else if (selValue.indexOf("nointer:") == 0) {
+          objELTNAMEINTERPRETERM.style.display  = "none";
+          document.forms.work.ELTNAMEINTERPRETERM.value = "";
+          document.forms.work.ELTNAMEINTERPRETERE.value = "";
+        } else {
+          objELTNAMEINTERPRETERM.style.display  = "none";
+          document.forms.work.ELTNAMEINTERPRETERM.value = "";
+          document.forms.work.ELTNAMEINTERPRETERE.value = "";
+        }
+      }
+
+      function doOnLoad() {
+        <if RuleId && RuleId != "-1">
+        <else>
+          window.parent.frames.IndexFrm.refresh();
+        </if>
+        var selValue = document.forms.work.RULEMODE.value;
+        var objtrNodeSkel = document.getElementById('trNodeSkel');
+        var objtrNodeDest = document.getElementById('trNodeDest');
+        var objtrNodeName = document.getElementById('trNodeName');
+        var objtrSubPath = document.getElementById('trSubPath');
+        var objtrEltName = document.getElementById('trEltName');
+        var objtrAisRef = document.getElementById('trAisRef');
+        if (selValue == "DocMask") {
+          objtrNodeSkel.style.display = "none";
+          objtrNodeDest.style.display = "none";
+          objtrNodeName.style.display = "none";
+          objtrSubPath.style.display = "none";
+          objtrEltName.style.display = "none";
+          objtrAisRef.style.display = "";
+        }
+        else {
+          objtrAisRef.style.display = "none";
+          objtrNodeSkel.style.display = "";
+          objtrNodeDest.style.display = "";
+          objtrNodeName.style.display = "";
+          objtrSubPath.style.display = "";
+          objtrEltName.style.display = "";
+        }
+        onSelChangeInterpreterB();
+        onSelChangeSubPathInterpreterB();
+        onSelChangeEltNameInterpreterB();
+      }
+      function ShowHelp(interpreter){
+      	var objInter = document.getElementById(interpreter);
+      	if(objInter.value=="interpretJS:"){
+      		loadPopup();
+      	}else if(objInter.value=="interpret:" || objInter.value=="interpretLk:" || objInter.value=="class[" || objInter.value=="class{"){
+      		loadPopupInterpret();
+      	}else{
+      		alert("${tr.NoInfo}")
+      	}
+      }
+    </SCRIPT>
+
+  </head>
+
+  <body onload="doOnLoad();">
+    <form id="work">
+      <p align="center">
+      <table align="center">
+        <tr>
+          <td>${tr.RuleName}</td>
+          <td><textarea id="NAME" name="NAME" type="text" rows="1" cols="50">${HDSDOM.hdsRulesObj.Rule.HRO_NAMECode._text}</textarea></td>
+          <td><!--${HDSDOM.hdsRulesObj.Rule.HRO_NAME._text}--></td>
+        </tr>
+        <tr>
+          <td>${tr.Mode}</td>
+          <td>
+              <input id="RULEMODE" name="RULEMODE" value="${HDSDOM.hdsRulesObj.Rule.HRO_MODE._text}" type="hidden"/>
+              <select id="RULEMODESEL" name="RULEMODESEL"  onChange="javascript:onSelChangeRuleMode();">
+                  <option value=""></option>
+                  <option value="Insert" <if HDSDOM.hdsRulesObj.Rule.HRO_MODE._text=="Insert">selected</if>>${tr.Insert}</option>
+                  <option value="Update" <if HDSDOM.hdsRulesObj.Rule.HRO_MODE._text=="Update">selected</if>>${tr.Update}</option>
+                  <option value="DocMask" <if HDSDOM.hdsRulesObj.Rule.HRO_MODE._text=="DocMask">selected</if>>${tr.RefDocsAIS}</option>
+              </select>
+          <td></td>
+        </tr>
+        <tr>
+          <td>${tr.SQLrule}</td>
+          <td><textarea id="SQLRULE" name="SQLRULE" type="text" rows="3" cols="50">${HDSDOM.hdsRulesObj.Rule.HRO_SQLRULE._text}</textarea></td>
+          <td></td>
+        </tr>
+        <tr id="trNodeSkel">
+          <td>${tr.RefFolder}</td>
+          <td id="NODESKELPATH"><b>${HDSDOM.hdsRulesObj.Rule.NODESKELPATH._text}</b></td>
+          <td>
+            <img src="images/xmledit/clear.gif" class="tlb" title="${tr.Clear}" unselectable="on" align="absmiddle" onclick="doClearRef();" />
+            <img onclick="javascript:fAssistant('NODESKEL');" src="images/assist_thes.gif" align="absBottom" />
+            <input id="NODESKEL" name="NODESKEL" value="${HDSDOM.hdsRulesObj.Rule.HRO_NODESKEL._text}" size="4" type="hidden" disabled/>
+          </td>
+        </tr>
+        <tr id="trNodeDest">
+          <td>${tr.FoldDest}</td>
+          <td id="NODEDESTPATH"><b>${HDSDOM.hdsRulesObj.Rule.NODEDESTPATH._text}</b></td>
+          <td>
+            <img src="images/xmledit/clear.gif" class="tlb" title="${tr.Clear}" unselectable="on" align="absmiddle" onclick="doClearDest();" />
+            <img onclick="javascript:fAssistant('NODEDEST');" src="images/assist_thes.gif" align="absBottom" />
+            <input id="NODEDEST" name="NODEDEST" value="${HDSDOM.hdsRulesObj.Rule.HRO_NODEDEST._text}" size="4" type="hidden" disabled/>
+          </td>
+        </tr>
+        <tr id="trNodeName">
+          <td>${tr.FolderName}</td>
+          <td><textarea id="NODENAME" name="NODENAME" type="text" rows="3" cols="50">${HDSDOM.hdsRulesObj.Rule.HRO_NODENAME.NodeName._text}</textarea></td>
+          <td>
+            <table>
+              <tr>
+                <td>
+                  <select id="SEPPATH">
+                    <option value="\" <if HDSDOM.hdsRulesObj.Rule.HRO_SEPPATH._text=="\\">selected</if> >\&nbsp;&nbsp;&nbsp;&nbsp;</option>
+                    <option value="/" <if HDSDOM.hdsRulesObj.Rule.HRO_SEPPATH._text=="/">selected</if> >/&nbsp;&nbsp;&nbsp;&nbsp;</option>
+                    <option value="-" <if HDSDOM.hdsRulesObj.Rule.HRO_SEPPATH._text=="-">selected</if> >-&nbsp;&nbsp;&nbsp;&nbsp;</option>
+                  </select>&nbsp; ${tr.Separator}
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <select id="INTERPRETERB" name="INTERPRETERB"  onChange="javascript:onSelChangeInterpreterB();">
+                      <option value=""></option>
+                      <option value="interpretJS:" <if HDSDOM.hdsRulesObj.Rule.HRO_NODENAME.InterpreterB._text=="interpretJS:">selected</if>>${tr.InterpretJS}</option>
+                      <option value="interpret:" <if HDSDOM.hdsRulesObj.Rule.HRO_NODENAME.InterpreterB._text=="interpret:">selected</if>>${tr.Interpret}</option>
+                      <option value="interpretLk:" <if HDSDOM.hdsRulesObj.Rule.HRO_NODENAME.InterpreterB._text=="interpretLk:">selected</if>>${tr.InterpretLk}</option>
+                      <option value="class[" <if HDSDOM.hdsRulesObj.Rule.HRO_NODENAME.InterpreterB._text=="class[">selected</if>>${tr.Class}</option>
+                      <option value="class{" <if HDSDOM.hdsRulesObj.Rule.HRO_NODENAME.InterpreterB._text=="class{">selected</if>>${tr.ClassMulti}</option>
+                      <option value="nointer:" <if HDSDOM.hdsRulesObj.Rule.HRO_NODENAME.InterpreterB._text=="nointer:">selected</if>>${tr.NoInter}</option>
+                  </select>
+                  <img  src="icons/icon16/documentinfo.gif" class="clsHelp" onClick="ShowHelp('INTERPRETERB')"/>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <input id="INTERPRETERM" name="INTERPRETERM" value="${HDSDOM.hdsRulesObj.Rule.HRO_NODENAME.InterpreterM._text}" />
+                  <input type="hidden" id="INTERPRETERE" name="INTERPRETERE" value="${HDSDOM.hdsRulesObj.Rule.HRO_NODENAME.InterpreterE._text}" />
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr id="trSubPath">
+          <td>${tr.SubPath}</td>
+          <td>
+            <textarea id="SUBPATH" name="SUBPATH" type="text" rows="3" cols="50">${HDSDOM.hdsRulesObj.Rule.HRO_PATH.SubPath._text}</textarea>
+          </td>
+          <td>
+            <table>
+              <tr>
+                <td>
+                  <select id="SUBPATHINTERPRETERB" name="SUBPATHINTERPRETERB"  onChange="javascript:onSelChangeSubPathInterpreterB();">
+                      <option value=""></option>
+                      <option value="interpretJS:" <if HDSDOM.hdsRulesObj.Rule.HRO_PATH.SubPathInterpreterB._text=="interpretJS:">selected</if>>${tr.InterpretJS}</option>
+                      <option value="interpret:" <if HDSDOM.hdsRulesObj.Rule.HRO_PATH.SubPathInterpreterB._text=="interpret:">selected</if>>${tr.Interpret}</option>
+                      <option value="interpretLk:" <if HDSDOM.hdsRulesObj.Rule.HRO_PATH.SubPathInterpreterB._text=="interpretLk:">selected</if>>${tr.InterpretLk}</option>
+                      <option value="class[" <if HDSDOM.hdsRulesObj.Rule.HRO_PATH.SubPathInterpreterB._text=="class[">selected</if>>${tr.Class}</option>
+                      <option value="class{" <if HDSDOM.hdsRulesObj.Rule.HRO_PATH.SubPathInterpreterB._text=="class{">selected</if>>${tr.ClassMulti}</option>
+                      <option value="nointer:" <if HDSDOM.hdsRulesObj.Rule.HRO_PATH.SubPathInterpreterB._text=="nointer:">selected</if>>${tr.NoInter}</option>
+                  </select>
+                  <img  src="icons/icon16/documentinfo.gif" class="clsHelp" onClick="ShowHelp('SUBPATHINTERPRETERB')"/>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <input id="SUBPATHINTERPRETERM" name="SUBPATHINTERPRETERM" value="${HDSDOM.hdsRulesObj.Rule.HRO_PATH.SubPathInterpreterM._text}" />
+                  <input type="hidden" id="SUBPATHINTERPRETERE" name="SUBPATHINTERPRETERE" value="${HDSDOM.hdsRulesObj.Rule.HRO_PATH.SubPathInterpreterE._text}" />
+                </td>
+              <tr>
+              </tr>
+                <td>
+                  <input type="checkbox" id="TRUNCPATH" name="TRUNCPATH" <if HDSDOM.hdsRulesObj.Rule.HRO_TRUNCPATH._text == "1">checked="checked"</if> />&nbsp;${tr.WithTroncatePath}
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr id="trEltName">
+          <td>${tr.EltName}</td>
+          <td>
+            <textarea id="ELTNAME" name="ELTNAME" type="text" rows="3" cols="50">${HDSDOM.hdsRulesObj.Rule.HRO_PATH.EltName._text}</textarea>
+          </td>
+          <td>
+            <table>
+              <tr>
+                <td>
+                  <select id="ELTNAMEINTERPRETERB" name="ELTNAMEINTERPRETERB"  onChange="javascript:onSelChangeEltNameInterpreterB();">
+                      <option value=""></option>
+                      <option value="interpretJS:" <if HDSDOM.hdsRulesObj.Rule.HRO_PATH.EltNameInterpreterB._text=="interpretJS:">selected</if>>${tr.InterpretJS}</option>
+                      <option value="interpret:" <if HDSDOM.hdsRulesObj.Rule.HRO_PATH.EltNameInterpreterB._text=="interpret:">selected</if>>${tr.Interpret}</option>
+                      <option value="interpretLk:" <if HDSDOM.hdsRulesObj.Rule.HRO_PATH.EltNameInterpreterB._text=="interpretLk:">selected</if>>${tr.InterpretLk}</option>
+                      <option value="class[" <if HDSDOM.hdsRulesObj.Rule.HRO_PATH.EltNameInterpreterB._text=="class[">selected</if>>${tr.Class}</option>
+                      <option value="class{" <if HDSDOM.hdsRulesObj.Rule.HRO_PATH.EltNameInterpreterB._text=="class{">selected</if>>${tr.ClassMulti}</option>                      
+                      <option value="nointer:" <if HDSDOM.hdsRulesObj.Rule.HRO_PATH.EltNameInterpreterB._text=="nointer:">selected</if>>${tr.NoInter}</option>
+                  </select>
+                  <img  src="icons/icon16/documentinfo.gif" class="clsHelp" onClick="ShowHelp('ELTNAMEINTERPRETERB')"/>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <input id="ELTNAMEINTERPRETERM" name="ELTNAMEINTERPRETERM" value="${HDSDOM.hdsRulesObj.Rule.HRO_PATH.EltNameInterpreterM._text}" />
+                  <input type="hidden" id="ELTNAMEINTERPRETERE" name="ELTNAMEINTERPRETERE" value="${HDSDOM.hdsRulesObj.Rule.HRO_PATH.EltNameInterpreterE._text}" />
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr id="trAisRef">
+          <td>${tr.AISrefMask}</td>
+          <td>
+            <input id="DOCREF" name="DOCREF" value="${HDSDOM.hdsRulesObj.Rule.HRO_REFDOC._text}" size="60" disabled/>
+            <img onclick="fAssistantDocRef('DOCREF')" src="images/assist_thes.gif" align="absBottom" />
+          </td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>${tr.HDSDB}</td>
+          <td>
+            <input id="DBNAME" name="DBNAME" value="${HDSDOM.hdsRulesObj.Rule.HRO_DBNAME._text}" disabled/>
+          </td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>${tr.ObjTableName}</td>
+          <td>
+            <input id="TABLENAME" name="TABLENAME" value="${HDSDOM.hdsRulesObj.Rule.HRO_TABLENAME._text}" disabled/>
+          </td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>${tr.Profile}</td>
+          <td>
+              <input id="DATATYPE" name="DATATYPE" value="${HDSDOM.hdsRulesObj.Rule.HRO_DATATYPE._text}" type="hidden"/>
+              <select id="DATATYPESEL" name="DATATYPESEL"  onChange="javascript:onSelChangeObjTyp();">
+                  <option csObjType="-1"
+                          csDBName="${inc#GetRecords?Template=${sd.hdsPrfPath}/templates/incDBName.htm&DbgTemplateName=no#}"
+                          csTableName=""
+                          csCategory=""
+                          value="0">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                  <assign i = 0>
+                  <foreach datatype in HDSDOM.hdsRulesObj.DataTypes.DataType>
+                    <if datatype.CATEGORY._text == "HDSDATA" || datatype.CATEGORY._text == "HDSNODE">
+                      <assign i = i + 1>
+                      <option csObjType="${datatype.DKEY._text}"
+                              csDBName="${datatype.ATTR_DBNAME._text}"
+                              csTableName="${datatype.ATTR_TABLENAME._text}"
+                              csCategory="${datatype.CATEGORY._text}"
+                              value="${i}" <if HDSDOM.hdsRulesObj.Rule.HRO_DATATYPE._text==datatype.DKEY._text>selected</if>>${datatype.LABEL._text}
+                      </option>
+                    </if>
+                  </foreach>
+              </select>
+          <td></td>
+        </tr>
+      </table>
+      <p align="center" style="margin-left:25%">      
+	      <a href="javascript:addRuleXmlHttp();" border="0" class="button"><span><img border="0" class="icon" src="icons/icon16/valid.gif">${tr.SubmitAdd}</span></a>
+	      <a href="javascript:document.forms.work.reset();" border="0" class="button"><span><img border="0" class="icon" src="icons/icon16/cancel.gif">${tr.Reset}</span></a>
+	      <a href="javascript:history.back();" border="0" class="button"><span><img border="0" class="icon" src="icons/icon16/undo.gif">${tr.Cancel}</span></a>
+      <!-- 
+        <input type="button" class="commandButton" value="${tr.Cancel}" title="${tr.Cancel}" onclick="history.back();" />&nbsp;&nbsp;
+        <input type="button" class="commandButton" value="${tr.Reset}" title="${tr.Reset}" name="resetCmd" onclick="document.forms.work.reset();" />&nbsp;&nbsp;
+        <input type="button" class="commandButton" value="${tr.SubmitAdd}" title="${tr.SubmitAdd}" onclick="addRuleXmlHttp();" />
+      -->
+      </p>
+
+        <input type="hidden" name="DBName" value="${DBName}" />
+        <input type="hidden" name="TableName" value="${TableName}" />
+        <input type="hidden" name="Action" value="InsertData" />
+        <input id="redirect" name ="redirect" type="hidden" value="GetRecords?Template=Records/frmIdents&DBName=${DataBase}&TableName=${TableName}" />
+      </p>
+    </form>
+
+    <form id="send" method="post" action="HDSUtilities">
+      <input id="HDSService" name ="HDSService" type="hidden" value="HDSRules" />
+      <input id="HDSDBName" name ="HDSDBName" type="hidden" value="${inc#GetRecords?Template=${sd.hdsPrfPath}/templates/incDBName.htm&DbgTemplateName=no#}" />
+      <input id="Template" name ="Template" type="hidden" value="${sd.hdsPrfPath}/templates/MngRuleObj.htm" />
+      <input id="ServiceName" name ="ServiceName" type="hidden" value="${ServiceName}" />
+      <input id="Command" name ="Command" type="hidden" value="" />
+      <input id="RuleId" name ="RuleId" type="hidden" value="" />
+      <input id="RuleName" name ="RuleName" type="hidden" value="" />
+      <input id="SQLRule" name ="SQLRule" type="hidden" value="" />
+      <input id="NodeName" name ="NodeName" type="hidden" value="" />
+      <input id="NodeSkel" name ="NodeSkel" type="hidden" value="" />
+      <input id="NodeDest" name ="NodeDest" type="hidden" value="" />
+      <input id="Path" name ="Path" type="hidden" value="" />
+      <input id="SepPath" name ="SepPath" type="hidden" value="" />
+      <input id="ObjDBName" name ="ObjDBName" type="hidden" value="" />
+      <input id="ObjTableName" name ="ObjTableName" type="hidden" value="" />
+      <input id="ObjDataType" name ="ObjDataType" type="hidden" value="" />
+      <input id="TruncPath" name ="TruncPath" type="hidden" value="0" />
+      <input id="RuleMode" name ="RuleMode" type="hidden" value="" />
+      <input id="AisRef" name ="AisRef" type="hidden" value="" />
+      <input id="redirect" name ="redirect" type="hidden" value="" />
+    </form>
+
+	<div id="popupHelp">
+		<a id="popupHelpClose">x</a>
+		<h1>${tr.Help}</h1>
+		<p id="HelpArea">
+			<ul  class="niceList">
+				<li>${tr.YouCanWriteJavaScriptInside}</li>
+				<li><a href="http://download.oracle.com/javase/6/docs/technotes/guides/scripting/programmer_guide/index.html#jstojava" target="_new">${tr.YouCanUseJavaApiInsite}</a></li>
+				<li>${tr.YouCanUseTheToolsLibProvidedByDefault,justAdd}<br>
+					<i>var tools= new Packages.es.cls.core.tools.interpreterTools.JSTools();</i>
+					<ol class="niceList">
+						<li>public String getSysDate(String format)</li>
+						<li>public String formatDate(Date date, String format)</li>
+						<li>public String tr(String strKeyWord)</li>
+						<li>public String se(String key, String defaultvalue)</li>
+						<li>public String se(String key)</li>
+						<li>public String sd(String key, String defaultValue)</li>
+						<li>public String sd(String key)</li>
+						<li>public UserAPI getCurrentUser() throws ESException </li>						
+					</ol>
+				</li>
+				<li>${tr.Examples} ${tr.FIELDxIsfoundFromTheFieldsValueUsing}$ { }<br>
+					<i>FIELD1.substr(0,1)+"/"+FIELD2+"/"+FIELD3</i><br/>
+					<i>FIELD1.substr(0,1)+"/"+tools.getSysDate("dd/MM/yyyy")</i><br/>
+					<i>FIELD1?FIELD1:"empty value"</i>
+					<i>if(FIELD1){FIELD1}else{"empty value"}</i>
+				</li>
+				<li>${tr.ToWorkWithYourApi,JustDefineItLikeTools}</li>
+				<li>${tr.YouCanHandleJavaObjectsAsReturn}
+					<br/>${tr.Example}
+					<br/><i>"FIELD1/FIELD2/"+tools.getCurrentUser().<b>getUser().getUserFirstName()</b></i>
+				</li>
+				<li>${tr.YouCanAlsoUse} Dollar($){variableName}	</li>
+			</ul>
+			
+		</p>
+	</div>
+	<div id="popupHelpInterpret">
+		<a id="popupHelpInterpretClose">x</a>
+		<h1>${tr.Help}</h1>
+		<p id="HelpArea">
+			<ul  class="niceList">
+				<li><b>concat(String1,String2, ...)</b><br/>${tr.InterpretConcat}</li>
+				<li><b>date(yyyyMMdd)</b><br/>${tr.InterpretDate}</li>
+				<li><b>date_format(StringDate,OldFormat,NewFormat)</b><br/>${tr.InterpretDateFormat}</li>
+				<li><b>first(String1,String2, ...)</b><br/>${tr.InterpretFirst}</li>
+				<li><b>text_substring(String,IndexBegin,IndexEnd)</b><br/>${tr.InterpretTextSubString}</li>
+				<li><b>&#36;{FieldName}</b><br/>${tr.InterpretField}</li>
+				<li><b>&#36;[NodeId]</b><br/>${tr.InterpretNodeId}</li>
+			</ul>
+		</p>
+	</div>
+
+  </body>
+</html>
+

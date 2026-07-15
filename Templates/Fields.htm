@@ -1,0 +1,2122 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.172.2.6 $ -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<meta name=vs_defaultClientScript content="JavaScript">
+<meta http-equiv="Content-Language" content="fr">
+<title>${tr.EverSuite} - ${tr.FieldList}</title>
+<if "${se.stylesheet}" == "blue.css">
+  <assign CSS = "default.css">
+<else>
+  <assign CSS = "${se.stylesheet}">
+</if>
+<link rel="stylesheet"  id="csslink" type="text/css" href="css/${CSS}" />
+<link rel="stylesheet" type="text/css" href="apps/core/css/frameset/toolbar_${CSS}" />
+<script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=apps/core/scripts/frameset/toolbar.js&CSS=${CSS}"></script>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/window.js"></SCRIPT>
+<script type="text/javascript" src="scripts/jquery/jquery-1.3.2.min.js"></script>
+<script type="text/javascript" src="scripts/Records/recordSetUtils.js"></script>
+
+
+<script>
+  n = (document.all)? false:true
+  var vRowIndex = 0;
+  var sysMouseX;
+  var sysMouseY;
+  var vDBTable = '${csTables.csTables.record.DBTABLE._text}';
+  var arrDisplayedCols;
+  var arrDeletedCols;
+  var descToSynchronize =  "${csTables.csTables.record.FIELDS.table.@DescToSynchronize._text}";
+  var vLastMenuDivID = "";
+  var vClickOnMenuDiv = false;
+
+  function fRemoveOneRow(pName)
+  {
+    var obj = document.getElementById('fields');
+    if (obj != null) {
+      var vIndex = fGetLastIndex(obj, pName);
+      if (vIndex > 0)
+        deleteOneRow(vIndex-1);
+    }
+  }
+
+  function fModifyOneRow(pName, pType)
+  {
+    var obj = document.getElementById('fields');
+    if (obj != null) {
+      var vIndex = fGetIndex(obj, pName);
+      if (vIndex > 0) {
+        var obj = document.getElementById("type_" + vIndex);
+        obj.value = pType;
+      }
+    }
+  }
+
+
+  function deleteOneRow(vPos) {
+    if (vPos == 'ROWINDEX')
+      vPos = vRowIndex - 1;
+
+    var curTBody = document.getElementById('fieldsBody');
+    var tabRows= curTBody.getElementsByTagName('TR');
+
+    if ( tabRows.length > 1 ) {
+        // Suppression ligne
+        curTBody.removeChild(tabRows[vPos]);
+
+    }
+    else {
+      // Tableau a une seule ligne
+      insertOneEmptyRow('ATEND');
+      curTBody.removeChild(tabRows[0]);
+    }
+    updateCellsId();
+  }
+
+
+  function removeOneRow(vPos) {
+    if (vPos == 'ROWINDEX')
+      vPos = vRowIndex - 1;
+    deleteOneRow(vPos);
+    fRenumAnPaintRows(0,1);
+    if (vPos == 0 )
+      vPos = 1;
+    document.getElementById('name_' + vPos).focus();
+  }
+
+  function setEmptyTableDesc(AskConfirm) {
+    var vResult = true;
+    if ( AskConfirm )
+         vResult = confirm("${tr.WantToClearTableDescriptionGrid}");
+    if ( vResult )  {
+      var newNode = insertOneRow('ATEND');
+      emptyOneRow(newNode);
+      var obj = document.getElementById('fields');
+      while ( obj.rows.length > 2) {
+        obj.deleteRow(1);
+      }
+      updateCellsId();
+        fRenumAnPaintRows(0,1);
+        document.getElementById('name_1').focus();
+      }
+  }
+
+
+  function fAddOneRow(pRow) {
+    var newNode = insertOneRow('ATEND');
+    // creation d'une colonne
+    var elementsToCopy = pRow.getElementsByTagName("INPUT");
+    var elementsToUpdate = newNode.getElementsByTagName("INPUT");
+    for (var j = 0; j < elementsToCopy.length; j++) {
+      var elt = elementsToUpdate[j];
+      var eltToCopy = elementsToCopy[j+1];
+      if (eltToCopy && elt) {
+        if (eltToCopy.name == elt.name) {
+          var objType = elt.getAttribute('type');
+          if (objType.toUpperCase() == 'TEXT')
+            elt.value = eltToCopy.value;
+          else if (objType.toUpperCase() == 'RADIO')
+            elt.checked = eltToCopy.checked;
+          else if ( objType.toUpperCase() == 'CHECKBOX')
+            elt.checked = eltToCopy.checked;
+        }
+      }
+    }
+  }
+
+  function evalPos (vPos) {
+    var ret = vPos;
+    var curTBody = document.getElementById('fieldsBody');
+    var tabRows= curTBody.getElementsByTagName('TR');
+    // Clonage de la premiere ligne
+    var newNode = tabRows[0].cloneNode(true);
+
+    if (vPos == 'ROWINDEX')
+        ret = vRowIndex;
+    if (vPos == 'ATEND')
+        ret = tabRows.length;
+    return ret;
+  }
+
+
+
+
+  function insertOneRow(vPos) {
+    var curTBody = document.getElementById('fieldsBody');
+    var tabRows= curTBody.getElementsByTagName('TR');
+    // Clonage de la premiere ligne
+    var newNode = tabRows[0].cloneNode(true);
+    vPos = evalPos (vPos);
+
+    if (vPos == tabRows.length  ) {
+      // Insere la ligne a la fin
+      curTBody.appendChild(newNode);
+    }
+    else {
+      // Insere la ligne au dessous
+        curTBody.insertBefore(newNode,tabRows[vPos]);
+    }
+    updateCellsId();
+    return newNode;
+  }
+
+  function emptyOneRow(row) {
+        // Mise a jour des valeurs de la ligne
+    var tabObjInput = row.getElementsByTagName('INPUT');
+    for (var i = 0; i < tabObjInput.length; i++) {
+      var obj = tabObjInput[i];
+      var objId = obj.getAttribute('id');
+      var objType = obj.getAttribute('type');
+
+      if (objType.toUpperCase() == 'TEXT') {
+        obj.value = '';
+      }
+      else if (objType.toUpperCase() == 'RADIO') {
+        obj.checked = false;
+        obj.disabled = false;
+      }
+      else if ( objType.toUpperCase() == 'CHECKBOX') {
+        obj.checked = false;
+        obj.disabled = false;
+      }
+    }
+  }
+  function insertOneEmptyRow(vPos) {
+    var evaluatePos = evalPos(vPos);
+    var newNode = insertOneRow(vPos);
+    emptyOneRow(newNode);
+    fRenumAnPaintRows(1,0);
+    document.getElementById('name_' + (evaluatePos+1)).focus();
+  }
+
+  function removeOneRow(vPos) {
+    if (vPos == 'ROWINDEX')
+      vPos = vRowIndex - 1;
+
+    var curTBody = document.getElementById('fieldsBody');
+    var tabRows= curTBody.getElementsByTagName('TR');
+
+    if ( tabRows.length > 1 ) {
+        // Suppression ligne
+        curTBody.removeChild(tabRows[vPos]);
+    }
+    else {
+      // Tableau a une seule ligne
+      insertOneEmptyRow('ATEND');
+      curTBody.removeChild(tabRows[0]);
+    }
+    updateCellsId();
+    fRenumAnPaintRows(0,1);
+    if (vPos == 0 )
+      vPos = 1;
+    document.getElementById('name_' + vPos).focus();
+  }
+
+
+  function updateCellsId()  {
+    var tab = document.getElementById('fields');
+    var nbr = tab.rows.length;
+
+    for (var i = 1; i < nbr; i++) {
+      var obj = tab.rows[i];
+      modifyRowIds(obj, i);
+    }
+  }
+
+  function modifyRowIds(obj, idx) {
+    var inputIdsToModify = obj.getElementsByTagName("INPUT");
+    for (var j=0; j<inputIdsToModify.length; j++)
+      modifyOneId(inputIdsToModify[j], idx);
+  }
+
+  function modifyOneId(elt, rowIndex) {
+    var elementId = elt.getAttribute("id");
+    var idx = elementId.indexOf("_");
+    if (idx > -1) {
+      var elementName = elementId.substring(0, idx);
+      elt.setAttribute("id" ,elementName + "_" + rowIndex);
+    }
+  }
+
+
+
+
+
+  function fModifyOneCell(RowName, ColName, SetValue)
+  {
+    var obj = document.getElementById('fields');
+    var vIndex = fGetIndex(obj, RowName);
+    if (vIndex > 0) {
+      var Elt = fGetEltOfACell (obj, vIndex, ColName);
+      if (Elt != null)
+        Elt.value = SetValue;
+    }
+  }
+
+  function fSetMin ()
+  {
+    // Recherche si la colonne min est renseign&eacute;e
+    vTab = document.getElementById('fields');
+    var vValue = "";
+    for (i=1; i < vTab.rows.length; i++) {
+      vValue = fgetValueOfCell(i, "min")
+      if (vValue !="")
+        break;
+    }
+    //Si non renseign&eacute;e...
+    if (vValue =="")
+    {
+      var obj = document.forms.work.UniqueKeyField;
+      if (obj)
+      {
+        var vRowName = obj.value;
+        var vSetValue = "1";
+        var vColName = "min";
+        fModifyOneCell(vRowName, vColName, vSetValue)
+      }
+    }
+  }
+
+  function fRenumAnPaintRows(nAdd, nRemove)
+  {
+    var tab = document.getElementById('fields');
+    var nbr = tab.rows.length;
+    var vOrder=1;
+    // array containing inputs for ordering fields
+    var oOrderInputs = new Array();
+    var iOrderLength = 0;
+
+    for (var i = 1; i < nbr; i++) {
+      if (nRemove > 0  || nAdd > 0 ) {
+        var className=i%2==0?"":"alternation";
+        fmodifyRowBG (tab.rows[i], className);
+      }
+      var obj = tab.rows[i];
+
+      var inputIdsToModify = obj.getElementsByTagName("INPUT");
+
+      // put in the correct array index
+      for (var j=0; j<inputIdsToModify.length; j++) {
+        if (inputIdsToModify[j].getAttribute("id").indexOf("order_")>-1) {
+          var k=iOrderLength;
+          while ((k>0) && (Number(inputIdsToModify[j].value) < Number(oOrderInputs[k-1].value))) {
+            oOrderInputs[k] = oOrderInputs[k-1];
+            k=k-1;
+          }
+          oOrderInputs[k] = inputIdsToModify[j];
+          iOrderLength++;
+        }
+      }
+    }
+    //incrementing orders when having orders with the same value
+    for (var j=0; j<iOrderLength; j++){
+        if ((j+1)<iOrderLength && oOrderInputs[j].value == oOrderInputs[j+1].value){
+            for (var k = j+1; k < iOrderLength; k++){
+                oOrderInputs[k].value++;
+                if ((k+1)<iOrderLength && oOrderInputs[k].value < oOrderInputs[k+1].value){
+                       break;
+                }
+            }
+        }
+    }
+    fGestIDMenuDiv();
+  }
+
+
+  function fRePaintRows()
+  {
+    var obj = document.getElementById('fields');
+    var nbr = obj.rows.length;
+    for (var i = 1; i < nbr; i++) {
+        var className=i%2==0?"":"alternation";
+        fmodifyRowBG (obj.rows[i], className);
+    }
+    fGestIDMenuDiv();
+  }
+
+
+  function fMAJ(nAdd, nRemove)
+  {
+    if (nAdd > 0 || nRemove >0) {
+      fRenumAnPaintRows(nAdd, nRemove);
+      //fSetFields();
+    }
+  }
+
+
+  function fGetIndex(obj, pName, bLast)
+  {
+    var nbr = obj.rows.length;
+    //var nbc = obj.rows[1].cells.length;
+    var vIndex = -1;
+    for (var i = 1; i < nbr; i++) {
+      var obj = document.getElementById("name_" + i);
+      if (obj.value == pName) {
+        vIndex=i;
+        if (!bLast)
+          break;
+      }
+    }
+    return vIndex;
+  }
+
+
+
+  function fGetLastIndex(obj, pName)
+  {
+    return fGetIndex(obj, pName, true);
+  }
+
+
+
+  function doKeyUp2(event)  {
+    var tab = this;
+    if (event == undefined)
+      event = window.event;
+    //CTRL+INSERT
+    if (event.keyCode == 45)
+      insertOneEmptyRow('ROWINDEX');
+    //CTRL+SUPPR
+    if ((event.keyCode == 46) && (event.ctrlKey == true))
+      removeOneRow('ROWINDEX');
+
+    if ((event.keyCode == 85) && (event.ctrlKey == true)) {
+      fUpperCase();
+    }
+  }
+
+
+
+
+  function getValueOf(obj)
+  {
+    var vResult="";
+    if (obj.tagName == 'INPUT' && (obj.type == 'checkbox' || obj.type == 'radio') ) {
+        var vCheck = "checked";
+        var vUnCheck = "unchecked";
+        if (obj.getAttribute('csCheck') && obj.getAttribute('csUnCheck')) {
+          vCheck = obj.getAttribute('csCheck');
+          vUnCheck = obj.getAttribute('csUnCheck');
+        }
+        if (obj.checked)
+          vResult = vCheck;
+        else
+                vResult = vUnCheck;
+    }
+    else
+      vResult = obj.value;
+
+    return vResult;
+  }
+
+<if "${hasRight(CORE_TABLES.MANAGETABLE,core,user,${se.usercode})}" == "yes" >
+  function ExportTableXml() {
+    window.open('ESAUtilities?ESAService=Views&Command=ExportTableXml&Template=/apps/core/templates/esa/res.htm&DBName=${csTables.csTables.record.DBNAME._text}&TBName=${csTables.csTables.record.TABLENAME._text}','_blank');
+  }
+</if>
+  
+  var _lastSavedView = "${csTables.csTables.record.TABLENAME._text}";
+  function sendFieldsData()
+  {
+      var currentViewName = document.forms.work.TableName.value ;
+      if(currentViewName!= "${csTables.csTables.record.TABLENAME._text}" && currentViewName!=_lastSavedView){
+          var url = "ESAUtilities?";
+          url += "ESAService=Views";
+          url += "&Command=checkViewName";
+          url += "&DBName=${DBName}&TableName="+currentViewName+"&DBTable=${csTables.csTables.record.DBTABLE._text}";
+
+          var xmlHttp = XmlHttp.create();
+          xmlHttp.open("POST", url, true);
+          xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+          xmlHttp.setRequestHeader('charset', 'UTF-8');
+          xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+          xmlHttp.send(null);
+
+          var vResponse = null;
+          xmlHttp.onreadystatechange = function () {
+            if (xmlHttp.readyState == 4) {
+              vResponse = xmlHttp.responseText;
+              
+              if ( vResponse != null )  {
+                if (vResponse.toUpperCase().indexOf("WARNING") != -1){
+                     document.getElementById("viewnameError").style.display = "";
+                     alert("${tr.ViewNameAlreadyExist}");
+                }else{
+                    document.getElementById("viewnameError").style.display = "none";
+                    sendData();
+                    
+                }
+              }
+            }
+         }
+      }else{
+          sendData();
+      }
+  } // function
+  
+  function sendData(){
+      fSetFulltextModify();
+        var xml = '';
+        var obj = '';
+        var vForm = document.forms.work;
+        var vContinue = 0;
+        var bAskForEncryption=false;
+        xml = '${sd.Def_XmlHeader}\n';
+        xml += '<table AccessDataSource="';
+        xml += "${csTables.csTables.record.FIELDS.table.@AccessDataSource._text}";
+        xml += '" TableExists="';
+        xml += "${csTables.csTables.record.FIELDS.table.@TableExists._text}";
+        xml += '" DescToSynchronize="';
+        xml += descToSynchronize;
+        xml += '" DocsDBName="';
+        xml += document.getElementById ("DocsDBName").value;
+        xml += '">\n';
+        var tabFields = document.getElementById('fields');
+        for (var i=1; i < tabFields.rows.length; i++) {
+          window.status = 'Line ' + i;
+          xml = xml + '  <field>\n'
+          var oneRow = tabFields.rows[i];
+          var values = oneRow.getElementsByTagName("INPUT");
+          for (var j=0; j < values.length; j++) {
+            obj = values[j];
+            if (obj) {
+              var vName = obj.name;
+              var vValue = getValueOf(obj);
+              xml = xml + '    <' + vName + '>' + vValue + '</' + vName + '>\n';
+              //Test si au moins un champ 'min' est renseign&eacute;
+              if (vName =="min"){
+                //var formTypeValue = document.getElementById("formType_" + i).firstChild.nodeValue;
+                //xml = xml + '    <formType>' + formTypeValue + '</formType>\n';
+                if (vValue != "" && vContinue == 0) {
+                  vContinue = 1;
+                }
+                // si c'est un champ min : or récupère le sort_order
+                if (vValue != "") {
+                    var img_elt = document.getElementById('sortorder_'+ i);
+                    var sort_order = "";
+                    if(img_elt){
+                        var sort_order = img_elt.getAttribute('order');
+                    }               
+                    xml = xml + '    <min_sort_order>' + sort_order + '</min_sort_order>\n';
+                }
+                else {
+                    xml = xml + '    <min_sort_order/>\n';
+                }
+              }else   if (vName =="control"){
+                 var oldvalue=obj.getAttribute("csvalue");
+                 var oldenc=getEncryptionDeposit(oldvalue);
+                 var newenc=getEncryptionDeposit(vValue);
+                 if(oldenc!=newenc){
+                    bAskForEncryption=true;
+                 }
+                
+              }
+            }
+
+          }
+          xml = xml + '  </field>\n';
+        } // for (i...)
+        xml = xml + '</table>\n';
+
+        if (vContinue == 1) {
+          document.forms.send.DataBase.value = vForm.DataBase.value;
+          document.forms.send.TableName.value = vForm.TableName.value;
+          document.forms.send.DBTable.value = vForm.DBTable.value;
+          document.forms.send.Description.value = vForm.Description.value;
+          document.forms.send.UniqueKeyField.value = vForm.UniqueKeyField.value;
+          document.forms.send.QueryMaxRows.value = vForm.QueryMaxRows.value;
+          
+          document.forms.send.CompView.value = getCompView();
+          document.forms.send.SupInfo.value = getSupInfo();
+
+          document.forms.send.UseCounter.value = getValueOf(vForm.UseCounter);
+          document.forms.send.VersionCtrl.value = getValueOf(vForm.VersionCtrl);
+          <if csTables.csTables.record.DBTABLE._text == csTables.csTables.record.TABLENAME._text>
+            document.forms.send.FullTextIndex.value =  vForm.FullTextIndex.value;
+          <else>
+            document.forms.send.FullTextIndex.value =  "";
+          </if>
+          document.forms.send.InternalInc.value = getValueOf(vForm.InternalInc);
+          document.forms.send.Prefix.value = getValueOf(vForm.Prefix);
+          document.forms.send.Documents.value = getValueOf(vForm.Documents);
+
+          document.forms.send.MasterTable.value = document.getElementById("MasterTable").value;
+          document.forms.send.RelatedKey.value  = document.getElementById("RelatedKey").value;
+          document.forms.send.Content.value = xml;
+          
+          if(bAskForEncryption && confirm("process encryption changes in the database?")){
+             document.forms.send.ProcessEncChanges.value=true;
+          }
+          
+          
+          window.status = '';
+          <if Mode == "view" || Mode =="CreateTable">
+
+             document.forms.send.Redirect.value  = "ShowPage?DBName=${DBName}&TableName=${csTables.csTables.record.TABLENAME._text}&ServletName=UpdateSqlTableDesc&DBTable="+ vDBTable+"&Target=main&Template=apps/core/templates/wzd/declaration/frmfields.htm" ;
+          </if>
+          document.forms.send.submit();
+          _lastSavedView = document.forms.send.TableName.value;
+        }
+        else
+          alert ("${tr.MandatoryOneMinField}");
+  }
+
+  function getCompView() {
+      var compview = "";
+      var cvtablename = document.getElementById("CompViewTableName").value;
+      if (cvtablename) {
+          compview += "TableName:" + cvtablename;
+
+          var cvukField = document.getElementById("CompViewUKField").value;
+          if (cvukField) {
+              compview += ";UKField:" + cvukField;
+          }
+      }
+      return compview;
+  }
+  
+
+  function initCompView() {
+      var compview = "";
+      var compview = document.getElementById("CompView").value;
+      var params = compview.split(";");
+      for (var i=0; i<params.length; i++) {
+          var pairs = params[i].split(":");
+          if (pairs.length == 2 ) {
+              var obj = document.getElementById("CompView" + pairs[0]);
+              if (obj) {
+                  obj.value = pairs[1];
+              }
+          }
+      }  
+  }
+
+    function getEncryptionDeposit(controlVal){
+         var enc="";
+         if(controlVal){
+             var idx=controlVal.indexOf("encryption")
+             if(idx>=0){
+                controlVal=controlVal.substring(idx+11);
+                idx=controlVal.indexOf(";");
+                if(idx>0){
+                    enc=controlVal.substring(0,idx);
+                }else{
+                    enc=controlVal;
+                }
+             }
+         }
+         return enc;
+    }
+
+  function getSupInfo() {
+    var xml = '';
+    xml += getIndexer();
+    xml += getSigParams();
+    xml+= getRecordsPaging();
+    
+    if (xml) {
+      xml = '${sd.Def_XmlHeader}\n<metadata>\n'+xml+'</metadata>';
+    }
+    return xml;
+  }
+  
+  function getRecordsPaging() {
+  
+    var xml='';
+    var recordsCount='';
+    var obj = document.getElementById('supInfo.recordsPaging');
+    if(obj!=null && !obj.checked ){
+      xml += '<recordsPaging>no</recordsPaging>\n';
+    }
+    return xml;
+  }
+
+  function getIndexer() {
+    var xml = '';
+    var inderxerName = "";
+    var indexerIncdoc = "";
+    var indexerAnnot  = "";
+    var extractEntities  = "";
+    var obj = document.getElementById('supInfo.indexer.name');
+    if (obj != null) {
+      inderxerName = obj.value;
+    }
+    obj = document.getElementById('supInfo.indexer.incdoc');
+    if (obj != null) {
+      indexerIncdoc = obj.value;
+    }
+    obj = document.getElementById('supInfo.indexer.indexannots');
+    if (obj != null) {
+      indexerAnnot = obj.value;
+    }
+    obj = document.getElementById('supInfo.indexer.extractEntities');
+    if (obj != null) {
+      extractEntities = obj.value;
+    }
+    if (inderxerName) {
+      xml += '<indexer>\n';
+      xml += '<name>'  + inderxerName + '</name>\n';
+      xml += '<incdoc>'  + indexerIncdoc + '</incdoc>\n';
+      xml += '<indexannots>'  + indexerAnnot + '</indexannots>\n';
+      xml += '<extractEntities>'  + extractEntities + '</extractEntities>\n';
+      xml += '</indexer>\n';
+    }
+    
+    return xml;
+  }
+
+  function getSigParams() {
+      var xml = '';
+      var sigdatamoduleprefix = document.getElementById("supInfo.signature.moduleprefix").value;
+      if (sigdatamoduleprefix) {
+        xml += '<signature>\n';
+        xml += '<moduleprefix>'  + sigdatamoduleprefix + '</moduleprefix>\n';
+        xml += '</signature>\n';
+      }
+      return xml;
+  }
+
+  function  showHide(objId) {
+    var obj = document.getElementById(objId);
+    if (obj.style.display == "none")
+      obj.style.display = "block";
+    else
+      obj.style.display = "none";
+  }
+
+  function fSaisieCtrl()
+  {
+    var objName = document.getElementById("name_" +vRowIndex);
+    var vReturnField = objName.value
+    var objDesc = document.getElementById("desc_" +vRowIndex);
+    var objControl = document.getElementById("control_" +vRowIndex);
+    var objMulti = document.getElementById("multi_" +vRowIndex);
+    var objType = document.getElementById("type_" +vRowIndex);
+    var vValue = objControl.value;
+    var vMulti = objMulti.checked;
+    vUrl = 'GetRecords?Template=Control/ControlesManagement&DestDBName=${DBName}&DestTableName=${TblName}';
+    vUrl +='&RField=' + vReturnField;
+    vUrl +='&RFieldDesc=' + escape(objDesc.value)
+    vUrl +='&RFieldType=' + objType.value
+    vUrl +='&csMulti=' + vMulti;
+    vUrl +='&RowIndex=' + vRowIndex;
+    
+    //vUrl += fGetParam(objControl);
+    vUrl += "&Controles=" + escape(getControlValue(objControl));
+    //alert(vUrl);
+    var win = window.open(vUrl,null,"resizable=yes, toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=800, height=650, left=40, top=40");
+  }
+
+  function fGetParam(obj)
+  {
+    var sRet = "";
+    var vValue = obj.value;
+    var vValues = vValue.split(':');
+    var n = vValues.length;
+    if (n > 0)
+    {
+      sRet="&Control="+vValues[0];
+      switch (vValues[0])
+      {
+        case "date":
+        case "time":
+          if (n>1)
+            sRet+="&Params=Mode="+vValues[1];
+        break;
+        case "default":
+        case "force":
+          if (n>1)
+            sRet+="&Params=Val="+vValues[1];
+        break;
+        default:
+          if (n>1)
+          {
+            var strParams=vValues[1];
+            if (strParams != '')
+            {
+              strParams = strParams.replace(/Template=/, 'SearchTemplate=');
+              sRet+="&Params="+strParams;
+            }
+          }
+        break;
+      }
+    }
+    return sRet;
+  }
+
+  function fSetFields() {
+    var obj = document.getElementById('fields');
+    var objUKF = document.forms.work.UniqueKeyField;
+    var objRK = document.forms.work.RelatedKey;
+    if (obj && objUKF && objRK)
+    {
+      var vUKFvalue = fDeleteOptions(objUKF);
+      var vRKvalue = fDeleteOptions(objRK);
+      fAddOption (objRK, "Aucun", "");
+      var nbr = obj.rows.length;
+      var nbc = obj.rows[1].cells.length;
+      for (var i = 1; i < nbr; i++) {
+        var vName = fgetValueOfCell (i, "name");
+        var vType = fgetValueOfCell (i, "type");
+        fAddOption (objRK, vName, vName, vRKvalue);
+          fAddOption (objUKF, vName, vName, vUKFvalue);
+      }
+    }
+  }
+
+  function fgetValueOfCell(prow, pname)
+  {
+    var sRet="";
+    obj = document.getElementById(pname+"_" + prow);
+    if (obj)
+      sRet = obj.value;
+    return sRet;
+  }
+
+  function fUpperCase() {
+    var vCol = document.getElementsByName('name');
+    for (var i = 0; i < vCol.length; i++) {
+      var vElt = vCol[i];
+      vElt.value = vElt.value.toUpperCase();
+    }
+  }
+
+  function fShowListIndex(obj){
+    var element = document.getElementById("ListIndex");
+    if (obj) {
+      if (obj.checked){
+        element.style.display = "";
+      }else{
+        element.style.display = "none";
+      }
+    }
+     // Afficher la case Liste des Index
+     // retenir le FT_INDEX_PATH : chemin de l'index pour Lucene
+     // variable ??  ${se.FTIndexPath}
+  }
+
+
+  function fSetFulltext()  {
+    var obj = document.getElementById('ListIndex');
+    if (obj) {
+      var vTableName = '${csTables.csTables.record.TABLENAME._text}';
+      if ( vTableName != vDBTable){
+        obj.style.display = "none";
+      }else{
+        obj.style.display = "";
+      }
+    }
+  }
+
+  function fSetFulltextModify()  {
+    var obj = document.getElementById('ListIndex');
+    if (obj) {
+      var vTableName = document.getElementById('TableName').value;
+      if ( vTableName != vDBTable){
+        obj.style.display = "none";
+        document.getElementById("FullTextIndex").value = "";
+      }else{
+        obj.style.display = "";
+      }
+    }
+  }
+
+
+  // Gestion de l'affichage des colonnes
+  var vSessFieldsGestCols = "${se.FieldsGestCols}";
+
+
+  // Application de la variable de session
+  function applySessionColsStatut()  {
+    if (vSessFieldsGestCols != "") {
+      var vArrayCols = vSessFieldsGestCols.split(';');
+      for (i=0; i< vArrayCols.length ; i++)  {
+        var vOneCol = vArrayCols[i].split('|');
+        if ( vOneCol.length == 2) {
+          showHideOneCol(vOneCol[0], vOneCol[1]);
+        }
+      }
+    }
+    document.getElementById('tabFields').style.display = '';
+  }
+
+
+  // Fonction d'enregistrement de la variable de session FieldsGestCols
+  function updateVarSession()  {
+    vSessFieldsGestCols = escape(vSessFieldsGestCols);
+
+    var url = "SetAttribute?";
+    url += "Name=FieldsGestCols";
+    url += "&Value=" + vSessFieldsGestCols;
+    url += "&TemplateError=ExceptionMessage";
+
+    var xmlHttp = XmlHttp.create();
+    xmlHttp.open("POST", url, true);
+    xmlHttp.send(null);
+
+    var vResponse = null;
+    xmlHttp.onreadystatechange = function () {
+      if (xmlHttp.readyState == 4) {
+        vResponse = xmlHttp.responseText;
+        if ( vResponse != null )  {
+          if (vResponse.toUpperCase().indexOf("ERROR") != -1)
+            displayErrorMessage(xmlHttp.responseText);
+        }
+      }
+    }
+  }
+
+
+  function getColsDisplayStyle()  {
+    var elList;
+    var vDisplayStyle = "";
+    var cnt1 = 0;
+    var cnt2 = 0;
+
+    arrDisplayedCols = new Array();
+    arrDeletedCols = new Array();
+    elList = document.getElementsByTagName("TH");
+    vSessFieldsGestCols = "";
+
+    for (var i = 0; i < elList.length; i++)  {
+      var colLabel = elList[i].getAttribute("colLabel");
+      if (colLabel) {
+        var vDisplayStyle = elList[i].style.display;
+        var elementId = elList[i].id;
+        var colId = "";
+        var idx = elementId.indexOf("_");
+        if (idx > -1) {
+          colId = elementId.substring(idx+1);
+        }
+        if (vDisplayStyle == "none" ) {
+          arrDeletedCols[cnt2++] = colLabel + "¤" + colId;
+          vSessFieldsGestCols += colId + "|none;";
+        }
+        else {
+          arrDisplayedCols[cnt1++] = colLabel + "¤" + colId;
+          vSessFieldsGestCols += colId + "|;";
+        }
+      }
+    }
+    arrDisplayedCols.sort();
+    arrDeletedCols.sort();
+    updateVarSession();
+  }
+
+
+  function updateMenuDivColsHTMLCode(cellID,arrCols, displayStyle)  {
+    var strHTML ="";
+    for (var i = 0; i < arrCols.length; i++)  {
+      var vValues = arrCols[i].split('¤');
+      strHTML += "<div class='MenuElt' style='width:100' value='" + vValues[1] + "'"
+      +" onmouseover='doMouseOverMenuElt(this);' onmouseout='doMouseOutMenuElt(this);'"
+      +" onclick='doOnClickMenuEltCols(this, \"" + displayStyle + "\");'>" + vValues[0] + "</div>";
+    }
+    document.getElementById(cellID).innerHTML = strHTML;
+  }
+
+
+  function fInitWinList() {
+    getColsDisplayStyle();
+    updateMenuDivColsHTMLCode("MnuDeletedCols",arrDeletedCols, "");
+    updateMenuDivColsHTMLCode("MnuDisplayedCols",arrDisplayedCols, "none");
+  }
+
+  function fAllCols(action) {
+    var arrCols = new Array();
+    if (action == 'none')
+      arrCols = arrDisplayedCols;
+    else
+      arrCols = arrDeletedCols;
+    for (var i = 0; i < arrCols.length; i++)  {
+      var vValues = arrCols[i].split('¤');
+      showHideOneCol(vValues[1], action);
+    }
+    fInitWinList();
+  }
+
+  function  doOnClickMenuEltCols(menuElt,action) {
+    var colId = menuElt.getAttribute("value");
+    showHideOneCol (colId,action);
+    fInitWinList();
+  }
+
+  function showHideOneCol(colId, action) {
+    var objHead = document.getElementById("head_" + colId);
+    if(objHead){
+    objHead.style.display=action;
+    var tab = document.getElementById('fields');
+    var nbr = tab.rows.length;
+    for (var i = 1; i < nbr; i++) {
+      var obj = document.getElementById(colId + "_" + i);
+      var objCol = obj.parentNode;
+      objCol.style.display=action;
+    }
+  }
+  }
+
+  function openWinCols()  {
+    winList['WndDiv'].close();
+    winList['WndDiv'].open();
+    var vWin = document.getElementById('WndDiv');
+    vWin.style.position = 'absolute';
+    vWin.style.left = sysMouseX  - parseInt(vWin.style.width);
+
+    var vMsgHeight = 0;
+    var vMsg = document.getElementById('msg');
+    if ( vMsg.style.display != 'none')
+      vMsgHeight = parseInt(vMsg.style.height);
+    vWin.style.top = sysMouseY - vMsgHeight - 27;
+  }
+
+
+  // Fonctions de gestion de l'affichage des MenuDiv
+
+
+
+  function findPosX(obj)
+  {
+    var curleft = 0;
+    if (obj.offsetParent)
+    {
+        while (obj.offsetParent)
+        {
+            curleft += obj.offsetLeft;
+            obj = obj.offsetParent;
+        }
+    }
+    else if (obj.x)
+        curleft += obj.x;
+    return curleft;
+  }
+
+  function findPosY(obj)
+  {
+    var curtop = 0;
+    if (obj.offsetParent)
+    {
+        while (obj.offsetParent)
+        {
+            curtop += obj.offsetTop
+        obj = obj.offsetParent;
+        }
+    }
+    else if (obj.y)
+        curtop += obj.y;
+    return curtop;
+  }
+
+
+  // Fonctions de gestion de l'affichage des MenuDiv
+  function showMenuDiv(obj, menuDivName) {
+    var objParent = obj.parentNode;
+    var objInput = objParent.getElementsByTagName('INPUT')[0];
+    var vMenuDiv = document.getElementById(menuDivName);
+    var MenuDivID = vMenuDiv.id;
+    vMenuDiv.style.position = 'absolute';
+    vMenuDiv.style.left = findPosX(objInput) + "px";
+    vMenuDiv.style.top =  findPosY(objInput)+ obj.offsetHeight + 4 + "px";
+    vMenuDiv.style.width = objInput.offsetWidth - (n?2*2:0) + "px";
+    vMenuDiv.style.display = '';
+
+    //Gestion affichage des MenuDiv
+    if ( vLastMenuDivID == MenuDivID ) vLastMenuDivID = ''; // cas d'un autre clic sur le même MenuDivID
+    if ( vLastMenuDivID != '' ) MenuDivID = "|" + MenuDivID ;
+    vLastMenuDivID = vLastMenuDivID + MenuDivID;
+    vClickOnMenuDiv = true;
+  }
+
+
+  function doMouseOverMenuElt(menuElt) {
+    if (menuElt.className == 'MenuElt') {
+      var vBL = menuElt.style.borderRightWidth;
+      menuElt.style.backgroundColor = '#E0E0E0';
+    }
+  }
+
+
+  function doMouseOutMenuElt(menuElt){
+    if (menuElt.className == 'MenuElt') {
+      var vBL = menuElt.style.borderRightWidth;
+//      menuElt.style.border = '1px solid window';
+      menuElt.style.backgroundColor = 'transparent';
+    }
+  }
+
+
+  function  doOnClickMenuElt(menuElt) {
+    var eltValue = menuElt.getAttribute("value");
+    if (eltValue || eltValue == "") {
+      var menuDiv= menuElt.parentNode;
+      menuDiv.style.display='none';
+      var menuID = menuDiv.getAttribute('id');
+      var inputID = menuID.replace('Mnu','');
+      var obj = document.getElementById(inputID);
+      if (obj)
+        obj.value = eltValue;
+    }
+      doMouseOutMenuElt(menuElt);
+  }
+
+  function doOnClickOnMenuDiv() {
+   vClickOnMenuDiv = true;
+  }
+
+
+  // Menus des Objets - FormTypes
+  function  doOnClickMenuEltFormTypes(menuElt) {
+    var eltValue = menuElt.getAttribute("value");
+    if (eltValue || eltValue == "") {
+      var menuDiv= menuElt.parentNode;
+      menuDiv.style.display='none';
+      var inputID = "formType_" + vRowIndex;
+      var obj = document.getElementById(inputID);
+      if (obj)
+        obj.value = eltValue;
+    }
+      doMouseOutMenuElt(menuElt);
+  }
+
+
+
+
+
+  function fGestIDMenuDiv()  {
+    var tab = document.getElementById('fields');
+    var nbr = tab.rows.length;
+
+    for (var i = 1; i < nbr; i++) {
+      var obj = tab.rows[i];
+      modifyRowIds(obj, i);
+    }
+  }
+
+  function doOnkeyupOnDocument(event)  {
+    // Touches Echap (27) et Tab ou Alt+Tab (9) permettent de masquer l'eventuel MenuDiv affiche
+    var obj = this;
+    if (event == undefined) event = window.event;
+    if (event.keyCode == 27 || event.keyCode == 9) {
+      if ( vLastMenuDivID != '')
+        document.getElementById(vLastMenuDivID).style.display = 'none';
+      }
+  }
+
+
+  function doOnclickOnDocument()  {
+    // Clic sur le document mais pas sur un MenuDiv
+      // Effacement de l'eventuel MenuDiv affiche
+    if ( !vClickOnMenuDiv ){
+        if ( vLastMenuDivID != '') {
+        document.getElementById(vLastMenuDivID).style.display = 'none';
+            vLastMenuDivID = "";
+        }
+    }
+      // Clic sur un MenuDiv
+      else {
+        var vPos =  vLastMenuDivID.indexOf('|');
+        var vId = "";
+        // Un MenuDiv autre que celui demande est affiche, il faut le masquer
+      if( vPos >= 0 ) {
+          vId = vLastMenuDivID.substring(0,vPos);
+            document.getElementById(vId).style.display = 'none';
+        vLastMenuDivID = vLastMenuDivID.substring(vPos+1);
+        }
+      }
+    vClickOnMenuDiv= false;
+  }
+
+
+  function fInitFieldsBody() {
+  <if Mode == "view" || Mode =="CreateTable">
+      vURL = "WZDUtilities?doAction=getViews&DBName=${DBName}&TableName=${csTables.csTables.record.TABLENAME._text}&PRFDKEY=${PRFDKEY}&DBTable=${csTables.csTables.record.DBTABLE._text}&ServletName=UpdateSqlTableDesc<if "${se.CSRFId}" != "">&CSRFId=${se.CSRFId}</if>&Template=apps/core/templates/wzd/declaration/control.htm";
+      window.open(vURL, "control");
+  </if>
+  
+    applySessionColsStatut();
+    fInitWinList();
+    eventInit();
+    fSetFulltext();
+    winInit();
+    fSetMin();
+    fGestIDMenuDiv();
+    initCompView();
+    document.getElementById("DBTableWork").value = vDBTable;
+    
+    toggleVersionConainer()
+  }
+
+  
+  function toggleVersionConainer() {
+      var dbname = document.forms.work.DataBase.value;
+      var dbtable = document.forms.work.DBTable.value;
+      if (hasVersionManagement(dbname, dbtable)) {
+  		  $("#versionContainer").show();
+      }
+  }
+
+  // Gestion des evenements
+  function eventInit() {
+    if (n)
+      document.captureEvents(Event.MOUSEMOVE | Event.KEYUP );
+    document.onkeyup = doOnkeyupOnDocument;
+    document.onclick = doOnclickOnDocument;
+    document.getElementById('fields').onkeyup = doKeyUp2;
+    document.onmousedown = getMousePosition;
+  }
+
+
+  function getMousePosition(e) {
+    var x, y;
+    if ( !document.all ) {
+      x = e.pageX;
+      y = e.pageY;
+  }
+    if ( document.all )  {
+      x = event.clientX + document.body.scrollLeft;
+      y = event.clientY + document.body.scrollTop;
+    }
+    sysMouseX = x;
+    sysMouseY = y;
+  }
+
+
+  function getControlValue(obj){
+    var objValue = obj.value;
+    objValue = objValue.replace(/[\+]+/g,"~");
+    objValue = objValue.replace(/[\&]+/g,"¤");
+    objValue = objValue.replace(/[\%]+/g,"®");
+    return objValue;
+  }
+
+  function getControlValue(obj){
+    var objValue = obj.value;
+    objValue = objValue.replace(/[\+]+/g,"~");
+    objValue = objValue.replace(/[\&]+/g,"¤");
+    objValue = objValue.replace(/[\%]+/g,"®");
+    return objValue;
+  }
+
+  function fSetFieldControl (obj) {
+
+    vUrl = 'ShowPage?UseFM=yes&Template=SaisieControl'  + '&value=' + getControlValue(obj)
+            + '&RowIndex=' + vRowIndex;
+    window.open(vUrl,null,"toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, width=600, height=500, left=200, top= 200");
+  }
+
+
+  function manageButtonsMsgAtt() {
+    document.getElementById("MsgDescToSynchronize").style.display="none";
+    document.getElementById("ButtonSynchronize1").style.display="none";
+    document.getElementById("ButtonReset1").style.display="none";
+    document.getElementById("ButtonSynchronize2").style.display="none";
+    document.getElementById("ButtonReset2").style.display="none";
+    descToSynchronize = "NO";
+  }
+
+  function checkUncheck(obj, chkbx){
+    var checkList = document.getElementsByTagName('input');
+      if(chkbx.checked == false){
+        for(var i=0 ; i<checkList.length ; i++){
+          if(checkList[i].type == "checkbox" && checkList[i].id.indexOf(obj) != -1){
+            checkList[i].checked = false;
+          }
+        }
+      }else{
+        for(var i=0 ; i<checkList.length ; i++){
+          if(checkList[i].type == "checkbox" && checkList[i].id.indexOf(obj) != -1){
+            checkList[i].checked = true;
+          }
+        }
+      }
+  }
+
+function checkView(value,tTable){
+  if(value != tTable){
+    document.getElementById('ListIndex').style.display = "none";
+    document.getElementById('supInfo').style.display = "none";
+  }else{
+    document.getElementById('ListIndex').style.display = "block";
+    document.getElementById('supInfo').style.display = "block";  
+  }
+  document.getElementById("viewnameError").style.display = "none";
+}
+
+function checkAllowNull(input ){
+    var allowNull = input.getAttribute("csSqlNullable");
+    var fieldname = input.getAttribute("csFieldname");
+
+    var vForm = document.forms.work;    
+    var sUseCounter = getValueOf(vForm.UseCounter);
+    var sUniqueKeyField = vForm.UniqueKeyField.value;
+    
+    if(input.checked == false && allowNull == "unchecked" && !(sUseCounter == "yes" && sUniqueKeyField.toLowerCase() == fieldname.toLowerCase()) && "${csTables.csTables.IdentityField._text}".toLowerCase() != fieldname.toLowerCase()){
+        alert("${tr.ThisFieldCanNotBeNullItIsMandatory}!");
+    }
+}
+
+  
+function testKey(evt){
+    var bReturn = true;
+    var charCode = (evt.which) ? evt.which : event.keyCode;
+    if ((charCode <  47 && charCode != 8) || charCode > 58) {
+       bReturn = false;
+    }
+    return bReturn;
+}
+
+
+
+
+function initSortOrder(sortorderimg_id, min_elt_id) {
+    var min_elt = document.getElementById(min_elt_id);
+    var im = document.getElementById(sortorderimg_id);
+    var sortorder = im.getAttribute('order');
+    var val = min_elt.value;
+    var src = "icons/icon16/arrow_up.gif";
+    var title = "";
+    
+    if (val != "") {
+        if (sortorder == 'desc') {
+            src = "icons/icon16/arrow_down.gif";
+            title = "${tr.descendingSort}";
+        }
+        else if (sortorder == 'asc') {
+            src = "icons/icon16/arrow_up.gif";
+            title = "${tr.ascendingSort}";
+        }
+        else {
+            src = "icons/icon16/no_sort.gif";
+            title = "${tr.noDefinedSort}";
+            im.setAttribute('order', "");
+        }
+        im.src = src;
+        im.title = title;
+        im.style.display = "inline";
+    }
+    else {
+        im.style.display = "none";
+    }
+}
+
+function showHideSortOrder(min_elt, sortorderimg_id) {
+    var im = document.getElementById(sortorderimg_id);
+    var val = min_elt.value;
+    if (val.length > 0) {
+        im.style.display = "inline";
+    }
+    else {
+        im.style.display = "none";
+    }
+}
+
+function changeSortOrder( sortorderimg_elt, input_min_id) {
+//    var min_elt = document.getElementById(input_min_id);
+//    var val = min_elt.value;
+    var sortorder = sortorderimg_elt.getAttribute('order');
+    var src = "icons/icon16/arrow_up.gif";
+    if (sortorder == "asc") {
+        src = "icons/icon16/arrow_down.gif";
+        sortorderimg_elt.setAttribute('order', "desc");
+        sortorderimg_elt.setAttribute('title', "${tr.descendingSort}");
+        
+    }
+    else if (sortorder == "desc") {
+        src = "icons/icon16/no_sort.gif";
+        sortorderimg_elt.setAttribute('order', "");
+        sortorderimg_elt.setAttribute('title', "${tr.noDefinedSort}");
+    }
+    else {
+        src = "icons/icon16/arrow_up.gif";
+        sortorderimg_elt.setAttribute('order', "asc");
+        sortorderimg_elt.setAttribute('title', "${tr.ascendingSort}");
+    }
+    sortorderimg_elt.src = src;
+}
+
+  var modwin_state = "close"; 
+  function fOpenCloseModWin(){
+    if(modwin_state == "close"){
+            $( "#glasspane" ).fadeIn( 300, function() {
+                $("#modalewindow").fadeIn();
+            });
+            modwin_state = "open";
+        }else{
+            $( "#modalewindow" ).fadeOut( 300, function() {
+                $("#glasspane").fadeOut();
+            });
+            modwin_state = "close";
+        }
+  }
+
+function fBackToList() {
+    if(window.parent.parent.frames['frmSearchAndRecords_tlb']) {
+        window.parent.parent.frames['frmSearchAndRecords_tlb'].displayResult();
+    } else {
+        window.open("ShowPage?Template=frmTables","_self");
+    }
+}
+
+</script>
+<style>
+    .fonthighlight{
+        border:0px;
+        color:#666666;
+    }
+    input {
+        border-style: solid; 
+        border-width: 1
+    }
+    .MenuDiv {
+        font-family: Verdana,Impact,Comic Sans MS, Arial;
+        font-size: 1em;
+        background-color: window;
+        border: 2px solid silver;
+        border-top: 2px solid #E0E0E0;
+        cursor: pointer;
+        height: 200px;
+        width:180px;
+        overflow-Y:auto;
+        overflow:auto;
+    }
+    .MenuElt { 
+        padding:1px; 
+        width: 100%;
+    }
+    th{
+        text-align:center;
+    }
+    .glasspane {
+         z-index: 32766; 
+         position: absolute;
+         opacity : 0.6;
+         filter : alpha(opacity=60); 
+         background-color: white; 
+         top: 0; 
+         left: 0; 
+         display: none;
+         width:100%;
+         height:100%;
+         border:0px;
+    }
+    div#modalewindow {
+         z-index: 32767; 
+         position: fixed;
+         top:50%;
+         left:50%;
+         width:540px;
+         margin-left:-270px;
+         height:350px;
+         margin-top:-200px;
+         display:none;
+    }
+    #closeLink a{
+        font-family:Verdana;
+        color:#424242;
+        font-size:10px;
+    }
+    div#MnuFormTypeField {
+        margin-top:10px;
+    }
+</style>
+
+</head>
+
+
+<function AddAndSelectOption(OptionValue, OptionView, ValueOfOptionToSelect)>
+<option value=${OptionValue}<if OptionValue == ValueOfOptionToSelect> selected </if>>
+${OptionView}</option>
+</function>
+
+<function SetClassOfOneElt(Row)>
+<if Row%2==1> class="alternation" </if>
+</function>
+
+<body onkeyup="doKeyUp();" onload="fInitFieldsBody();" >
+
+<form id="work" >
+
+
+  <table class="defaulttab" width="100%">
+  <tr>
+  <td>
+
+  <table border="0" id="tblHead1">
+    <tr>
+        <td class="tdbold">${tr.DataSource}</td>
+        <td>
+          <input id="DataBase" type="text" size="25" readonly class="fonthighlight"
+            value="${csTables.csTables.record.DBNAME._text}" name="DataBase"/>
+        </td>
+    </tr>
+    <tr>
+        <td>${tr.TableName}</td>
+        <td>
+          <input id="DBTableWork" type="text" size="25" name="DBTable"
+           value="${csTables.csTables.record.DBTABLE._text}" readonly
+           class="fonthighlight">
+        </td>
+    </tr>
+    <tr>
+        <td csTitle="${tr.DataObject_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()">${tr.DataObject}</td>
+        <td nowrap>
+          <input id="TableName" type="text" size="25" name="TableName"  onkeyup="checkView(this.value,'${csTables.csTables.record.DBTABLE._text}')"
+            value="${csTables.csTables.record.TABLENAME._text}" />
+            <img id="viewnameError" style="display:none;cursor: help;" src="icons/icon16/alert_ko.gif" title="${tr.ViewNameAlreadyExist}"/>
+          </td>
+    </tr>
+    <tr>
+        <td>${tr.Description}</td>
+        <td><input id="Description" type="text" size="25"
+              value="${csTables.csTables.record.DESCRIPTION._text}"
+              name="Description">
+        </td>
+    </tr>
+    <tr>
+      <td csTitle="${tr.UniqueKey_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()">${tr.UniqueKey}</td>
+      <td nowrap  name="UniqueKeyField">
+        <input id="UniqueKeyField" type="text" size="20" readonly
+         value="${csTables.csTables.record.UNIQUEKEYFIELD._text}"/>
+        <img class="dim" src="icons/icon16/download.gif" title="${tr.InputList}"
+         onclick="showMenuDiv(this, 'MnuUniqueKeyField');" />
+        <div id="MnuUniqueKeyField" class="MenuDiv" style="display:none;"
+         onclick="doOnClickOnMenuDiv();">
+          <foreach field in csTables.csTables.record.FIELDS.table.field>
+            <div class="MenuElt" onmouseover="doMouseOverMenuElt(this);"
+             onmouseout="doMouseOutMenuElt(this);" onclick="doOnClickMenuElt(this);"
+             value="${field.name._text}">${field.name._text}</div>
+          </foreach>
+        </div>
+      </td>
+    </tr>
+    <tr>
+    <td colspan="2" csTitle="${tr.Database_View_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()">
+      ${tr.Database_View}&nbsp;
+      <img class="dim" src="icons/icon16/download.gif" title="${tr.Parametrer l'indexeur}" onclick="showHide('compViewContainer');" />
+    </td>
+    </tr>
+
+    <tr>
+      <td colspan="2">
+        <input type="hidden" id="CompView" value="${csTables.csTables.record.COMPVIEW._text}"/>
+          <table id="compViewContainer"
+          <if csTables.csTables.record.COMPVIEW._plaintext?length&gt;0>style="display:block"
+          <else>style="display:none"</if>>
+          <tr>
+            <td>${tr.CompViewTableName}</td>
+    
+            <td nowrap >
+              <input id="CompViewTableName" name="CompViewTableName" type="text"  size="35" 
+               value=""/>
+          <img class="dim" src="icons/icon16/download.gif" title="${tr.InputList}"
+               onclick="showMenuDiv(this, 'MnuCompViewTableName');"/>
+              <div id="MnuCompViewTableName" class="MenuDiv" style="display:none;"
+           onclick="doOnClickOnMenuDiv();">
+            <div class="MenuElt"  value="" onmouseover="doMouseOverMenuElt(this);"
+            onmouseout="doMouseOutMenuElt(this);" onclick="doOnClickMenuElt(this);">&nbsp;</div>
+            <foreach Table in Tables>
+                  <div class="MenuElt"  value="${Table.TABLENAME}"
+               onmouseover="doMouseOverMenuElt(this);" onmouseout="doMouseOutMenuElt(this);"
+               onclick="doOnClickMenuElt(this);">${Table.TABLENAME}</div>
+            </foreach>
+          </div>
+        </td>
+          </tr>
+        
+          <tr>
+              <td>${tr.CompViewUKField}</td>
+              <td nowrap>
+                <input id="CompViewUKField" type="text" size="20" readonly
+                 value=""/>
+                <img class="dim" src="icons/icon16/download.gif" title="${tr.InputList}"
+                 onclick="showMenuDiv(this, 'MnuCompViewUKField');" />
+                <div id="MnuCompViewUKField" class="MenuDiv" style="display:none;"
+                 onclick="doOnClickOnMenuDiv();">
+                 <div class="MenuElt"  value="" onmouseover="doMouseOverMenuElt(this);"
+                onmouseout="doMouseOutMenuElt(this);" onclick="doOnClickMenuElt(this);">&nbsp;</div>
+                  <foreach field in csTables.csTables.record.FIELDS.table.field>
+                    <div class="MenuElt" onmouseover="doMouseOverMenuElt(this);"
+                     onmouseout="doMouseOutMenuElt(this);" onclick="doOnClickMenuElt(this);"
+                     value="${field.name._text}">${field.name._text}</div>
+                  </foreach>
+                </div>
+              </td>
+          </tr>
+        
+        
+        
+        
+     
+        </table>
+      </td>
+    </tr>
+  </table>
+  </td>
+  <td>
+  <table border="0" id="tblHead2">
+    <tr>
+        <td csTitle="${tr.ESCounter_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()">${tr.ESCounter}</td>
+        <td><input id="UseCounter" type="checkbox" size="17" name="UseCounter"
+              value="${csTables.csTables.record.USECOUNTER._text}"
+              csCheck="yes" csUnCheck="no"
+              <if csTables.csTables.record.USECOUNTER._text== "yes">checked</if>/>
+        </td>
+    </tr>
+    <tr>
+        <td>${tr.LinesPerPage}</td>
+        <td><input id="QueryMaxRows" type="text" size="6"
+             value="${csTables.csTables.record.QUERYMAXROWS._text}" name="QueryMaxRows">
+        </td>
+    </tr>
+    <tr id="versionContainer" style="display:none">
+        <td csTitle="${tr.VersionManagement_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()">${tr.VersionManagement}</td>
+        <td><input id="VersionCtrl" type="checkbox" size="17" name="VersionCtrl"
+              value="${csTables.csTables.record.VERSIONCTRL._text}"
+              csCheck="yes" csUnCheck="no"
+              <if csTables.csTables.record.VERSIONCTRL._text== "yes">checked</if>/>
+        </td>
+    </tr>
+    <tr>
+        <td csTitle="${tr.DocumentManagement_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()">${tr.DocumentManagement}</td>
+        <td><input id="Documents" type="checkbox" size="17" name="Documents"
+              value="${csTables.csTables.record.DOCUMENTS._text}"
+              csCheck="yes" csUnCheck="no"
+              <if csTables.csTables.record.DOCUMENTS._text== "yes">checked</if>/>
+        </td>
+    </tr>
+    <tr>
+        <td csTitle="${tr.DocsDBName_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()">${tr.DocsDBName}</td>
+        <td><input id="DocsDBName" type="text" size="6" name="DocsDBName"
+              <if csTables.csTables.record.FIELDS.table.@DocsDBName._text>
+                 value="${csTables.csTables.record.FIELDS.table.@DocsDBName._text}"
+              <else>
+                 value="dPortal"
+              </if>
+            />
+        </td>
+    </tr>
+  </table>
+  </td>
+  <td>
+    <table width="100%" border="0" id="tblHead3">
+    <if csTables.csTables.record.DBTABLE._text == csTables.csTables.record.TABLENAME._text>
+      <tr id="ListIndex">
+          <td csTitle="${tr.IndexList_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()">${tr.IndexList}</td>
+        <td nowrap>
+          <input id="FullTextIndex" name="FullTextIndex" type="text" size="20" readonly
+           value="${csTables.csTables.record.FULLTEXTINDEX._text}" />
+          <img class="dim" src="icons/icon16/download.gif" title="${tr.InputList}" onclick="showMenuDiv(this, 'MnuFullTextIndex');" />
+          <div id="MnuFullTextIndex" class="MenuDiv" style="display:none;"
+           onclick="doOnClickOnMenuDiv();" >
+            <div class="MenuElt" value="no" onmouseover="doMouseOverMenuElt(this);"
+              onmouseout="doMouseOutMenuElt(this);" onclick="doOnClickMenuElt(this);">no</div>
+            <div class="MenuElt" value="yes" onmouseover="doMouseOverMenuElt(this);"
+              onmouseout="doMouseOutMenuElt(this);"  onclick="doOnClickMenuElt(this);">yes</div>
+            <if csIndexes>
+              <foreach csIndex in csIndexes>
+                <div class="MenuElt" onmouseover="doMouseOverMenuElt(this);"
+              onmouseout="doMouseOutMenuElt(this);"  onclick="doOnClickMenuElt(this);"
+                 value="${csIndex.FP_INDEX_NAME}">
+                 ${csIndex.FP_INDEX_NAME}</div>
+              </foreach>
+            </if>
+          </div>
+        </td>
+      </tr>
+    </if>
+    <tr>
+        <td csTitle="${tr.InternalUpdate_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()">${tr.InternalUpdate}</td>
+        <td><input id="InternalInc" type="checkbox" name="InternalInc"
+              value="${csTables.csTables.record.INTERNALINC._text}"
+              csCheck="yes" csUnCheck="no"
+              <if csTables.csTables.record.INTERNALINC._text== "yes">checked</if>/>
+        </td>
+    </tr>
+    <tr>
+        <td csTitle="${tr.Prefix_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()">${tr.Prefix}</td>
+        <td><input id="Prefix" type="text" size="20" name="Prefix"
+              value="${csTables.csTables.record.PREFIX._text}" />
+        </td>
+    </tr>
+    <tr>
+        <td csTitle="${tr.MainDO_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()">${tr.MainDO}</td>
+        <td nowrap name="MasterTable">
+          <input id="MasterTable" type="text"  size="20" readonly
+           value="${csTables.csTables.record.MASTERTABLE._text}"/>
+          <img class="dim" src="icons/icon16/download.gif" title="${tr.InputList}"
+           onclick="showMenuDiv(this, 'MnuMasterTable');"/>
+          <div id="MnuMasterTable" class="MenuDiv" style="display:none;"
+           onclick="doOnClickOnMenuDiv();">
+            <div class="MenuElt"  value="" onmouseover="doMouseOverMenuElt(this);"
+            onmouseout="doMouseOutMenuElt(this);" onclick="doOnClickMenuElt(this);">&nbsp;</div>
+            <foreach Table in Tables>
+              <div class="MenuElt"  value="${Table.TABLENAME}"
+               onmouseover="doMouseOverMenuElt(this);" onmouseout="doMouseOutMenuElt(this);"
+               onclick="doOnClickMenuElt(this);">${Table.TABLENAME}</div>
+            </foreach>
+          </div>
+        </td>
+    </tr>
+    <tr>
+        <td csTitle="${tr.Link_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()">${tr.Link}</td>
+        <td nowrap name="RelatedKey">
+          <input id="RelatedKey" type="text" size="20" readonly
+           value="${csTables.csTables.record.RELATEDKEY._text}" />
+          <img class="dim" src="icons/icon16/download.gif" title="${tr.InputList}"
+           onclick="showMenuDiv(this, 'MnuRelatedKey');" />
+          <div id="MnuRelatedKey" class="MenuDiv" style="display:none;"
+           onclick="doOnClickOnMenuDiv();">
+            <div class="MenuElt" onmouseover="doMouseOverMenuElt(this);"
+            onmouseout="doMouseOutMenuElt(this);"  onclick="doOnClickMenuElt(this);"
+             value="">&nbsp;</div>
+            <foreach field in csTables.csTables.record.FIELDS.table.field>
+              <div class="MenuElt" value="${field.name._text}"
+               onmouseover="doMouseOverMenuElt(this);"  onmouseout="doMouseOutMenuElt(this);"
+               onclick="doOnClickMenuElt(this);">${field.name._text}</div>
+            </foreach>
+          </div>
+        </td>
+    </tr>
+    
+     <tr>
+        <td csTitle="${tr.SigPrefix_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()">${tr.SigDataPrefix}</td>
+        <td><input id="supInfo.signature.moduleprefix" type="text" size="13" maxlength="13"  value="${csTables.csTables.record.SUPINFO.metadata.signature.moduleprefix._text}" />
+        </td>
+     </tr>
+     
+     <tr>
+        <td csTitle="${tr.RecordsPaging_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()">${tr.Pagination}</td>
+        <td>
+            <input id="supInfo.recordsPaging" type="checkbox" size="6" csCheck="yes" csUnCheck="no" 
+            value="${csTables.csTables.record.SUPINFO.metadata.recordsPaging_text}" 
+            <if csTables.csTables.record.SUPINFO.metadata.recordsPaging._text== "yes" || csTables.csTables.record.SUPINFO.metadata.recordsPaging._text!= "no">checked</if>/>
+        </td>
+    </tr>
+    
+    </table>
+  </td>
+  </tr>
+  
+  
+  </table>
+
+  <if csTables.csTables.record.DBTABLE._text == csTables.csTables.record.TABLENAME._text>
+  <table id="supInfo">
+    <tr>
+    <td csTitle="${tr.Indexeur_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()">
+      ${tr.Indexeur}&nbsp;
+      <img class="dim" src="icons/icon16/download.gif" title="${tr.Parametrer l'indexeur}" onclick="showHide('supInfo.indexer');" />
+    </td>
+    </tr>
+    <tr>
+      <td>
+        <table id="supInfo.indexer"
+          <if csTables.csTables.record.SUPINFO.metadata.indexer.name._text>style="display:block"
+          <else>style="display:none"</if>>
+          <tr>
+            <td>${tr.Codeindexeur}</td>
+            <td>
+              <select id="supInfo.indexer.name">
+                <option value="">${tr.None}</OPTION>
+                <#list "${sd.Table_Indexers}"?split("\n") as word>
+                  <assign indexer = word?trim?split("=")>
+                  <option value="${indexer[0]}" <if csTables.csTables.record.SUPINFO.metadata.indexer.name._text == indexer[0]>selected</if>>${indexer[0]}</OPTION>
+                </#list>
+              </select>
+              <!--input id="supInfo.indexer.name" type="text" size="8" value="${csTables.csTables.record.SUPINFO.metadata.indexer.name._text}"/-->
+            </td>
+          </tr>
+          <tr>
+            <td>${tr.ReindexationSurDoc}</td>
+            <td>
+              <select id="supInfo.indexer.incdoc">
+                <option value="no" <if csTables.csTables.record.SUPINFO.metadata.indexer.incdoc._text == "no">selected</if>>${tr.no}</OPTION>
+                <option value="yes" <if csTables.csTables.record.SUPINFO.metadata.indexer.incdoc._text == "yes">selected</if>>${tr.yes}</OPTION>
+              </select>
+            </td>
+          </tr>
+
+          <tr>
+            <td>${tr.IndexationSurAnnot}</td>
+            <td>
+              <select id="supInfo.indexer.indexannots">
+                <option value="no" <if csTables.csTables.record.SUPINFO.metadata.indexer.indexannots._text == "no">selected</if>>${tr.no}</OPTION>
+                <option value="yes" <if csTables.csTables.record.SUPINFO.metadata.indexer.indexannots._text == "yes">selected</if>>${tr.yes}</OPTION>
+              </select>
+            </td>
+          </tr>
+
+          <tr>
+            <td>${tr.ExtractEntities}</td>
+            <td>
+              <select id="supInfo.indexer.extractEntities">
+                <option value="no" <if csTables.csTables.record.SUPINFO.metadata.indexer.extractEntities._text == "no">selected</if>>${tr.no}</OPTION>
+                <option value="yes" <if csTables.csTables.record.SUPINFO.metadata.indexer.extractEntities._text == "yes">selected</if>>${tr.yes}</OPTION>
+              </select>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+  </if>
+
+  <table>
+    <tr>
+      <td>
+        <div id="MnuFormTypeField" class="MenuDiv" style="display:none;z-index:100;"
+         onclick="doOnClickOnMenuDiv();">
+           <foreach component in WebComps.WebComps.WebComp>
+             <if component.Type._text == "HTML"  && component.Code._plaintext[0..2] == "ES_">
+               <div class="MenuElt" value="${component.Code._text}"
+                onmouseover="doMouseOverMenuElt(this);" onmouseout="doMouseOutMenuElt(this);"
+                onclick="doOnClickMenuEltFormTypes(this);" >${component.Code._text}</div>
+             </if>
+          </foreach> 
+         
+           <foreach component in WebComps.WebComps.WebComp>
+             <if component.Type._text == "HTML" && component.Code._plaintext[0..2] != "ES_">
+               <div class="MenuElt" value="${component.Code._text}"
+                onmouseover="doMouseOverMenuElt(this);" onmouseout="doMouseOutMenuElt(this);"
+                onclick="doOnClickMenuEltFormTypes(this);" ><i>${component.Code._text}</i></div>
+             </if>
+          </foreach>
+        </div>
+      </td>
+    </tr>
+  </table>
+
+
+  <DIV <if !(csTables.csTables.record.FIELDS.table.@AccessDataSource._text == "NO")> style="display: none;" </if> id="MsgCanNotAccessDataSource" >
+    <p align="center" class="fontred">
+        <font>${tr.CannotAccessDataSourceForThisDataObject}</font>
+    </p>
+  </DIV>
+  <DIV <if !(csTables.csTables.record.FIELDS.table.@DescToSynchronize._text == "YES" && csTables.csTables.record.FIELDS.table.@TableExists._text == "YES")> style="display: none;" </if> id="MsgDescToSynchronize" >
+    <p align="center" class="fontred">
+        <font>${tr.ThisDataObjectsDeclarationMustBeSynchronized}</font>
+    </p>
+  </DIV>
+  <DIV <if !(csTables.csTables.record.FIELDS.table.@TableExists._text == "NO")> style="display: none;" </if> id="MsgTableNotExists">
+    <p align="center" class="fontred">
+        <font>${tr.TheTableAssociatedWithThisDataObjectDoesNotExistInTheDataSource}</font>
+    </p>
+  </DIV>
+
+  <DIV id='tabFields' style="display:none;">
+
+   <div style="width:100%;text-align:center;">
+     
+     <if csTables.csTables.record.DBTABLE._text =="DOCUMENT" && "${DBName}" == "${sd.ArchiveDatabase}">
+            <a class="button" border="0" href="#" onclick="window.open('ShowPage?UseFM=yes&Template=apps/ARCHIVES/Templates/core_ui/displayConfiguration/displayConfiguration.html#/typostreeconfiguration/${sd.${DBName}-${TblName}-Key}/${TblName}/${tr.Save}/data', '_blank');"><span><img src="icons/icon16/ok01.gif" border="0" class="icon">${tr.ConfigureInputForm}</span></a>
+     </if>
+     <a class="button" border="0" id="ButtonSynchronize1" href="#" 
+         <if Synchro == "YES">
+            style="display: block;"
+         <else>
+            <if !(csTables.csTables.record.FIELDS.table.@DescToSynchronize._text == "YES" && csTables.csTables.record.FIELDS.table.@TableExists._text == "YES")> " </if>
+         </if>
+         onclick="window.open('SynchroTableDesc?Template=Synchro&DBName=${DBName}&TableName=' + document.forms.work.TableName.value);"><span><img src="icons/icon16/synchronize.gif" border="0" class="icon">${tr.Synchronize}</span></a>
+
+         <a class="button" border="0" href="#" onclick="sendFieldsData()"><span><img src="icons/icon16/ok01.gif" border="0" class="icon">${tr.Save}</span></a>
+         <a class="button" id="ButtonManageCols1" border="0" href="#" onclick="fOpenCloseModWin()"><span><img src="icons/icon16/insertRow.gif" border="0" class="icon">${tr.Columns_Abbr}</span></a>
+<if "${hasRight(CORE_TABLES.MANAGETABLE,core,user,${se.usercode})}" == "yes" >
+         <a class="button" id="ButtonExportTableXml" border="0" href="#" onclick="ExportTableXml()"><span><img src="icons/icon16/xml.gif" border="0" style="position:relative;top:2px;" class="icon">${tr.ExportTableXml}</span></a>
+</if>
+         <a class="button second-style" id="ButtonReset1" border="0" href="#" onclick="document.forms.work.reset();document.getElementById('viewnameError').style.display = 'none';"><span><img src="icons/icon16/delete.gif" border="0" class="icon">${tr.Reset}</span></a>
+
+         <a class="button second-style" id="ButtonList" border="0" href="#" onclick="fBackToList();"><span><img src="icons/icon16/delete.gif" border="0" class="icon">${tr.BackToList}</span></a>
+         
+    </div>
+    <br />
+     <table name="fields" id="fields" border="0" width="100%" cellpadding="0" cellspacing="1" onkeyup="doKeyUp2(this);">
+     <thead>
+     <tr>
+         <th style="cursor:pointer;" onclick="insertOneEmptyRow(0);">
+           <img src="icons/icon16/add_header.gif">
+         </th>
+         <th style="cursor:pointer;" onclick="setEmptyTableDesc(true);">
+           <img src="icons/icon16/delete_header.gif">
+         </th>
+         <th id="head_order" colLabel="${tr.Order}">${tr.Order}</th>
+         <th csTitle="${tr.FieldName_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()">${tr.Name}</th>
+         <th csTitle="${tr.sqlType_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_sqlType" colLabel="${tr.SqlType}" style="display:none">${tr.SqlType}</th>
+         <th csTitle="${tr.sqlSize_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_sqlSize" colLabel="${tr.SqlLength}" style="display:none">${tr.SqlLength}</th>
+         <th csTitle="${tr.sqlPK_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_sqlPK" colLabel="${tr.SqlPK}" style="display:none">${tr.SqlPK}</th>
+         <th csTitle="${tr.sqlNullable_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_sqlNullable" colLabel="${tr.SqlNullable}" style="display:none">
+           ${tr.SqlNullable}<br />
+           <input type="checkbox" onclick="checkUncheck('sqlNullable',this)">
+         </th>
+         <th csTitle="${tr.sqlAttributes_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_sqlAttributes" colLabel="${tr.SqlAttributes}" style="display:none">${tr.SqlAttributes}</th>
+         <th csTitle="${tr.desc_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_desc" colLabel="${tr.Label}" style="display:none">${tr.Label}</th>
+         <th csTitle="${tr.group_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_group" colLabel="${tr.Group}" style="display:none">${tr.Group}</th>
+         <th csTitle="${tr.type_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_type" colLabel="${tr.Type}" style="display:none">${tr.Type}</th>
+         <th csTitle="${tr.min_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_min" colLabel="${tr.Min}">${tr.Min}</th>
+         <th csTitle="${tr.formType_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_formType" colLabel="${tr.Object}">${tr.Object}</th>
+         <th csTitle="${tr.size_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_size" colLabel="${tr.Size}">${tr.Size}</th>
+         <th csTitle="${tr.multi_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_multi" colLabel="${tr.MultiValued_Abbr}" style="display:none">
+           ${tr.MultiValued_Abbr}<br />
+           <input type="checkbox" onclick="checkUncheck('multi',this)">
+         </th>
+         <th csTitle="${tr.separ_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_separ" colLabel="${tr.Separator_Abbr}" style="display:none">${tr.Separator_Abbr}</th>
+         <th csTitle="${tr.mandatory_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_mandatory" colLabel="${tr.Mand}" style="display:none">
+           ${tr.Mand}<br />
+           <input type="checkbox" onclick="checkUncheck('mand',this)">
+         </th>
+         <th csTitle="${tr.insert_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_insert" colLabel="${tr.Insert_Abbr}" >
+           ${tr.Insert_Abbr}<br />
+           <input type="checkbox" onclick="checkUncheck('insert',this)">
+         </th>
+         <th csTitle="${tr.update_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_update" colLabel="${tr.Modification_Abbr}">
+           ${tr.Modification_Abbr}<br />
+           <input type="checkbox" onclick="checkUncheck('update',this)">
+         </th>
+         <th csTitle="${tr.search_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_search" colLabel="${tr.Search_Abbr}">
+           ${tr.Search_Abbr}<br />
+           <input type="checkbox" onclick="checkUncheck('search',this)">
+         </th>
+         <th csTitle="${tr.show_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_show" colLabel="${tr.Show_Abbr}">
+           ${tr.Show_Abbr}<br />
+           <input type="checkbox" onclick="checkUncheck('show',this)">
+         </th>
+         <th csTitle="${tr.unicity_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_unicity" colLabel="${tr.Unicity_Abbr}">
+           ${tr.Unicity_Abbr}<br />
+           <input type="checkbox" onclick="checkUncheck('unicity',this)">
+         </th>
+         <th csTitle="${tr.fttype_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_fttype" colLabel="${tr.FullText_Abbr}" style="display:none">${tr.FullText_Abbr}</th>
+         <th csTitle="${tr.control_FieldExpl}" onmouseover="tooltipShow(this)" onmouseout="tooltipHide()" id="head_control" colLabel="${tr.Control}">${tr.Control}</th>
+       </tr>
+     </thead>
+     <tbody id="fieldsBody">
+     <assign row=1>
+     <foreach field in csTables.csTables.record.FIELDS.table.field>
+     <tr onkeyup="vRowIndex = this.rowIndex;" onmouseup="vRowIndex = this.rowIndex"
+            <call SetClassOfOneElt(row)>>
+         <td width="20px" align="center">
+           <img id="imgInsert_${row}" src="icons/icon16/add.gif"
+            style="cursor:pointer;" title="${tr.InsertLineBelow}"
+            onclick="insertOneEmptyRow('ROWINDEX');"></img>
+         </td>
+         <td width="20px" align="center">
+           <img align="center" id="imgErase_${row}" src="icons/icon16/delete.gif"
+           style="cursor:pointer;" title="${tr.DeleteLine}"
+           onclick="removeOneRow('ROWINDEX');"></img>
+         </td>
+         <td>
+          <input id="order_${row}" type="text" size="4" name="order" onkeypress="return testKey(event);"
+           value="${field.order._text}" <call SetClassOfOneElt(row)>/>
+         </td>
+         <td>
+           <input id="name_${row}" type="text" size="15"  name="name"
+            value="${field.name._text}" <call SetClassOfOneElt(row)>/>
+         </td>
+         <td style="display:none">
+           <input id="sqlType_${row}" type="text" size="10" name="sqlType"
+            value="${field.sqlType._text}" <call SetClassOfOneElt(row)>/>
+         </td>
+         <td style="display:none">
+          <input id="sqlSize_${row}"  type="text" size="5" name="sqlSize"
+            value="${field.sqlSize._text}" <call SetClassOfOneElt(row)>/>
+         </td>
+         <td align="center" style="display:none">
+          <input id="sqlPK_${row}" type="radio" ${field.sqlPK._text}
+            name="sqlPK" value="ON"/>
+         </td>
+         <td align="center" style="display:none">
+          <input id="sqlNullable_${row}" type="checkbox" ${field.sqlNullable._text}
+            name="sqlNullable" value="ON"/>
+         </td>
+         <td style="display:none">
+           <input id="sqlAttributes_${row}"  type="text" size="20" name="sqlAttributes"
+            value="${field.sqlAttributes._text}" <call SetClassOfOneElt(row)>/>
+         </td>
+         <td style="display:none">
+            <input id="desc_${row}" type="text" size="20"  name="desc"
+             value="${field.desc._text}" <call SetClassOfOneElt(row)>/>
+         </td>
+         <td style="display:none">
+           <input id="group_${row}" type="text" size="15" name="group"
+            value="${field.group._text}" <call SetClassOfOneElt(row)>/>
+         </td>
+         <td style="display:none">
+           <input id="type_${row}" type="text" size="7" name="type"
+            value="${field.type._text}" <call SetClassOfOneElt(row)>/>
+         </td>
+         <td>
+           <input id="min_${row}" type="text" size="3" name="min" onkeypress="return testKey(event);"
+            value="${field.min._text}" <call SetClassOfOneElt(row)>/>
+           <img id="sortorder_${row}" order="${field.min_sort_order._text}" src="icons/icon16/arrow_up.gif" style="display:none;position:relative;top:5px;cursor:pointer;" onclick="changeSortOrder(this, 'min_${row}')">
+           <script type="text/javascript">initSortOrder('sortorder_${row}', 'min_${row}');</script>
+
+         </td>
+
+         <td nowrap id="FormTypeField_${row}" value="${field.formType._text}" name="formType" >
+           <input id="formType_${row}" name="formType" type="text" size="20" readonly
+            value="${field.formType._text}"  <call SetClassOfOneElt(row)>/>
+           <img id="img" style="cursor:pointer;" src="icons/icon16/download.gif"
+               title="${tr.InputList}" onclick="showMenuDiv(this, 'MnuFormTypeField');"/>
+         </td>
+
+         <td align="center">
+           <input id="size_${row}" type="text" size="5" value="${field.size._text}" onkeypress="return testKey(event);"
+            name="size" <call SetClassOfOneElt(row)>/>
+         </td>
+         <td align="center" style="display:none">
+           <input id="multi_${row}" type="checkbox" ${field.multi._text}
+            name="multi" csIdent="multi_" value="ON"/>
+         </td>
+         <td style="display:none">
+           <input id="separ_${row}" type="text" size="2" name="separ"
+             value="${field.separ._text}" <call SetClassOfOneElt(row)>/>
+         </td>
+         <td align="center" style="display:none">
+           <input id="mandatory_${row}" type="checkbox" csSqlNullable="${field.sqlNullable._text}" csFieldname = "${field.name._text}" onclick="checkAllowNull(this );" ${field.mandatory._text}
+            name="mandatory" value="ON"/>
+         </td>
+         <td align="center">
+           <input id="insert_${row}" type="checkbox"  csSqlNullable="${field.sqlNullable._text}" csFieldname = "${field.name._text}" onclick="checkAllowNull(this );" ${field.insert._text}
+            name="insert" value="ON"/>
+         </td>
+         <td align="center"><input id="update_${row}" type="checkbox" ${field.update._text}
+            name="update" value="ON" >
+         </td>
+         <td align="center"><input id="search_${row}" type="checkbox" ${field.search._text}
+            name="search" value="ON"/>
+         </td>
+         <td align="center">
+           <input id="show_${row}" type="checkbox" ${field.show._text}
+            name="show" value="ON" >
+         </td>
+         <td align="center">
+           <input id="unicity_${row}" type="checkbox" ${field.unicity._text}
+            name="unicity" value="ON" >
+         </td>
+         <td style="display:none">
+           <input id="fttype_${row}" type="text" size="5" name="fttype"
+            value="${field.fttype._text}" <call SetClassOfOneElt(row)>>
+         </td>
+
+         <td nowrap>
+           <input id="control_${row}" type="text" size="20" name="control"
+            value="${field.control._text}" ondblclick="fSetFieldControl(this);"
+            <call SetClassOfOneElt(row)>/>
+           <img style="cursor:pointer;" onclick="fSaisieCtrl();"
+             src="icons/icon16/configure.gif" title="${tr.ModifyTheControl}"/>
+         </td>
+
+     </tr>
+     <assign row=row+1>
+     </foreach>
+     </tbody>
+   </table>
+
+   <div style="width:100%;text-align:center;">
+      <a class="button" id="ButtonSynchronize2" 
+                      <if Synchro == "YES">
+            style="display: block;"
+         <else>
+            <if !(csTables.csTables.record.FIELDS.table.@DescToSynchronize._text == "YES" && csTables.csTables.record.FIELDS.table.@TableExists._text == "YES")> style="display: none;" </if>
+         </if>
+            border="0" href="#" onclick="window.open('SynchroTableDesc?Template=Synchro&DBName=${DBName}&TableName=' + document.forms.work.TableName.value);"><span><img src="icons/icon16/synchronize.gif" border="0" class="icon">${tr.Synchronize}</span></a>
+       <a class="button" border="0" href="#" onclick="sendFieldsData()"><span><img src="icons/icon16/ok01.gif" border="0" class="icon">${tr.Save}</span></a>
+       <a class="button" id="ButtonManageCols2" border="0" href="#" onclick="fOpenCloseModWin();"><span><img src="icons/icon16/insertRow.gif" border="0" class="icon">${tr.Columns_Abbr}</span></a>
+<if "${hasRight(CORE_TABLES.MANAGETABLE,core,user,${se.usercode})}" == "yes" >
+       <a class="button" id="ButtonExportTableXml" border="0" href="#" onclick="ExportTableXml();"><span><img src="icons/icon16/xml.gif" border="0" style="position:relative;top:2px;" class="icon">${tr.ExportTableXml}</span></a>
+</if>
+       <a class="button second-style" id="ButtonReset2" border="0" href="#" onclick="document.forms.work.reset();document.getElementById('viewnameError').style.display = 'none';""><span><img src="icons/icon16/delete.gif" border="0" class="icon">${tr.Reset}</span></a>
+       <a class="button second-style" id="ButtonList" border="0" href="#" onclick="fBackToList();"><span><img src="icons/icon16/delete.gif" border="0" class="icon">${tr.BackToList}</span></a>
+     </div>
+   <br/>
+  </DIV>
+</form>
+<if !Target>
+  <if HDS == "yes">
+  <assign Target = "content">
+  <else>
+  <assign Target = "_self">
+  </if>
+</if>
+
+<form id="send" method="post" action="UpdateTableDesc" target='<if Mode == "view">main<elseif Mode =="CreateTable">_parent<else>${Target}</if>'>
+  <if Mode == "ModifyForm">
+    <input id="Redirect" name="Redirect" type="hidden" value="UserTables?Template=DMS/UserDBTables&Mode=ModifyForm" />
+  </if>
+  <if Mode == "CreateForm">
+    <input id="Redirect" name="Redirect" type="hidden" value="UserTables?Template=DMS/UserDBTables&Mode=CreateForm&Applic=ESDMS" />
+  </if>
+  <if HDS == "yes">
+    <input id="Redirect" name="Redirect" type="hidden" value="UserTables?Template=${sd.hdsPath}/templates/TableList.htm" />
+  </if>
+  <if Mode == "GetAllDescToSynchronize">
+    <input id="Redirect" name="Redirect" type="hidden" value="UpdateSqlTableDesc?Template=AnalyzeDataObjects&Mode=GetAllDescToSynchronize&TemplateError=ExceptionMessage" />
+  </if>
+  <if Mode == "query">
+    <input id="Redirect" name="Redirect" type="hidden" value="GetRecords?Template=apps/core/templates/tbc/frmtbc.htm" />
+  </if>
+  <if Mode == "view" || Mode =="CreateTable">
+    <input id="Redirect" name="Redirect" type="hidden" value="" />
+  </if>
+  <input id="DBNameSend"   name="DBName" type="hidden" value="${DBName}" />
+  <input id="DataBaseSend" name="DataBase" type="hidden" value="" />
+  <input id="TableNameSend" name="TableName" type="hidden" value="" />
+  <input id="DBTableSend" name="DBTable" type="hidden" value="" />
+  <input id="DescriptionSend" name="Description" type="hidden" value="" />
+  <input id="UniqueKeyFieldSend" name="UniqueKeyField" type="hidden" value="" />
+  <input id="UseCounterSend" name="UseCounter" type="hidden" value="" />
+  <input id="QueryMaxRowsSend" name="QueryMaxRows" type="hidden" value="" />  
+  <input id="VersionCtrlSend" name="VersionCtrl" type="hidden" value="" />
+  <input id="FullTextIndexSend" name="FullTextIndex" type="hidden" value="" />
+  <input id="InternalIncSend" name="InternalInc" type="hidden" value="" />
+  <input id="PrefixSend" name="Prefix" type="hidden" value="" />
+  <input id="MasterTableSend" name="MasterTable" type="hidden" value="" />
+  <input id="RelatedKeySend" name="RelatedKey" type="hidden" value="" />
+  <input id="DocumentsSend" name="Documents" type="hidden" value="" />
+  <input id="CompViewSend" name="CompView" type="hidden" value="" />
+  <input id="SupInfoSend" name="SupInfo" type="hidden" value="" />
+  <input id="ContentSend" name="Content" type="hidden" value="" />
+  <input id="ProcessEncChanges" name="ProcessEncChanges" type="hidden" value="false" />
+  <input id="Template" name="Template" type="hidden" value="${TemplateError}" />
+
+</form>
+<div id="curseur" class="infobulle_big"><i></i></div>
+
+<div class="glasspane" id="glasspane"></div>
+<div class="modalewindow" id="modalewindow">
+  <table width="100%" height="100%" cellpadding="0" cellspacing="0" border="0">
+      <tr>
+          <td>
+              <div class="modwin_inner_t" id="closeLink">
+                  <a href="#" onClick="fOpenCloseModWin();"><img src="icons/icon16/icon_cancel.png" title="${tr.Close}" style="margin-right:15px;"></a>
+              </div>
+              <div id="msg" class="clientArea">
+                  <table id="tab" width="100%" border="0" cellspacing="0" cellpadding="0" >
+                    <tr>
+                        <td align="center" ><font class="pagetitle">${tr.AvailableColumns}</font></td>
+                        <td></td>
+                        <td align="center"><font class="pagetitle">${tr.DisplayTheseColumns}</font></td>
+                    </tr>
+                    <tr style="vertical-align: top;">
+                        <td id="DeletedCols" >
+                            <div id="MnuDeletedCols" class="MenuDiv" onclick="doOnClickOnMenuDiv();"></div>
+                        </td>
+                        <td align="center" width="110px">
+                        <br/>
+                          <img src="icons/icon32/field_arrow_right.png" style="cursor:pointer;margin-top:25px;" class="noborder" title="${tr.DisplayAllAvailableColumns}" onclick="fAllCols('');"/><br/><br/><br/>
+                          <img src="icons/icon32/field_arrow_left.png" style="cursor:pointer" class="noborder" title="${tr.HideAllColumns}" onclick="fAllCols('none');"/><br/><br/><br/>
+                        </td>
+                        <td id="DisplayedCols">
+                          <div id="MnuDisplayedCols" class="MenuDiv"  onclick="doOnClickOnMenuDiv();"></div>
+                        </td>
+                    </tr>
+                  </table>
+              </div>
+            </td>
+        </tr>
+    </table>
+</div>
+
+</body>
+</html>

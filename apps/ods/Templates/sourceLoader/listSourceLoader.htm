@@ -1,0 +1,218 @@
+<HTML>
+<HEAD>
+<!-- Version : $Revision: 1.7.2.2 $ -->
+<!-- Template : ${Template} -->
+    <META HTTP-EQUIV="PRAGMA" CONTENT="NO-CACHE"/>
+    
+    <TITLE>${tr.ES-SAE}</TITLE>
+    <LINK REL="stylesheet" TYPE="text/css" HREF="apps/sae/css/essae.css"/>
+    <LINK REL="stylesheet" TYPE="text/css" HREF="css/default.css"/>
+    <SCRIPT type="text/javascript" language="JavaScript" src="scripts/xmlextras.js"></SCRIPT>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/sae/scripts/sae.js"></script>
+    <script type="text/javascript" language="JavaScript" >
+    
+    var ServiceName = "${ServiceName}";
+    
+    function showParameter() {
+    	    var elt = document.getElementById("sourceLoaderSelect");
+    			var idx = elt.selectedIndex;
+    			var textError = elt.options[idx].getAttribute('errorMSG'); 
+    			var ee = document.getElementById("errMsg");
+    			if (textError == null) {
+      			  textError = " ";
+      			  ee.style.display = 'none';
+    			}
+    			else {
+      			  ee.style.display = 'block';
+          }
+     			ee.innerText = textError;
+
+    			var textE = elt.options[idx].getAttribute("javaClass"); 
+    			if (textE) {
+    				 var cls = textE.substring(textE.lastIndexOf('.')+1)
+    				 var datee = new Date().getTime();
+    			   window.open( 'odsManager?Action=SourceManagerStatus&Template=apps/ods/Templates/sourceLoader/LoaderParam/'+cls+ '&SourceLoaderName=' + elt.value +'&ServiceName= '+ServiceName + "&date="+ datee, 'slParam'); 
+    			}
+    }
+    
+    
+    function showScheduler() {
+    
+       var elt = document.getElementById("sourceLoaderSelect");
+    
+       window.open( 'odsManager?Action=SourceManagerStatus&Template=apps/ods/Templates/sourceLoader/statusScheduler&SourceLoaderName=' + elt.value +'&ServiceName= '+ServiceName, 'slSchedule'); 
+    
+    }
+    
+    
+    function hideScheduler() {
+    
+       window.open( 'ShowPage&Template=apps/ods/Templates/blank', 'slSchedule'); 
+    }
+
+
+    function init() {
+    try{
+        //window.parent.parent.document.getElementById('GENSLFRM').setAttribute('rows','0,0,80,*');
+	}
+	catch(e) {}
+
+    try{
+  	   var elt = document.getElementById("sourceLoaderSelect");
+  	   var idxfound = false;
+  		 elt.selectedIndex = 0;
+       if(elt.length > 0) {
+          if ("${RefreshedFromSLEdition}" == "yes" ) {
+             var frm = findFrame("slParam");
+             var code = frm.getCode();
+             if (code != "") {
+                for (var i = 0; i < elt.length; i++) {
+                    var val2 = elt.options[i].value
+                    if (val2 == code) {
+                  		 elt.selectedIndex = i;
+                  		 idxfound = true;
+                    }
+                }
+             }
+             
+          }
+       
+          if (idxfound) {
+        			comboChange();
+          }
+       }
+       else {
+          showParameterInsert();
+       }
+			
+		}
+			catch(e) {}
+    } 
+
+   function comboChange() {
+    if (document.getElementById('sourceLoaderSelect').value != ""){
+      showParameter();
+      showScheduler();
+      window.parent.document.getElementById('GENSLFRM').setAttribute('rows','0,0,80,*');
+    }
+   }	
+
+   function showParameterInsert() {
+   
+		window.open( 'odsManager?Action=HelperGetsourceLoaderClassList&Template=apps/ods/Templates/sourceLoader/listLoaderClass&ServiceName ='+ServiceName, 'slParam'); 
+    hideScheduler();
+   }	
+
+
+   function removeSL() {
+      var frm = document.forms.deleteSLf;
+      var  uurl = ""+ document.location;
+	    var elt = document.getElementById("sourceLoaderSelect");
+      var code =  elt.value;
+      
+      if (code != ""){
+          if (confirm("${tr.ConfirmDelete}")){
+          
+              if (uurl.indexOf('&RefreshedFromSLEdition=yes') != -1) {
+                 uurl += uurl.replace("&RefreshedFromSLEdition=yes", "");
+              }
+              frm.SourceLoaderName.value = code;
+              frm.redirect.value = uurl;
+              frm.submit();
+          }
+      }
+      
+   }
+
+	</script>
+  <style>
+     .select{
+       width:75%;
+       font-size:15px;
+       border-width:0px;
+     }
+     .option{
+       color:#333333;
+       font-size:15px;
+       margin-left : 20px;
+       background-image:url('icons/icon12/chip_menu.gif');
+       background-repeat : no-repeat;
+       background-position : left; 
+       font-weight : bold;
+     }
+     .optionError{
+       color:#FF0000;
+       font-size:15px;
+       margin-left : 20px;
+       background-image:url('icons/icon12/chip_menu.gif');
+       background-repeat : no-repeat;
+       background-position : left;
+       font-weight : bold;
+     }
+  </style>
+</HEAD>
+<BODY onload="init()">
+    <if ODS>
+<div id="step1" style="display:block">
+    
+<!-- ** Title for SL selection ** -->
+  <table border="0" cellpadding="5">
+    <tr>
+      <td class="secondTitle_spot">&nbsp;</td>
+      <td class="secondTitle_label">${tr.ChooseAnExistingSourceLoader}</td>
+    </tr>
+  </table>
+
+<!-- ** Source Loader Selection ** -->
+    <p class="title" id='errMsg'></p>
+    <table width="80%">
+      <tr>
+        <td align="center">
+          <select id="sourceLoaderSelect" size="10" class="select">
+          			<list ODS.odsManager.SourceManager.SourceLoader as sl>
+           	    <option value="${sl.code._text}" javaClass="${sl.classname._text}" 
+          		 description="${sl.description._text}"       
+               
+               <if sl.error>
+               class="optionError"<else>class="option"
+               </if>
+               <if sl.params.@errors._text != "0">errorMSG="${sl.params.firstErrorMsg._text}"</if>
+               
+                >&nbsp;&nbsp;&nbsp;&nbsp;${sl.description._text}</option>
+           			</list>
+          </select>
+        </td>
+      </tr>
+      <tr>
+        <td align="center">
+          <br/>
+          <!-- ** Button Delete Selected SL ** -->
+          <table width="100%">
+            <tr>
+              <td align="center">
+                <input type="button" id="divBtn_edit" onclick="comboChange()" value="${tr.Update}" />
+              </td>
+              <td align="center">
+                <input type="button" id="divBtn_delete" onclick="removeSL()" value="${tr.clickHereIfYouWantToDeleteTheSelectedSL}" />
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+
+    <br/><br/>
+        <br/><br/>
+		 
+</if> <!-- SAE-->
+
+   
+	<form id="deleteSLf" name="deleteSLf" target="slList" action="odsManager" method="POST">
+        <input type="hidden" id="Action" name="Action" value="SourceManagerRemoveLoader" >
+        <input type="hidden" id="SourceLoaderName" name="SourceLoaderName" value="">
+        <input type="hidden" id="redirect" name="redirect" value="" >
+    </form>
+
+
+</BODY>
+</HTML>

@@ -1,0 +1,152 @@
+<html>
+  <!-- template ${Template} -->
+  <head>
+  <!-- Version : $Revision: 1.23.2.4 $ -->
+  <title>${tr.EverSuite} - ${tr.ChooseStorageServer}</title>
+  
+  <meta http-equiv="pragma" content="no-cache"/>
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/>
+  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+   <script>
+      function OpenXmlHttpRpcSync(vServlet,vParam) {
+        var xmlHttpTpl = XmlHttp.create();
+        // display the cause of the request
+        xmlHttpTpl.onreadystatechange = function() {
+            if (xmlHttpTpl.readyState == 4 && xmlHttpTpl.status == 200) {
+              if(parent.document.getElementById("message") !=null){
+                parent.document.getElementById("message").setAttribute("id", "MsgDiv");
+              }
+              if(parent.document.getElementById("MsgDiv") !=null){
+                parent.document.getElementById("MsgDiv").style.display= "";
+                parent.document.getElementById("MsgDiv").innerHTML = xmlHttpTpl.responseText;
+              }
+            }
+        };
+        xmlHttpTpl.open("POST", vServlet, false);
+        xmlHttpTpl.setRequestHeader('charset', "UTF-8");
+        xmlHttpTpl.setRequestHeader('RequestType', 'XmlHttpStream');
+        if (vParam) {
+          xmlHttpTpl.send(vParam);
+        } else {
+          xmlHttpTpl.send('');
+        }
+      }
+   
+    function InsertPerm() {
+      var allFormList = window.frames['ifr_allforms'].document.getElementsByTagName('input');
+      var xml = '';        
+      xml = getXmlPrcHeader('InsertData', 'CSAPPFORMS');
+
+      for( var i=0 ; i<allFormList.length ; i++ ){
+        if(allFormList[i].checked == true){
+          var formKey = allFormList[i].getAttribute('csFormKey');
+          xml += '<record>\n';
+          xml += '  <AppKey>${AppKey}</AppKey>\n';
+          xml += '  <FormKey>' + formKey + '</FormKey>\n';
+          xml += '  <Perm>yes</Perm>\n';
+          xml += '</record>\n';          
+        }
+      }
+      xml += getXmlPrcFooter('InsertData', 'CSAPPFORMS', '');
+      document.forms.insert.xmlrpc.value = xml;
+      document.forms.insert.submit(); 
+    }   
+
+    function DeletePerm() {
+      var appFormList = window.frames['ifr_appforms'].document.getElementsByTagName('input');
+      var xml = '';
+
+      if (appFormList.length > 0) {
+        for( var i=0 ; i<appFormList.length ; i++ ){
+          if(appFormList[i].checked == true){
+            var formKey = appFormList[i].getAttribute('csFormKey');
+            var appFormKey = appFormList[i].getAttribute('csAppFormKey');
+          
+            var sURL = "ModifyPerms?TableName=CSAPPFORMS&MasterField=DKEY&Key="+appFormKey; 
+            OpenXmlHttpRpcSync(sURL);
+
+          }
+        }
+        document.location = "ShowPage?UseFM=yes&Template=apps/core/templates/security/adminConsole/app_affectForms.htm&AppName=${AppName}&AppKey=${AppKey}<if "${se.CSRFId}" != "">&CSRFId=${se.CSRFId}</if>";
+      }
+    }
+     
+     function hideAffectedForms(){
+      var appFormList = window.frames['ifr_appforms'].document.getElementsByTagName('input');
+      var allFormList = window.frames['ifr_allforms'].document.getElementsByTagName('input');
+      var doesExist;
+      var count;
+      
+        for(var i = 0 ; i < allFormList.length ; i++){
+          var allFormValue = allFormList[i].getAttribute('csFormKey');
+          var divId = "div_"+allFormValue;
+          var doesFormExist = window.frames['ifr_appforms'].document.getElementById(divId);
+          if(doesFormExist == undefined && divId != "div_null"){
+            window.frames['ifr_allforms'].document.getElementById(divId).style.display = "block";
+          }  
+        }
+      }
+   </script>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="apps/core/scripts/frameset/adminconsole.js"></SCRIPT>
+
+</head>
+
+<body onLoad="resizeIframe('ifr_appmenus','140',true);resizeIframe('ifr_allmenus','140',true);loaderManage();" onResize="resizeIframe('ifr_appmenus','140',true);resizeIframe('ifr_allmenus','140',true);">
+<center>
+
+<div id="container_loading" style="display:block;">
+  <img src="images/loadingbar.gif" style="margin-top:15%">
+</div>
+
+<div id="container_loaded" style="display:none;">
+  <table width="90%" height="98%" style="margin-top:1%;border:1px solid #CACACA;" border="0" cellpadding="0" cellspacing="0">
+    <tr>
+      <td>
+        <h1>${AppName}&nbsp;:&nbsp;${tr.FormConfiguration}</h1>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <table width="95%" border="0" cellpadding="0" cellspacing="0"> 
+          <tr style="vertical-align:top;">
+            <td width="50%">
+              <h3>${tr.AppForm}</h3>
+              <iframe src="GetRecords?Template=apps/core/templates/security/adminConsole/app_ifr_appforms.htm&AppName=${AppName}&AppKey=${AppKey}" target="_self" width="100%" frameborder="0" id="ifr_appmenus" name="ifr_appforms"></iframe>         
+            </td>
+            <td>
+              <div style="position:relative;top:1px;" id="iconPos">
+                <img src="icons/icon16/vector_arrowRight.png" onClick="DeletePerm();" style="cursor:pointer" title="${tr.RemoveForms}"><br /><br /><br />
+                <img src="icons/icon16/vector_arrowLeft.png" onClick="InsertPerm();" style="cursor:pointer" title="${tr.AddForms}">
+              </div>
+            </td>
+            <td>
+              <h3>${tr.OtherForm}</h3>
+              <iframe src="GetRecords?Template=apps/core/templates/security/adminConsole/app_ifr_allforms.htm&AppName=${AppName}&AppKey=${AppKey}" target="_self" frameborder="0" width="100%" id="ifr_allmenus" name="ifr_allforms"></iframe>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <div>
+          <i>${tr.CautionFiltersAreCaseSensitive}</i>
+        </div>     
+        <a class="button" border="0" href="#" onclick="window.open('ShowPage?UseFM=yes&Template=apps/core/templates/security/adminConsole/adminConsole.htm&AppName='+'${AppName}'+'&AppKey='+'${AppKey}'+'&RoleName='+'${RoleName}'+'&RoleKey='+'${RoleKey}'+'&UserCode='+'${UserCode}'+'&MaxSize='+'${MaxSize}','_self');" csTarget="_self"><span><img src="icons/icon16/arrow_left.gif" border="0" class="icon">${tr.Back}</span></a>			
+      </td>
+    </tr>
+  </table>
+  </div>
+</center>
+<form id="insert" name="insert" method="post" action="ModifyPerms" style="display:none;">
+  <input id="redirect" name ="redirect" type="hidden" value="ShowPage?UseFM=yes&Template=apps/core/templates/security/adminConsole/app_affectForms.htm&AppName=${AppName}&AppKey=${AppKey}"/>
+  <input id="xmlrpc" name="xmlrpc" type="hidden" value="">
+  <input type="hidden" name="TableName" value="CSAPPFORMS" />
+  <input type="hidden" name="MasterField" value="DKEY" />
+  <input type="hidden" name="Key" value="-1" />
+</form>
+</body>
+
+</html>

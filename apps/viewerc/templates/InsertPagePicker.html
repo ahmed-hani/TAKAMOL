@@ -1,0 +1,263 @@
+<WebPartPages:AllowFraming ID="AllowFraming1"  />
+
+<!DOCTYPE html>
+<html>
+<head >
+    <title></title>
+    <link href="apps/viewerc/css/Viewer.css" rel="stylesheet" /> 
+    <script type="text/javascript" src="apps/viewerc/scripts/Core.js"></script>  
+    <script type="text/javascript" src="apps/viewerc/scripts/jquery-1.12.2.min.js"></script>
+    <script type="text/javascript" src="apps/viewerc/scripts/jquery-ui-1.11.4.js"></script>
+    <script type="text/javascript" src="apps/viewerc/scripts/jquery.form.min.js"></script>
+    <script type="text/javascript" src="apps/viewerc/scripts/bowser.js"></script>
+	<script type="text/javascript" src="apps/viewerc/scripts/Resources/EverSuiteViewerResources.en-US.js"></script>  
+    <if "${se.language}" == "AR">
+	    <script type="text/javascript" src="apps/viewerc/scripts/Resources/EverSuiteViewerResources.ar-SA.js"></script>  
+    <else "${se.language}"== "FR">
+     	<script type="text/javascript" src="apps/viewerc/scripts/Resources/EverSuiteViewerResources.fr-FR.js"></script>
+    </if>
+</head>
+<body class="FullArea">
+    <ul class="dialog-box-toolbar menu">
+        <li id="OkayButton" class="dialog-input-button" onclick="UploadPage_Click();">
+            <a resourceattribute="innerHTML" resourcekey="resources_Okay">
+                <i resourcekey="resources_Okay" resourceattribute="title" class="fa fa-lg OkayButtonIcon"></i>
+            </a>
+        </li>
+        <li id="OkaySeparator" class="Separator">
+            <div></div>
+        </li>
+
+        <li id="UploadButton" class="dialog-input-button" onclick="UploadImages();">
+            <a resourceattribute="innerHTML" resourcekey="resources_UploadImage">
+                <i resourcekey="resources_UploadImage" resourceattribute="title" class="fa fa-lg UploadButtonIcon"></i>
+            </a>
+        </li>
+        <li id="UploadSeparator" class="Separator">
+            <div></div>
+        </li>
+
+        <li class="dialog-input-button" onclick="window.parent.CloseDialog(0);">
+            <a resourceattribute="innerHTML" resourcekey="resources_Cancel">
+                <i resourcekey="resources_Cancel" resourceattribute="title" class="fa fa-lg CancelButtonIcon"></i>
+            </a>
+        </li>
+    </ul>
+    <div class="ContentWithoutToolbar InsertPageContent">
+        <div id="UploadOptions" class="UploadOptions">
+            <span unselectable="on" resourcekey="resources_Choose" resourceattribute="text" class="BoldText"></span>
+            <div>
+                <input type="radio" name="UploadOption" id="Upload" onchange="EnableDisableScanOptions();" />
+                <span unselectable="on" resourcekey="resources_Upload" resourceattribute="text"></span>
+            </div>
+            <div id="ScanDiv">
+                <input type="radio" name="UploadOption" id="Scan" checked onchange="EnableDisableScanOptions();" />
+                <span unselectable="on" resourcekey="resources_Scan" resourceattribute="text"></span>
+                <div id="ScanOptionsDiv">
+                    <i resourcekey="resources_ScanOptions" resourceattribute="title" class="fa fa-lg RelatedIcon"></i>
+                    <span unselectable="on" resourcekey="resources_ScanOptions" resourceattribute="text" class="BoldText"></span>
+                    <ul>
+                        <li><span unselectable="on" resourcekey="resources_Flatbed" resourceattribute="text"></span>
+                            <input type="radio" name="ScanOptions" id="Flatbed" checked />
+                            <span unselectable="on" resourcekey="resources_Feeder" resourceattribute="text"></span>
+                            <input type="radio" name="ScanOptions" id="Feeder" /></li>
+                        <li>
+                            <span unselectable="on" resourcekey="resources_ShowUI" resourceattribute="text"></span>
+                            <input type="checkbox" id="ShowUi" value="ShowUI" />
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div id="FileUploadDiv" class="UploadForm">
+            <form id="uploadForm" enctype="multipart/form-data"  method="Post" action="">
+                <span unselectable="on" resourcekey="resources_ChooseImage" resourceattribute="text"></span>
+                <div class="FakeFile">
+                    <input type="text" id="ImageUrl" readonly="readonly" />
+                    <span id="BrowseFilePageFakeButton" resourceattribute="innerHTML" resourcekey="resources_Browse">
+                        <i class="BrowseIcon" resourcekey="resources_Okay" resourceattribute="title"></i>
+                    </span>
+                    
+                </div>
+                <input type="file" name="File1" id="File1" accept=".png, .jpg, .jpeg, .gif, .bmp" class="HiddenFile" />
+                <input type="hidden" name="ListId" id="ListId" />
+                <input type="hidden" name="ItemId" id="ItemId" />
+                <input type="hidden" name="SessionName" id="SessionName" />
+                <input type="hidden" name="FileName" id="FileName" />
+                <input type="hidden" name="ViewerOpenMode" id="ViewerOpenMode" />
+            </form>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+    	$('#FileUploadDiv').hide();
+        var allowedImageTypes = ["image/png", "image/jpg", "image/jpeg", "image/gif", "image/bmp"];
+        var insertType = "";
+        var fileName = guid() + "_1.jpg";
+
+        var isIE9OrLess = bowser.msie === true && bowser.name === "Internet Explorer" && (bowser.version === "9.0" || bowser.version === "8.0" || bowser.version === "7.0" || bowser.version === "6.0");
+        var isChrome = bowser.name === "Chrome";
+        //if (isIE9OrLess) {
+        $("#ScanOptionsDiv").hide();
+        //}
+        function UploadPage_Click() {
+            var listId = GetQueryVariable('ListId');
+            var itemId = GetQueryVariable('ItemId');
+            var sessionName = GetQueryVariable('SessionName');
+            var viewerOpenMode = GetQueryVariable('mode');
+            var feederEnabled = $("#Feeder").prop("checked");
+            if (insertType == "replace") {
+                feederEnabled = false;
+            }
+            var showUI = $("#ShowUi").prop("checked");
+            if ($("#Scan").prop('checked')) {
+//                 var url = GetQueryVariable("siteUrl") + "/_layouts/15/EverSuite.Viewer/ScanPage.aspx?ListId=" + listId + "&ItemId=" + itemId + "&SessionName=" + sessionName + "&feederEnabled=" + feederEnabled + "&showUI=" + showUI + "&language=" + viewerLanguage + "&mode=" + viewerOpenMode;
+                var url = "http://localhost:8080/es/ShowPage?Template=apps/ctsc/templates/Templates/Resources/ScanForm.html&Template=apps/ctsc/templates/Templates/Capture.html";
+                var win = window.open(url, "Scanwindow", "resizable=1, width=1300,height=1500,menubar=no,status=no,location=no,toolbar=no,scrollbars=yes");
+                win.focus();
+            }
+            else {
+                $("#UploadOptions").hide();
+
+                //Hide Okay Button
+                $("#OkayButton").hide();
+                $("#OkaySeparator").hide();
+
+                //Show Upload Button and Form
+                $("#FileUploadDiv").show();
+                $("#UploadButton").show();
+                $("#UploadSeparator").show();
+
+                $("#ListId").attr('value', listId);
+                $("#SessionName").attr('value', sessionName);
+                $("#ViewerOpenMode").val(viewerOpenMode);
+                $("#ItemId").attr('value', itemId);
+                $("#FileName").attr('value', fileName);
+
+            }
+        }
+
+        function UploadImages() {
+            if ($('#File1').val()) {
+                if (document.getElementById('File1').files) {
+
+                    var isValidType = IsValidImageType(document.getElementById('File1').files[0].type);
+                    if (isValidType) {
+                    	var docId = window.parent.docId;
+                    	var index = window.parent.currentPageIndex;
+                        var listId = GetQueryVariable('ListId');
+                        var itemId = GetQueryVariable('ItemId');
+                        var sessionName = GetQueryVariable('SessionName');
+                        var xhr = new XMLHttpRequest();
+                        
+                        xhr.addEventListener("load", function(){
+                        	var result = JSON.parse(xhr.responseText);
+                        	window.parent.UpdateThumbnailsWithNewPage(result);
+                        });
+                        
+                        var fd = new FormData();
+                        fd.append("DocId", docId);
+                        fd.append("ItemId", itemId);
+                        fd.append("SessionName", sessionName);
+                        fd.append("FileName", fileName);
+                        fd.append("ListId", listId);
+                        
+                        switch(window.parent.insertType){
+	                        case "top":
+	                        	fd.append("index",index);
+	                        	break;
+	                        case "bot":
+	                        	fd.append("index",index - 1);
+	                        	break;
+	                        case "replace":
+	                        	fd.append("index",index);
+	                        	break;
+                        }
+                    
+                        fd.append("inserttype",insertType);
+                        fd.append("fileToUpload", document.getElementById('File1').files[0]);
+//                      xhr.open("POST", "UploadToSharePoint.aspx?language=" + viewerLanguage + "&mode=" + viewerOpenMode);
+						xhr.open("POST","ViewerConnector?C=insertreplacepage");
+                        xhr.send(fd);
+                    } else {
+                        window.parent.alertMessage(resources_Warning, resources_PleaseSelectValidImageType, resources_Okay);
+                    }
+                } else {
+                    //IE9
+                    $("#uploadForm").ajaxForm({
+                        dataType: 'json',
+                        complete: checkUploadResult
+                    });
+                    $("#uploadForm").submit();
+                }
+            } else {
+                window.parent.alertMessage(resources_Warning, resources_PleaseSelectAnImage, resources_Okay);
+            }
+        }
+
+        function EnableDisableScanOptions() {
+            if ($("#Upload").prop("checked")) {
+                $("#ScanOptionsDiv").prop('disabled', true);
+            }
+            else {
+                $("#ScanOptionsDiv").prop('disabled', false);
+            }
+        }
+
+        function checkUploadResult(data) {
+            var message = data.responseText.toLowerCase();
+            if (message === "success") {
+                uploadComplete();
+            } else if (message === "nofiles") {
+                window.parent.alertMessage(resources_Warning, resources_PleaseSelectAnImage, resources_Okay);
+            } else if (message === "notanimage") {
+                window.parent.alertMessage(resources_Warning, resources_PleaseSelectValidImageType, resources_Okay);
+            }
+        }
+
+        function uploadComplete(evt) {
+            /* This event is raised when the server send back a response */
+            window.parent.ScanHandler(fileName);
+            CloseDialog();
+        }
+
+        function CloseDialog() {
+            window.parent.CloseDialog(0);
+        }
+
+        function guid() {
+            function s4() {
+                return Math.floor((1 + Math.random()) * 0x10000)
+                  .toString(16)
+                  .substring(1);
+            }
+            return s4() + s4() + s4() + s4() +
+              s4() + s4() + s4() + s4();
+        }
+
+        function IsValidImageType(type) {
+            return $.inArray(type, allowedImageTypes) >= 0;
+        }
+
+        $(document).ready(function () {
+            Translate();
+            //Hide Upload Button
+            insertType = GetQueryVariable("insertType");
+            if (insertType == "replace") {
+                $("#ScanOptionsDiv").hide();
+            }
+            $("#UploadButton").hide();
+            $("#UploadSeparator").hide();
+        });
+
+        document.getElementById("File1").addEventListener("change", function () {
+            var fullPath = document.getElementById('File1').value;
+            $("#ImageUrl").val(fullPath);
+        });
+
+        function BrowseFiles() {
+            $("#File1").click();
+        }
+    </script>
+</body>
+</html>

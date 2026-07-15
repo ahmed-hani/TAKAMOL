@@ -1,0 +1,363 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+<head>
+<!-- Version : $Revision: 1.24.2.2 $ -->
+<!-- Template : ${Template} : /apps/jbpm/templates/task.htm -->
+<title>${tr.EverSuite} - ${tr.Task}</title>
+<META http-equiv="PRAGMA" content="NO-CACHE">
+
+<link rel="stylesheet" type="text/css" href="apps/graph/css/ext-all.css">
+<link rel="stylesheet" type="text/css" href="apps/graph/css/wf.css">
+
+<script type="text/javascript" src="apps/graph/scripts/pgf/prototype.js"></script>
+
+<script type="text/javascript" src="scripts/dynamic.js"></script>
+<script type="text/javascript" src="apps/graph/scripts/ext-base.js"></script>
+<script type="text/javascript" src="apps/graph/scripts/ext-all.js"></script>
+
+
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" !=""><link rel="stylesheet" type="text/css" href="${sd.AppCSS}"></if>
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/window.js"></SCRIPT>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=scripts/xmlextras.js"></SCRIPT>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="apps/dfs/scripts/utils.js"></SCRIPT>
+<style>
+* {
+    font-family:Segoe UI !important;
+}
+.x-layout-panel{
+  border-width:0px;
+}
+.btnForm_center_off {
+    opacity:0.7;
+    cursor:pointer;
+    background:#00ae8d !important;
+    color:#ffffff;
+    font-size:16px;
+    padding:4px;
+    border-radius:2px;
+    -webkit-transition: all 0.4s ease;
+    -moz-transition: all 0.4s ease;
+    -o-transition: all 0.4s ease;
+    -ms-transition: all 0.4s ease;
+    transition: all 0.4s ease;
+}
+.btnForm_center_off:hover {
+    opacity:1;
+}
+.x-layout-panel .x-tabs-wrap {
+    background:#ffffff;
+}
+.x-tabs-bottom .x-tabs-wrap {
+    border-top:1px solid #99999a;
+}
+.x-tabs-bottom .x-tabs-strip .on .x-tabs-right {
+    background:#FFAB4C !important;
+    color:#ffffff;
+}
+.x-tabs-bottom .x-tabs-strip .x-tabs-right {
+    background:#99999a !important;
+}
+.x-tabs-bottom .x-tabs-strip .x-tabs-left,.x-tabs-bottom .x-tabs-strip .on .x-tabs-left {
+    background:initial;
+}
+.x-tabs-strip .on .x-tabs-text {
+    color:#ffffff;
+    font-weight:300;
+}
+.x-tabs-strip .x-tabs-text {
+    color:#ffffff;
+    font-weight:300;
+}
+</style>
+<script>
+var INIT=true;
+
+function init() {
+    var layout = new Ext.BorderLayout(document.body, {
+        north: {
+            split: false,
+            initialSize: 30
+        },
+        
+        center: {
+            autoScroll: true
+        }
+        });
+    layout.beginUpdate();
+    
+    if ($("CPProcess")) {
+	   cpProcess =  new Ext.ContentPanel("CPProcess", {title: 'process', closable: false});
+       layout.add('center', cpProcess);
+    }
+    
+     
+    var divs = $(document.body).getElementsBySelector('div[name="CPURL"]') 
+    for (var i=0; i<divs.length; i++)
+    {
+        var div = divs[i];
+        
+        var cpRecord =  new Ext.ContentPanel(div.id, {title: div.title, closable: false});
+        layout.add('center', cpRecord);    
+        cpRecord.on('activate', loadIframe);
+    }
+    
+	
+    
+    var cpGraph =  new Ext.ContentPanel("CPGraph", {title: '${tr.Diagram}', closable: false});
+    cpGraph.on('activate', loadIframe);
+    layout.add('center', cpGraph);
+	
+    
+    
+    if ($("CPTransitions")) { 
+        layout.addRegion('south', {split: false, initialSize: 50});       
+        var cpTransitions =  new Ext.ContentPanel("CPTransitions", {title: 'transitions', closable: false});
+        layout.add('south', cpTransitions);  
+    } 
+    var cpHead =  new Ext.ContentPanel("CPHead", {title: 'head', closable: false});
+    layout.add('north', cpHead);    
+	
+       
+    INIT = false;
+    
+    
+    
+    layout.endUpdate();
+    
+    var regionCenter = layout.getRegion("center");
+    var tabs = regionCenter.getTabs();
+    if (tabs) {
+        tabs.getTab(0).activate();
+    }
+    else {
+        loadIframe(cpGraph)
+    }
+    layout.addListener('layout', resizeIframes);
+    resizeIframes(layout) ;
+    
+  
+    
+    
+}
+
+function resizeIframes(layout) {
+  var height;
+  var width;
+  var regionCenter = layout.getRegion("center");
+  var tabs = regionCenter.getTabs();
+  
+  if (tabs) {
+    height = tabs.bodyEl.getHeight();
+    width  = tabs.bodyEl.getWidth();
+  }
+  else {
+    height = regionCenter.getEl().getHeight();
+    width  = regionCenter.getEl().getWidth();
+  }
+  
+  var lFrames = document.getElementsByTagName("iframe");
+  for(var i=0; i<lFrames.length; i++) {
+    var iFrame = lFrames[i];
+    iFrame.height = height - 4 ;
+    iFrame.width = width - 4;
+  } 
+}
+
+
+function loadIframe(cp) {
+    if (!INIT) {
+        var div = $(cp.getId())
+        var src = div.getAttribute("csURL");
+        var iframe = $(div).down();
+        var loaded = div.getAttribute("csLoaded");
+        if (!loaded) {
+            if (window.__ESSecurity) {
+                src = window.__ESSecurity.addSecurityToken( src )
+            }
+            iframe.src = src;
+            div.setAttribute("csLoaded", true);
+        }
+    }
+}   
+
+function animate(state, btn, btnId){
+  if(state == "over"){
+    document.getElementById("btnForm_center_"+btnId).className = "btnForm_center_on";
+    document.getElementById("btnForm_left_"+btnId).className = "btnForm_"+btn+"_on";
+    document.getElementById("btnForm_right_"+btnId).className = "btnForm_right_on";
+  }else{
+    document.getElementById("btnForm_center_"+btnId).className = "btnForm_center_off";
+    document.getElementById("btnForm_left_"+btnId).className = "btnForm_"+btn+"_off";
+    document.getElementById("btnForm_right_"+btnId).className = "btnForm_right_off";
+  }
+}
+
+
+function fSubmit(taskId, transition) {
+  var lFrames = document.getElementsByTagName("iframe");
+  try {
+      for(var i=0; i<lFrames.length; i++) {
+        var iFrame = lFrames[i];
+        var pFunction = null;
+        var args;
+        try {
+            pFunction = iFrame.contentWindow.fTaskSubmited;
+        }
+        catch (e) {
+        }
+        if (pFunction) {
+        	//retrieves args from childs frame
+            args=iFrame.contentWindow.fTaskSubmited(transition);
+        } 
+      }
+      //transmit args from child frames
+      fSubmitTask(taskId, transition,args);
+  }
+  catch (e) {
+    alert(e);
+  }
+  
+}
+
+var dialog;
+function showError(message) {
+    if(!dialog){ 
+        // lazy initialize the dialog and only create it once
+        dialog = new Ext.BasicDialog("msg-dlg", {autoCreate: true, 
+               height: 400,
+               width: 500,
+               minHeight: 100,
+               minWidth: 150,
+               modal: true,
+               proxyDrag: true,
+               shadow: true
+        });
+        dialog.body.dom.innerHTML = message;
+        dialog.addKeyListener(27, dialog.hide, dialog);
+        dialog.addButton('Close', dialog.hide, dialog);
+    }
+    dialog.show();
+}
+
+//automatic task unlock
+function unlock(form) {
+
+	  var taskId = document.body.getAttribute("csTaskId");
+	  var xml = getXmlRpcHeaderWKF("lockTask");
+	  xml += '<TASK>';
+	  xml += '  <ID>' + taskId + '</ID>';
+	  xml += '</TASK>'
+	  xml += '<LOCK_VALUE>UNLOCK</LOCK_VALUE>';
+	  xml += getXmlRpcFooterWKF();
+	  sendXmlHttpWKF(xml, form);
+	}         
+
+</script>
+</head>
+
+<!----${WORKFLOW}--->
+<body onload="init()" onunload="unlock()"  csTaskId="${WORKFLOW.TASK.ID._text}">
+
+
+
+<if WORKFLOW.TASK.data_set.DATA?size &gt;0> 
+<div id="CPProcess">
+      <form id="output" onsubmit="fRefresh();return false;">
+        <table id="worktable" border="0" style="border-collapse: collapse" width="60%" cellpadding="0">
+        <tr>
+            <th align="center">
+            <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                    <th>${tr.variableName}</th>
+                </tr>
+            </table>
+            </th>
+            <th align="center">
+            <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                    <th>${tr.variableValue}</th>
+                </tr>
+            </table>
+            </th>
+        </tr>
+                
+                
+                
+        <list WORKFLOW.TASK.data_set.DATA as DATA>
+        <tr><td height="10">&nbsp;</td></tr>
+        <tr>
+            <td>${DATA.NAME._text}</td>
+            <td>
+                <INPUT type="text" name="${DATA.NAME._text}"
+                value="${DATA.VALUE._text}" style="width: 100%">
+            </td>
+        </tr>
+        </list>
+        </table>
+    </form>    
+    </div>
+</if>
+
+<div id="CPHead">
+  <div>
+    <font style="font-size:20px;color:#333333;margin:15px;">${WORKFLOW.TASK.ATTRIBUTES.LABEL._text}</font>
+  </div>
+</div>
+
+<list WORKFLOW.TASK.URLS.URL as URL>
+    <div id="CPURL${URL_index}" name="CPURL" title="${URL.NAME._text}" csURL="${URL.VALUE._text}" >  
+      <iframe frameborder="O" border="0" width="99%"  src=""></iframe>
+    </div>
+</list>
+
+<div id="CPGraph" csURL="ShowPage?UseFM=yes&Template=apps/jbpm/templates/graph.htm&TaskId=${TaskId}">
+  <iframe   frameborder="O" width="99%"  src=""></iframe>
+</div>
+
+<if StateTask!="DONE">
+<div id="CPTransitions">
+<table width="100%"  >
+  <tr align="center">
+    <list WORKFLOW.TASK.TRANSITIONS.TRANSITION as TRANSITION>
+        <assign TansitionLabel=TRANSITION.NAME._text>
+        <if TansitionLabel=="">
+        <assign TansitionLabel="${tr.Submit}">
+        </if>
+        <td>
+           <div id="divBtn_empty${TRANSITION_index}">
+               <input type="button" value="${TansitionLabel}" onclick="javascript:fSubmit('${WORKFLOW.TASK.ID._text}', '${TRANSITION.NAME._text}');" style="padding:5px;"/>
+           </div>
+        </td>
+        <td>
+            
+        </td>
+    </list>
+  </tr>
+</table>
+</if>
+            
+</div>
+
+
+
+
+
+
+<form name="redirectSubmitTask" method="POST" action="Wkf" target="_self">
+      <input type="hidden" id="Template" name="Template" value="apps/dfs/templates/TasksList.htm" />
+      <input type="hidden" id="TemplateError" name="TemplateError" value="apps/dfs/templates/TplError.htm" />
+      <input type="hidden" id="StateTask" name="StateTask" value="ACTIVE" />
+      <input type="hidden" id="SortFieldName" name="SortFieldName" value="REGISTRATION_DATE" />
+      <input type="hidden" id="SortAscending" name="SortAscending" value="false" />
+      <input type="hidden" id="Page" name="Page" value="0"/>
+      <input type="hidden" id="MaxPerPage" name="MaxPerPage" value="20"/>
+      <input type="hidden" id="Basket" name="Basket" value="${Basket}"/>
+      <input type="hidden" id="TableName" name="TableName" value="${TableName}"/>
+</form>
+    
+    
+
+</body>
+</html>

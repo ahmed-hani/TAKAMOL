@@ -1,0 +1,311 @@
+<HTML>
+<HEAD>
+<!-- Version : $Revision: 1.7.2.1 $ -->
+<!-- Template : ${Template} -->
+    <META HTTP-EQUIV="PRAGMA" CONTENT="NO-CACHE"/>
+
+    <TITLE>${tr.ES-SAE}</TITLE>
+    <LINK REL="stylesheet" TYPE="text/css" HREF="apps/sae/css/essae.css"/>
+    <LINK REL="stylesheet" TYPE="text/css" HREF="css/default.css"/>
+    <SCRIPT type="text/javascript" language="JavaScript" src="scripts/xmlextras.js"></SCRIPT>
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/sae/scripts/sae.js"></script>
+    <script type="text/javascript" language="JavaScript" >
+<assign valuesSeparator = "¤">
+var fieldSeparator = '${valuesSeparator}';
+
+/*****************************************************************/
+/******    SCHEDULER **********************************************/
+/*****************************************************************/
+
+//		public static final String SOURCEMANAGER_ADDSCHEDULER = "SourceManagerAddOrModifyScheduler";
+
+//		public static final String SOURCEMANAGER_STARTSCHEDULER = "SourceManagerStartScheduler";
+
+//		public static final String SOURCEMANAGER_STOPSCHEDULER = "SourceManagerStopScheduler";
+
+
+	function stopScheduler( slcode) {
+
+		var frm = document.forms.stopSch;
+
+		if (frm != null) {
+			frm.submit();
+		}
+	}
+
+
+	function startScheduler( slcode) {
+
+		var frm = document.forms.startSch;
+
+		if (frm != null) {
+			frm.submit();
+		}
+	}
+
+	function sendAddScheduler() {
+		var frm = document.forms.addSch;
+    	frm.SchedulerAutoStart.value = 'off';
+/*
+		frm.SchedulerStartImmediately.value = 'off';
+	    if (frm.SchedulerAutoStart.checked) {
+		   frm.SchedulerAutoStart.value = 'on';
+		}
+*/
+	    if (frm.SchedulerAutoStart.checked) {
+		   frm.SchedulerAutoStart.value = 'on';
+		}
+
+   var elt = document.getElementById('PERIOD');
+   var val = elt.value;
+
+   elt = document.getElementById('RAD_EVERYNMINUTS');
+   if (elt.checked == true) {
+      val = val * 60;
+   }
+   else {
+     elt = document.getElementById('RAD_EVERYNHOURS');
+     if (elt.checked == true) {
+       val = val * 3600;
+     }
+     else {
+       val = val * 86400;
+     }
+   }
+
+   frm.SchedulerPeriodicity.value = val*1000;
+
+		frm.submit();
+	}
+
+	function hideDivScheduler() {
+		var dv = document.getElementById( "divAddSchedule");
+		if (dv != null) {
+			dv.style.display = 'none';
+		}
+	}
+
+
+function autostartClicked() {
+		var ck = document.getElementById( "SchedulerAutoStart");
+
+
+		if (ck.checked) {
+document.getElementById( "ROW_PERIOD").style.display = 'block';
+document.getElementById( "ROW_PERIOD2").style.display = 'block';
+    }
+    else {
+document.getElementById( "ROW_PERIOD").style.display = 'none';
+document.getElementById( "ROW_PERIOD2").style.display = 'none';
+    }
+
+
+}
+
+function myinit() {
+      var period = document.getElementById('PERIOD_INIT').value;
+      period = period / 1000;
+
+      if (period <= 0) {
+         var elt = document.getElementById('RAD_EVERYNDAYS');
+         elt.click();
+         elt = document.getElementById('PERIOD');
+         elt.value = 7;
+      }
+      else {
+          if ((period % 60) == 0 ) {
+             var elt = document.getElementById('RAD_EVERYNMINUTS');
+             elt.click();
+             elt = document.getElementById('PERIOD');
+             elt.value = (period / 60);
+          }
+          if ((period % 3600) == 0 ) {
+             var elt = document.getElementById('RAD_EVERYNHOURS');
+             elt.click();
+             elt = document.getElementById('PERIOD');
+             elt.value = (period / 3600);
+          }
+          if ((period % 86400) == 0 ) {
+             var elt = document.getElementById('RAD_EVERYNDAYS');
+             elt.click();
+             elt = document.getElementById('PERIOD');
+             elt.value = (period / 86400);
+          }
+      }
+  	autostartClicked();
+
+}
+
+
+	</script>
+</HEAD>
+<BODY onload="myinit();">
+	<assign statusSched="0">
+
+
+<if ODS> 
+    <list ODS.odsManager.SourceManager.SourceLoaders.SourceLoader as sl>
+		<if sl.Schedulers.Scheduler>
+			<list sl.Schedulers.Scheduler as schd>
+					<if sl.code._text== SourceLoaderName>
+						<assign sched = schd>
+					</if>
+			</list>
+		</if>
+    </list>	
+</if>
+
+
+
+
+	<form id="addSch" name="addSch" action="odsManager" method="POST">
+<!--  from scheduler .java
+	  public static final int STATE_NEVERSTARTED = 0;
+	  public static final int STATE_STARTED = 1;
+	  public static final int STATE_STOPPED = 2;
+--> 
+        
+<if sched> 
+      <assign statusSched = sched.Status._text>
+   		<table style="margin-left : 50px ; border : 1px solid #99999a ; background-color:#FFFFFF;" cellpadding="5" cellspacing="5" width = "600px">
+			<tr>
+				<td colspan="2">
+					<table>
+						<tr>
+							<td class="secondTitle_spot">&nbsp;</td>
+							<td class="secondTitle_label">${tr.Scheduler} ${tr.Status} :
+
+                             <b><if sched.Status._text == "0">${tr.NeverStarted}<else><if sched.Status._text == "1">${tr.Started}<else><if sched.Status._text == "2">${tr.Stopped}</if></if></if></b>
+								<center>
+                            <if statusSched = "1">
+                              &nbsp;<input type="button" id="divBtn_stop" onclick="stopScheduler()" value="${tr.Stop}" />
+                            <else>
+                              &nbsp;<input type="button" id="divBtn_start" onclick="startScheduler()" value="${tr.Start}" />
+                            </if>
+								</center>
+
+							</td>
+						</tr>
+					</table>
+				</td>
+				<td style="vertical-align: middle"><input
+					style="vertical-align: middle" type="checkbox"
+					onclick='autostartClicked()' id="SchedulerAutoStart"
+					name="SchedulerAutoStart"
+				<if sched.AutoStart._text=="true">checked="checked"</if> />
+					${tr.AutoStart}</td>
+				<td style="vertical-align: middle">
+					<p id="ROW_PERIOD" align="center">
+						${tr.OnEvery}&nbsp;:&nbsp;<br /> <input type="text" id="PERIOD"
+							size="3" value="1" /> <input type="hidden" id="PERIOD_INIT"
+							size="3" value="${sched.Periodicity._text}" />
+
+						&nbsp;
+					</p>
+				</td>
+				<td>
+					<p id="ROW_PERIOD2" align="left">
+                          <input id="RAD_EVERYNDAYS" type="radio" name="startdate" checked="true" value="eeee">
+                          &nbsp;${tr.Days}&nbsp;&nbsp;&nbsp;
+                          <br/>
+                          <input id="RAD_EVERYNHOURS" type="radio" name="startdate" checked="true" value="eeee">
+                          &nbsp;${tr.Hours}&nbsp;&nbsp;&nbsp;
+                          <br/>
+                          <input id="RAD_EVERYNMINUTS" type="radio" name="startdate" checked="true" value="eeee">
+                          &nbsp;${tr.Minuts}&nbsp;
+					</p>
+				</td>
+			</tr>
+
+			<tr>
+				<td colspan="4" align="center">
+					<input type="hidden" id="SourceLoaderName" name="SourceLoaderName" value="${SourceLoaderName}" size="20" maxlength="20" readonly="readonly"> 
+					<input type="hidden" id="SchedulerStartImmediately" name="SchedulerStartImmediately" value=""> 
+					<input type="hidden" id="Action" name="Action" value="SourceManagerAddOrModifyScheduler"> 
+					<input type="hidden" id="ServiceName" name="ServiceName" value="${ServiceName}"> 
+					<input type="hidden" id="Template" name="Template" value="${Template}"> 
+					<input type="hidden" id="SchedulerPeriodicity" name="SchedulerPeriodicity" value="${sched.Periodicity._text}"> 
+					<br />
+					<input type="button" id="divBtn_valid" onclick="sendAddScheduler()" value="${tr.SaveModifications}" />
+				</td>
+			</tr>
+		</table>
+		
+</if>
+
+<if !sched>
+
+		<table style="margin-left: 50px; border: 1px solid #99999a; background-color: #FFFFFF;" cellpadding="5" cellspacing="5" width="600px">
+			<tr>
+				<td colspan="2">
+					<table>
+						<tr>
+							<td class="secondTitle_spot">
+							<td class="secondTitle_label">${tr.Add} ${tr.Scheduler}</td>
+						</tr>
+					</table>
+				</td>
+			</tr>
+			<tr>
+				<td>${tr.Code}</td>
+			<td>
+				<input type="text" id="SourceLoaderName" name="SourceLoaderName" value="${SourceLoaderName}" size="20"  maxlength="20" readonly="readonly">
+			</td>
+			<td style="vertical-align:middle">
+				<input style="vertical-align:middle" type="checkbox" onclick='autostartClicked()' id="SchedulerAutoStart" name="SchedulerAutoStart"  />
+				${tr.AutoStart}
+            </td>
+				<td style="vertical-align: middle">
+					<p id="ROW_PERIOD" align="center">
+			  ${tr.OnEvery}&nbsp;:&nbsp;<br/>
+			  <input type="text" id="PERIOD" size="3" value="-1"/>
+			  <input type="hidden" id="PERIOD_INIT" size="3" value="-1"/>
+			  &nbsp;
+					</p>
+				</td>
+				<td>
+					<p id="ROW_PERIOD2" align="left">
+			  <input id="RAD_EVERYNDAYS" type="radio" name="startdate" checked="true" value="eeee">
+			  &nbsp;${tr.Days}&nbsp;&nbsp;&nbsp;
+			  <br/>
+			  <input id="RAD_EVERYNHOURS" type="radio" name="startdate" checked="true" value="eeee">
+			  &nbsp;${tr.Hours}&nbsp;&nbsp;&nbsp;
+			  <br/>
+			  <input id="RAD_EVERYNMINUTS" type="radio" name="startdate" checked="true" value="eeee">
+			  &nbsp;${tr.Minuts}&nbsp;
+					</p>
+				</td>
+			</tr>
+
+			<tr>
+				<td colspan="4" align="center">
+					<input type="hidden" id="SourceLoaderName" name="SourceLoaderName" value="${SourceLoaderName}" size="20"  maxlength="20" readonly="readonly">
+					<input type="hidden" id="SchedulerStartImmediately" name="SchedulerStartImmediately" value="">
+					<input type="hidden" id="Action" name="Action" value="SourceManagerAddOrModifyScheduler" >
+					<input type="hidden" id="ServiceName" name="ServiceName" value="${ServiceName}" >
+					<input type="hidden" id="Template" name="Template" value="${Template}" >
+					<input type="hidden" id="SchedulerPeriodicity" name="SchedulerPeriodicity" value="<if sched>${sched.Periodicity._text}</if>" >
+					<br/>
+					<input type="button" id="divBtn_add" onclick="sendAddScheduler()" value="${tr.Insert}" />
+					</td>
+			</tr>
+		</table>
+
+</if>
+	</form>
+
+
+	<form id="stopSch" name="stopSch" action="odsManager" method="POST">
+		<input type="hidden" id="SourceLoaderName" name="SourceLoaderName" value="${SourceLoaderName}" size="20"  maxlength="20" readonly="readonly">
+		<input type="hidden" id="Action" name="Action" value="SourceManagerStopScheduler" >
+		<input type="hidden" id="ServiceName" name="ServiceName" value="${ServiceName}" >
+		<input type="hidden" id="Template" name="Template" value="${Template}" >
+	</form>
+	<form id="startSch" name="startSch" action="odsManager" method="POST">
+		<input type="hidden" id="SourceLoaderName" name="SourceLoaderName" value="${SourceLoaderName}" size="20"  maxlength="20" readonly="readonly">
+		<input type="hidden" id="Action" name="Action" value="SourceManagerStartScheduler" >
+		<input type="hidden" id="ServiceName" name="ServiceName" value="${ServiceName}" >
+		<input type="hidden" id="Template" name="Template" value="${Template}" >
+	</form>
+</BODY>
+</HTML>

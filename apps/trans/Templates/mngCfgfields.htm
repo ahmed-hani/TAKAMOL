@@ -1,0 +1,244 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision: 1.2 $  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    <title>${tr.mngCfgfields}</title>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}">
+    <script>
+
+        function refreshLocal() {
+            window.location.href = window.location;
+        }
+        
+        function doOnLoad() {
+        }
+        
+        function valid() {
+            var sXml = "<fields>\n";
+<list rs.trans.cfg.target.groups.group as objGrp>
+  <list objGrp.fields.field as objTgtField>
+            if (document.forms.formCfgFields.${objTgtField.name._text}.value != "") {
+                sXml += "  <field>\n";
+                sXml += "    <source>"+document.forms.formCfgFields.${objTgtField.name._text}.value+"</source>\n";
+                sXml += "    <target>${objTgtField.name._text}</target>\n";
+                sXml += "  </field>\n";
+            }
+  </list>
+</list>
+            sXml += "</fields>";
+            document.forms.sendCfgFields.CfgFieldsMapping.value = sXml;
+            document.forms.sendCfgFields.submit();
+        }
+        
+        var helpState = "closed";
+        
+        function showHideHelp(){
+            if (helpState == "closed") {
+              document.getElementById("help").style.display = "block";
+              helpState = "opened";
+            }
+            else {
+              document.getElementById("help").style.display = "none";
+              helpState = "closed";
+            }
+        }
+        
+        function showGroup(sIdGroup) {
+<assign cpt = 0>
+<list rs.trans.cfg.target.groups.group as objGrp>
+  <if objGrp.fields.field>
+            document.getElementById("GROUP${cpt}").style.display = "none";
+    <assign cpt = cpt + 1>
+  </if>
+</list>
+            document.getElementById('GROUP'+sIdGroup).style.display = "block";
+        }
+
+    </script>
+  </head>
+
+<!--
+<doMngTransfer>
+  <cfg>
+    <interpret/>
+    <target>
+      <groups>
+        <group>
+        <groupname></groupname>
+        <fields>
+          <field>
+            <name></name>
+            <estype></estype>
+            <label></label>
+            <source></source>
+          </field>
+          ...
+        </fields>
+        </group>
+        ...
+      </groups>
+    </target>
+    <source>
+      <fields>
+        <field>
+        <name></name>
+        <estype></estype>
+        <label></label>
+        </field>
+        ...
+      </fields>
+    </source>
+  </cfg>
+  <Info>
+    <Command>getCfgFields</Command>
+    <Return>true</Return>
+  </Info>
+</doMngTransfer>
+-->
+
+  <body onload="javascript:doOnLoad();">
+    <table align="center">
+        <tr>
+            <td>
+                <div style="font-weight: bold;font-size: larger;align:center"><p>${tr.FieldsConfiguration}:&nbsp;&nbsp;<i>${rs.trans.cfg.label_lbl._text}</i></p></div>
+            </td>
+        </tr>
+      </table>
+    <if rs.trans.error>
+        <div class="error-div"><img src='icons/icon16/warning.png'/> ${rs.trans.error._text}</div>
+    <else>
+      <table border="0" width="100%" cellpadding="2" cellspacing="5">
+        <tr>
+          <assign cpt = 0>
+          <list rs.trans.cfg.target.groups.group as objGrp>
+            <if objGrp.fields.field>
+              <th onClick="showGroup('${cpt}')" style="cursor:pointer;">${objGrp.groupname._text}</th>
+              <assign cpt = cpt + 1>
+            </if>
+          </list>
+        </tr>
+      </table>
+      <form id="formCfgFields">
+        <assign cpt = 0>
+        <list rs.trans.cfg.target.groups.group as objGrp>
+          <if objGrp.fields.field>
+            <div id="GROUP${cpt}" name="GROUP${cpt}" <if cpt==0>style="display:block;"<else>style="display:none"</if>>
+              <table border="0" width="100%" cellpadding="2" cellspacing="5">
+                <list objGrp.fields.field as objTgtField>
+                  <tr>
+                    <td align = "right">
+                      <if rs.trans.cfg.interpret._text != "">
+                        <textarea id   = "${objTgtField.name._text}"
+                                  name = "${objTgtField.name._text}"
+                                  rows = "1"
+                                  cols = "30" <if ModeTpl == "Show">readonly disabled</if>>${objTgtField.source._text}</textarea>
+                      <else>
+                        <select id="${objTgtField.name._text}" name="${objTgtField.name._text}" onChange="" <if ModeTpl == "Show">readonly disabled</if>>
+                          <option value=""></option>
+                          <list rs.trans.cfg.source.fields.field as objSrcField>
+                            <if objSrcField.estype._text == objTgtField.estype._text>
+                              <option value="${objSrcField.name._text}"
+                                      <if objTgtField.source._text == objSrcField.name._text>selected</if>>
+                                ${objSrcField.label._text}
+                              </option>
+                            </if>
+                          </list>
+                        </select>
+                      </if>
+                    </td>
+                    <td width="16">
+                      <img src     = "./icons/icon16/orderRight.gif" title = ""/>
+                    </td>
+                    <td align = "left">${objTgtField.label._text}</td>
+                  </tr>
+                </list>
+              </table>
+            </div>
+            <assign cpt = cpt + 1>
+          </if>
+        </list>
+        <table border="0" width="100%" cellpadding="2" cellspacing="5">
+        <if "${hasRight(GLOBALRIGHT.MANAGE,trans,user,${se.usercode})}" == "yes">
+          <tr>
+            <td colspan=3 align = "center">
+              <if ModeTpl != "Show">
+              <table>
+                <tr>
+                  <td>
+                    <input style="cursor:pointer" type="button" onclick="document.forms.formCfgFields.reset()" value="${tr.Reset}"/>
+                  </td>
+                  <td>
+                    <input style="cursor:pointer" type="button" onclick="valid()" value="${tr.SubmitAdd}"/>
+                  </td>
+                  <if rs.trans.cfg.interpret._text != "">
+                    <td>
+                        <img src="icons/icon22/help.gif" style="cursor:pointer;" onClick="showHideHelp();" title="${tr.clickToShowHideHelp}">
+                    </td>
+                  </if>
+                </tr>
+              </table>
+              </if>
+            </td>
+          </tr>
+        </if>
+          <tr>
+            <td colspan=3 align = "center">
+              <div id="help" style="display:none;">
+                <if rs.trans.cfg.interpret._text == "es.cls.core.tools.Interpreter">
+                  <table border="1" cellpadding="2" cellspacing="0" width="70%" style="border-collapse:collapse;border-color:#DDDDDD;">
+                    <tr>
+                      <th>${tr.KeyWord}</th>
+                      <th>${tr.Description}</th>
+                    </tr>
+                    <tr>
+                      <td>concat(String1,String2, ...)</td>
+                      <td>${tr.InterpretConcat}</td>
+                    </tr>
+                    <tr>
+                      <td>date(yyyyMMdd)</td>
+                      <td>${tr.InterpretDate}</td>
+                    </tr>
+                    <tr>
+                      <td>date_format(StringDate,OldFormat,NewFormat)</td>
+                      <td>${tr.InterpretDateFormat}</td>
+                    </tr>
+                    <tr>
+                      <td>first(String1,String2, ...)</td>
+                      <td>${tr.InterpretFirst}</td>
+                    </tr>
+                    <tr>
+                      <td>text_substring(String,IndexBegin,IndexEnd)</td>
+                      <td>${tr.InterpretTextSubString}</td>
+                    </tr>
+                  </table>
+                </if>
+                <table border="1" cellpadding="2" cellspacing="0" width="70%" style="border-collapse:collapse;border-color:#DDDDDD;">
+                  <tr>
+                    <th>${tr.Fields}</th>
+                  </tr>
+                  <tr>
+                    <td>
+                    /
+                    <list rs.trans.cfg.source.fields.field as objSrcField>
+                      ${objSrcField.name._text} /
+                    </list>
+                    </td>
+                  </tr>
+                </table>
+              </div>
+            </td>
+          </tr>
+        </table>
+      </form>
+      <form id="sendCfgFields" method="post" action="TransUtilities">
+        <input id="Template"           name="Template"           type="hidden" value="apps/trans/templates/mngCfgfields.htm" />
+        <input id="srvAction"          name="srvAction"          type="hidden" value="updateConfigurationFields"             />
+        <input id="CfgFieldsMapping"   name="CfgFieldsMapping"   type="hidden" value=""                                      />
+        <input id="CfgCode"            name="CfgCode"            type="hidden" value="${rs.trans.cfg.code._text}"            />
+      </form>      
+    </if>
+  </body>
+</html>
+

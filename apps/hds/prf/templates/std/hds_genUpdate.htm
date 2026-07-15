@@ -1,0 +1,569 @@
+<if !RecordId><assign RecordId = "R1"></if>
+<if !IsInclude>
+<html>
+  <head>
+    <!-- Version : $Revision$ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.RecordUpdate}</title>
+    <META http-equiv="PRAGMA" content="NO-CACHE"/>
+		<if "${se.stylesheet}" == "blue.css">
+		  <assign CSS = "default.css">
+		<else>
+		  <assign CSS = "${se.stylesheet}">
+		</if>
+    <link rel="stylesheet"  id="csslink" type="text/css" href="css/${CSS}" />
+    <link rel="stylesheet" type="text/css" href="apps/core/css/frameset/toolbar_${CSS}" />
+    <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=apps/core/scripts/frameset/toolbar.js&CSS=${CSS}"></script>
+  
+    <script type="text/javascript" src="ShowPage?Template=scripts/xmlextras.js"></script>
+    <script type="text/javascript" src="scripts/dynamic.js"></script>
+    <script type="text/javascript" src="scripts/window.js"></script>
+    <script type="text/javascript" src="scripts/HtmlArea/htmlarea.js"></script>
+    <script type="text/javascript" src="scripts/HtmlArea/htmlarea-lang-en.js"></script>
+    <script type="text/javascript" src="scripts/HtmlArea/dialog.js"></script>
+
+    <script type="text/javascript" src="scripts/Records/genUpdate_tlb.js"></script>
+    <script type="text/javascript" src="ShowPage?Template=scripts/Records/genUpdate.js"></script>
+
+    <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+    <script type="text/javascript" src="scripts/Records/Context.js"></script>
+    <script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+
+	  <script type="text/javascript" src="scripts/assistants/showHelp.js"></script>
+    <script type="text/javascript" src="scripts/Records/tabs.js"></script>
+    <script type="text/javascript" src="scripts/Records/ihm.js"></script>
+    <script type="text/javascript" src="scripts/date.js"></script>
+    <if "${sd.AppScript}" != "">
+      <script type="text/javascript" src="${sd.AppScript}"></script>
+    </if>
+    <style type="text/css">
+    @import url(scripts/HtmlArea/htmlarea.css);
+    </style>
+    <script>
+     var _ModeDupliq = "${ModeDupliq}";
+     var _IndiceNodeTab = "${IndiceNodeTab}";
+     var _NodeID = "${NodeID}";
+     <if PrfURI && PrfURI != "">
+     function getProfileURI() {
+       return "${PrfURI}";
+     }
+     </if>
+      function VersionCtrl() {
+        var frmObjToolBar = findFrame('ObjToolBar');
+        if (frmObjToolBar && frmObjToolBar.VersionCtrl) {
+          frmObjToolBar.VersionCtrl('${VersionCtrl}')
+        }
+      }
+    function record_show(record, mode, target) {
+      findFrame('frmUpdate_tlb').doOnload();
+    }
+    </script>
+   
+  </head>
+
+ 
+<body onload="doOnload('${RecordId}');setDefaultVersion('${RecordDefVersion}');ManageScreen('', 'Record.${RecordId}' );initAnnotCount(${record.Annotations.Annotations.Annotation?size})"
+onResize="ManageScreen();" onunload="doOnUnLoad();" onkeyup="genericOnkeyup(event)">
+
+</if>
+
+
+
+
+
+  <!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <ProfileURI>${decode(ContextParams, R.ProfileURI)}</ProfileURI>
+    <ProfileContext>${decode(ContextParams, R.ProfileContext)}</ProfileContext>
+     <if ModeDupliq == "yes">
+      <Mode>insert</Mode>
+    <else>
+      <Mode>update</Mode>
+    </if>
+    <FieldList>all</FieldList>
+    <Annot>yes</Annot>
+    <generic>yes</generic>
+    <rs>records</rs>
+    <Keys>${Code}</Keys>
+    <LinkType>both</LinkType>
+    <Verified>yes</Verified>
+    <VerifProfileURI>${decode(ContextParams, R.VerifProfileURI)}</VerifProfileURI>
+  </param>
+  <if IsUKFieldAlpha != "true">
+  <param>
+    <DBName>${sd.XMLContentDB}</DBName>
+    <TableName>XMLCONTENT</TableName>
+    <command>Select XC_KEY, XC_FORMNAME, XC_TYPE From XMLCONTENT Where XC_TABLENAME = '${TableName}' and XC_RECKEY = '${Code}'  ORDER BY XC_KEY</command>
+    <rs>XMLCONTENT</rs>
+  </param>
+  </if>
+</params>
+-->
+  <if records> <assign record = records[0]>
+ 
+  <div id="Record.${RecordId}" csTableName="${TableName}" csDBName="${DBName}" csCode="${Code}"
+      csDBTable="${records_DBTable}"  csVisibleDateFormat="${sd.VisibleDateFormat}"
+      csProfileURI="${records_ProfileURI}"
+      csProfileContext="${decode(ContextParams, R.ProfileContext)}"
+      csParams="${ContextParams}"
+      csATTRIBUTE_FirstTabLoaded="${sd.FirstTabLoaded}"
+      csATTRIBUTE_ViewThumbnails="${sd.ViewThumbnails}"
+      csATTRIBUTE_useXmlHttpForUpdate="${sd.core_useXmlHttpForUpdate}"
+      csATTRIBUTE_VersionControl="${VersionCtrl}"
+      csATTRIBUTE_Documents="${records_Documents}"
+      csATTRIBUTE_UpdatePerm="${hasRight(DO_UPDATEPERM,core,user,${se.usercode},${DBName},${TableName})}">
+
+            
+			
+
+			
+<!-- Toolbars START -->
+<assign dtlb="display:none">
+<if DisplayToolbar != "false" >
+    <assign dtlb="">
+</if> 		
+<div id="Record.${RecordId}_toolbar" class="toolbar_main" style="${dtlb};height:40px;overflow:hidden">
+
+<if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" ||
+    "${hasRight(RECORD.UPDATE.COPY_PASTE,ihm,user,${se.usercode})}" == "yes" ||
+    "${hasRight(RECORD.UPDATE.ANNOT,ihm,user,${se.usercode})}" == "yes" ||
+    "${hasRight(RECORD.UPDATE.TAG,ihm,user,${se.usercode})}" == "yes"   ||
+    "${hasRight(RECORD.UPDATE.VERSION,ihm,user,${se.usercode})}" == "yes">
+					
+    <div id="Record.${RecordId}.TB1" class="toolbar_container" >
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">			
+
+      <!-- Insertion -->
+      <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${DBName},${TableName})}" == "yes" >
+          <img style="cursor:pointer;float:left;" id="tdAdd" src="icons/icon22/add.gif" title="${tr.Add}" class="out" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+          onclick="addRecord();"/>
+      </if>
+      <!-- Copy -->
+      <if "${hasRight(RECORD.UPDATE.COPY_PASTE,ihm,user,${se.usercode})}" == "yes" >
+          <img style="cursor:pointer;float:left;" id="btnCopy" src="icons/icon22/copy.gif" title="${tr.Copy}" class="out" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+          onclick="copy();"/>
+      </if>
+      <!-- Paste -->
+      <if "${hasRight(RECORD.UPDATE.COPY_PASTE,ihm,user,${se.usercode})}" == "yes" >
+          <img style="cursor:pointer;float:left;" id="btnPaste" src="icons/icon22/paste.gif" title="${tr.Paste}" class="out" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+          onclick="paste();"  />
+      </if>
+      <!-- Annotations -->
+      <if "${hasRight(RECORD.UPDATE.ANNOT,ihm,user,${se.usercode})}" == "yes" >
+			  <div style="float:left;">
+          <img style="cursor:pointer;float:left;" id="tdAnnot" src="icons/icon22/annot.gif" title="${tr.Annotate}" class="out" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+           onclick="annot();"/>
+ 					<div id="annotCount" onMouseOver="document.getElementById('tdAnnot').className='over';" onMouseOut="document.getElementById('tdAnnot').className='out';" onclick="annot();"></div>
+				</div>
+      </if>
+      <!-- Tags -->
+      <if "${hasRight(RECORD.UPDATE.TAG,ihm,user,${se.usercode})}" == "yes" >
+          <img style="cursor:pointer;float:left;" id="btnTags" class="out" src="icons/icon22/searchAndEdit.gif" title="${tr.Tags}" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+          onclick="getTags();"/>
+      </if>
+      <!-- Versions -->
+      <if "${hasRight(RECORD.UPDATE.VERSION,ihm,user,${se.usercode})}" == "yes" >
+          <img style="cursor:pointer;float:left;display:none;" id="tdVersion" src="icons/icon22/version.gif" title="${tr.Versions}" class="out" onMouseOver="this.className='over';" onMouseOut="this.className='over';"
+           onclick="showVersion();"/>
+      </if>
+			
+			</div>
+			<div class="toolbar_right"></div>
+		</div>
+		
+</if>
+
+    <div class="toolbar_container" id="Record.${RecordId}.TB2">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">			
+
+      <if "${hasRight(RECORD.UPDATE.UPLOAD,ihm,user,${se.usercode})}" == "yes" ||
+          "${hasRight(RECORD.UPDATE.SCAN,ihm,user,${se.usercode})}" == "yes">
+					
+      <!-- Attach -->
+      <if DocUtilities != "false">
+        <if "${hasRight(RECORD.UPDATE.UPLOAD,ihm,user,${se.usercode})}" == "yes" >
+            <img style="cursor:pointer;" id="imgUpload" src="icons/icon22/attach.gif" title="${tr.AttachDocument}" class="out" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+             onclick="upload();"/>
+        </if>
+      <!-- Scan -->
+        <if "${hasRight(RECORD.UPDATE.SCAN,ihm,user,${se.usercode})}" == "yes" >
+            <img style="cursor:pointer;" id="tdScan" src="icons/icon22/scanner.gif" title="${tr.Numerisation}" class="out" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+             onclick="scan('${sd.ScanTool}',false);" />
+        </if>
+      </if>
+      </if>
+			
+			</div>
+			<div class="toolbar_right"></div>
+		</div>
+        
+        
+        
+    <if "${hasRight(RECORD.VIEW.PRINT_PDF_READONLY,ihm,user,${se.usercode})}" == "yes"  ||
+   "${hasRight(RECORD.VIEW.PRINT_PDF,ihm,user,${se.usercode})}" == "yes" ||
+   "${hasRight(RECORD.VIEW.PRINT,ihm,user,${se.usercode})}" == "yes">
+
+    <div class="toolbar_container" id="Record.${RecordId}.TB3">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+                    <!-- Print PDF -->
+            <if "${hasRight(RECORD.VIEW.PRINT_PDF_READONLY,ihm,user,${se.usercode})}" == "yes"  ||
+            "${hasRight(RECORD.VIEW.PRINT_PDF,ihm,user,${se.usercode})}" == "yes" >
+              <img style="cursor:pointer;" class="out" src="icons/icon22/printPDF.gif" title="${tr.PrintPDF}" id="btnPrintPDF" 
+              onclick="printPDF( '${hasRight(RECORD.VIEW.PRINT_PDF,ihm,user,${se.usercode})}', '${hasRight(RECORD.VIEW.PRINT_PDF_ANNOT,ihm,user,${se.usercode})}');"
+              onMouseOver="this.className='over';" onMouseOut="this.className='out';" />
+            </if>
+                    <!-- Print -->
+            <if "${hasRight(RECORD.VIEW.PRINT,ihm,user,${se.usercode})}" == "yes" >
+              <img style="cursor:pointer;" class="out" src="icons/icon22/printer2.gif" title="${tr.BatchPrintRecordsAndDocuments}" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+              onclick="docReport();" id="btnDocReport"/>
+            </if>
+        </div>
+      <div class="toolbar_right"></div>
+    </div>
+
+</if>
+
+<if "${hasRight(RECORD.VIEW.PUBLISH,ihm,user,${se.usercode})}" == "yes" ||
+   "${hasRight(RECORD.VIEW.MAIL,ihm,user,${se.usercode})}" == "yes" ||
+   "${hasRight(RECORD.VIEW.VERSION,ihm,user,${se.usercode})}" == "yes">
+
+    <div class="toolbar_container" id="Record.${RecordId}.TB4">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+                    <!-- Publish -->
+            <if "${hasRight(RECORD.VIEW.PUBLISH,ihm,user,${se.usercode})}" == "yes" >
+                <img style="cursor:pointer;" class="out" src="icons/icon22/publish.gif" title="${tr.Publication}" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+                 onclick="publish();" id="btnPublish" />
+            </if>
+                    <!-- Send Mail -->
+            <if "${hasRight(RECORD.VIEW.MAIL,ihm,user,${se.usercode})}" == "yes" >
+                <img style="cursor:pointer;" class="out" src="icons/icon22/mailSend.gif" title="${tr.SendByMail}" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+                 onclick="sendMail();" id="btnMail" />
+            </if>
+                    <!-- Versions -->
+            <if "${hasRight(RECORD.VIEW.VERSION,ihm,user,${se.usercode})}" == "yes" >
+                <img style="cursor:pointer;" class="out" src="icons/icon22/version.gif" title="${tr.Versions}" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+                 onclick="showVersion();" id="tdVersion" />
+            </if>
+        </div>
+      <div class="toolbar_right"></div>
+    </div>
+
+</if>    
+        
+		
+    <div class="toolbar_container" id="Record.${RecordId}.TB5">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+
+      <img src="icons/icon22/docValid.gif" class="out" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+      title="${tr.Submit}" name="submit" onclick="sendAndConfirmOK()">&nbsp;
+        <if "${hasRight(RECORD.UPDATE.SENDANDUPDATE,ihm,user,${se.usercode})}" == "yes" >
+          <img src="icons/icon22/docKeep.gif" class="out" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+           title="${tr.SubmitMod}" name="submit" onclick="sendAndUpdate();">&nbsp;
+        </if>
+      <img src="icons/icon22/restore.gif" class="out" onMouseOver="this.className='over';" onMouseOut="this.className='out';"
+       title="${tr.Reset}" name="resetCmd" onclick="resetRecord()" />
+			
+			</div>
+      <div class="toolbar_right"></div>
+		</div>
+
+      <if "${decode(ContextParams, R.UPDATE_TLB.ADDON)}" != "">		
+    <div class="toolbar_container" id="Record.${RecordId}.TB6">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+${inc#test=${decode(ContextParams, R.UPDATE_TLB.ADDON)}#${decode(ContextParams, R.UPDATE_TLB.ADDON)};DBName=${DBName};TBName=${TableName};#}
+			</div>
+			<div class="toolbar_right"></div>
+		</div>
+		  </if>
+
+${inc#test=${decode(ContextParams, R.HIDE_TLB.ADDON)}#${decode(ContextParams, R.HIDE_TLB.ADDON)};DBName=${DBName};TBName=${TableName};#}
+
+    <div class="toolbar_container" id="Record.${RecordId}.TB7" style="display:none">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">						      
+${inc#ESAUtilities?Template=Records/include/workflow.htm;ESAService=InfoSystem;Command=getRecServices;DBName=${DBName};TableName=${TableName};ProfileURI=${ProfileURI};RecordKey=${Code};FormType=UPDATE#}
+      </div>
+      <div class="toolbar_right"></div>
+		</div>
+                  
+    <div class="toolbar_container" id="Record.${RecordId}.TB8" style="display:none">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+<if "${hasRight(RECORD.UPDATE.USERFORMS,ihm,user,${se.usercode})}" == "yes" >		
+${inc#GetRecords?Template=Records/include/userForms.htm;DBName=${DBName};ServiceName=${ServiceName};TBName=${TableName};StdTemplate=Records/genUpdate.htm;AddToolbarCrnr=yes;FormType=UPDATE#}
+</if>
+<if "${hasRight(RECORD.UPDATE.ALLVIEWS,ihm,user,${se.usercode})}" == "yes" >
+${inc#ESAUtilities?Template=Records/include/allViews.htm;ESAService=Views;Command=ESViews;ServiceName=ihm;DBName=${DBName};StdTemplate=Records/genUpdate.htm;TBName=${TableName};FormType=UPDATE#}
+</if>
+      </div>
+      <div class="toolbar_right"></div>
+    </div>		
+
+<if "${hasRight(RECORD.UPDATE.VERSION,ihm,user,${se.usercode})}" == "yes" >
+				   
+    <div id="tdVersionType" class="toolbar_container" id="Record.${RecordId}.TB10" style="display:none;">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">	
+${inc#ShowPage?Template=Records/include/allVersions.htm;getDefaultVersion=yes;StdTemplate=Records/genUpdate.htm;UseFM=yes;#}
+      </div>
+      <div class="toolbar_right"></div>
+    </div>	
+
+</if>
+
+<if "${se.ARCH_ENV_USER_SERVICE}" != "">
+    <div class="toolbar_container" id="Record.${RecordId}.TB9">
+      <div class="toolbar_left"></div>
+      <div class="toolbar_center">
+${inc#test=${se.ARCH_ENV_USER_SERVICE}#GetRecords?Template=${sd.UseSpecificToolbar_Path}/inc_genUpdate.htm;DBName=${DBName};TBName=${TableName};#}
+			</div>
+			<div class="toolbar_right"></div>
+		</div>
+</if>
+
+<div class="toolbar_container">
+  <div class="toolbar_left"></div>
+  <div class="toolbar_center">
+        <!-- Contextual Help -->
+      	<img src="icons/icon16/help.gif" class="out" style="cursor:pointer;margin-top:10px" onClick="showHelp('${RecordId}');" onMouseOver="this.className='over'" onMouseOut="this.className='out';">
+	</div>
+  <div class="toolbar_right"></div>
+</div>
+
+</div>		
+		
+<assign helptext = "${tr.${DBName}_${TableName}_UPDATE_contexthelp}">
+<div id="helpDiv_${RecordId}" class="helpDiv" style="display:none" onClick="javascript:hideHelp('${RecordId}');">
+  <img src="icons/icon16/cancel2.gif" style="position:relative;float:right;cursor:pointer;" title="${tr.Close}">
+  <p>${tr.ContextualHelp}</p>
+<if helptext != "${DBName}_${TableName}_UPDATE_contexthelp">
+  ${helptext}
+  <br />
+    <if "${hasRight(DO_UPDATEPERM,core,user,${se.usercode},dPortal,CSNEWDICO)}" == "yes" >
+      <a href="GetRecords?Template=Search/AddTableContextHelp.htm&DBName=${DBName}&TableName=${TableName}&Mode=UPDATE&editMode=UPDATE" target="main"><img src="icons/icon16/add.gif" border="0" style="margin-right:5px;position:relative;top:4px;">${tr.Edit}</a>
+    </if>
+  <else>
+  ${tr.NoHelpAvailable}
+  <br />
+    <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},dPortal,CSNEWDICO)}" == "yes" >
+      <a href="GetRecords?Template=Search/AddTableContextHelp.htm&DBName=${DBName}&TableName=${TableName}&Mode=UPDATE&editMode=INSERT" target="main"><img src="icons/icon16/add.gif" border="0" style="margin-right:5px;position:relative;top:4px;">${tr.ClickHereToAddAContextHelp}</a>
+    </if>
+</if>
+</div>
+
+		
+<!-- Toolbars END -->
+
+
+    <!--Div Error message -->
+    <div id="MsgDiv"  onclick="this.style.display='none'" style="display: none"></div>
+
+${inc#ShowPage?UseFM=yes;Template=webcomp/inc_assistants.htm;#}
+
+    <form id="work" method="POST" action="Modify">
+            
+      <if record.verified == "VERIFIED_FALSE">
+          <assign imgVerified = "<img   src=\"images/Records/exclam.gif\"
+          onMouseOver=\"tooltipShow();\" onMouseOut=\"tooltipHide();\"/>"> 
+        
+      <elseif record.verified == "VERIFIED_TRUE">
+          <assign imgVerified = "<img title=\"${tr.RecordIsVerified}\"  src=\"icons/icon16/valid.gif\"/>"> 
+      </if>
+    
+      <div id="curseur" class="infobulle_big">
+        <b>${tr.RecordIsNotVerified}</b></br></br>
+        <list record.verifiedErrors as error>
+        ${error.message}</br>
+        </list>
+      </div>
+      
+    
+    
+    
+      <!-- tabulations display -->
+      <div id="divTabs_${RecordId}" style="display:block;height:26px;overflow:hidden" class="tabs_container">
+      <if "${sd.UseTabs}" != "no">
+            <assign count =0>
+            <if imgVerified><td width="10">${imgVerified}</td></if>
+      <div id="tab_${RecordId}_${count}" class="tabs_active" onclick="selectFieldsGroupInfoSystem('${count}', '${RecordId}');" align="center">&nbsp;&nbsp;&nbsp;&nbsp;
+      <a href="#" class="tab_link_active" id="tab_link_${RecordId}_${count}">**</a>&nbsp;&nbsp;&nbsp;&nbsp;
+      </div>           
+       <assign count=count+1>
+            <assign group = "null">
+              <list record.fields as field>
+                  <if field.group != group>
+                    <div <if count == 1>class="tabs_corner_on_off"<else>class="tabs_corner_off_off"</if> id="tab_corner_${RecordId}_${count}"></div>
+                    <div id="tab_${RecordId}_${count}" class="tabs_center" onclick="selectFieldsGroupInfoSystem('${count}', '${RecordId}');">
+                     <if field.group != "">
+                       <a href="#" class="tab_link_inactive" id="tab_link_${RecordId}_${count}">${field.group}</a>
+                     <else>
+                       <a href="#" class="tab_link_inactive" id="tab_link_${RecordId}_${count}">${tr.FieldsWithNoGroup}</a>
+                     </if>
+                     </div>
+                    <assign group = field.group>
+                    <assign count = count+1>
+                  </if>
+              </list>
+        	  <div class="tabs_corner_off_off" id="tab_corner_${RecordId}_${count}"></div>
+              
+              <if !IsInclude>
+              <div id="tab_${RecordId}_${count}" class="tabs_center" onclick="selectFieldsGroupInfoSystem('${count}', '${RecordId}');showInfoSystem();"><a href="#" class="tab_link_inactive" id="tab_link_${RecordId}_${count}">${tr.SystemInformations}</a></div>
+              <assign count = count+1>
+			  <div class="tabs_corner_off_off" id="tab_corner_${RecordId}_${count}"></div>
+              </if>
+      
+      <else>
+        ${imgVerified}
+      </if>
+      </div>
+
+      <!-- record display -->
+      <div id="maindiv_record" style="height:;overflow-y:auto">
+        <table id="fieldsTable_${RecordId}" border="0" width="100%" cellpadding="2" cellspacing="0">
+          <assign group = "null">
+          <assign count =1>
+          
+          <assign padding  = "0">
+          <if record.fields?size &lt; 5>
+            <assign padding  = "10">
+          <elseif record.fields?size &lt; 12>
+            <assign padding  = "5">
+          </if>
+          
+          <list record.fields as field>
+                     
+            <if field.group != group>
+              <if count &gt; 1></tbody></if>
+              <tbody id="fieldsGroup_${RecordId}_${count}">
+						<if field.group == "">
+						  <assign csFieldGroupLabel = "${tr.FieldsWithNoGroup}">
+						<else>
+						  <assign csFieldGroupLabel = field.group>
+						</if>
+              <th align="right" colspan="2" csFieldGroupLabel="${csFieldGroupLabel}"><b>${csFieldGroupLabel}</b></th>
+
+              <assign group = field.group>
+              <assign count = count+1>
+            </if>
+            <tr>
+              <td id="div_lib_${DBName}_${TableName}_${field.name}_td">
+                   <div class="div_lib_${DBName}_${TableName}_${field.name}" id="div_lib_${DBName}_${TableName}_${field.name}" style="padding:${padding}pt">
+                       <b>${field.desc}</b>&nbsp;:&nbsp;
+                   </div>
+              </td>
+              <td id          = "Record.${RecordId}.F${field_index+1}"
+                    csDesc      = "${field.desc}"
+                    csName      = "${field.name}"
+                    csGroup     = "${field.group}"
+                    csControl   = "${field.control}"
+                    csType      = "${field.type}"
+                    csMulti     = "${field.multi}"
+                    csSep       = "${field.separ}"
+                    csSqlType   = "${field.sqlType}"
+                    csSqlSize   = "${field.rsize}"
+                    csMandatory = "${field.mandatory}">
+                    
+                    
+                      
+                  <div class="div_${DBName}_${TableName}_${field.name}" id="div_${DBName}_${TableName}_${field.name}" style="padding:${padding}pt">
+                    ${field.htmlElement}
+                  </div>
+                  ${inc#ShowPage?Template=Records/details/include/details.htm;Root=field.Details#}
+                </td>
+
+            </tr>
+          </list>
+					
+   
+					
+      </tbody>
+      <if !IsInclude>
+      <tbody id="fieldsGroup_${RecordId}_${count}" name="SystemInformations" style="display:none;" height="100%">
+        <tr height="100%">
+          <td colspan="2">
+            <iframe id="IS_ifrm" name="IS_ifrm" src =""  width="100%" height="100%" scrolling="auto" frameborder="0" marginwidth="0px" marginheight="0px">
+                <p>Your browser does not support iframes.</p>
+            </iframe> 
+          </td>
+        </tr>
+      </tbody>
+      </if>
+      
+      <assign count = count+1>
+        </table>
+      </div>
+			
+      <!-- Afficher les documents xml si HideXMLDocs != yes -->
+      <if "${sd.HideXMLDocs}" != "yes">
+        <if XMLCONTENT>
+        <hr/>
+        <table class="TableDefault" id="XmlDocs" border="0">
+          <list XMLCONTENT as record>
+            <tr>
+              <td style="cursor: pointer" csKey="${record.XC_KEY}" onclick="deleteXmlDoc();">
+                <img src="images/xmledit/delete.gif" title="${tr.Delete}" align="absmiddle" />
+              </td>
+              <td><a href="GetRecords?Template=${record.XC_FORMNAME}&DBName=${DBName}&TableName=${TableName}&RecKey=${Code}&XCKey=${record.XC_KEY}&Type=${record.XC_TYPE}&Action=Update&Root=${TableName}" target="_blank">${record.XC_TYPE}</a></td>
+            </tr>
+          </list>
+        </table>
+        </if>
+      </if>
+     </if>
+	<!-- A bug in html when one and only one input type text is added to a template, when pressing enter the form will be submitted. So the following line will solve this issue since one and only one input type text will never exist in the template. -->
+	<input type="text" style="display:none" />
+    </form>
+		
+	
+	<form  id="IS_frm"  name="IS_frm" method="POST" action="ESAUtilities" target="IS_ifrm">
+		<input type="hidden" name="ESAService" value="InfoSystem" />
+		<input type="hidden" name="Command"    value="getRecServices" />
+		<input type="hidden" name="Template"   value="Records/InfoSystem.htm" />
+		<input type="hidden" name="ProfileURI" value="${decode(ContextParams, R.ProfileURI)}" />
+		<input type="hidden" name="DBName"     value="${DBName}" />
+		<input type="hidden" name="TableName"  value="${TableName}" />
+		<input type="hidden" name="RecordKey"  value="${record.UniqueKeyValue}" />
+	</form>
+    <!--Form for copy and paste -->
+    <form id="save" method="post" action="SetAttribute" target="hframe">
+      <input id="Template" name="Template" type="hidden" value="AutoClose" />
+      <input id="AttName" name="Name" type="hidden" value="" />
+      <input id="AttValue" name="Value" type="hidden" value="" />
+    </form>
+
+		<!-- FROM TLB -->
+    <form id="send"  name="send" method="POST" action="GetRecords" target="_self">
+      <input type="hidden" name="Template" value="Records/genUpdate.htm" />
+      <input type="hidden" name="DBName" value="${DBName}" />
+      <input type="hidden" name="TableName" value="${TableName}" />
+      <input type="hidden" name="Code" value="${Code}" />
+      <input type="hidden" name="IsUKFieldAlpha" value="${IsUKFieldAlpha}" />
+      <input type="hidden" name="ContextParams" value="${ContextParams}" />
+	  <input type="hidden" name="getDefaultVersion" value="${getDefaultVersion}" />
+       <input type="hidden" name="UserSelectedForm" value="" />
+      
+    </form>
+	
+		<!-- FROM TLB END -->
+
+	<div id="msgDiv" name="msgDiv" style="text-align:left;z-index:20; display:none; background-color:#FFFFFF; left:0px; width:100%; position:absolute; TOP:11px; HEIGHT:100%; " >
+    </div>
+
+
+
+
+
+<if !isInclude>
+  </body>
+</html>
+</if>
+

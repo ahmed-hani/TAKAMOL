@@ -1,0 +1,193 @@
+    <SCRIPT LANGUAGE="JavaScript" SRC="scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT LANGUAGE="JavaScript" TYPE="text/javascript">
+      function fQueryDocs(sQuery)
+      {
+        var sQD = "";
+        var sTable = document.getElementById("Fond").value;
+        if (document.getElementById('DocsSearch').checked)
+        {
+          sQD += "( " + sQuery + " ) OR ( (" + document.getElementById('OldQuery').value + ") AND TableName:CSDOCS";
+          if (sTable != "") sQD += " AND TABLENAME:" + sTable;
+          sQD += " )";
+        }
+        else sQD = sQuery;
+        return sQD;
+      }
+
+      function fFuzzyQuery(sQuery)
+      {
+        var sFQ = sQuery;
+        if ((sQuery.length!="") && (document.getElementById('FuzzySearch').checked))
+        {
+          sFQ = sQuery.replace(/\s/g,'~ ') + '~';
+        }
+        return sFQ;
+      }
+
+function fGetTitle(vKey,vTableName,vDBName) {
+  var vTitle = null;
+
+  var strURL=  "GetRecords?DBName=" + vDBName + "&TableName=" + vTableName + "&Code=";
+  strURL += vKey + "&FieldList=all";
+  var xmlHttp = XmlHttp.create();
+  xmlHttp.open("POST", strURL, false);
+  xmlHttp.send(null);
+  var doc = xmlHttp.responseXML;
+  if (doc.documentElement) {
+      var elts = doc.getElementsByTagName("record");
+      if (elts.length >0) {
+      		var vFields = elts.item(0).childNodes;
+					if (vFields.length > 0) {
+        		for (j=0;j<vFields.length;j++)
+          		{
+          		 var vFieldName = vFields.item(j).nodeName;
+          				if (vFieldName.substr(0,3) == 'TIT')
+          			 {
+          			    vTitle = vFields.item(j).firstChild.nodeValue;
+                    return vTitle;
+        	 }
+      	}
+			}
+    }
+	}
+}
+
+      function fSubmit(sType)
+      {
+        var vQuery = "";
+        var vForm = document.forms.work;
+
+        vQuery = fTrim(document.getElementById('Query_Simple').value).replace(/\s{2,50}/g," ");
+        vForm.SearchMode.value = 'simple';
+        if (vForm.FuzzySearch.checked)
+        {
+          vQuery = vQuery.replace(/\s/g,'~ ') + '~';
+        }
+			if (vForm.DocsValides.checked)
+        {
+          vQuery = vQuery + " AND (RELATION:2)";
+        }
+        if (document.getElementById('Fond').value != "") vQuery = document.getElementById('Fond').value + ":" + vQuery;
+        if (sType && sType.length > 0)
+        {
+          if (sType == 'Combine') vQuery = '(' + vForm.OldQuery.value + ') OR (' + vQuery + ')';
+          else vQuery = '(' + vForm.OldQuery.value + ') AND (' + vQuery + ')';
+        }
+        vForm.Query.value = vQuery;
+        vForm.submit();
+      }
+
+function fSortFT(FT_Query, FT_SortType, FT_SortField)
+				 {
+  var sCom="";
+  sCom+="FTSearch?Query_Simple="+FT_Query;
+	sCom+="&QS_TM=&Fond=&Template=OpenSearch/dcpList&SearchType=simple&SearchMode=simple&DBName=&TableName=&Query="+FT_Query;
+	sCom+="&Action=IndexSearch&Page=1&FieldList=all";
+  sCom+="&SortType="+FT_SortType;
+  sCom+="&SortField="+FT_SortField;
+
+	window.open(sCom, "_self");
+}
+
+      function fShowRecord(vObj)
+      {
+        var sTable = vObj.getAttribute("csTableName");
+        var sKey = vObj.getAttribute("csKey");
+        var vUrl = "";
+        if (sTable == "MMSFILES") {
+          vUrl = "MMSAPI?Action=getMailInfos&uri=esmms://repository/" + sKey
+               + "&Template=mms/viewmail.htm&edit=false&mode=HTML";
+        } else {
+          vUrl = "GetRecords?Template=OpenSearch/record.htm&DBName=" + vObj.getAttribute("csDBName")
+               + "&TableName=" + sTable + "&DBTable=" + sTable
+               + "&Code=" + sKey + "&DocsDBName=dPortal";
+        }
+        window.open(vUrl,'_self');
+      }
+
+      function fShowFile(vObj)
+      {
+        if (vObj.getAttribute('csKey') != "") window.open('GetDoc?UniqueKeyValue=' + vObj.getAttribute('csKey') + '&ShowPath=false&Download=false', '_self');
+        else window.open('GetDoc?FilePath=' + vObj.getAttribute('csURL'), '_self');
+      }
+
+      function fSend(vPage)
+      {
+        var vForm = document.forms.work;
+        vForm.Page.value = vPage;
+        vForm.submit();
+      }
+    </SCRIPT>
+
+<comment><!--</comment>
+<if !SearchMode><assign SearchMode="simple"></if>
+<if !Page><assign Page="1"></if>
+<if !FieldList><assign FieldList="all"></if>
+
+<function subnString(src,beg,len)><compress>
+  <if (len &gt; 0) && (beg &lt; src?length)>
+    <assign dest=dest+src[beg]>
+    <call subnString(src,beg+1,len-1)>
+  </if>
+</compress></function>
+<function subString(src,beg)><compress>
+  <call subnString(src,beg,src?length-beg)>
+</compress></function>
+
+<assign ext="">
+<function getExt(str,len,i)>
+  <if len &gt; 0>
+    <if str[(len-i)]==".">
+      <assign ext str[(len-i)..len]>
+    <elseif i &lt; str?length>
+      <call getExt(src,zlen,(i+1))>
+    </if>
+  </if>
+</function>
+<function docType(key,src)><compress>
+  <assign zlen src?length-1>
+  <call getExt(src,zlen,1)>
+        <TD ALIGN="center" WIDTH="30">
+          <IMG CLASS="ImgButton" BORDER="0" width="24"
+  <switch ext>
+    <case ".doc"><case ".DOC">SRC="icons/icon48/docType_DOC.png"<break>
+    <case ".xls"><case ".XLS">SRC="icons/icon48/docType_XLS.png"<break>
+    <case ".ppt"><case ".PPT">SRC="icons/icon48/docType_PPT.png"<break>
+    <case ".pdf"><case ".PDF">SRC="icons/icon48/docType_PDF.png"<break>
+    <case ".txt"><case ".TXT">SRC="icons/icon48/docType_TXT.png"<break>
+    <case ".xml"><case ".XML">SRC="icons/icon48/docType_XML.png"<break>
+    <case ".xml"><case ".TIF">SRC="icons/icon48/docType_TIFF.png"<break>
+    <case ".htm"><case ".HTM"><case ".html"><case ".HTML">SRC="icons/icon48/docType_HTM.png"<break>
+    <case ".eml"><case ".EML">
+    <case ".msg"><case ".MSG">SRC="icons/icon48/docType_MSG.png"<break>
+    <default>SRC="icons/icon48/docType_generic.png"<break>
+  </switch>
+               title="${src}" csKey="${key}" csURL="${answer.hitsrc}" ONCLICK="fShowFile(this);"/>
+        </TD>
+</compress></function>
+<comment>--></comment>
+</HEAD>
+<BODY csTableName="${Table}" >
+  <FORM ID="work" METHOD="get" ACTION="FTSearch" TARGET="_self">
+          <INPUT ID="Query_Simple" NAME="Query_Simple" SIZE="17" VALUE="Enter search criteria" ONFOCUS="this.value='';" ONKEYPRESS="if (event.keyCode==13) fSubmit();" class="quickSearchInput"/>
+          <INPUT ID="QS_TM" NAME="QS_TM" TYPE="hidden"
+                 csMulti="checked" csControl="tm:TableName=CSTM_T;ReturnField=TFR;DestFields=QS_TM;"
+                 ONPROPERTYCHANGE="document.getElementById('Query_Simple').value=this.value.replace(/\//g,' ');"/>
+                 <input type="image" src="icons/icon16/icon_search.png" border="0" onClick="Action=fSubmit();" style="cursor:pointer;border-width:0px;background-color:transparent;" title="Lancer une recherche rapide">
+
+    <INPUT TYPE="hidden" ID="DocsValides" NAME="DocsValides"<if DocsValides=="on"> checked</if>/>
+    <INPUT TYPE="hidden" ID="DocsSearch" NAME="DocsSearch"<if DocsSearch=="on"> checked</if>/>
+    <INPUT TYPE="hidden" ID="FuzzySearch" NAME="FuzzySearch"<if FuzzySearch=="on"> checked</if>/>
+
+    <INPUT TYPE="hidden" ID="Template" NAME="Template" VALUE="apps/ARCHIVES/Templates/core_ui/quicksearch_result.htm"/>
+    <INPUT TYPE="hidden" ID="Target" NAME="Target" VALUE="main"/>
+    <INPUT TYPE="hidden" ID="SearchType" NAME="SearchType" VALUE="simple"/>
+    <INPUT TYPE="hidden" ID="SearchMode" NAME="SearchMode" VALUE="${SearchMode}"/>
+  	<INPUT TYPE="hidden" ID="OldQuery" NAME="OldQuery" VALUE="${Query}"/>
+    <INPUT TYPE="hidden" ID="Query" NAME="Query" VALUE="${Query}"/>
+    <INPUT TYPE="hidden" ID="Action" NAME="Action" VALUE="IndexSearch"/>
+    <INPUT TYPE="hidden" ID="Page" NAME="Page" VALUE="${Page}"/>
+    <INPUT TYPE="hidden" ID="FieldList" NAME="FieldList" VALUE="${FieldList}"/>
+  </FORM>
+    <SCRIPT LANGUAGE="JavaScript" SRC="scripts/TTFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>

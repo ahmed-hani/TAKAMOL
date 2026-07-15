@@ -1,0 +1,76 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html>
+<head>
+#set($cn = ${app.getProperty("ContextName")})
+<title>$app.tr("Channel Search")</title>
+<link rel="stylesheet" type="text/css" href="../css/default.css" />
+<style>
+  .label { width: 150px; float: left; }
+  .value { width: 300px;  }
+  .term  { width: 250px; float: left; }
+  .count { width: 50px;  }
+  .selected { background-color: #ccc; }
+  div {margin-top: 2px}
+  .ucinfo { border: 1px dotted silver; }
+</style>
+
+<script type="text/javascript" src="$cn/scripts/dynamic.js"></script>
+<script type="text/javascript" src="$cn/scripts/ajax/prototype.js"></script>
+<script>
+Dynamic.require('$cn/scripts/scriptaculous/scriptaculous.js');
+
+function search() {
+  document.getElementById("results").innerHTML = "wait...";
+  var ajax = new Ajax.Updater("results", "$cn/FTSearch", 
+  			{method: 'get', parameters: "Template=apps/feeds/templates/channelList.htm&IndexName=FeedServerChannels&Query=" + $F("query")});
+}
+
+function showUserChannelInfo(channelId, hitnbr) {
+  var elt = $("userChannelInfo");
+  if (elt != null) elt.parentNode.innerHTML = "";
+  document.getElementById("submode-" + hitnbr).style.display = "";
+  $("submode-" + hitnbr).innerHTML = "Loading...";
+  var url = "userChannelInfo.vm?channelId=" + channelId;
+  var ajax = new Ajax.Updater("submode-" + hitnbr, "userChannelInfo.vm", 
+  			{method: 'get', parameters: "class=ucm&channelId=" + channelId, onComplete: prepAutoComp});
+}
+
+function prepAutoComp() {
+  new Ajax.Autocompleter('ucTags','tags-auto-complete','getIndexContent.jsp?IndexName=FeedServerChannels&FieldName=CH_TAGS&TFN=ucTags', {select:'term', tokens: new Array(',',' ')});
+}
+
+var curElt;
+function subscribe(channelId) {
+  curElt = document.getElementById('closeMsg');
+  var pars = 'channelId=' + channelId 
+  		   + '&ucTags=' + $F('ucTags') 
+  		   + '&byMail=' + $F('byMail')
+  		   + '&digestMode=' + $F('digestMode')
+  		   + '&digestRate=' + $F('digestRate');
+  new Ajax.Updater("closeMsg", "subscribe.jsp", {method: 'get', parameters: pars, onComplete: hideUserChannelInfo});
+}
+
+function hideUserChannelInfo() {
+  curElt.parentNode.parentNode.parentNode.parentNode.innerHTML = '';
+}
+
+</script>
+</head>
+<body>
+
+<h1>Channel Search</h1>
+
+<p>&nbsp;</p>
+<form onsubmit="search(); return false;">
+<div>
+  <span class="label">$app.tr("Query")</span>
+  <input id="query" name="query" type="text" size="40" />
+  <input type="button" value="$app.tr("Search")" onclick="search();" />
+</div>
+</form>
+
+<p/>
+<div id="results"></div>
+
+</body>
+</html>

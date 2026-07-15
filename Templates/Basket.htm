@@ -1,0 +1,115 @@
+<html>
+  <head>
+    <!-- Version : $Revision: 1.35 $ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite} - ${tr.Baskets}</title>
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+	<if "${sd.AppCSS}" != "">
+	  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+	</if>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <script language='JavaScript'>
+      function addToBasket(DBName, TableName, strKeys) {
+         var vBasket = document.getElementById('UserBaskets').value;
+         var url = "BSKUtilities?BSKService=MngObj"
+             + "&Command=putKeys"
+             + "&XML=false"
+             + "&DBName=" + DBName
+             + "&TBName=" + TableName
+             + "&BskCode="+ vBasket
+             + "&Keys="+ strKeys
+             + "&redirect="   + document.location;
+         window.open (url, '_blank', 
+        		 'width=600, height=300, left=' + (screen.width - 600)/2 + ', top=' + (screen.height - 300)/2);
+      }
+
+      function transferToBasket(SourceBasket, DBName, TableName, strKeys) {
+         var vBasket = document.getElementById('UserBaskets').value;
+         var strURL = "BSKUtilities?BSKService=MngObj"
+             + "&Command=putKeys"
+             + "&XML=false"
+             + "&DBName=" + DBName
+             + "&TBName=" + TableName
+             + "&BskCode="+ vBasket
+             + "&Keys="+ strKeys;
+
+         var xmlHttp = XmlHttp.create();
+         xmlHttp.open("GET", strURL, false);
+         xmlHttp.send(null);
+
+         var strURL=
+            'RemoveFromBasket'
+            + '?DBName='     + DBName
+            + '&TableName='  + TableName
+            + '&BasketKey=' + SourceBasket
+            + '&Data='       + strKeys;
+
+         xmlHttp.open("GET", strURL, false);
+         xmlHttp.send(null);
+
+         location.reload(true);
+      }
+    </script>
+
+  </head>
+
+  <body csTableName="CSBASKET" csDBName="dPortal">
+    <form id="work" method="POST" action="">
+      ${tr.TransferBasket}
+      ${se.userbasketshtml}
+
+      <foreach basket in baskets>
+        <p align="center" style="font-size: 130%; "><u>${tr.Basket_} ${basket.BasketName}</u></p>
+        <foreach tbl in basket.tables>
+          <div style="color: blue"><b>${tbl.TableDesc}</b></div>
+          <table border="1" style="border-collapse: collapse" csDBName="${tbl.DataBase}" csTableName="${tbl.TableName}" width="100%">
+            <thead>
+              <tr>
+                <th width=20>${tr.Nbr}</th>
+                <th width=20>${tr.View}</th>
+                <th width=20>${tr.Modification_Abbr}</th>
+                <th width=20>${tr.Delete_Abbr}</th>
+                <th width=20>${tr.Transfer}</th>
+                <foreach item in tbl.FieldsDesc>
+                  <th>${item}</th>
+                </foreach>
+              </tr>
+            </thead>
+            <tbody>
+              <foreach record in tbl.records>
+                <tr>
+                  <td width=20 class="GridContentCenter">${record.csRow}</td>
+                  <td width=20 class="GridContentCenter"><a href="GetRecords?Template=Records/frmRecord&DBName=${tbl.DataBase}&TableName=${tbl.TableName}&Code=${record.UniqueKeyValue}&dtlb=display:none" target="_self"><img border=0 src="icons/icon16/doc_view.gif"></a></td>
+                  <td width=20 class="GridContentCenter"><a href="GetRecords?Template=Records/frmUpdate&DBName=${tbl.DataBase}&TableName=${tbl.TableName}&Code=${record.UniqueKeyValue}&dtlb=display:none" target="_self"><img border=0 src="icons/icon16/doc_edit.gif"></a></td>
+                  <td align="center"><a href="RemoveFromBasket?BasketKey=${tbl.BasketKey}&DBName=${tbl.DataBase}&TableName=${tbl.TableName}&Data=${record.UniqueKeyValue}&redirect=GetBasket?Template=Basket" target="_self"><img border="0" src="icons/icon16/delete.gif"></a></td>
+                  <td>
+                    <if basket.TRANSFER == "true">
+                    <img src="icons/icon16/basket.gif" title="${tr.TransferToBasket}" onclick="transferToBasket('${tbl.BasketKey}', '${tbl.DataBase}', '${tbl.TableName}', '${record.UniqueKeyValue}');"/>
+                    <else>
+                    <strike>${tr.NoTransferRight}</strike>
+                    </if>
+                  </td>
+                  <foreach field in record.fields>
+                    <td>${field.value}</td>
+                  </foreach>
+                </tr>
+              </foreach>
+            </tbody>
+          </table>
+          <br/>
+        </foreach>
+      </foreach>
+    </form>
+
+    <form id="send" method="post" action="ModifyData">
+      <input id="redirect" name ="redirect" type="hidden" value="GetRecords?Template=Records/frmIdents&DBName=${DataBase}&TableName=${TableName}" />
+      <input id="xmldata" name="xmlrpc" type="hidden" value="">
+    </form>
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+  </body>
+</html>

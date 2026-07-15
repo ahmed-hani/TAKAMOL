@@ -1,0 +1,281 @@
+<html>
+<head>
+<link rel="stylesheet" type="text/css" href="apps/graph/css/ext-all.css">
+<script type="text/javascript" src="apps/graph/scripts/pgf/prototype.js"></script>
+<script type="text/javascript" src="apps/graph/scripts/pgf/effects.js"></script>
+<script type="text/javascript" src="apps/graph/scripts/pgf/ext-prototype-adapter.js"></script>
+<script type="text/javascript" src="apps/graph/scripts/ext-all.js"></script>
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script type="text/javascript" src="apps/plt/scripts/favorite/favoriteView.js"></script>
+<script language="javascript">
+var favorite_tree, favorite_root;
+
+function favorite_save()
+{
+var f_caption=document.getElementById("Caption");
+	if(f_caption.value=="")
+	{
+
+		setTimeout("favorite_changeStyle('Caption','#FF0000')",500);
+		setTimeout("favorite_changeStyle('Caption','')",750);
+		setTimeout("favorite_changeStyle('Caption','#FF0000')",1000);
+		setTimeout("favorite_changeStyle('Caption','')",1250);
+		setTimeout("favorite_changeStyle('Caption','#FF0000')",1500);
+
+		f_caption.focus();
+	}
+
+	else if($("ParentMenu").value=="")
+	{
+		setTimeout("favorite_changeStyle('favorite_tree','#FF0000')",500);
+		setTimeout("favorite_changeStyle('favorite_tree','')",750);
+		setTimeout("favorite_changeStyle('favorite_tree','#FF0000')",1000);
+		setTimeout("favorite_changeStyle('favorite_tree','')",1250);
+		setTimeout("favorite_changeStyle('favorite_tree','#FF0000')",1500);
+
+		$("ParentMenu").focus();
+	}
+	else
+	{
+		document.forms["favorite_save_form"].submit();
+	}
+}
+function favorite_changeStyle(strobj,fcolor)
+{
+
+obj=document.getElementById(strobj);
+
+obj.style.borderColor=fcolor;
+}
+/*
+*function used to transform the favorite_hd-div into nodes in the tree
+*/
+function favorite_arrangefavoriteTree() {
+
+    while (true) {
+
+        movedNbr = 0;
+        try {
+            var divs = $("favorite_hd-div").childNodes;
+
+            if (divs.length == 0) break;
+            for (var i = 0; i < divs.length; i++) {
+
+                var div = divs[i];
+
+                var parRole = div._par;
+
+                if (parRole == "-" || parRole == ""||parRole==favorite_bookmarkMenu) {
+                    parRole = favorite_bookmarkMenu;
+                }
+
+                var parNode = favorite_tree.getNodeById(parRole);
+
+
+                if (parNode) {
+
+                    var node = new Ext.tree.TreeNode({
+                        text: div._caption,
+                        draggable: true,
+                        id: div._name,
+                        qtip: div._url,
+						parentRole: parRole
+                    });
+
+
+
+					node.on({
+						'click': {
+							fn: this.bookmark_click,
+							scope: this,
+							delay:10
+
+						}
+					});
+
+                    parNode.appendChild(node);
+                    div._del = true;
+                    movedNbr++;
+                } else {
+                    div._del = false;
+                }
+            }
+
+            for (var i = divs.length - 1; i >= 0; i--) {
+                if (divs[i]._del) {
+                    Element.remove(divs[i]);
+                }
+            }
+            //root.cascade(arrangeNode);
+        } catch (e) {
+		alert("exception when arranging the tree");
+		return;
+		}
+        if (movedNbr == 0) break;
+    }
+    //root.expand(true, false);
+}
+function bookmark_click(node,obj)
+{
+$("favorite_parentCaption").value=node.text;
+$("ParentMenu").value=node.id;
+}
+
+
+
+/*
+*function used to initialise the tree
+*/
+function favorite_init(username) {
+
+    var favorite_Tree = Ext.tree;
+
+  Ext.QuickTips.init();
+
+    Element.update("favorite_tree", "");
+    favorite_tree = new favorite_Tree.TreePanel('favorite_tree', {
+        animate:true,
+        enableDD:false,
+	    enableDrag:false,
+        containerScroll: true,
+        dropConfig: {appendOnly:false}
+    });
+
+    // set the root node
+    favorite_root = new favorite_Tree.TreeNode({
+        text: "${tr.Favorites}",
+        draggable: false, // disable root node dragging
+        id: favorite_bookmarkMenu
+    });
+	favorite_root.on('click', this.bookmark_click,this);
+
+    favorite_tree.setRootNode(favorite_root);
+    // render the tree
+    favorite_tree.render();
+    favorite_root.expand(false, /*no anim*/ false);
+
+ //alert("RolesNames=="+RolesNames)
+ //alert("AppNames=="+AppNames)
+
+}/*
+*function used to add node to a tree
+*/
+function favorite_addNode(name, desc, par,caption) {
+
+	var hd = $("favorite_hd-div");
+
+    var div = document.createElement("div");
+	div.id=name;
+    div._name = name;
+    div._desc = desc;
+    div._par = par;
+	div._caption = caption;
+	hd.appendChild(div);
+
+}
+function fill_values()
+{
+//alert(document.title)
+}
+</script>
+<style type="text/css">
+
+body {
+  font-family: tahoma,verdana,helvetica;
+  font-size: 12px;
+
+}
+td{
+font-family: tahoma,verdana,helvetica;
+  font-size: 12px;
+
+}
+#favorite_tree {
+  float: left;
+  margin: 0px;
+  border: 1px solid #c3daf9;
+  width:100%;
+  height: 150px;
+  overflow: auto;
+  scrolling: yes;
+}
+
+</style>
+</head>
+<if favorite.favoritesmenu.@_loggedin._text=="true">
+<body onLoad="favorite_init('${tr.Favorites}');favorite_arrangefavoriteTree();fill_values()">
+<table width="100%">
+<tr>
+<td colspan=2>
+<font color='blue'><b>${favorite.favoritesmenu.@_message._text}</b><br><br></font>
+</td>
+</tr>
+<tr>
+<td>
+<table >
+<form name="favorite_save_form" id="favorite_save_form" method="post" maxlength="35" action="BookMark?doAction=insertandconfirm">
+	<tr>
+
+		<td style="background-color:#CCCCCC ">${tr.Caption}*</td><td>
+		<input type="text" name="Caption" id="Caption" >
+
+		</td>
+	</tr>
+	<tr>
+		<td style="background-color:#CCCCCC ">${tr.Title}</td><td><input type="text" name="Title" id="Title" maxlength="250" value="${favorite.favoritesmenu.@_windowtitle._text}"></td>
+	</tr>
+	<tr>
+		<td style="background-color:#CCCCCC ">${tr.Url}</td><td><input type="text" name="Action" id="Action" maxlength="500" value="${favorite.favoritesmenu.@_windowurl._text}"></td>
+	</tr>
+	<tr>
+		<td style="background-color:#CCCCCC ">${tr.Target}</td><td><input type="text" name="Target" id="Target" maxlength="50"value="main"></td>
+	</tr>
+	<tr>
+		<td style="background-color:#CCCCCC ">${tr.Parent}</td><td><input type="text" name="favorite_parentCaption" id="favorite_parentCaption"  disabled>
+								<input type="hidden" name="ParentMenu" id="ParentMenu" ></td>
+	</tr>
+	<tr><td colspan=2>
+		<input type=button value="${tr.Save}" onClick="favorite_save()">
+
+	</td></tr>
+	<input type="hidden" id="favoriteSaveAction" name="favoriteSaveAction" value="insert">
+</form>
+</table>
+</td>
+
+<td id="favorite_td" width="100%">
+	<div id="favorite_tree"  ></div>
+
+	<div id="favorite_hd-div" style="display: none;">
+
+	</div>
+
+</td>
+</table>
+</body>
+
+</html>
+<script langauge="javascript">
+var favorite_bookmarkMenu="${favorite.favoritesmenu.@_name._text}";
+<list favorite.favoritesmenu.menu as menu>
+favorite_addNode('${menu.@_name._text}','${menu.@_title._text}','${menu.@_parentmenu._text}','${menu.@_caption._text}');
+</list>
+
+</script>
+<else>
+<body>
+  <br/><br/><br/><br/><br/><br/><br/>
+  <font color='red'>
+    <center>
+      <b>
+        <if favorite.favoritesmenu.@_messageRedirect && favorite.favoritesmenu.@_messageRedirect._text !="">
+          <a href="${favorite.favoritesmenu.@_messageRedirect._text}" target="addBookmark">${favorite.favoritesmenu.@_message._text}</a>
+        <else>
+          ${favorite.favoritesmenu.@_message._text}
+        </if>
+      </b>
+    </center>
+  </font>
+</body>
+</if>
+</html>

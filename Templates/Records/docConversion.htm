@@ -1,0 +1,188 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+     <!-- Version  : $Revision: 1.26 $ -->
+     <!-- Template : ${Template}           -->
+    <title>${tr.EverSuite} - ${tr.AttachedDocuments}</title>
+
+    <meta http-equiv="Content-Transfer-Encoding" content="8bit">
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+    </if>
+    <script type="text/javascript" src="ShowPage?Template=scripts/Records/docUpdate.js&UseFM=yes"></script>
+    <script type="text/javascript" src="scripts/Records/DocSet.js"></script>
+    <script>
+      function previewConversion() {
+        var formSend = document.forms.send;
+        formSend.Action.value = "Preview";
+        formSend.target = "_blank";
+        formSend.submit();
+      }
+
+      function addNewDoc() {
+        modifyRevisionAndReDirect("Attach");
+      }
+
+      function getUpdateURL(doc) {
+        var url= 'Doc?Action=GetDoc&DocURI=' + doc.getURI() + '&Template=Records/docConversion.htm';
+        return url;
+      }
+    </script>
+    </head>
+    <assign doc = Documents.Document.Revisions.Revision[0]>
+    <body onload="doOnload('D1')" id="Doc.D1"
+     csKey= "${doc.ID._text}"
+     csURI="${doc.URI._text}"
+     csRecordDBName="${doc.Record.DBName._text}"
+     csRecordTableName="${doc.Record.TableName._text}"
+     csRecordCode="${doc.Record.Code._text}"
+     csFileName="${doc.File.Name._text}">
+
+    <form name="send" method="post" action="Doc" target='frmDoc_messsages'>
+      <input type="hidden" name="Action"          value="" />
+      <input type="hidden" name="DBName"          value="${doc.Record.DBName._text}" />
+      <input type="hidden" name="TableName"       value="${doc.Record.TableName._text}">
+      <input type="hidden" name="Code"            value="${doc.Record.Code._text}"/>
+      <input type="hidden" name="DocURI"          value="${doc.URI._text}" />
+      <input type="hidden" name="SrcURI"          value="${doc.URI._text}" />
+      <input type="hidden" name="RevisionType"    value="" />
+      <input type="hidden" name="redirect"        value=""/>
+
+      <table width="100%" cellpadding="0" cellspacing="5" border="0">
+        <tr>
+          <td>
+            <table width="100%" border="0">
+              <tr>
+                <td>
+                  <table width="100%" cellspacing="0" cellpadding="0">
+                    <tr>
+                      <td class="pagetitle">${tr.DocConversion}</td>
+                   </tr>
+                    <tr>
+                      <td><b>${tr.DocName}</b>&nbsp;:&nbsp;${doc.File.Name._text}</td>
+                   </tr>
+                   <tr>
+                      <td><b>${tr.DocVersion}</b>&nbsp;:&nbsp;${doc.Version._text}</td>
+                   </tr>
+                  </table>
+                </td>
+                <td width="30">
+                  <if doc.Status._text=="final">
+                    <img src="icons/icon16/flag_finish.gif" title="${tr.FinalVersion_} ${doc.LockUser._text}">
+                  </if>
+                </td>
+              </tr>
+              <tr>
+                <td colspan="2">
+                   <b>${tr.Description}</b>&nbsp;:&nbsp;${doc.File.Description._text}
+                </td>
+              </tr>
+                  <if doc.Status._text=="locked">
+                    <if doc.LockUser._text=="${se.usercode}">
+                      <tr>
+                      <td align="center">
+                        <img src="icons/icon16/lock_open.gif" title="${tr.Unlock}"
+                         onclick="javascript:unlock();" style="cursor:pointer;" />
+                      </td>
+                    <else>
+                      <tr><td>&nbsp;</td></tr>
+                      <tr>
+                        <td>${tr.DocumentIsLockedBy} ${doc.LockUser}</td>
+                      </tr>
+                    </if>
+                  <else>
+                    <if doc.Status._text != "final">
+	                    <tr>
+	                      <td align="center">
+	                        <img src="icons/icon16/lock.gif" title="${tr.Lock}"
+	                         onclick="lock();" style="cursor:pointer;"/>&nbsp;
+	                      </td>
+	                    </tr>
+                    </if>
+                  </if>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <b>${tr.Description}</b><br>
+            <TEXTAREA WRAP="virtual" NAME="metadata_DESCRIPTION" rows="4" cols="40"></TEXTAREA>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <b>${tr.ConversionTypes}</b>&nbsp;&nbsp;
+            <select id="ConversionType" name="ConversionType">
+              <assign FileExt=doc.File.Extension._text>
+              <if FileExt == "PDF">
+                <if "${hasRight(GLOBALRIGHT.CONVERT.PDF2TIFF,dcs,user,${se.usercode})}" == "yes" >
+                  <option value="PDF2TIFF">${tr.PDF2TIFF}</option>
+                </if>
+                <if "${hasRight(GLOBALRIGHT.CONVERT.PDF2PDFLINEARIZED,dcs,user,${se.usercode})}" == "yes" >
+                  <option value="PDF2PDFLINEARIZED">${tr.PDF2PDFLINEARIZED}</option>
+                </if>
+                <if "${hasRight(GLOBALRIGHT.CONVERT.PDF2DOCX,dcs,user,${se.usercode})}" == "yes" >
+                  <!--<option value="PDF2DOCX">${tr.PDF2DOCX}</option>-->
+                </if>
+              <elseif FileExt == "TIF"  || FileExt == "BMP" ||
+                FileExt == "TIFF" || FileExt == "JPG"  ||
+                FileExt == "JPEG" || FileExt == "GIF">
+                <if "${hasRight(GLOBALRIGHT.CONVERT.TIFF2PDF,dcs,user,${se.usercode})}" == "yes" >
+                  <option value="TIFF2PDF">${tr.TIFF2PDF}</option>
+                  <option value="RASTER2PDFTEXT">${tr.RASTER2PDFTEXT}</option>
+                </if>
+              <elseif  FileExt == "HTML" || FileExt == "HTM" >
+                  <if "${hasRight(GLOBALRIGHT.CONVERT.OFFICE2PDF,dcs,user,${se.usercode})}" == "yes" >
+                     <option value="Office2PDF">${tr.Office2PDF}</option>
+                  </if>  
+              <elseif FileExt == "DOC"  || FileExt == "XLS" || FileExt == "PPT" || 
+               FileExt == "DOCX"  || FileExt == "XLSX" || FileExt == "PPTX" ||
+               FileExt == "SXW" ||FileExt == "RTF" >
+               <if "${hasRight(GLOBALRIGHT.CONVERT.OFFICE2PDF,dcs,user,${se.usercode})}" == "yes" >
+                <option value="Office2PDF">${tr.Office2PDF}</option>
+               </if>
+               <if "${hasRight(GLOBALRIGHT.CONVERT.OFFICE2PDFA,dcs,user,${se.usercode})}" == "yes" >
+                <option value="Office2PDFA">${tr.Office2PDFA}</option>
+               </if>
+               <if "${hasRight(GLOBALRIGHT.CONVERT.OFFICE2RTF,dcs,user,${se.usercode})}" == "yes" >
+                <option value="Office2RTF">${tr.Office2RTF}</option>
+               </if>
+               <if "${hasRight(GLOBALRIGHT.CONVERT.OFFICE2HTML,dcs,user,${se.usercode})}" == "yes" >
+                <option value="Office2HTML">${tr.Office2HTML}</option>
+               </if>
+               <if "${hasRight(GLOBALRIGHT.CONVERT.OFFICE2TEXT,dcs,user,${se.usercode})}" == "yes" >
+                <option value="Office2TEXT">${tr.Office2TEXT}</option>
+               </if>
+              </if>
+            </select>
+            <img id="ConversionPreview" src="icons/icon16/documentinfo.gif" border="0"
+             title="${tr.Preview}"
+             onclick="javascript:previewConversion();" style="cursor:pointer;"/>
+          </td>
+        </tr>
+      </form>
+      <tr>
+        <td align="center">
+          <if doc.Status._text=="locked" && doc.LockUser._text=="${se.usercode}">
+            <img src="icons/icon16/valid.gif" title="${tr.NewVersion}"
+             onclick="javascript:addRevision(Doc.REVISION_MAJ);"/>
+            <img src="icons/icon16/valid.gif" title="${tr.NewRelease}"
+             onclick="javascript:addRevision(Doc.REVISION_MIN);"/>
+            <img src="icons/icon16/treeview.gif" title="${tr.NewModif}"
+             onclick="javascript:addRevision(Doc.REVISION_MDF);"/>
+            <img src="icons/icon16/alert_ok.gif" title="${tr.Overwrite}"
+             onclick="javascript:addRevision(Doc.REVISION_REPLACE);"/>
+            &nbsp;&nbsp;
+          </if>
+          <br/><br/>
+          <input type="button" value="${tr.AddNewDoc}" onclick="addNewDoc();" style="padding:10px;"/>
+        </td>
+      </tr>
+  </table>
+  </body>
+</html>
+

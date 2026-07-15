@@ -1,0 +1,176 @@
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.5 $ -->
+  <title> ${tr.EverSuite}- ${tr.EverLinked}</title>
+	<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+<if "${se.ELStylesheet}"!="">
+<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+</if>
+	<style>
+		.icon_database {
+			background-image:url(icons/icon16/cab.gif) !important;
+		}
+		
+		.icon_table {
+			background-image:url(apps/everlinked/css/images/default/tree/leaf.gif) !important;
+		}
+		
+	</style>
+ 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script> 
+    <script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script> 
+    <script type="text/javascript" src="apps/everlinked/scripts/TabCloseMenu.js"></script>  
+    <script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/tools.js"></script> 
+	
+	<script type="text/javascript">
+if ((typeof Range !== 'undefined') && !Range.prototype.createContextualFragment) {
+    Range.prototype.createContextualFragment = function(html) {
+        var frag = document.createDocumentFragment(); 
+        var div = document.createElement('div');
+        frag.appendChild(div);
+        div.outerHTML = html;
+        return frag;
+    };
+}	
+var spaceID = "${fmroot.el.@SpaceId._text}";
+var tree, root;
+var Tree = Ext.tree;
+Ext.BLANK_IMAGE_URL = "apps/core/scripts/lib/ext-3.4.0/resources/images/default/s.gif";
+
+    Ext.onReady(function(){
+		Ext.QuickTips.init();
+		tree=new Tree.TreePanel( {
+			region:'west',
+			id:'dbTree',
+			title:'${tr.SpaceTables}',
+			split:true,
+			width: 200,
+			minSize: 175,
+			maxSize: 400,
+			collapsible: true,
+			margins:'0 0 0 5',	             
+			// these are the config options for the tree itself				
+			autoScroll:true,
+			animate:true,
+			enableDD:true, // Allow tree nodes to be moved (dragged and dropped)
+			containerScroll: true, 
+			root: new Tree.TreeNode({
+				text: '${tr.SpaceTables}',
+				draggable:false,
+				iconCls: '',
+				expanded:true,
+				id:'tree_root'
+				})	
+			});
+        
+        viewport = new Ext.Viewport({
+            layout:'border',
+            items:[
+				tree,
+				new Ext.Panel({
+					id:'tabpanel',
+					region:'center',
+					deferredRender:false,
+					html:"<iframe id='ds_container' name='ds_container' src='' scrolling=auto  width='100%' height='100%'  frameborder=0 />"
+				})
+            ]
+		});
+//sql tables
+		<if fmroot.el.SqlTables>
+			sqlnode=new Tree.TreeNode({text: "${tr.SQLTables}", draggable: false, id: "sqlTable_id", iconCls: ''});
+			tree.root.appendChild(sqlnode);
+			<list fmroot.el.SqlTables.Db as DB>
+				dbnode=new Tree.TreeNode({text: "${DB.@dbName._text}", draggable: false, id: "${DB.@dbName._text}", iconCls: 'icon_database'});
+				dbnode.attributes.DBNAME="${DB.@dbName._text}";				
+				<list DB.Table as TB>
+					var viewnode = null;
+					var prfnode = null;
+					var dbname,tbname;
+//table and its views					
+					<list TB.VIEWS.View as View>
+						<if View.DBTable._text == View.TBName._text>
+							dbname="${DB.@dbName._text}";
+							tbname="${View.TBName._text}";
+							
+							tbnode=new Tree.TreeNode({text: "${View.Description._text}", draggable: false, id: "${DB.@dbName._text}.${View.TBName._text}", iconCls: 'icon_table'});
+							tbnode.attributes.DBNAME="${DB.@dbName._text}";
+							tbnode.attributes.TABLENAME="${View.TBName._text}";
+							tbnode.attributes.TYPE="SQL";
+							tbnode.on("click", openTable);	
+							dbnode.appendChild(tbnode);
+						<else>
+							if(!viewnode){
+								viewnode=new Tree.TreeNode({text: "${tr.Views}", draggable: false, id: "${DB.@dbName._text}.${View.TBName._text}.VIEW", iconCls: ''});
+							}	
+							viewTable=new Tree.TreeNode({text: "${View.Description._text}", draggable: false, id: "${DB.@dbName._text}.${View.TBName._text}", iconCls: ''});
+							viewTable.attributes.DBNAME="${DB.@dbName._text}";
+							viewTable.attributes.TABLENAME="${View.TBName._text}";
+							viewTable.attributes.TYPE="SQL";
+							viewTable.on("click", openTable);	
+							viewnode.appendChild(viewTable);
+						</if>
+					</list>
+					if(viewnode){	
+						tbnode.appendChild(viewnode);
+					}
+//table profiles					
+					<list TB.Profiles.Profile as PRF>
+						if(!prfnode){
+							prfnode=new Tree.TreeNode({text: "${tr.Profiles}", draggable: false, id: dbname+"."+tbname+".PRF", iconCls: ''});
+						}	
+						prfTable=new Tree.TreeNode({text: "${PRF._text}", draggable: false, id: "${PRF.@code._text}", iconCls: ''});
+						prfTable.attributes.CODE="${PRF.@code._text}";
+						prfTable.attributes.DBNAME=dbname;
+						prfTable.attributes.TABLENAME=tbname;
+						prfTable.attributes.TYPE="PRF";
+						prfTable.on("click", openTable);	
+						prfnode.appendChild(prfTable);
+					</list>
+					if(prfnode){	
+						tbnode.appendChild(prfnode);
+					}					
+				</list>
+				sqlnode.appendChild(dbnode);
+			</list>
+		</if>	
+//xml tables
+		<if fmroot.el.xmltables>
+			xmlnode=new Tree.TreeNode({
+				text: "${tr.XMLTables}", 
+				draggable: false, 
+				id: "xmlTable_id",
+				iconCls: ''
+			});
+			tree.root.appendChild(xmlnode);
+			<list fmroot.el.xmltables.table as TB>
+				tbnode=new Tree.TreeNode({text: "${TB.tablename._text}", draggable: false, id: "xml.${TB.id._text}", iconCls: ''});
+				tbnode.attributes.TABLENAME="${TB.tablename._text}";
+				tbnode.attributes.TYPE="XML";
+				tbnode.on("click", openTable);	
+				xmlnode.appendChild(tbnode);
+			</list>
+		</if>	
+		
+		var objNode = tree.getNodeById("${TableId}");
+		if(objNode) {
+			tree.expandPath(objNode.getPath());
+			objNode.select();
+			openTable(objNode);
+		}
+	})
+	
+	function openTable(node) {
+		var url;
+		switch(node.attributes.TYPE){
+			case "SQL": url = "ShowPage?Template=Records/frmRecords.htm&DBName="+node.attributes.DBNAME+"&TableName="+node.attributes.TABLENAME+"&UseFM=yes";break;
+			case "XML": url = "ELUtilities?Service=DataStructure&action=loadXmlTableDesc&SpaceId="+spaceID+"&tableName="+node.attributes.TABLENAME+"&Template=apps/everlinked/templates/datastructure/showAndUpdate.htm&TableTreeId=NAN&UseFM=yes";break;
+			case "PRF": url = "ShowPage?Template=Records/frmRecords.htm&DBName="+node.attributes.DBNAME+"&TableName="+node.attributes.TABLENAME+"&ContextParams=R.ProfileURI=esprf:///"+node.attributes.DBNAME+"/"+node.attributes.CODE+"/;R.ProfileContext=&UseFM=yes";break;
+		}
+		window.open(url,"ds_container");
+	}
+		
+	</script>
+</head>
+	<body>
+	</body>
+</html>

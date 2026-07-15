@@ -1,0 +1,271 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+  <head>
+    <!-- version : $Revision: 1.8 $  -->
+    <!-- Template : ${Template} -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+	
+    <title>${tr.LotToolbar}</title>
+    <link rel="stylesheet" type="text/css" href="apps/mss/css/esmss.css">
+  </head>
+  <body onload="javascript:doOnLoad();">
+  <assign lot  =  SCNAPI.NAVFILE.LOT>
+  <assign file =  SCNAPI.NAVFILE.FILE>
+  <assign minFileIdx = -1>
+  <assign maxFileIdx = -1>
+  <assign curFileIdx = -1>
+  <assign showPrev = 0>
+  <assign showNext = 0>
+  <assign lotId = 0>
+  <assign FileKey = -1>
+  <if lot && file>
+    <assign lotId = ""+lot.DKEY._text>
+    <assign minFileIdx = ""+lot.FIRSTFILEIDX._text>
+    <assign maxFileIdx = ""+lot.LASTFILEIDX._text>
+    <assign curFileIdx = ""+lot.CURFILEIDX._text>
+    <assign FileKey = file.DKEY._text>
+    <if curFileIdx?number &gt; minFileIdx?number>
+      <assign showPrev = 1>
+    </if>
+    <if curFileIdx?number &lt; maxFileIdx?number>
+      <assign showNext = 1>
+    </if>
+    <table border="0" width="100%" align="center">
+      <tr>
+        <td width="24" VALIGN="middle">
+          <assign dispDelFile = 0>
+	      <if file && file.SCN_DKEYREL._text == "">
+            <assign dispDelFile = 1>
+	      </if>
+          <img src     = "icons/icon24/cancel.gif"
+               <if dispDelFile == 0>
+                 style   = "display:none;"
+               <else>
+                 style   = "cursor:pointer;"
+               </if>
+               border  = "0"
+               title   = "${tr.Supprimer le fichier}"
+               onclick = "javascript:deleteFile();"/>
+        </td>
+        <td></td>
+        <td width="24" VALIGN="bottom" <if showPrev == 0>disabled readonly</if>>
+          <img src     = "icons/icon24/previous_fast.gif"
+               <if showPrev == 0>
+                 style   = "display:none;"
+               <else>
+                 style   = "cursor:pointer;"
+               </if>
+               border  = "0"
+               title   = "${tr.First}"
+               onclick = "javascript:First();"/>
+        </td>
+        <td width="24" VALIGN="bottom" <if showPrev == 0>disabled readonly</if>>
+          <img src     = "icons/icon24/previous.gif"
+               <if showPrev == 0>
+                 style   = "display:none;"
+               <else>
+                 style   = "cursor:pointer;"
+               </if>
+               border  = "0"
+               title   = "${tr.Previous}"
+               onclick = "javascript:Previous();"/>
+        </td>
+        <form id="formFileIdx" action="SCNAPI?Action=NavFiles&DBName=${DBName}&Template=apps/mss/templates/Import/LotToolbar.htm&Lotdkey=${lotId}" method="post">
+          <td width="100" align="center" VALIGN="bottom">
+            <font size="0.6em">${tr.De} ${minFileIdx} &agrave; ${maxFileIdx}</font><br/>
+              <INPUT type="text" id="FileIdx" name="FileIdx" size="3" value="${curFileIdx}"/>
+          </td>
+        </form>
+        <td width="24" VALIGN="bottom" <if showNext == 0>disabled readonly</if>>
+          <img src     = "icons/icon24/next.gif"
+               <if showNext == 0>
+                 style   = "display:none;"
+               <else>
+                 style   = "cursor:pointer;"
+               </if>
+               border  = "0"
+               title   = "${tr.Next}"
+               onclick = "javascript:Next();"/>
+        </td>
+        <td width="24" VALIGN="bottom" <if showNext == 0>disabled readonly</if>>
+          <img src     = "icons/icon24/next_fast.gif"
+               <if showNext == 0>
+                 style   = "display:none;"
+               <else>
+                 style   = "cursor:pointer;"
+               </if>
+               border  = "0"
+               title   = "${tr.Last}"
+               onclick = "javascript:Last();"/>
+        </td>
+        <td></td>
+        <td width="24" VALIGN="bottom">
+          ${sd.mssLotToolBar}
+        </td>
+        <td></td>
+        <td width="24" align="right" VALIGN="bottom">
+          <img src     = "icons/icon24/previous1.gif"
+               style   = "cursor:pointer;"
+               border  = "0"
+               title   = "${tr.Retour aux lots}"
+               onclick = "javascript:goToLots();"/>
+        </td>
+      </tr>
+    </table>
+  </if>
+<!--
+- <NAVFILE>
+- <LOT key="20">
+  <DKEY>20</DKEY>
+  <SCN_NBDOCS>7</SCN_NBDOCS>
+  <SCN_NBFILES>12</SCN_NBFILES>
+  <SCN_MODENAME>MODE</SCN_MODENAME>
+  <FIRSTFILEIDX>3</FIRSTFILEIDX>
+  <LASTFILEIDX>10</LASTFILEIDX>
+  </LOT>
+- <FILE key="3">
+  <DKEY>3</DKEY>
+  <SCN_DKEYLOT>20</SCN_DKEYLOT>
+  <SCN_FILENAME>DOC00001.XML</SCN_FILENAME>
+  <SCN_FILEPATH>D:\num\MSS\LOT20\DOC00001.tif</SCN_FILEPATH>
+  <SCN_XMLFILEPATH>D:\num\MSS\LOT20\DOC00001.XML</SCN_FILEPATH>
+  <SCN_FILESTATUS>0</SCN_FILESTATUS>
+  <SCN_FILEDATE>20060411</SCN_FILEDATE>
+  <SCN_RESIMAGE />
+  <SCN_COMMENT />
+  <SCN_RETURLOSS />
+  <SCN_DATABASE>dPortal</SCN_DATABASE>
+  <SCN_TABLENAME>SCNLOTS</SCN_TABLENAME>
+  <SCN_DKEYREL />
+  </FILE>
+  </NAVFILE>
+-->
+  </body>
+    <script language="JavaScript" type="text/javascript">
+    <!--
+    var _curFileIdx   = ${curFileIdx};
+    var _prevFileIdx  = _curFileIdx - 1;
+    var _nextFileIdx  = _curFileIdx + 1;
+    var _firstFileIdx = ${minFileIdx};
+    var _lastFileIdx  = ${maxFileIdx};
+
+    var _sFilePath = "";
+    var _sXmlFilePath = "";
+
+var _MODENAME = "${SCNAPI.NAVFILE.LOT.SCN_MODENAME._text}";
+
+var _DOCUMENT_IDLOT = "${SCNAPI.NAVFILE.XmlFiles.DOCUMENT.IDLOT._text}";
+var _DOCUMENT_OPERATOR = "${SCNAPI.NAVFILE.XmlFiles.DOCUMENT.OPERATOR._text}";
+var _DOCUMENT_CREATED = "${SCNAPI.NAVFILE.XmlFiles.DOCUMENT.CREATED._text}";
+var _DOCUMENT_FILENAME = "${SCNAPI.NAVFILE.XmlFiles.DOCUMENT.FILENAME._text}";
+var _DOCUMENT_FILESIZE = "${SCNAPI.NAVFILE.XmlFiles.DOCUMENT.FILESIZE._text}";
+var _DOCUMENT_FILEPATH = "${SCNAPI.NAVFILE.XmlFiles.DOCUMENT.FILEPATH._text}";
+var _DOCUMENT_NBPAGES = "${SCNAPI.NAVFILE.XmlFiles.DOCUMENT.NBPAGES._text}";
+var _DOCUMENT_OSSID = "${SCNAPI.NAVFILE.XmlFiles.DOCUMENT.OSSID._text}";
+var _DOCUMENT_XRESDPI = "${SCNAPI.NAVFILE.XmlFiles.DOCUMENT.XRESDPI._text}";
+var _DOCUMENT_YRESDPI = "${SCNAPI.NAVFILE.XmlFiles.DOCUMENT.YRESDPI._text}";
+var _DOCUMENT_COMPRESSION = "${SCNAPI.NAVFILE.XmlFiles.DOCUMENT.COMPRESSION._text}";
+//var _DOCUMENT_BARCODES_... = "{SCNAPI.NAVFILE.XmlFiles.DOCUMENT.BARCODES.._text}";
+//var _DOCUMENT_PAGES_... = "{SCNAPI.NAVFILE.XmlFiles.DOCUMENT.PAGES.._text}";
+
+var _LOT_INFORMATIONS_IDLOT = "${SCNAPI.NAVFILE.XmlFiles.LOT.INFORMATIONS.IDLOT._text}";
+var _LOT_INFORMATIONS_OPERATOR = "${SCNAPI.NAVFILE.XmlFiles.LOT.INFORMATIONS.OPERATOR._text}";
+var _LOT_INFORMATIONS_VALIDATED = "${SCNAPI.NAVFILE.XmlFiles.LOT.INFORMATIONS.VALIDATED._text}";
+var _LOT_INFORMATIONS_NBDOCS = "${SCNAPI.NAVFILE.XmlFiles.LOT.INFORMATIONS.NBDOCS._text}";
+var _LOT_INFORMATIONS_NBPAGES = "${SCNAPI.NAVFILE.XmlFiles.LOT.INFORMATIONS.NBPAGES._text}";
+var _LOT_INFORMATIONS_ENTREPRISE = "${SCNAPI.NAVFILE.XmlFiles.LOT.INFORMATIONS.ENTREPRISE._text}";
+var _LOT_INFORMATIONS_ARCHIVEROOM = "${SCNAPI.NAVFILE.XmlFiles.LOT.INFORMATIONS.ARCHIVEROOM._text}";
+//var _LOT_DOCUMENTS_... = "{SCNAPI.NAVFILE.XmlFiles.LOT.DOCUMENTS.._text}";
+var _LOT_SCANNER_BRAND = "${SCNAPI.NAVFILE.XmlFiles.LOT.SCANNER.BRAND._text}";
+var _LOT_SCANNER_MODEL = "${SCNAPI.NAVFILE.XmlFiles.LOT.SCANNER.MODEL._text}";
+var _LOT_SCANNER_SN = "${SCNAPI.NAVFILE.XmlFiles.LOT.SCANNER.SN._text}";
+var _LOT_SCANNER_DRIVER = "${SCNAPI.NAVFILE.XmlFiles.LOT.SCANNER.DRIVER._text}";
+
+    function First() {
+      window.location.href = "SCNAPI?Action=NavFiles&DBName=${DBName}&Template=apps/mss/templates/Import/LotToolbar.htm&Lotdkey=${lotId}&FileIdx="+_firstFileIdx;
+    }
+    function Previous() {
+      window.location.href = "SCNAPI?Action=NavFiles&DBName=${DBName}&Template=apps/mss/templates/Import/LotToolbar.htm&Lotdkey=${lotId}&FileIdx="+_prevFileIdx;
+    }
+    function Next() {
+      if (_nextFileIdx >_lastFileIdx) {
+        window.parent.goToLots(true);
+      } else {
+	      window.location.href = "SCNAPI?Action=NavFiles&DBName=${DBName}&Template=apps/mss/templates/Import/LotToolbar.htm&Lotdkey=${lotId}&FileIdx="+_nextFileIdx;
+      }
+    }
+    function Last() {
+      window.location.href = "SCNAPI?Action=NavFiles&DBName=${DBName}&Template=apps/mss/templates/Import/LotToolbar.htm&Lotdkey=${lotId}&FileIdx="+_lastFileIdx;
+    }
+    function doOnLoad() {
+      var sURL;
+      <if file>
+        <if file.SCN_DATABASE._text != "" && file.SCN_TABLENAME._text != "" && file.SCN_DKEYREL._text != "">
+          window.parent.blankRecord();
+          sURL = "ShowPage?UseFM=yes"
+               + "&DBName=${file.SCN_DATABASE._text}"
+               + "&TableName=${file.SCN_TABLENAME._text}"
+               + "&Code=${file.SCN_DKEYREL._text}"
+               + "&Template=apps/mss/templates/Import/frmRecord.htm";
+//               + "&ContextParams="
+//                               + "R.ProfileURI=esprf:///${PRFDBName}/"+window.parent.parent.getPrfCode()
+//                               + ";R.ProfileContext=SCN";
+          window.open(sURL,"RecordInsert");
+        <else>
+          <if "${sd.scpServiceName}" == "">
+            sURL = "PRFMngProfiles?PRFService=MngProfiles"
+                 + "&PRFDBName=${sd.prfDBName}"
+                 + "&Command=getProfilesList"
+                 + "&Template=apps/mss/templates/Import/PrfToolbar.htm"
+                 + "&PrfCode="+window.parent.parent.getPrfCode()
+                 + "&FileKey=${FileKey}"
+                 + "&UseFM=yes"
+                 + "&Lotdkey=${lotId}"
+                 + "&FileIdx="+_curFileIdx;
+          <else>
+            sURL = "PRFMngProfiles?PRFService=MngProfilesService"
+                 + "&PRFDBName=${sd.prfDBName}"
+                 + "&Command=getProfilesServiceList"
+                 + "&Template=apps/mss/templates/Import/PrfToolbar.htm"
+                 + "&PrfCode="+window.parent.parent.getPrfCode()
+                 + "&FileKey=${FileKey}"
+                 + "&ServiceName=${sd.scpServiceName}"
+                 + "&UseFM=yes"
+                 + "&Lotdkey=${lotId}"
+                 + "&FileIdx="+_curFileIdx;
+          </if>
+          window.open(sURL,"PrfToolbar");
+        </if>
+        <if file.SCN_FILEPATH._text != "">
+          _sFilePath = "${file.SCN_FILEPATH._text}";
+          _sXmlFilePath = "${file.SCN_XMLFILEPATH._text}";
+
+          sURL = "${sd.mssViewDocURL}";
+          if (sURL == "") {
+            sURL = "ShowPage?UseFM=yes&Template=ais/frmAis.htm&Page=1&Scale=FULLWIDTH&Location=";
+          }
+          sURL += _sFilePath;
+          window.open(sURL,"ViewFile");
+        </if>
+      </if>
+    }
+    function goToLots() {
+        window.parent.goToLots(true);
+    }
+    function deleteFile() {
+      var sURL = "SCNAPI?Action=RemoveFile"
+               + "&FileKey=${FileKey}"
+               + "&DBName=${DBName}"
+               + "&redirect="
+               + "SCNAPI?Action=NavFiles"
+               + ";DBName=${DBName}"
+               + ";Template=apps/mss/templates/Import/LotToolbar.htm"
+               + ";Lotdkey=${lotId}"
+               + ";FileIdx="+_curFileIdx;
+      window.location.href = sURL;
+    }
+
+    //-->
+    </script>
+</html>
+

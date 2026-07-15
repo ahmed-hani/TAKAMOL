@@ -1,0 +1,212 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.20 $ -->
+<!-- Template : ${Template} -->
+<title>${tr.EverSuite} - ${tr.SecurityPolicy}</title>
+
+<meta http-equiv="pragma" content="no-cache">
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<if "${sd.AppCSS}" != "">
+  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<style>
+thead td	{background: buttonface; font: menu; border: 1px outset white;
+			 cursor: default; padding-top: 0; padding: bottom: 0;
+			 border-top: 1px solid buttonhighlight;
+			 border-left: 1px solid buttonhighlight;
+			 border-right: 1px solid buttonshadow;
+			 border-bottom: 1px solid buttonshadow;
+			 height: 18px;
+			 }
+thead .arrow		{font-family: webdings; color: black; padding: 1; font-size: 10px;
+			height: 11px; width: 10px; overflow: hidden; border-width: 0;
+			margin-bottom: 2; margin-top: -3; padding: 0; padding-top: 0; padding-bottom: 2;}
+			/*nice vertical positioning :-) */
+.FctButton, .tlb { cursor: pointer; border: 1px solid #F0F0F0}
+</style>
+<SCRIPT LANGUAGE="JavaScript" SRC="scripts/tablesort.js"></SCRIPT>
+<script>
+
+function doCheck(vLine, vAction, vValue) {
+  var vHead = document.getElementById('trhead');
+  var vCells = vHead.cells;
+  var vRow =  document.getElementById('row' + vLine);
+  for (var i = 2; i < vCells.length; i++) {
+    if (vAction == vCells[i].getAttribute('name') && vValue == 'yes') {
+      vRow.cells[i].getElementsByTagName('INPUT')[0].checked = true;
+      break;
+    }
+  }
+}
+
+function doRefresh() {
+  window.location.reload();
+}
+
+function doAdd() {
+  var vTable = document.getElementById('tblwork');
+  var vNbr = document.getElementById('trhead').cells.length;
+  var vRow = vTable.insertRow(vTable.rows.length);
+  var vAdd = document.getElementById('toadd');
+  for (var i = 0; i < vAdd.cells.length; i++) {
+    var vCell = vRow.insertCell(vRow.cells.length);
+    vCell.innerHTML = vAdd.cells[i].innerHTML;
+    vCell.align = vAdd.cells[i].align;
+  }
+}
+
+function doClear() {
+  if (confirm('${tr.ConfirmClearPerms}')) {
+    var vTable = document.getElementById('tblwork');
+    for (var i = vTable.rows.length - 1; i > 0; i--) {
+      vTable.deleteRow(i);
+    }
+  }
+}
+
+function doDelete(vObj) {
+  var tbody = document.getElementById('tbodywork');
+  tbody.removeChild(vObj.parentNode.parentNode);
+}
+
+function prepXML() {
+  var vHead = document.getElementById('trhead');
+  var vStr = '<Policy>\n';
+  var vTable = document.getElementById('tblwork');
+  for (var i = 1; i < vTable.rows.length; i++) {
+    var vRow = vTable.rows[i];
+    var vOne = '  <AccessRights>\n';
+    vOne += '    <URI>' + document.body.getAttribute('csURI') + '</URI>';
+    vOne += '    <ActorType>' + vRow.cells[1].getElementsByTagName('SELECT')[0].value + '</ActorType>';
+    vOne += '    <ActorName>' + vRow.cells[2].getElementsByTagName('INPUT')[0].value + '</ActorName>';
+    var vAcc = false;
+    vOne += '    <Actions>\n';
+    for (var j = 3; j < vRow.cells.length; j++) {
+      var vCB = vRow.cells[j].getElementsByTagName('INPUT')[0];
+      if (vCB != null && vCB.type == 'checkbox' && vCB.checked) {
+        var vAct = vHead.cells[j].getAttribute('name');
+        vOne += '      <' + vAct + '>yes</' + vAct + '>\n';
+        vAcc = true;
+      }
+    }
+    vOne += '    </Actions>\n';
+    vOne += '  </AccessRights>\n';
+    if (vAcc) vStr += vOne;
+  }
+  vStr += '</Policy>';
+  // alert(vStr);
+  document.forms.send.XML.value = vStr;
+}
+
+function doSubmitAndClose() {
+  document.forms.send.redirect.value = 'ShowPage?Template=AutoClose';
+  document.forms.send.submit();
+}
+
+function doSubmitAndShow() {
+  document.forms.send.redirect.value = "Exec?Template=AccessRights&DataFlow=security/ObjAccess.dfl&Service=${Service}&URI=${URI}";
+  document.forms.send.submit();
+}
+
+function showRoles() {
+  document.forms.send.redirect.value = "Exec?Template=AccessRights&DataFlow=security/ObjAccess.dfl&Service=${Service}&URI=${URI}&AllRoles=yes";
+  document.forms.send.submit();
+}
+
+</script>
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+</head>
+
+<body csURI="${URI}">
+  <form id="work" method="POST" action="">
+
+<!-- toolbar -->
+<div id="header" style="background-color: #F0F0F0; margin-top:0; cursor: pointer;" onmouseover="tlbMouseOver();"
+     onmouseout="tlbMouseOut()" onmousedown="tlbMouseDown()" onmouseup="tlbMouseUp()">
+
+  <img src="icons/icon22/add.gif" class="tlb" title="${tr.Add}" unselectable="on" align="absmiddle" onclick="doAdd();" />
+  <img src="icons/icon22/role.gif" class="tlb" title="${tr.Roles}" unselectable="on" align="absmiddle" onclick="showRoles();" />
+  <img src="icons/icon22/refresh.gif" class="tlb" title="${tr.Refresh}" unselectable="on" align="absmiddle" onclick="doRefresh()" />
+  <img src="icons/icon22/cancel.gif" class="tlb" title="${tr.Clear}" unselectable="on" align="absmiddle" onclick="doClear();" />
+  <img src="images/xmledit/Vbreak.gif" class="tlb" unselectable="on" align="absmiddle" />
+  <span>${URI}</span>
+</div>
+
+  <br/>
+  <table id="tblwork" border="0" width="98%" onclick="sortColumn(event)">
+    <thead>
+      <tr id="trhead">
+        <td align="center" width="30">${tr.Delete}</td>
+        <td align="center">${tr.Type}</td>
+        <td align="center">${tr.Actor}</td>
+        <foreach action in Actions.Actions._descendant>
+          <td align="center" name="${action._name}">${action.@label._text}</td>
+        </foreach>
+      </tr>
+    </thead>
+    <tbody id="tbodywork">
+      <assign cnt = 0>
+      <foreach ar in results.Policy.AccessRights>
+        <assign cnt = cnt + 1>
+        <tr id="row${cnt}">
+          <td align="center" width="30"><img border="0" src="icons/icon16/delete1.gif" style="cursor: pointer" onclick="doDelete(this)"></td>
+          <td>
+            <select value="${ar.ActorType._text}">
+              <option value="role" <if ar.ActorType._text == "role">selected</if>>${tr.Role}</option>
+              <option value="user" <if ar.ActorType._text == "user">selected</if>>${tr.User}</option>
+            </select>
+          </td>
+          <td><input type="text" size="30" value="${ar.ActorName._text}" /></td>
+          <foreach action in Actions.Actions._descendant>
+            <td align="center"><input type="checkbox" /></td>
+          </foreach>
+        </tr>
+        <script>
+        <foreach action in ar.Rules.Actions._descendant>
+          doCheck(${cnt}, '${action._name}', '${action._text}');
+        </foreach>
+        </script>
+      </foreach>
+    </tbody>
+  </table>
+
+  <div style="display: none">
+  <table>
+    <tr id="toadd">
+      <td align="center" width="30"><img border="0" src="icons/icon16/delete.gif"  style="cursor: pointer" onclick="doDelete(this)"></td>
+      <td>
+        <select>
+          <option value="role">${tr.Role}</option>
+          <option value="user">${tr.User}</option>
+        </select>
+      </td>
+      <td><input type="text" size="30" /></td>
+      <foreach action in Actions.Actions._descendant>
+        <td align="center"><input type="checkbox" /></td>
+      </foreach>
+    </tr>
+  </table>
+  </div>
+
+  <center>
+      <input type="button" id="divBtn_cancel" onclick="document.forms.work.reset()" value="${tr.Reset}" />
+      <input type="button" id="divBtn_valid" onclick="prepXML(); doSubmitAndClose()" value="${tr.Submit}" />
+      <input type="button" id="divBtn_add" onclick="prepXML(); doSubmitAndShow()" value="${tr.SubmitMod}" />
+  </center>
+
+
+  </form>
+
+  <form id="send" method="POST" action="Exec">
+    <input type="hidden" id="URI" name="URI" value="${URI}" />
+    <input type="hidden" id="Service" name="Service" value="${Service}" />
+    <input type="hidden" name="DataFlow" value="security/UpdateAR.dfl" />
+    <input type="hidden" id="redirect" name="redirect" value="ShowPage?Template=AutoClose" />
+    <input type="hidden" id="XML" name="XML" value="" />
+  </form>
+  <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+  <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+</body>
+</html>

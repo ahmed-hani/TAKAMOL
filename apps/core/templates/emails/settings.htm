@@ -1,0 +1,314 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<assign fm=CE.root>
+<head>
+<!-- Version  : $Revision: 1.10.2.2 $  -->
+<!-- Template : ${Template} -->
+<meta http-equiv=Content-Language content=fr>
+<meta http-equiv="pragma" content="no-cache">
+<link rel="stylesheet" id="csslink" type="text/css" href="css/${se.stylesheet}">
+<style>
+.error-div {
+    margin: 10px 22px 10px 10px;
+    padding: 2px 2px;
+    border: 1px dotted #2956CB;
+    border-width: 1px;
+    background-color: rgb(247, 255, 117);
+}
+</style>
+<script>
+    var _LASTROWIDX;
+    function clearRow(obj) {
+        var curTBody = document.getElementById("servicesTbody");
+        var row = obj.parentNode.parentNode;
+        curTBody.removeChild(row);
+
+    }
+    function addServiceRow() {
+        var curTBody = document.getElementById('servicesTbody');
+        cmbId = _LASTROWIDX;
+
+        var row = document.createElement("TR");
+
+        var column1 = document.createElement("TD");
+        var cmbHtml = "<select id='cmb_servicelist_"+cmbId+"' name='servicelist_"+cmbId+"'>";
+        cmbHtml += "<option value='' selected></option>";
+        <list fm.services.service as s>
+        cmbHtml += "<option value='${s._text}'>${s.@label._text}</option>";
+        </list>
+        cmbHtml += "</select>";
+        column1.innerHTML = cmbHtml;
+        row.appendChild(column1);
+
+        var column2 = document.createElement("TD");
+        var imgHtml = "<input type='checkbox' id='chk_service_sendMails_"+cmbId+"'/>";
+
+        column2.innerHTML = imgHtml;
+        row.appendChild(column2);
+
+        var column3 = document.createElement("TD");
+        var imgHtml = "<input type='checkbox' id='chk_service_stockMails_"+cmbId+"'/>";
+
+        column3.innerHTML = imgHtml;
+        row.appendChild(column3);
+
+        var column4 = document.createElement("TD");
+        var imgHtml = "<input type='text' id='txt_service_target_"+cmbId+"'/>";
+
+        column4.innerHTML = imgHtml;
+        row.appendChild(column4);
+
+        var column5 = document.createElement("TD");
+        var imgHtml = "<img src='icons/icon16/icon_bin.png' style='cursor:pointer' class='tlb' title='${tr.Clear}' align='absmiddle' onclick='clearRow(this);' />";
+
+        column5.innerHTML = imgHtml;
+        row.appendChild(column5);
+        curTBody.appendChild(row);
+        _LASTROWIDX++;
+    }
+
+    function save() {
+        try {
+            var param = "<param>";
+            param += "<host>" + document.getElementById('txt_host').value + "</host>";
+            param += "<port>" + document.getElementById('txt_port').value + "</port>";
+            param += "<user_autentif>" + document.getElementById('txt_user').value + "</user_autentif>";
+            param += "<pass_autentif>" + document.getElementById('txt_pwd').value + "</pass_autentif>";
+            param += "<from>" + document.getElementById('txt_from').value + "</from>";
+            param += "<to>" + document.getElementById('txt_to').value + "</to>";
+            param += "<subject>" + document.getElementById('txt_subject').value + "</subject>";
+
+            param += "<default_settings>";
+            var bsendMails = document.getElementById('chk_sendMails').checked;
+            param += "<sendMail>" + (bsendMails ? "yes" : "no") + "</sendMail>";
+
+            var bstockMails = document.getElementById('chk_stockMails').checked;
+            param += "<stockMail>" + (bstockMails ? "yes" : "no")
+                    + "</stockMail>";
+            var defaultTarget = document.getElementById('txt_target').value;
+            param += "<sqlTarget>" + defaultTarget + "</sqlTarget>";
+            param += "</default_settings>";
+
+            var cfsTbody = document.getElementById('servicesTbody');
+            var rows = cfsTbody.getElementsByTagName('TR');
+            if (rows.length > 0) {
+
+                param += "<service_settings>";
+                for (var j = 0; j < rows.length; j++) {
+                    var tds = rows[j].getElementsByTagName('TD');
+                    param += "<service>";
+                    var objSelect = tds[0].getElementsByTagName('SELECT')[0];
+                    var srvname = objSelect.value;
+                    if (srvname == "") {
+                        objSelect.style.backgroundColor = "red";
+                        throw "${tr.ServiceMandatory}";
+                    } else {
+                        objSelect.style.backgroundColor = "";
+                    }
+                    param += "<name>" + srvname + "</name>";
+                    var bsendMails = tds[1].getElementsByTagName('INPUT')[0].checked;
+                    param += "<sendMail>" + (bsendMails ? "yes" : "no") + "</sendMail>";
+                    var bStockMails = tds[2].getElementsByTagName('INPUT')[0].checked;
+                    param += "<stockMail>" + (bStockMails ? "yes" : "no") + "</stockMail>";
+                    var target = tds[3].getElementsByTagName('INPUT')[0];
+                    if (target.value == "" && defaultTarget == "" && bStockMails) {
+                        target.style.backgroundColor = "red";
+                        throw "${tr.TargetIsMandatory}";
+                    } else {
+                        target.style.backgroundColor = "";
+                    }
+                    param += "<sqlTarget>" + target.value + "</sqlTarget>";
+                    param += "</service>";
+                }
+                param += "</service_settings>";
+            }
+            param += "</param>";
+            document.forms.send.Param.value = param;
+            document.forms.send.submit();
+        } catch (e) {
+            alert(e)
+        }
+    }
+</script>
+</head>
+<body>
+    <center>
+        <form method="post" autocomplete="off">
+            <table border="0" cellpadding="5" cellspacing="0" width="50%"
+                style="margin-left: 10px; margin-right: 10px; margin-top: 30px">
+                <caption>${tr.OutgoingMailsSettings}</caption>
+                <tr>
+                    <td><div id="msg_div"
+                            <if fm.error._text=="">style="display:none"</if>
+                            class="error-div">${fm.error._text}
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <h2>${tr.SMTP}</h2>
+                        <table cellpadding="3" cellspacing="2">
+                            <tr>
+                                <td><b>${tr.Host}</b></td>
+                                <td>
+                                    <input type="text"
+                                    id="txt_host"
+                                    value="${fm.param.host._text}" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><b>${tr.Port}</b></td>
+                                <td>
+                                    <input type="text"
+                                    id="txt_port"
+                                    value="${fm.param.port._text}" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><b>${tr.User}</b></td>
+                                <td>
+                                    <input type="text"
+                                    id="txt_user"
+                                    value="${fm.param.user_autentif._text}" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><b>${tr.Password}</b></td>
+                                <td>
+                                    <input type="password"
+                                    autocomplete="off" id="txt_pwd"
+                                    value="${fm.param.pass_autentif._text}" />
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <h2>${tr.DefaultValues}</h2>
+                        <table cellpadding="3" cellspacing="2">
+                            <tr>
+                                <td><b>${tr.From}</b></td>
+                                <td>
+                                    <input type="text"
+                                    id="txt_from"
+                                    value="${fm.param.from._text}" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><b>${tr.To}</b></td>
+                                <td>
+                                    <input type="text"
+                                    id="txt_to"
+                                    value="${fm.param.to._text}" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><b>${tr.Subject}</b></td>
+                                <td>
+                                    <input type="text"
+                                    id="txt_subject"
+                                    value="${fm.param.subject._text}" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><b>${tr.SendMails}</b></td>
+                                <td>
+                                    <input type="checkbox"
+                                    id="chk_sendMails"
+                                    <if fm.param.default_settings.sendMail._text=="yes">checked</if>/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><b>${tr.StockMails}</b></td>
+                                <td>
+                                    <input type="checkbox"
+                                    id="chk_stockMails"
+                                    <if fm.param.default_settings.stockMail._text=="yes">checked</if>/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><b>${tr.Target}</b></td>
+                                <td>
+                                    <input type="text"
+                                    id="txt_target"
+                                    value="${fm.param.default_settings.sqlTarget._text }" />
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <h2>${tr.Service}</h2>
+                        <table cellpadding="3" cellspacing="2">
+                            <tr>
+                                <th>${tr.Service}</th>
+                                <th>${tr.SendMails}</th>
+                                <th>${tr.StockMails}</th>
+                                <th>${tr.Target}</th>
+                                <th>
+                                    <img
+                                    onclick="addServiceRow()"
+                                    style="cursor: pointer"
+                                    src="icons/icon16/icon_plus.png"
+                                    title="${tr.SpecifyService}"
+                                    align="absmiddle" />
+                                </th>
+                            </tr>
+                            <tbody id='servicesTbody'>
+                                <assign count=0>
+                                <list fm.param.service_settings.service as service>
+                                <assign count=count+1>
+                                <tr>
+                                    <td>
+                                        <select id="cmb_servicelist_${count}" name="servicelist_${count}">
+                                        <list fm.services.service as s>
+                                            <option value="${s._text}"
+                                                <if s._text==service.name._text>selected</if>>${s.@label._text}
+                                            </option>
+                                        </list>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="checkbox"
+                                        id="chk_service_sendMails_${count}"
+                                    <if service.sendMail._text=="yes">checked</if>/>
+                                    </td>
+                                    <td>
+                                        <input type="checkbox" id="chk_service_stockMails_${count}" <if service.stockMail._text=="yes">checked</if>/>
+                                    </td>
+                                    <td>
+                                        <input type="text"
+                                        id="txt_service_target_${count}"
+                                        value="${service.sqlTarget._text }" />
+                                    </td>
+                                    <td>
+                                        <img src="icons/icon16/icon_bin.png" style="cursor: pointer" class="tlb" title="${tr.Clear}" align="absmiddle" onclick="clearRow(this);" />
+                                    </td>
+                                </tr>
+                                </list>
+                            </tbody>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td align="center" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        <if "${hasRight(CORE_CONFIGMAIL.SAVECONFIG,core,user,${se.usercode})}" =="yes" >
+                        <input type="button" onclick="save();" value="${tr.SubmitAdd}" />
+                        </if>
+                        <if "${hasRight(CORE_CONFIGMAIL.SHOWCONFIG,core,user,${se.usercode})}" =="yes" >
+                        <input type="button" style="background-color:#99999a" onclick="document.location.href='ConfigMail?Action=showConfig&Template=${Template}'" value="${tr.Reset}" />
+                        </if>
+                    </td>
+                </tr>
+            </table>
+        </form>
+    </center>
+    <form action="ConfigMail" target="_self" name="send" method="post">
+        <input type="hidden" name="Action" value="saveConfig" />
+        <input type="hidden" name="Param" value="" />
+        <input type="hidden" name="Template" value="${Template}" />
+    </form>
+</body>
+</html>

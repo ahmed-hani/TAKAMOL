@@ -1,0 +1,177 @@
+<html<if "${se.language}"=="AR"> dir="rtl" <else> dir="ltr" </if>>
+  <HEAD>
+<!-- Version : $Revision$ -->
+<!-- Template : ${Template} -->
+    <META HTTP-EQUIV="PRAGMA" CONTENT="NO-CACHE"/>
+    
+    <TITLE>${tr.EverSuite} - ${tr.ES-Archive}</TITLE>
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+    <if "${sd.AppScript}" != ""><script type="text/javascript" language="JavaScript" SRC="${sd.AppScript}"></script></if>
+	 <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></script>
+      <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+    <script language="javascript">
+    function hideThis(){
+    document.getElementById('table_header').style.display = 'none';
+    }
+    function showThis(){
+    document.getElementById('table_header').style.display = 'block';
+    }    
+/*
+<function toCentimeters( val)>
+<if val &gt; 0>
+#{(val/100); m2}
+</if>
+</function>
+*/
+
+function annulReserv() {
+  var frm = document.forms.modifier;
+  frm.Action.value = "LocalisationEmplLibere";
+  exec(frm);
+}
+
+function marquePlein() {
+  var frm = document.forms.modifier;
+  frm.Action.value = "LocalisationEmplPlein";
+  exec(frm);
+}
+
+function marqueNonPlein() {
+  var frm = document.forms.modifier;
+  frm.Action.value = "LocalisationEmplNonPlein";
+  exec(frm);
+}
+
+function exec(frm) {
+  var keys = getSelectedKeys(document);
+  
+  if (keys != "") {
+      frm.LocCles.value = keys;
+      frm.submit();
+  }
+  else {
+      alert("${tr.YouMustSelectAtLeastOneRecord}");
+  }
+
+}
+
+
+
+
+
+
+
+    </script>
+  </HEAD>
+<!--
+<params>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>STLOCATION</TableName>
+		<rs>empls</rs>
+    <Count>yes</Count>
+		<MaxRows>100000</MaxRows>
+    <command>select LOC_KEY, LOC_CODE, LOC_SIZE, LOC_SERVICE, LOC_CLIENT, LOC_CNTNBR, LOC_OCCSIZE, LOC_IS_FULL from STLOCATION  
+               where LOC_IS_EMPL = 1 
+                     and LOC_PATH like '${curPath},%'
+               order by LOC_CODE
+    </command>
+  </param>
+  <param>
+    <DBName>${sd.ArchiveDatabase}</DBName>
+    <TableName>SERVICE</TableName>
+		<rs>services</rs>
+    <Count>yes</Count>
+		<MaxRows>100000</MaxRows>
+    <command>select SER_KEY, SER_CODE, SER_LIBELLE from SERVICE where SER_SER_KEY is not null order by SER_CODE
+    </command>
+  </param>
+</params>
+-->
+<BODY>
+<center class="fontAdjust">
+
+        <form id="modifier" method="POST" action="Archives" target="infoGraph" >
+        <input type="hidden" id="Action" size="30" name="Action" value="LocalisationPlace"/>
+        <input type="hidden" id="xml" size="30" name="xml" value="yes"/>
+        <input type="hidden" id="LocCles" size="30" name="LocCles" value=""/>
+        <input type="hidden" id="redirect" name="redirect" value="Archives?Action=LocalisationGetInfo&Template=/apps/ARCHIVES/Templates/core_ui/magasin/LocInfoGraph;LocCle=${curKey};reloadAction=DETAIL"/>
+        </form>
+
+
+<if !empls>
+    <h3><br/>${tr.NoPosition}</h3>
+<else>
+    <h3><br/>${tr.PositionsList}</h3>
+
+  <table border="0"  cellpadding="0"  cellspacing="0" >
+     <tr class="fontAdjust" >
+         <td style="cursor:pointer;vertical-align:middle;"> ${tr.Reserv}&nbsp;&nbsp;&nbsp;</td>
+         <td>
+	         <a class="button" border="0" id="1" href="#" onclick="annulReserv();" csTarget="_self" ><span>${tr.Cancel}</span></a>
+         </td>
+         <td width="50px"></td>
+         <td style="vertical-align:middle;">${tr.CheckAs}&nbsp;</td>         
+         <td>
+			<a class="button" border="0" id="2" href="#" onclick="marquePlein();" csTarget="_self" ><span>${tr.Full}</span></a>
+         <td>&nbsp;&nbsp;</td>
+         <td>
+			<a class="button" border="0" id="3" href="#" onclick="marqueNonPlein();" csTarget="_self" ><span>${tr.NotFull}</span></a>
+         </td>                
+     </tr>
+  </table>
+
+
+    <br />
+  <form id="mainf">
+  <table width="96%" border="0" cellpadding="2" cellspacing="1" class="fontAdjust" 
+     style="background-color:#FFFFFF;border-width:1px;border-style:solid;border-color:#000000;"   >
+     <tr >
+         <th rowspan="2" class="TH">${tr.Code}</th>
+         <th rowspan="2" class="TH">${tr.LinearMeterAbrev}</th>
+         <th rowspan="2" class="TH">${tr.Reservated}</th>
+         <th colspan="2" class="TH">${tr.Box} ${tr.Folder}</th>
+         <th rowspan="2" class="TH">${tr.Full}</th>
+     </tr>
+     <tr >
+         <th class="TH_Lighter">${tr.NumberAbrev}</th>
+         <th class="TH_Lighter">${tr.LinearMeterAbrev}</th>
+     </tr>
+
+    		
+    <foreach rec in empls>
+     <tr style="vertical-align:middle;" >
+         <td align="center">
+             <input type="checkbox" value="${rec.LOC_KEY}" csAction="select" />
+             <!-- input name="csUKValue" type="hidden" csUKValue="${rec.LOC_KEY}" value="${rec.LOC_KEY}" /-->
+             <font face="COURIER"><B>${rec.LOC_CODE}</B></FONT>
+         </td>
+         <assign cocode = 0 + rec.LOC_SIZE> 
+         <td align="right"><call toCentimeters( cocode?number)>&nbsp;&nbsp;</td>
+
+
+         <td>
+                    <foreach record in services>
+                           <if record.SER_KEY == rec.LOC_SERVICE>
+         ${record.SER_CODE + " - " + record.SER_LIBELLE}
+                            <if rec.LOC_CLIENT != "">  <b>[${rec.LOC_CLIENT}]</b></if>
+                            </if>
+                    </foreach>   
+         </td>
+         <td align="right"><if rec.LOC_CNTNBR != "0">${rec.LOC_CNTNBR}</if>&nbsp;&nbsp;</td>
+         <assign cocode = 0 + rec.LOC_OCCSIZE> 
+         <td align="right"><if rec.LOC_OCCSIZE != "0"><call toCentimeters( cocode?number)></if>&nbsp;&nbsp;</td>
+         <td align="center"><if rec.LOC_IS_FULL == "1">X</if></td>
+     </tr>
+    </foreach>   
+  </table>
+  </form>
+
+    
+</if>
+ 
+ </center>
+
+</BODY>
+</html>
+    

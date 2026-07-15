@@ -1,0 +1,126 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+<head>
+<!--
+<params>
+  <param>
+    <UniqueKeyValue>${UniqueKeyValue}</UniqueKeyValue>
+	<DBName>${DBName}</DBName>
+	<TableName>${TableName}</TableName>
+  </param>
+</params>
+-->
+
+<title>Untitled</title>
+<script>
+function findFrameRec(parentFrame, frameName) {
+   if ( parentFrame ) {
+      if ( parentFrame.frames ) {
+         if ( parentFrame.frames[frameName] ) {
+            return parentFrame.frames[frameName];
+         } else {
+            for (var i=0; i<parentFrame.frames.length; i++) {
+               var frame = findFrameRec(parentFrame.frames[i], frameName);
+               if ( frame ) { return frame; }
+            }
+         }
+      }
+   }
+   return null;
+}
+
+function findFrame(fn) {
+   // cherche d'abord dans tous les enfants du parent
+   var ret = findFrameRec(parent, fn);
+   // si ne trouve pas, recherche a partir de top
+   if ( ! ret ) {
+      ret = findFrameRec(top, fn);
+   }
+   return ret;
+}
+
+function getDocSet() {
+  //return window.parent.frames['frmThumbnails'].frmThumbnails_container.getDocSet();
+	var objReturn = null;
+	var ThumbnailsFrm = window.parent.frames['Thumbnails'];
+	if (ThumbnailsFrm) {
+		objReturn = ThumbnailsFrm.frmThumbnails_container.getDocSet();
+	}
+	return objReturn;
+}
+
+function getRecord() {
+    //  return window.parent.parent.frames['recordView'].frames[1].getRecord();
+    var objReturn = null;
+    var recordViewFrm = findFrame('recordView');
+    if (recordViewFrm) {
+      var frame = recordViewFrm.frames[1];
+      if (!frame) {
+          frame = recordViewFrm;
+      }
+      objReturn = frame.getRecord();
+    }
+    return objReturn;
+}
+
+function refreshThumbnails() {
+	var docSet = getDocSet();
+	docSet.refresh();
+}
+
+function refreshThumbnailsAndQuit() {
+	var record = getRecord();
+	if (record) {
+		record.showDocs();
+	}
+	window.open('ShowPage?Template=blank', 'frmDoc');
+}
+
+
+function refreshThumbnailsAndUpload() {
+	refreshThumbnails();
+	document.forms['redirect'].submit();
+	getRecord();
+	if(parent.document.getElementById("frmThumbnails").cols=="0%,40%,*")
+	{
+		parent.document.getElementById("frmThumbnails").cols="15%,40%,*"
+	}  
+}
+
+function refreshThumbnailsAndUpdate() {
+	refreshThumbnails();
+	var record = getRecord();
+	record.upload();
+	document.forms['redirect'].submit();
+}
+</script>
+</head>
+
+<switch DoAfterInsert>
+    <case "REFRESH_THUMBNAILS">
+    <assign DoOnload = "refreshThumbnails();">
+    <break>
+    <case "REFRESH_THUMBNAILS_AND_QUIT">
+    <assign DoOnload = "refreshThumbnailsAndQuit();">
+    <break>
+    <case "REFRESH_THUMBNAILS_AND_UPLOAD">
+    <assign DoOnload = "refreshThumbnailsAndUpload();">
+    <break>
+    <case "REFRESH_THUMBNAILS_AND_UPDATE">
+    <assign DoOnload = "refreshThumbnailsAndUpdate();">
+    <break>
+
+  </switch>
+
+<body onload="${DoOnload}">
+<form name="redirect" action="ShowPage" target="Upload">
+	<input name="UseFM" type="hidden" value="yes"/>
+    <input name="Template" type="hidden" value="apps/rpt/templates/Upload/Upload.htm" />
+    <input name="DBName" type="hidden" value="${DBName}" />
+    <input name="TableName" type="hidden" value="${TableName}" />
+    <input name="UniqueKeyValue" type="hidden" value="${UniqueKeyValue}" />
+  </form>
+</body>
+
+</html>

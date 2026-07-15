@@ -1,0 +1,389 @@
+<html>
+  <head>
+<!-- Version : $Revision: 1.7 $ -->
+
+    <title>${tr.EverSuite}</title>
+    <meta http-equiv="Expires" content="-1">
+    <meta http-equiv="pragma" content="no-cache">
+    
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+ 	<if "${sd.AppCSS}" != "">
+	  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+	</if>
+    <style>
+      .tlbHide {filter: alpha(opacity=10);}
+      .tlbShow { cursor: pointer; filter: alpha(opacity=100);}
+    </style>
+
+    <script>
+    var gButtonFirstPage =null;
+    var gButtonPreviousPage =null;
+    var gButtonNextPage =null;
+    var gButtonLastPage =null;
+    var gButtonLastPage =null;
+    var gButtonFlipH =null;
+    var gButtonFlipV =null;
+    var gButtonFlipR =null;
+    var gButtonRefresh = null;
+
+    var gCurrentPage=1;
+    var MaxPage = ${AisPictureInfo.AisPictureInfo.maxPage._text};
+    var Height = ${AisPictureInfo.AisPictureInfo.height._text};
+    var Width = ${AisPictureInfo.AisPictureInfo.width._text};
+
+    var gConfigHasChanged=false;
+
+    function fFirstPage(obj){
+      if (isEnable(obj)) {
+        gCurrentPage = 1;
+        initButtons();
+        fShowPage();
+      }
+    }
+
+    function fNextPage(obj){
+      if (isEnable(obj)) {
+        gCurrentPage+=1;
+        initButtons();
+        fShowPage();
+      }
+    }
+
+    function fPreviousPage(obj){
+      if (isEnable(obj)) {
+        gCurrentPage-=1;
+        initButtons();
+        fShowPage();
+      }
+    }
+
+    function fLastPage(obj){
+      if (isEnable(obj)) {
+        gCurrentPage = MaxPage;
+        initButtons();
+        fShowPage();
+      }
+    }
+
+    function initScaleSelect() {
+      if ("${Scale}" != "") {
+        var roundScale = Math.round(${Scale});
+        var obj = document.getElementById("scale");
+        addOptionAndSort (obj, ""+roundScale, "%", false);
+      }
+    }
+
+
+    function numericSort(a, b, ascending)
+    {
+       var asc = 1;
+       if (!ascending)
+         asc = -1;
+       var numA = parseInt(a);
+       var numB = parseInt(b);
+       if(numA > numB)
+          return asc;
+       if(numA < numB)
+          return -asc;
+       return 0;
+    }
+
+    function numericAscendingSort(a, b)
+    {
+       return numericSort(a, b, true);
+    }
+
+    function numericDescendingSort(a, b)
+    {
+       return numericSort(a, b, false);
+    }
+
+    function addOptionAndSort(obj, valueToInsert, stringToAdd, ascending) {
+      var values = new Array();
+      var nbOptions = obj.options.length;
+      for (i=0;i<nbOptions;i++) {
+        values[i]= obj.options[i].value;
+      }
+      values[nbOptions] = valueToInsert;
+
+      if (ascending)
+        values.sort(numericAscendingSort)
+      else
+        values.sort(numericDescendingSort)
+
+      for (i=obj.options.length;i>=0;i--)
+        obj.options[i]=null
+
+      var curValue=null;
+      for (i=0;i<values.length;i++) {
+        if (curValue != values[i]) {
+          curValue = values[i];
+          var selected = false;
+          if (valueToInsert == values[i])
+            selected = true;
+          var rankOption = obj.options.length;
+          myOption = new Option(values[i]+stringToAdd,values[i], false, selected)
+          obj.options[rankOption]=myOption
+        }
+      }
+      fConfigChange();
+    }
+
+
+
+    function firstInit() {
+      gButtonFirstPage =document.getElementById('firstPage');
+      gButtonPreviousPage =document.getElementById('previousPage');
+      gButtonNextPage =document.getElementById('nextPage');
+      gButtonLastPage =document.getElementById('lastPage');
+      gButtonFlipH = document.getElementById('flipH');
+      gButtonFlipV =  document.getElementById('flipV');
+      gButtonFlipR =  document.getElementById('flipR');
+      gButtonRefresh = document.getElementById('refresh');
+      initScaleSelect();
+      initButtons();
+      fShowPage();
+    }
+
+
+    function initButtons() {
+      if (gCurrentPage == 1) {
+        fHide(gButtonFirstPage);
+        fHide(gButtonPreviousPage);
+      }
+      else {
+        fShow(gButtonFirstPage);
+        fShow(gButtonPreviousPage);
+      }
+
+      if (MaxPage <= gCurrentPage) {
+        fHide(gButtonNextPage);
+        fHide(gButtonLastPage);
+      }
+      else {
+        fShow(gButtonNextPage);
+        fShow(gButtonLastPage);
+      }
+    }
+
+    function fShow(obj) {
+      obj.className="tlbShow";
+    }
+
+    function fHide(obj) {
+      obj.className="tlbHide";
+    }
+
+    function isEnable(obj){
+      var ret =false;
+      if (obj.className=="tlbShow")
+        ret = true;
+      return ret;
+    }
+
+    function fFlipH (obj){
+      if (isEnable(obj)) {
+        obj.className="tlbHide";
+        gButtonFlipV.className = "tlbShow";
+        gButtonFlipR.className = "tlbShow";
+        document.forms.send.Transform.value="FlipHorizontal";
+        fShowPage();
+      }
+    }
+
+    function fFlipV (obj){
+      if (isEnable(obj)) {
+        obj.className="tlbHide";
+        gButtonFlipH.className = "tlbShow";
+        gButtonFlipR.className = "tlbShow";
+        document.forms.send.Transform.value="FlipVertical";
+        fShowPage();
+      }
+    }
+
+    function fFlipR (obj){
+      if (isEnable(obj)) {
+        obj.className="tlbHide";
+        gButtonFlipH.className = "tlbShow";
+        gButtonFlipV.className = "tlbShow";
+        document.forms.send.Transform.value="";
+        fShowPage();
+      }
+    }
+
+    function fConfigChange() {
+      gButtonRefresh.className = "tlbShow";
+    }
+
+    function fRefresh(obj) {
+      if (isEnable(obj))
+        fShowPage();
+    }
+
+    function  getWidth(rotate, degradation) {
+      var wp = "";
+      if (degradation)
+        wp = Math.abs(Width*Math.cos(rotate*Math.PI/180) +
+             Height*Math.sin(rotate*Math.PI/180));
+      return wp;
+    }
+
+    function  getHeight(rotate, degradation) {
+      var hp = "";
+      if (degradation)
+        hp = Math.abs(Width*Math.sin(rotate*Math.PI/180) +
+             Height*Math.cos(rotate*Math.PI/180));
+      return hp;
+    }
+
+
+    function fChangeScaleType() {
+      var x = 200;
+      if (event != null) {
+          x = event.x+document.body.scrollLeft;
+      }
+      parent['mainAis'].promptScale(x);
+    }
+
+    function fAddRotateValue() {
+      var x = 200;
+      if (event != null) {
+          x = event.x+document.body.scrollLeft;
+      }
+      parent['mainAis'].promptRotate(x);
+    }
+
+    function fShowPage() {
+      var formSend = document.forms.send;
+      var visuMode = document.getElementById("visuMode").value;
+      var rotate = document.getElementById("rotate").value;
+      var format = document.getElementById("format").value;
+      var scale = document.getElementById("scale").value;
+      var degradation = document.getElementById("degradation").checked;
+      formSend.VisuMode.value=visuMode;
+      formSend.Rotate.value=rotate;
+      formSend.Format.value=format;
+      formSend.Scale.value=scale;
+      formSend.Page.value=gCurrentPage;
+      formSend.Width.value=getWidth(rotate, degradation);
+      formSend.Height.value=getHeight(rotate, degradation);
+      gButtonRefresh.className = "tlbHide";
+      formSend.submit();
+    }
+
+
+
+
+    </script>
+  </head>
+  <body onload="firstInit();" class="Toolbar">
+    <form name="work" id="work">
+     <table height="40" width="100%" cellpadding="0">
+
+        <tr>
+          <td width="34" align="center"><img class="tlbHide" id="firstPage" border=0 src="applets/icone/firstpage_up.gif" onclick="fFirstPage(this);" title="${tr.FirstPage}" title="${tr.FirstPage}" onMouseOver="this.src='applets/icone/firstpage_flat.gif'" onMouseOut="this.src='applets/icone/firstpage_up.gif'"></td>
+          <td width="34" align="center"><img class="tlbHide" id="previousPage" src="applets/icone/previous_up.gif" onclick="fPreviousPage(this);" title="${tr.PreviousPage}" title="${tr.PreviousPage}" onMouseOver="this.src='applets/icone/previous_flat.gif'" onMouseOut="this.src='applets/icone/previous_up.gif'"></td>
+          <td width="34" align="center"><img class="tlbHide" id="nextPage" src="applets/icone/next_up.gif" onclick="fNextPage(this);" title="${tr.NextPage}" title="${tr.NextPage}" onMouseOver="this.src='applets/icone/next_flat.gif'" onMouseOut="this.src='applets/icone/next_up.gif'"></td>
+          <td width="34" align="center"><img class="tlbHide" id="lastPage" src="applets/icone/lastpage_up.gif" onclick="fLastPage(this);" title="${tr.LastPage}" title="${tr.LastPage}" onMouseOver="this.src='applets/icone/lastpage_flat.gif'" onMouseOut="this.src='applets/icone/lastpage_up.gif'"></td>
+          <td width="50">
+            <table cellspacing="0" cellpadding="0">
+              <tr>
+                <td>${tr.Viewing}</td>
+              </tr>
+              <tr>
+                <td>
+                  <select id="visuMode"  size="1" onchange="fConfigChange();">
+                    <option value="Direct">Direct</option>
+                    <option value="AppletSpan">Applet Span</option>
+                    <option value="AppletViewer">Applet Viewer</option>
+                    <option value="AppletZoom">Applet Zoom</option>
+                  </select>
+                </td>
+              </tr>
+            </table>
+          </td>
+          <td width="40">
+            <table cellspacing="0" cellpadding="0">
+              <tr>
+                <td>${tr.Format}</td>
+              </tr>
+              <tr>
+                <td>
+                  <select id="format" size="1" onchange="fConfigChange();">
+                    <option value="image/jpeg">jpeg</option>
+                    <option value="image/tiff">tiff</option>
+                    <option value="image/png">png</option>
+                  </select>
+                </td>
+              </tr>
+            </table>
+          </td>
+          <td width="40">
+            <table cellspacing="0" cellpadding="0">
+              <tr>
+                <td>${tr.Scale}</td>
+              </tr>
+              <tr>
+                <td>
+                  <select id="scale"  size="1" onchange="fConfigChange();"
+                    style="display:block">
+                    <option value="500">500%</option>
+                    <option value="200">200%</option>
+                    <option value="150">150%</option>
+                    <option value="100" selected>100%</option>
+                    <option value="75">75%</option>
+                    <option value="50">50%</option>
+                    <option value="25">25%</option>
+                    <option value="10">10%</option>
+                  </select>
+                </td>
+                <td>
+                  <input type="button" value="..." name="changeScaleType"
+                  class="CommandButton" onclick="fChangeScaleType();">
+                <td>
+              </tr>
+            </table>
+          </td>
+<!--
+          <td width="100">
+            <table cellspacing="0" cellpadding="0">
+             <tr>
+                <td align="center">
+                   ${tr.OriginalSize}
+                </td>
+             </tr>
+             <tr>
+                <td align="center">
+                   <input border="0" id="degradation" type="checkbox"
+                    onclick="fConfigChange();" />
+                </td>
+              </tr>
+            </table>
+          </td>
+-->
+          <td>&nbsp;</td>
+        </tr>
+      </table>
+    </form>
+    </BR>
+    </BR>
+
+    <form id="send" method="post" action="ShowPage" target="mainAis">
+      <input type="hidden" id="Action" name="Action"  value="ViewDoc">
+      <input type="hidden" id="Page" name="Page" value="1" />
+      <input type="hidden" id="Format" name="Format" value="image/jpeg" />
+      <input type="hidden" id="Scale" name="Scale" value="100" />
+      <input type="hidden" id="Rotate" name="Rotate" value="" />
+      <input type="hidden" id="VisuMode" name="VisuMode" value="Direct" />
+      <input type="hidden" id="Transform" name="Transform" value="" />
+      <input type="hidden" id="Width" name="Width" value="" />
+      <input type="hidden" id="Height" name="Height" value="" />
+
+      <input type="hidden" id="Location" name="Location" value="${Location}" />
+      <input type="hidden" id="Template" name="Template" value="ais/container" />
+      <input type="hidden" id="UseFM" name="UseFM" value="yes" />
+    </form>
+
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+  </body>
+</html>

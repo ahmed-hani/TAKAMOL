@@ -1,0 +1,489 @@
+<html <if "${se.language}"=="AR">  dir="rtl" <else> dir="ltr" </if>>
+  <HEAD>
+<!-- Version : $Revision$ -->
+<!-- Template : ${Template} -->
+    <META HTTP-EQUIV="PRAGMA" CONTENT="NO-CACHE"/>
+    <TITLE>${tr.EverSuite} - ${tr.ES-Archive}</TITLE>
+	 <script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../apps/ARCHIVES/scripts/core_ui/es-archives.js"></script>
+   <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+
+   <SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+   <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+   <style>
+   input[type="button"] {
+    padding:2px;
+    font-size:0.9em;
+   }
+   </style>
+   <script type="text/javascript" language="JavaScript">
+<assign HasDate = "0">
+<foreach stat in archives.es_archives.stat>
+   <if stat.@id._text == StatCode>
+       <if stat.@isFromLog._text == "true">
+<assign HasDate = "1">
+       </if>
+   </if>
+</foreach>
+
+
+<assign ext = "">
+<foreach dte in archives.es_archives.Existing.date><if StatCode == dte.@id._text ><assign ext = "1">
+function setDescr${dte._text}() {
+   var tr = document.getElementById("infoSup");
+   var dte = document.getElementById("infoSupDate");
+   var dteS = document.getElementById("infoSupDateStart");
+   var dteE = document.getElementById("infoSupDateEnd");
+   tr.style.display = "block";<assign ddd = "0" + dte._text>
+   dte.innerHTML = '${ddd[7..8] + "/" + ddd[5..6] + "/" + ddd[1..4]}';<assign ddd = "0" + dte.@dateStart._text >
+   dteS.innerHTML = <if ddd != "0">'${ddd[7..8] + "/" + ddd[5..6] + "/" + ddd[1..4]}'<else>'<indéfini>'</if>;<assign ddd = "0" + dte.@dateEnd._text >
+   dteE.innerHTML = <if ddd != "0">'${ddd[7..8] + "/" + ddd[5..6] + "/" + ddd[1..4]}'<else>'<indéfini>'</if>;
+}
+</if></foreach>
+
+
+function resetDescr() {
+   var tr = document.getElementById("infoSup");
+   tr.style.display = "none";
+}
+
+
+function initDescr() {
+   var sel = document.getElementById("aaa");
+   setDescr( sel.value)
+}
+
+
+<if ext == "1">
+
+function setDescr( ladate) {
+  var done = 0;
+<foreach dte in archives.es_archives.Existing.date>
+<if StatCode == dte.@id._text >
+  if ( ladate == "${dte._text}") {
+     done = 1;
+     setDescr${dte._text}();
+  }
+</if>
+</foreach>
+  if ( done == 0) {
+     resetDescr();
+  }
+
+}
+</if>
+
+
+
+function showStatDetail(  ) {
+  var dte = document.getElementById("aaa");
+  if (dte && dte.value != "") {
+      var vUrl = 'GetRecords?Template=/apps/ARCHIVES/Templates/core_ui/statistique/statistique/view${StatCode}';
+      vUrl += '&StatCode='+'${StatCode}';
+      vUrl += '&DateExec=' + dte.value;
+      window.open( vUrl, 'fStatDetail');
+  }
+}
+
+
+
+function supprimeStat(  ) {
+  var dte = document.getElementById("aaa");
+  if (dte && dte.value != "") {
+      var redir = document.location.href;
+      var redir = "Archives?Action=StatListeStats;Template=/apps/ARCHIVES/Templates/core_ui/statistique/statistique/oneStat;StatCode="+"${StatCode}";
+      var vUrl = "Archives?Action=StatDelete&Code="+"${StatCode}"+"&DateExec=" + dte.value + "&redirect=" + redir;
+
+      window.open( "ShowPage?Template=/apps/ARCHIVES/Templates/core_ui/blank", 'fStatDetail');
+      window.open( vUrl, 'fStatOne');
+  }
+
+
+}
+
+function ajouter() {
+  var redir = document.location.href;
+  var redir = "Archives?Action=StatListeStats;Template=/apps/ARCHIVES/Templates/core_ui/statistique/statistique/oneStat;StatCode="+"${StatCode}";
+  redir = redir + ";selectLast=true";
+  var vUrl = "Archives?Action=StatCalculate&Code="+"${StatCode}"+"&redirect=" + redir;
+<if HasDate == "1">
+  vUrl += "&From=" + dateDeb;
+  vUrl += "&To=" + dateFin;
+</if>
+
+  window.open( vUrl, 'fStatOne');
+
+}
+
+
+<if HasDate == "1">
+/***********************************/
+/*******  SPECIFIQUE DATE  *********/
+/***********************************/
+
+
+var curCtrl = "D";
+var dateDeb = "";
+var dateFin = "";
+
+function dateSelected( elem) {
+  var day   = elem.getAttribute('csDay');
+  var month = (document.calControl.month.selectedIndex)+1;
+  var year  = document.calControl.year.value;
+
+  if (day) {
+
+      if (year < 200) {
+          year += 1900;
+      }
+
+
+    if ((""+month).length == 1)
+       month="0"+month;
+    day=parseInt(day);
+    if ((""+day).length == 1)
+      day = "0" + day;
+
+    if (day != "   ") {
+      var now   = new Date();
+      var nday   = now.getDate();
+      var nmonth = now.getMonth()+1;
+      var nyear  = now.getYear();
+      if (nyear < 200) {
+          nyear += 1900;
+      }
+
+      var tot = (year*10000) + ( month * 100) + (1 * day);
+      var ntot = (nyear*10000) + ( nmonth * 100) + (1 * nday);
+
+      if ( tot > ntot) {
+          day   = nday;
+          month = nmonth;
+          year  = nyear;
+      }
+      if ((""+month).length == 1)
+          month="0"+month;
+      day=parseInt(day);
+      if ((""+day).length == 1)
+          day = "0" + day;
+      var ladate = "" + day + "/" + month + "/" + year;
+      var ladateISO = "" + year + month + day;
+      //alert (ladate);
+
+      if (curCtrl == "D") {
+          document.getElementById("labelDateDeb").innerHTML = ladate;
+          dateDeb = ladateISO;
+      }
+      else {
+          document.getElementById("labelDateFin").innerHTML = ladate;
+          dateFin = ladateISO;
+      }
+    }
+  }
+  hideCal();
+}
+
+function initSCR() {
+    setToday();
+
+    var now   = new Date();
+    var day   = now.getDate();
+    var month = now.getMonth()+1;
+    var year  = now.getYear();
+    if (year < 200) {
+        year += 1900;
+    }
+    if (day < 10) {
+        day = "0" + day;
+    }
+    if (month < 10) {
+        month = "0" + month;
+    }
+    var ladate = "" + day + "/" + month + "/" + year;
+    var ladateISO = "" + year + month + day;
+
+    document.getElementById("labelDateFin").innerHTML = ladate;
+    dateFin = ladateISO;
+    month = month -1;
+    if (month == 0) {
+        month = 12;
+        year --;
+    }
+    if ((day > 28) && (month == 2)) {
+        day = 28;
+    }
+    if (day > 30) {
+        if ((month == 4) || (month == 6) || (month == 9) || (month == 11) ) {
+           day = 30;
+        }
+    }
+    if ((""+day).length == 1) {
+        day = "0" + day;
+    }
+    if ((""+month).length == 1) {
+        month = "0" + month;
+    }
+    ladate = "" + day + "/" + month + "/" + year;
+    ladateISO = "" + year + month + day;
+    document.getElementById("labelDateDeb").innerHTML = ladate;
+    dateDeb = ladateISO;
+
+}
+
+
+
+function showCal(mode) {
+ curCtrl = mode;
+
+ var tr = document.getElementById("rowCal");
+ tr.style.display = "block";
+ tr = document.getElementById("rowBut");
+ tr.style.display = "none";
+
+}
+
+
+
+function hideCal() {
+
+ var tr = document.getElementById("rowCal");
+ tr.style.display = "none";
+ tr = document.getElementById("rowBut");
+ tr.style.display = "block";
+
+}
+
+</if>
+
+/***********************************/
+/*******  SPECIFIQUE DATE  *********/
+/***********************************/
+
+
+</script>
+</HEAD>
+<BODY <if HasDate == "1">ONLOAD="initSCR();"</if>>
+<div style="height: 100%;overflow: auto">
+  <if archives>
+  <if archives.es_archives>
+      <foreach stat in archives.es_archives.stat>
+         <if stat.@id._text == StatCode>
+              <table  width="100%" class="fontAdjust" border="0px" cellpadding="0px" cellspacing="0px"
+                     id="tr${stat.@id._text}" name="tr${stat.@id._text}"    >
+              	<tr>
+              	  <th class="TH" align="left">${tr.Description}</th>
+              	</tr>
+              	<tr>
+              	  <td ><br />${stat.description}<br /><br /></td >
+              	</tr>
+
+<assign ext = "">
+<foreach dte in archives.es_archives.Existing.date>
+<if stat.@id._text == dte.@id._text >
+<assign ext = "1">
+</if>
+</foreach>
+<if ext == "1">
+              	<tr>
+              	  <th class="TH" align="left">${tr.View}</th>
+              	</tr>
+              	<tr>
+              	  <td><br />
+                    <select class="floatLeft" id="aaa" name="aaa" onchange="setDescr(this.value);" >
+                                    <foreach dte in archives.es_archives.Existing.date>
+                                    <if stat.@id._text == dte.@id._text >
+                    <assign ddd = "0" + dte._text>
+                    <option <if dte?last>selected</if> value="${dte._text}">${ddd[7..8] + "/" + ddd[5..6] + "/" + ddd[1..4] + " à " + ddd[9..10] + ":" + ddd[11..12] + ":" + ddd[13..14] }</option>
+                                    </if>
+                                    </foreach>
+                    </select>
+                    
+                    <div class="floatLeft" style="width:100%">
+                    <a class="button" style="float:left" border="0" href="#" onclick="showStatDetail();" csTarget="_self" ><span>${tr.Confirm}</span></a>
+                    <a class="button" style="float:left" border="0" href="#" onclick="supprimeStat();" csTarget="_self" ><span>${tr.Delete}</span></a>
+                    </div>
+                    
+                    <br />
+              	  </td>
+              	</tr>
+<else>
+<input type="hidden" name="aaa" value="" >
+</if>
+
+         <if stat.@isFromLog._text == "true">
+              	<tr id="infoSup" style="display:none">
+              	  <td align="center" ><br />${tr.arch_Stats_BuildDate} <B id="infoSupDate"></B>,<br />${tr.arch_Stats_BuildPeriod}<br/>${tr.arch_Stats_BuildPeriodFrom} <B id="infoSupDateStart"></B><br/>${tr.arch_Stats_BuildPeriodTo} <B id="infoSupDateEnd"></B><br /><br /></td >
+              	</tr>
+         <else>
+              	<tr id="infoSup" style="display:none">
+              	  <td align="center" ><br />${tr.arch_Stats_BuildDate} <B id="infoSupDate"></B><B style="display:none" id="infoSupDateStart"></B><B style="display:none" id="infoSupDateEnd"></B><br /><br /></td >
+              	</tr>
+         </if>
+              	<tr>
+              	  <th class="TH" align="left">${tr.arch_Stats_Build}</th>
+              	</tr>
+<if HasDate == "1">
+              	<tr id="rowDat">
+              	  <td><br/>${tr.arch_Stats_BuildPeriodFromDate} <u>
+                          <b id="labelDateDeb" style="display:inline;cursor:pointer;" onclick="showCal('D');"></b></u>
+                          <img src="images/orderedDown.gif" onclick="showCal('D');" style="cursor:pointer;"/>
+                           ${tr.arch_Stats_BuildPeriodTo} <u>
+                          <b id="labelDateFin" style="cursor:pointer;" onclick="showCal('F');"></b>
+                          <img src="images/orderedDown.gif" onclick="showCal('F');" style="cursor:pointer;"/>
+                          </u><br />
+                    <br />
+              	  </td>
+              	</tr>
+</if>
+              	<tr id="rowBut">
+              	  <td><br />
+                    <p align="center">
+                    <a class="button" style="margin-left:30%" border="0" href="#" onclick="ajouter();" csTarget="_self" ><span>${tr.Add}</span></a>
+                    </p><br />
+                    <br />
+              	  </td>
+              	</tr>
+<if HasDate == "1">
+                <tr  id="rowCal" style="display:none">
+
+<td WIDTH="100%" style="vertical-align:top;">
+
+<CENTER>
+<FORM NAME="calControl" onSubmit="return false;">
+
+<INPUT ID="OpenerDate" NAME="OpenerDate" TYPE=hidden value="" >
+<TABLE  CELLPADDING=0 CELLSPACING=0 BORDER=0>
+  <TBODY>
+<TR>
+
+<TD COLSPAN=7>
+<CENTER><br />
+<SELECT NAME="month" onChange='selectDate()'>
+   <OPTION selected>${tr.January}</OPTION>
+   <OPTION>${tr.February}</OPTION>
+
+   <OPTION>${tr.March}</OPTION>
+   <OPTION>${tr.April}</OPTION>
+   <OPTION>${tr.May}</OPTION>
+   <OPTION>${tr.June}</OPTION>
+   <OPTION>${tr.July}</OPTION>
+   <OPTION>${tr.August}</OPTION>
+
+   <OPTION>${tr.September}</OPTION>
+   <OPTION>${tr.October}</OPTION>
+   <OPTION>${tr.November}</OPTION>
+   <OPTION>${tr.December}</OPTION>
+</SELECT>
+<INPUT NAME="year" SIZE=4 MAXLENGTH=4 onChange="selectDate()" >
+  &nbsp;
+</CENTER>
+
+</TD>
+
+</TR>
+
+<TR>
+<TD COLSPAN=7>
+<CENTER><INPUT
+TYPE=button NAME="previousYear"  VALUE="<<"    onClick="setPreviousYear()"><INPUT
+TYPE=button NAME="previousMonth" VALUE=" < "   onClick="setPreviousMonth()"><INPUT
+TYPE=button NAME="Today" 	 VALUE="Aujourd'hui" onClick="setToday()"><INPUT
+TYPE=button NAME="nextMonth" 	 VALUE=" > "   onClick="setNextMonth()"><INPUT
+TYPE=button NAME="nextYear" 	 VALUE=">>"    onClick="setNextYear()">
+</CENTER>
+</TD>
+
+</TR>
+</FORM>
+
+<FORM NAME="calButtons">
+
+<TR HEIGHT=10><TD></TD></TR>
+
+<TR><TD><CENTER class="fontAdjust" ><B>${tr.Sunday_Abbr}</B></CENTER></TD>
+    <TD><CENTER class="fontAdjust" ><B>${tr.Monday_Abbr}</B></CENTER></TD>
+    <TD><CENTER class="fontAdjust" ><B>${tr.Tuesday_Abbr}</B></CENTER></TD>
+    <TD><CENTER class="fontAdjust" ><B>${tr.Wednesday_Abbr}</B></CENTER></TD>
+
+    <TD><CENTER class="fontAdjust" ><B>${tr.Thursday_Abbr}</B></CENTER></TD>
+    <TD><CENTER class="fontAdjust" ><B>${tr.Friday_Abbr}</B></CENTER></TD>
+    <TD><CENTER class="fontAdjust" ><B>${tr.Saturday_Abbr}</B></CENTER></TD></TR>
+
+
+<TR><TD ID="but0" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but1" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but2" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but3" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+
+    <TD ID="but4" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but5" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but6" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD></TR>
+
+<TR><TD ID="but7" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but8" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but9" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but10" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but11" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but12" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+
+    <TD ID="but13" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD></TR>
+
+<TR><TD ID="but14" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but15" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but16" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but17" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but18" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but19" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but20" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD></TR>
+
+<TR><TD ID="but21" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but22" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but23" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but24" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but25" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but26" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but27" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD></TR>
+
+<TR><TD ID="but28" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but29" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+
+    <TD ID="but30" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but31" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but32" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but33" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but34" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD></TR>
+
+<TR><TD ID="but35" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but36" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but37" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but38" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+
+    <TD ID="but39" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but40" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD>
+    <TD ID="but41" class="fontAdjust" onClick="dateSelected(this)" align="middle" onmouseover="bgColor='#f2dace'" onmouseout="bgColor=''" onmouseup="bgColor='#f2dace'" onmousedown="bgColor='#006699'" style="cursor:pointer;"></TD></TR>
+</TBODY></TABLE>
+</FORM></CENTER>
+
+</TD>
+
+
+</td>
+                </tr>
+</if>
+              </table>
+         </if>
+      </foreach>
+      <if ext == "1">
+        <script >
+          initDescr();
+        </script>
+      </if>
+      <script >
+          showStatDetail( );
+      </script>
+  </if>
+  </if>
+
+
+</div>
+</BODY>
+</html>

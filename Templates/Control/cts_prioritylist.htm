@@ -1,0 +1,246 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.1 $ -->
+<!-- Template : ${Template}      -->
+<title>${tr.EverSuite} - ${tr.Control} ${Control?upper_case}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script type="text/javascript" src="ShowPage?Template=scripts/xmlextras.js"></script>
+<script> 
+function fSendDB(obj)
+{
+  var vFormSend = document.forms.send;
+  var vFormWork = document.forms.work;
+  var vDBName = vFormWork.DBName.value;
+  vFormSend.DBName.value= vDBName;
+  vFormSend.submit();
+}
+
+
+function fSendResult()
+{
+	var vForm = document.forms.work;
+
+	var dbName 			= vForm.DBName.value;
+  	var vTableName 		= vForm.TableName.value;
+	var vValueField 	= vForm.ValueField.value;
+	var vDisplayField 	= vForm.DisplayField.value;
+	var vFieldToCalculateDateFrom = vForm.FieldToCalculateDateFrom.value;
+	var vDateFieldToAdjust        = vForm.DateFieldToAdjust.value;
+	var vHijriDateFieldToAdjust   = vForm.HijriDateFieldToAdjust.value;
+	var vResult = "${Control}:DBName="					+	dbName	
+	  						+";TableName=" 					+ 	vTableName 
+	  						+";ValueField=" 				+ 	vValueField 
+	  						+";DisplayField=" 				+ 	vDisplayField 
+	  						+";FieldToCalculateDateFrom=" 	+ 	vFieldToCalculateDateFrom  						
+	  						+";DateFieldToAdjust=" 			+	vDateFieldToAdjust
+	  						+";HijriDateFieldToAdjust="     +	vHijriDateFieldToAdjust;
+	return vResult;
+  
+}
+
+function onChangeDBName() {
+    fSendCtrlSelection(document.forms.work.DBName);
+  }
+  
+function onChangeTableName() {
+       fSendCtrlSelection(document.forms.work.TableName);
+  }
+
+</script>
+
+<!--
+<params>
+  <param>
+    <if !DBName> <assign DBName=DestDBName> </if>
+    <command>Select DBName From CSDATABASES Order by DBName</command>
+    <TableName>CSDATABASES</TableName>
+    <rs>DATABASES</rs>
+  </param>
+  <param>
+    <command>Select DBTable,TableName From CSTABLES Where DBName='${DBName}' Order By UPPER(TableName)</command>
+    <TableName>CSTABLES</TableName>
+    <rs>Tables</rs>
+  </param>
+  <param>
+    <command>Select ${db.FIELDS}  From CSTABLES Where TableName='${SrcTableName}' And DBName='${DBName}' </command>
+    <TableName>CSTABLES</TableName>
+    <rs>csTables</rs>
+    <xml>yes</xml>
+  </param>
+   <param>
+    <command>Select DKEY From CSTABLES Where TableName='${SrcTableName}' And DBName='${DBName}' </command>
+    <TableName>CSTABLES</TableName>
+    <rs>csDkey</rs>
+    <xml>yes</xml>
+  </param>
+  <param>
+    <command>Select  ${db.FIELDS}  From CSTABLES Where TableName='${DestTableName}' And DBName='${DestDBName}'</command>
+    <TableName>CSTABLES</TableName>
+    <rs>csFields</rs>
+      <xml>yes</xml>
+  </param> 
+</params>
+-->
+
+<body onload="">
+<form id="work" method="POST" action="">
+   <u><b>${tr.ControlParameters} ${Control?upper_case}</b></u>
+   <br/><br/>
+      
+   <table cellpadding="0" cellspacing="0"  width="100%">
+        <tHead>
+          <tr>
+            <th align="center"><b>${tr.Source_Table_Config}</b></th>
+          </tr>
+        </tHead>
+        <tbody>                     
+            <assign checkedCombo="checked" />
+         </tbody>    
+   </table>
+   <table style="border-collapse: collapse ;"  width="400">
+    <br/>
+  	<tbody>
+       <tr>
+           <td><b>${tr.DBName}</b></td>
+            <td>
+              <select id       = "DBName"
+                      size     = "1"
+                      name     = "DBName"
+                      csMulti  = "unchecked"
+                      csSep    = ""
+                      onchange = "javascript:onChangeDBName();"  >
+                <foreach DataBase in DATABASES>
+                  <option <if DataBase.DBNAME == DBName>selected</if> value="${DataBase.DBNAME}">${DataBase.DBNAME}</option>
+                </foreach>
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <td><b>${tr.TableName}</b></td>
+            <td>
+              <select id       = "TableName"
+                      size     = "1"
+                      name     = "TableName"                  
+                      onchange = "javascript: onChangeTableName();"  >
+                <if !SrcTableName>
+                  <option value="">${tr.No_TableName}</option>
+                </if>
+                <foreach Table in Tables>
+                  <option <if Table.TABLENAME == SrcTableName>selected</if> esDBTable='${Table.DBTABLE}' value="${Table.TABLENAME}">${Table.TABLENAME}</option>
+                </foreach>
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <td><b>${tr.ValueField}</b></td>
+            <td>
+             <select id      = "ValueField"
+                      size    = "1"
+                      name    = "ValueField"
+                     >
+                <if SrcTableName>
+                  <foreach field in csTables.csTables.record.FIELDS.table.field >
+                      <option value="${field.name._text}" <if "${ValueField}"==field.name._text>selected</if>>${field.desc._text}</option>
+                    </foreach>
+                <else>
+                  <option value="">${tr.SelectATable}</option>
+                </if>
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <td><b>${tr.DisplayField}</b></td>
+            <td>
+             <select id      = "DisplayField"
+                      size    = "1"
+                      name    = "DisplayField"
+                     >
+                <if SrcTableName>
+                  <foreach field in csTables.csTables.record.FIELDS.table.field >
+                      <option value="${field.name._text}" <if "${DisplayField}"==field.name._text>selected</if>>${field.desc._text}</option>
+                    </foreach>
+                <else>
+                  <option value="">${tr.SelectATable}</option>
+                </if>
+              </select>
+            </td>
+          </tr>
+            <tr>
+            <td><b>${tr.FieldToCalculateDateFrom}</b></td>
+            <td>
+             <select id      = "FieldToCalculateDateFrom"
+                      size    = "1"
+                      name    = "FieldToCalculateDateFrom"
+                     >
+                <if SrcTableName>
+                  <foreach field in csTables.csTables.record.FIELDS.table.field >
+                      <option value="${field.name._text}" <if "${FieldToCalculateDateFrom}"==field.name._text>selected</if> >${field.desc._text}</option>
+                    </foreach>
+                <else>
+                  <option value="">${tr.SelectATable}</option>
+                </if>
+              </select>
+            </td>
+          </tr>
+  </tbody>
+  </table>
+   <table cellpadding="0" cellspacing="0"  width="100%">
+        <tHead>
+          <tr>
+            <th align="center"><b>${tr.Current_Table_Config}</b></th>
+          </tr>
+        </tHead>
+   </table>
+    <table style="border-collapse: collapse ;"  width="400">
+    <br/>
+  	<tbody>
+  		 <tr>
+		      <td><b>${tr.DateFieldToAdjust}</b></td>
+		      <td>
+        		<select id      = "DateFieldToAdjust"
+	                size    = "1"
+	                name    = "DateFieldToAdjust"
+	                csMulti = "unchecked"
+	                csSep   = "">
+	            	<foreach field in csFields.csFields.record.FIELDS.table.field >
+	                  <option value="${field.name._text}" <if "${DateFieldToAdjust}"==field.name._text>selected</if>>${field.desc._text}</option>              
+	            	</foreach>
+        		</select>
+      		</td>
+		   </tr>
+		   <tr>
+		      <td><b>${tr.HijriDateFieldToAdjust}</b></td>
+		      <td>
+        		<select id  = "HijriDateFieldToAdjust"
+	                size    = "1"
+	                name    = "HijriDateFieldToAdjust"
+	                csMulti = "unchecked"
+	                csSep   = "">
+	            	<foreach field in csFields.csFields.record.FIELDS.table.field >
+	                  <option value="${field.name._text}" <if "${HijriDateFieldToAdjust}"==field.name._text>selected</if>>${field.desc._text}</option>              
+	            	</foreach>
+        		</select>
+      		</td>
+		   </tr>
+  	 </tbody>    
+   </table>	
+</form>
+<form id="send" method="post" action="GetRecords">
+ 	<input id="SrcTableName"  name="SrcTableName"  type="hidden" value="" />
+ 	<input id="DestTableName" name="DestTableName" type="hidden" value="${DestTableName}" />
+    
+    <input id="DBName"     name="DBName" type="hidden" value="" />
+    <input id="DestDBName" name="DestDBName" type="hidden" value="${DestDBName}" />
+    <input id="Template" name="Template" type="hidden" value="Control/${Control}" />
+    <input id="Control"  name="Control" type="hidden" value="${Control}" />
+    <input id="RField"   name="RField" type="hidden" value="${RField}" />
+    <input id="RowIndex" name="RowIndex" type="Hidden" value="${RowIndex}" />
+</form>
+
+<script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></script>
+<script type="text/javascript" language="JavaScript" src="scripts/XMLFunctions.js"></script>
+<script type="text/javascript" language="JavaScript" src="scripts/ecsform.js"></script>
+</body>
+</html>
+
+

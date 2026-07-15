@@ -1,0 +1,345 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.43.2.1 $ -->
+<!-- Template : ${Template} -->
+<title>${tr.EverSuite} - ${tr.RecordAdd}</title>
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<if "${se.stylesheet}" =="blue.css"> <assign CSS="default.css">
+<else> <assign CSS="${se.stylesheet}"></if>
+
+<if "${sd.AppCSS}" !="">
+<link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+</if>
+<link rel="stylesheet" type="text/css" href="css/${CSS}">
+<link rel="stylesheet" type="text/css"
+    href="apps/core/css/frameset/toolbar_${CSS}" />
+
+<script type="text/javascript" LANGUAGE="JavaScript"
+    SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+<script type="text/javascript" src="scripts/window.js"></script>
+<script type="text/javascript" src="scripts/HtmlArea/htmlarea.js"></script>
+<script type="text/javascript"
+    src="scripts/HtmlArea/htmlarea-lang-en.js"></script>
+<script type="text/javascript"
+    src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=apps/sis/script/manageMain.js"></script>
+<script type="text/javascript"
+    src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+<script type="text/javascript" src="scripts/Records/RecordSet.js"></script>
+<script type="text/javascript"
+    src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+<script type="text/javascript" language="JavaScript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=apps/core/scripts/frameset/toolbar.js&CSS=${CSS}"></script>
+<script type="text/javascript" src="apps/esci/ui/js/jquery-1.6.1.js"></script>
+<script type="text/javascript" language="JavaScript"
+    src="apps/esci/ui/js/edgrid.js"></script>
+<script type="text/javascript" language="JavaScript"
+    src="apps/sis/script/index_create.js"></script>
+<script type="text/javascript" language="JavaScript"
+    src="apps/esci/ui/js/jquery.json-2.2.js"></script>
+
+<if "${sd.AppScript}" !=""> <script type="text/javascript"
+    src="${sd.AppScript}"></script> </if>
+
+</head>
+<style>
+.creationTable {
+    border: 1px solid #666666;
+    margin-left: 20%;
+    margin-top: 1%;
+    width: 60%;
+}
+
+.odd {
+    background-color: #FFFFFF;
+    color: #333333;
+}
+
+.even {
+    background-color: #F0F0F0;
+    color: #000000;
+}
+.es-comp {
+    height:inherit !important;
+    color:#000000 !important;
+}
+</style>
+<script>
+    var analyser = "${fmroot.INDEX.ANALYSERS}";
+    var pleaseFillRequiredFields = "${tr.PleaseFillTheMandatoryFields}";
+    var templateRedirect;
+    if ('${TemplateRedirect}' == null || '${TemplateRedirect}' == 'undefined'
+            || '${TemplateRedirect}' == '') {
+        templateRedirect = "index_list.htm";
+    } else {
+        templateRedirect = "${TemplateRedirect}";
+    }
+</script>
+
+<body onload="initTemplate();" id="Record.R1" csQueryMode="FullText"
+    csTableName="CSLISTS" csDBName="dPortal"
+    csVisibleDateFormat="${sd.VisibleDateFormat}"
+    onkeyup="genericOnkeyup(event)">
+
+<div id="cssmenu">
+    <ul>
+        <li class="active has-sub"><a href="#"><span>${tr.OverallActions}</span></a>
+            <ul>
+<if "${sd.SisSecurity}" != "true" || ("${hasRight(INITALL,sis,user,${se.usercode})}" == "yes")>
+                <li class="last"><a href="javascript:cmdIndexAll('InitAllIndex');"><span><img src="icons/icon16/icon_open.png">&nbsp;${tr.Init_All}</span></a></li>
+</if>
+<if "${sd.SisSecurity}" != "true" || ("${hasRight(BUILDALL,sis,user,${se.usercode})}" == "yes")>
+                <li class="last"><a href="javascript:cmdIndexAll('IndexAll');"><span><img src="icons/icon16/icon_dbase.png">&nbsp;${tr.Indexation_All}</span></a></li>
+                <li class="last"><a href="javascript:cmdIndexAll('UnindexAllTables');"><span><img src="icons/icon16/icon_minus.png">&nbsp;${tr.UnIndex_All_Tables}</span></a></li>
+</if>
+                <li class="last"><a href="javascript:window.open('SisManager?Action=GetIndexList&Template=apps/sis/templates/manage_main.htm&indexName=undefined','_self');"><span><img src="icons/icon16/icon_synchro.png">&nbsp;${tr.TablesAssociations}</span></a></li>
+            </ul>
+        </li>
+        
+        <li class="active has-sub"><a href="#"><span>${tr.Navigate}</span></a>
+            <ul>
+                <li class="last"><a href="javascript:window.open('SisManager?Action=GetIndexList&Template=../apps/sis/templates/index_list.htm','_self');"><span><img src="icons/icon16/icon_home.png">&nbsp;${tr.MainPage}</span></a></li>
+<if "${sd.SisSecurity}" != "true" || ("${hasRight(RIGHT,sis,user,${se.usercode},${sd.dPortalDBName},CSFTPAR,'')}" == "yes")>
+                <li class="last"><a href="javascript:window.open('SisManager?Action=GetSecurityRole&Template=apps/sis/templates/securityRole.htm&indexName=undefined','_self');"><span><img src="icons/icon16/icon_users.png">&nbsp;${tr.SecurityByRole}</span></a></li>
+                <li class="last"><a href="javascript:window.open('SisManager?Action=GetSecurityRole&Template=apps/sis/templates/securityAut.htm&indexName=undefined','_self');"><span><img src="icons/icon16/icon_secu.png">&nbsp;${tr.SecurityByAuth}</span></a></li>
+</if>
+<if "${sd.SisSecurity}" != "true" || ("${hasRight(INCINDEX,sis,user,${se.usercode})}" == "yes")>
+    <if "${sys.sis-gwt}" =="true">
+                <li class="last">
+                    <a  <if "${se.CSRFId}" != "">
+                           href="javascript:window.open('ShowPage?Template=apps/sis/templates/gwt/index.html&CSRFId=${se.CSRFId}','IncIndexMgr');"
+                        <else>
+                           href="javascript:window.open('apps/sis/templates/gwt/index.html','IncIndexMgr');"
+                        </if>
+                    ><span><img src="icons/icon16/icon_plus.png">&nbsp;${tr.Mnu_IncrementalIndexing_Caption}</span></a>
+                </li>
+    <else>
+                <li class="last"><a href="javascript:window.open('SisManager?Action=GetIncIndexTasks&Template=apps/sis/templates/IncIndexTasks.htm','_self');"><span><img src="icons/icon16/icon_cogs.png">&nbsp;${tr.Mnu_IncrementalIndexing_Caption}</span></a></li>
+    </if>
+</if>
+            </ul>
+        </li>
+    </ul>
+</div>
+
+    <!--Div Error message -->
+    <div id="MsgDiv" onclick="this.style.display='none'" style="display: none"></div>
+
+    <div style="position: relative; float: left; width: 100%;">
+        ${inc#ShowPage?UseFM=yes;Template=webcomp/inc_assistants.htm;#}
+        <form id="work" method="POST" action="Modify">
+            <table border="0" cellpadding="3" cellspacing="3"
+                width="100%" class="creationTable">
+                <tr>
+                    <th colspan="2">&nbsp;&nbsp;${tr.CreationIndex}</th>
+                </tr>
+                <tr class="even">
+                    <td width='150px'>${tr.IndexName} (*)</td>
+                    <td id="Record.R1.F1" csName="INDEXNAME"
+                        csControl="link:DBName=dPortal;TableName=CSFTPAR;SrcFields=FP_INDEX_PATH,FP_ANALYZER;DestFields=INDEXPATH,ANALYSERNAME;SearchField=FP_INDEX_NAME;ReturnField=FP_INDEX_NAME;">
+                        <input type="text" id="INDEXNAME" size="50"
+                        value="" /> <img id="Record.assistant"
+                        title="assistant" style="display: none"
+                        onclick="assist(document.getElementById('Record.R1.F1'));"
+                        src="images/assist_thes.gif" align="absBottom" />
+                    </td>
+                </tr>
+                <tr class="odd">
+                    <td width='150px'>${tr.IndexPath} (*)</td>
+                    <td id="Record.R1.F2" csName="INDEXPATH"><input
+                        id="INDEXPATH" type="text" size="50" value="" /></td>
+                </tr>
+                <tr class="even">
+                    <td width='150px'>${tr.FS_incIndexDelay}</td>
+                    <td csName="INCINDEXDELAY"><input type="text"
+                        id="INCINDEXDELAY" size="10"
+                        value="${fmroot.INDEX.INCINDEXDELAY._text}" /></td>
+                </tr>
+                <tr class="odd">
+                    <td width='150px'>${tr.periodicity}</td>
+                    <td csName="PERIODICITY">
+                        <!-- <input type="text" id="PERIODICITY" size="10" value="${fmroot.INDEX.PERIODICITY._text}" /> -->
+                        <select id="selPeriodicity" value=""
+                        onChange="updateSearchablePeriodsValue();">
+                            <list fmroot.INDEX.PERIODICITIES.PERIODICITY
+                                as PRD>
+                            <option value="${PRD._text}"<if
+                                    PRD._text==
+                                    fmroot.INDEX.PERIODICITY._text>selected</if>>${PRD._text}
+                            </option>
+                            </list>
+                    </select>
+                    </td>
+                </tr>
+                <tr>
+                    <td width='150px'>${tr.s_periods}</td>
+                    <td csName="PERIODS"><input type="text"
+                        id="PERIODS" size="10"
+                        value="${fmroot.INDEX.PERIODS._text}" /></td>
+                </tr>
+                <tr class="even">
+                    <td width='150px'>${tr.AnalyzerName} (*)
+                        </div>
+                    </td>
+                    <td id="Record.R1.F3" csName="ANALYSERNAME">
+                        <table cellpadding="3" cellspacing="3"
+                            border="0" width="100%">
+                            <tr>
+                                <td><select id="ANALYSERNAME"
+                                    value="" onChange="showParams();">
+                                        <list
+                                            fmroot.INDEX.ANALYSERS.ANALYSER
+                                            as ANALYSER>
+                                        <option
+                                            value="${ANALYSER.NAME._text}"
+                                            id="${ANALYSER.NAME._text}"
+                                            csClass="${ANALYSER.CLASS._text}"<if
+                                                ANALYSER.SELECTED._text=="true">selected</if>
+                                            >${ANALYSER.NAME._text}
+                                        </option>
+                                        </list>
+                                </select></td>
+                                <td align="left">
+                                    <table cellpadding="4">
+                                        <tr>
+                                            <td style="font-size: 11px">${tr.MinParams}</td>
+                                            <td><input
+                                                type="checkbox"
+                                                name="minAnalyserParams"
+                                                id="minAnalyserParams"
+                                                checked="true"
+                                                onClick="showMaxParams();"></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="font-size: 11px">${tr.DefaulltParams}</td>
+                                            <td><img
+                                                src="icons/icon16/refresh.png"
+                                                border="0"
+                                                onClick="initParams();"
+                                                style="cursor: pointer;"></td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+
+            <list fmroot.INDEX.ANALYSERS.ANALYSER as ANALYSER>
+            <div id="div_${ANALYSER.NAME._text}"
+                <if ANALYSER.SELECTED._text=="true">style="display:
+                block" <else>style="display: none"</if>
+                >
+                <table border="0" width="100%" class="creationTable"
+                    cellpadding="3" cellspacing="3">
+                    <tr>
+                        <th colspan="2">&nbsp;&nbsp;${tr.AnalyzerProperties}</th>
+                    </tr>
+                    <if ANALYSER.PROPERTIES.PROPERTY !=""> <list
+                        ANALYSER.PROPERTIES.PROPERTY as PROPERTY>
+                    <tr>
+                        <td valign="top" width="150px"><div
+                                id="labelOptions_${PROPERTY.TYPE._text}"
+                                <if PROPERTY.TYPE._text=="min">style="display:
+                                block" <else>style="display:
+                                none"</if>
+                                >${PROPERTY.LABEL._text}
+                            </div></td>
+                        <td>
+                            <div id="options_${PROPERTY.TYPE._text}"
+                                <if PROPERTY.TYPE._text=="min">style="display:
+                                block" <else>style="display:
+                                none"</if>
+                                >
+                                <if PROPERTY.NAME._text=="ExcludeWordsFile">
+                                <input
+                                    id="selectValue_${PROPERTY.NAME._text}"
+                                    type="text" size="50"
+                                    csPropName="${PROPERTY.NAME._text}"
+                                    csDefaultValue="${PROPERTY.DEFAULTVALUE._text}"
+                                    value="${PROPERTY.DEFAULTVALUE._text}" />
+                                <else> <select
+                                    id="selectValue_${PROPERTY.NAME._text}"
+                                    style="width: 150px"
+                                    csPropName="${PROPERTY.NAME._text}"
+                                    csDefaultValue="${PROPERTY.DEFAULTVALUE._text}">
+                                    <if PROPERTY.LISTVALUES.VALUE !="">
+                                    <list PROPERTY.LISTVALUES.VALUE as
+                                        VALUE>
+                                    <option value="${VALUE._text}"
+                                        id="${VALUE._text}${ANALYSER.NAME._text}"
+                                        csType="${PROPERTY.TYPE._text}"<if
+                                            PROPERTY.DEFAULTVALUE._text==
+                                            VALUE._text>selected</if>
+                                        >${VALUE._text}
+                                    </option>
+                                    </list> <elseif PROPERTY.LISTVALUES.VALUE=="">
+                                    <option
+                                        value="${PROPERTY.DEFAULTVALUE._text}"
+                                        id="${PROPERTY.DEFAULTVALUE._text}${ANALYSER.NAME._text}"
+                                        csType="${PROPERTY.TYPE._text}"
+                                        selected>${PROPERTY.DEFAULTVALUE._text}</option></if>
+                                </select></if>
+                            </div>
+                        </td>
+                    </tr>
+                    </list> <else>
+                    <tr width="60 px"></tr></if>
+                </table>
+            </div>
+            </list>
+            <table id="fsfolders" class="creationTable" cellpadding="3"
+                border="1" style="border-collapse: collapse">
+                <thead>
+                    <tr>
+                        <th width="30%">${tr.FS_path}</th>
+                        <th width="10%">${tr.FS_incIndexDelay}</th>
+                        <th width="20%">${tr.FS_indexerAlias}</th>
+                        <th width="20%">${tr.FS_desc}</th>
+                        <th width="20%">${tr.FS_ext}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <list fmroot.INDEX.FOLDERS.FOLDER as folder>
+                    <tr>
+                        <td>${folder.FILESPATH._text}</td>
+                        <td>${folder.INCINDEXDELAY._text}</td>
+                        <td>${folder.FSINDEXERALIAS._text}</td>
+                        <td>${folder.FILESDESC._text}</td>
+                        <td>${folder.FILESEXT._text}</thd>
+                    </tr>
+                    </list>
+                </tbody>
+
+            </table>
+
+            <table width="100%" border="0" cellpadding="15"
+                cellspacing="10">
+                <tr>
+                    <td align="right">
+                        <a class="button" border="0" href="#" onclick="insert();"><span><img src="icons/icon16/ok01.gif" border="0" class="icon">${tr.Valid}</span></a>
+                    </td>
+                    <td align="left">
+                        <a class="button second-style" border="0" href="#" onclick="window.open('SisManager?Action=GetIndexList&Template=../apps/sis/templates/index_list.htm','_self');">
+                            <span><img src="icons/icon16/back.gif" border="0" class="icon">${tr.Back}</span>
+                        </a>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2" align="center"><i>${tr.IndexPathPleaseChooseFolderWithoutSubDirectory}</i>
+                    </td>
+                </tr>
+            </table>
+        </form>
+    </div>
+    <div id="curseur" class="infobulle">
+        <i></i>
+    </div>
+    <form id="reload" method="post" action="Reload"
+        target="returnXmlhttp">
+        <input id="redirect" name="redirect" type="hidden"
+            value="xmlhttp" />
+    </form>
+</body>
+</html>
+
+

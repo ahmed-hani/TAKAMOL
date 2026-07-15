@@ -1,0 +1,225 @@
+<html>
+<head>
+   <!-- Version  : $Revision: 1.27 $ -->
+   <!-- Template : ${Template}       -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.SelectionList}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script>
+var vSearch = '';
+
+//function select(row){
+function select(vValue){
+  var vRetFlds = document.getElementById('ReturnFields').value.split(',');
+  var vOpnFlds = document.getElementById('OpenerFields').value.split(',');
+  var n = vRetFlds.length;
+  for (var i = 0; i < n; i++) {
+    var opn = vOpnFlds[i];
+    var ret = vRetFlds[i];
+// select(this) sur un TR
+//    window.opener.document.all[opn].value = row.all['item'].innerText;
+// select(this) sur un TD avec csValue contenant la valeur.
+    window.opener.document.getElementById(opn).value = vValue;
+  }
+  window.close();
+}
+
+function fSearch(){
+  if (event.keyCode == 8) {
+    if (vSearch.length == 0) { return; }
+    vSearch = vSearch.substr(0, vSearch.length - 1);
+    window.status = vSearch;
+  } else {
+    vSearch += String.fromCharCode(event.keyCode);
+    window.status = vSearch;
+  }
+  for (var i = 0; i < document.all.length; i++) {
+    var vElt = document.all[i];
+    if (vElt.tagName == 'TD' && vElt.csFieldName == 'item') {
+      var vComp = vElt.innerText.substr(0, vSearch.length - 1);
+      if (vSearch  <= vComp) {
+        vElt.scrollIntoView(true);
+        return;
+      }
+    }
+  }
+}
+
+function fUpdate(separator){
+  var sep ='/';
+	if (separator)
+		sep = separator;
+	var strKeys = getSelectedValues(document,sep);
+	var vValues = "";
+	var opn = document.getElementById('OpenerFields').value;
+	if (strKeys != ''){
+	  vValues = strKeys;
+	}else{
+	  vValues = '';
+	}
+	window.opener.document.getElementById(opn).value = vValues;
+	window.close();
+}
+
+function closeWindow(){
+	window.close();
+}
+
+function fNew(){
+   var vQuery = prompt ("Nouvelle valeur de la liste ${TableDesc}","");
+   vQuery = fTrim(vQuery);
+
+   if (vQuery != '' && vQuery != null ){
+   var strRedirect;
+
+   strRedirect = document.URL;
+   strRedirect = strRedirect.replace (/&/g, ';');
+   strRedirect = escape (strRedirect);
+   vUrl = 'AddItemToList?'
+           + '&TableName=CSLISTS&InsertTableName=CSLISTS'
+           + '&ListName=' + '${ListName}'
+           + '&Item=' + vQuery
+           + '&redirect=' + strRedirect;
+   var vWind = window.open(vUrl,null);
+   }
+}
+
+
+function fSelectValues(separator){
+  var sep ='/';
+	if (separator)
+		sep = separator;
+	var vValues = "${values}";
+	if (vValues != ''){
+	  var vValue = vValues.split(sep);
+/*	  alert(vValues);
+	  alert(vValues.length);
+	  alert(document.forms.length);*/
+	  for (var j = 0; j < document.forms.length; j++) {
+	    var vForm = document.forms[j];
+//		alert(vForm.elements.length);
+	    for (var i = 0; i < vForm.elements.length; i++) {
+	      var elt = vForm.elements[i];
+	      if (elt.tagName == 'INPUT' && elt.type == 'checkbox' && elt.getAttribute('csAction') == 'select' ) {
+//			alert(elt.value);
+			if (elt.value != undefined ){
+			var n = vValue.length;
+			for (var z = 0; z < n; z++) {
+			  var vTmp = vValue[z];
+			  document.forms[1].FieldTempo.value = vValue[z];
+//			  alert(document.forms[1].FieldTempo.value);
+/*			  if(elt.value == document.forms[1].FieldTempo.value){
+//			  	alert('CA MARCHE !');
+			  }
+*/
+			  var vTmp2 = elt.value;
+			  //PB &eacute;galit&eacute; effective mais pas pour Javascript
+			  if ( vTmp == vTmp2 ){
+				elt.checked = true ;
+			  }
+			}
+			}
+	      }
+	    }
+	  }
+
+	}
+}
+
+</script>
+<!--
+<params>
+	<param>
+		<DBName>${DBName}</DBName>
+		<TableName>CSLISTS</TableName>
+		<mode>query</mode>
+		<command>Select ListItems From CSLISTS Where ListName = '${ListName}'</command>
+		<rs>CSLISTS</rs>
+	</param>
+	<param>
+		<DBName>${DBName}</DBName>
+		<TableName>CSLISTS</TableName>
+		<command>Select ListType From CSLISTS Where ListName = '${ListName}'</command>
+		<rs>CSTYPES</rs>
+		<Mode>query</Mode>
+	</param>
+</params>
+-->
+<foreach rec in CSTYPES>
+	<assign vOpen = rec.LISTTYPE >
+</foreach>
+
+<assign vMulti = "${Multi}" >
+
+</head>
+<body onkeypress="fSearch();"  onload="fSelectValues('${Sep}');">
+
+<form name="Insert">
+
+<table cellspacing=0 width="50%" border="0">
+<tr>
+<if vOpen == "open" || ( vOpen == "closed" && vMulti == "yes") >
+  <td width="25%" align="middle">
+    <a href="javascript: fUpdate('${Sep}');">
+    <img src="icons/icon22/save.gif" id="save_img" title="${tr.Save}" border=0 >
+    </a>
+  </td>
+  <td width="25%" align="middle">
+    <a href="#" onclick=" closeWindow();">
+    <img src="icons/icon22/undo.gif" id="Cancel_img" title="${tr.Cancel}" border=0 >
+    </a>
+  </td>
+</if>
+<if vOpen == "open" >
+	<td width="25%" align="middle">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+	<td width="25%" align="middle">
+    <a href="javascript: fNew();">
+    <img src="icons/icon22/docCreate.gif" id="new_img" title="${tr.Add}" border=0 >
+    </a>
+  </td>
+</if>
+</tr>
+</table>
+
+</form>
+
+<form method="POST" action="">
+  <br/>
+	<table border="1" style="border-collapse: collapse" width="100%">
+    <caption style="font-size: 120%"><b>${TableDesc}</b></caption>
+    <thead>
+	  <tr>
+<if vMulti != "" && vMulti == "yes" >
+		<th width=20 align="center"><input type="checkbox" title="${tr.CheckUncheckAllLines}" onclick="checkAll(this);" /></td>
+</if>
+		<th width=20>${tr.Select_Abbr}</th>
+		<th>${tr.Element}</th>
+	</tr>
+  </thead>
+  <tbody>
+<foreach record in CSLISTS>
+	<foreach item in record.LISTITEMS_items >
+	<tr>
+		<if vMulti != "" && vMulti == "yes" >
+		<td width=20><input type="Checkbox" value="${item}" csAction="select" /></td>
+		</if>
+		<td width=20 csValue="${item}" class="GridContentCenter" style="cursor: pointer" onclick="select(this.getAttribute('csValue'));">
+      <img class="dim" border=0 src="icons/icon22/docLeft.gif">
+    </td>
+    <td csValue="${item}" csFieldName="item" style="cursor: pointer" onclick="select(this.getAttribute('csValue'));">${item}</td>
+	</tr>
+  </foreach>
+</foreach>
+  </tbody>
+</table>
+<input id="ReturnFields" type="hidden" value="${ReturnFields}">
+<input id="OpenerFields" type="hidden" value="${OpenerFields}">
+
+<input id="FieldTempo" type="hidden" value="">
+
+</form>
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+</body>
+</html>

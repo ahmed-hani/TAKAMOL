@@ -1,0 +1,147 @@
+<html>
+              <!-- <template FieldListChoice.htm> -->
+  <head>
+<!-- Version : $Revision: 1.6 $ -->
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    <title>${tr.EverSuite} - ${tr.FieldListChoice}</title>
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+	<if "${sd.AppCSS}" != "">
+	  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+	</if>
+    <script>
+function fFormat(p_s) {
+  var sRet="";
+  if(0<=p_s && p_s<10)        sRet = "00" + p_s;
+  else if(10<=p_s && p_s<100) sRet =  "0" + p_s;
+  else                        sRet =        p_s;
+  return sRet;
+}
+function fIsANumber(p_s) {
+  var bRet="false";
+  if(p_s) {
+    var ln = p_s.length;
+    if(0<ln)
+      bRet="true";
+    for(var ix=0; ix<ln; ix++) {
+      var c = p_s.charAt(ix);
+      if(!("0"<=c && c<="9")) {
+        bRet="false"; break;
+      }
+    }
+  }
+  return bRet;
+}
+function fSendFieldListChoice() {
+  //confirm("fSendFieldListChoice"); //-debug
+  var foWk = document.forms.FieldListChoiceWork;
+  if(foWk) {
+    var sFlds = "", sOrdr = "";
+    var cnt=0;
+    var arr = new Array();
+    for(var ix=0; ix<foWk.elements.length; ix++) {
+      var vEl = foWk.elements[ix];
+      if("checkbox" == vEl.csType && vEl.checked) {
+        if("" != sFlds)
+          sFlds += ",";
+        sFlds += vEl.csFieldName;
+      } else if("text" == vEl.csType && "" != vEl.value) {
+        if("true" == fIsANumber(vEl.value)) {
+          arr[cnt++] = fFormat(vEl.value) + "|" + vEl.csFieldName ;
+        }
+      } else ;
+    } //for
+    arr.sort();
+    for(var ix=0; ix<arr.length; ix++) {
+      if("" != sOrdr)
+        sOrdr += ",";
+      var ss = arr[ix].split('|');
+      sOrdr += ss[1];
+    } //for
+    //confirm(sFlds); //-debug
+    //confirm(sOrdr); //-debug
+    if(window.opener) {
+      if(window.opener.fSetFieldList)
+        window.opener.fSetFieldList(sFlds);
+      if(window.opener.fSetOrderBy)
+        window.opener.fSetOrderBy(sOrdr);
+    }
+  }
+  window.close();
+}
+function fOnLoadFieldListChoice() {
+  var sFieldList = "${FieldList}";
+  var sOrderBy = "${OrderBy}";
+  var ssFL = sFieldList.split(',');
+  var ssOB = sOrderBy.split(',');
+  var foWk = document.forms.FieldListChoiceWork;
+  for(var ix=0; ix<foWk.elements.length; ix++) {
+    var vEl = foWk.elements[ix];
+    if("checkbox" == vEl.csType) {
+      for(var ix2=0; ix2<ssFL.length; ix2++)
+        if(ssFL[ix2] == vEl.csFieldName)
+          vEl.checked = true;
+    } else if("text" == vEl.csType) {
+      for(var ix2=0; ix2<ssOB.length; ix2++)
+        if(ssOB[ix2] == vEl.csFieldName)
+          vEl.value = ix2+1;
+    } else ;
+  } //for
+}
+var s_bValFLC=true;
+function fCheckAllFLC() {
+  var foWk = document.forms.FieldListChoiceWork;
+  for(var ix=0; ix<foWk.elements.length; ix++) {
+    var el = foWk.elements[ix];
+    if("checkbox" == el.csType)
+      el.checked = s_bValFLC;
+  } //for
+  s_bValFLC = !s_bValFLC;
+}
+    </script>
+  </head>
+<!--
+<params>
+  <param>
+    <DoEmptyCommand>no</DoEmptyCommand>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <DBTable>${DBTable}</DBTable>
+    <xmode>query</xmode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+    <FieldProps>yes</FieldProps>
+    <FieldDescType>FieldDesc2</FieldDescType>
+  </param>
+</params>
+-->
+  <body onload="javascript: fOnLoadFieldListChoice(); ">
+    <form id="FieldListChoiceWork" name="FieldListChoiceWork" >
+      <table class="TableDefault" >
+        <thead>
+          <caption>${TableDesc}</caption>
+          <tr>
+            <th>${tr.Field}</th>
+            <th><input type="button" class="CommandButton" value="${tr.Database_View}" onclick="javascript: fCheckAllFLC();"></input></th>
+            <th>${tr.Order}</th>
+          <td>
+        </thead>
+        <tbody>
+          <foreach fld in fields>
+            <tr>
+              <td>${fld.desc}</td>
+              <td><input csFieldName="${fld.name}" csType="checkbox" type="checkbox" ></input></td>
+              <td><input csFieldName="${fld.name}" csType="text" type="text" size="1"></input></td>
+            </tr>
+          </foreach>
+        </tbody>
+      </table>
+      <p align="center">
+        <input type="button" value="${tr.Submit}" onclick="javascript: fSendFieldListChoice();" class="CommandButton"></input>
+        &nbsp;
+        <input type="button" value="${tr.Close}" onclick="javascript: window.close();" class="CommandButton"></input>
+      </p>
+    </form>
+  </body>
+</html>
+                    <!-- </template FieldListChoice.htm> -->
+

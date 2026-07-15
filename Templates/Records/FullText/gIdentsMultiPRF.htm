@@ -1,0 +1,114 @@
+<html>
+    <head>
+    <!-- Version  : $Revision$ -->
+    <!-- Template : ${Template} -->
+    <title>${tr.EverSuite}</title>
+    <meta http-equiv="pragma" content="no-cache">
+    <link rel="stylesheet" type="text/css" href="css/default.css">
+    <link rel="stylesheet" type="text/css" href="scripts/jquery.tooltipster/tooltipster.css" />
+    <script type="text/javascript" src="scripts/jquery/jquery-1.11.0.min.js"></script>
+    <script src="scripts/jquery.tooltipster/jquery.tooltipster.min.js"></script>
+
+  <script>
+
+  var currentTableImg = null;
+
+  function displayTable(obj, dbName, tableName) {
+      refresh(dbName, tableName);
+      if (currentTableImg) {
+          currentTableImg.className = "lot-table-container";
+      }
+      obj.className = "lot-table-container-active";
+      currentTableImg = obj;
+  }
+
+
+  function refresh(dbName, tableName) {
+    var formSend = document.forms.send;
+
+    formSend.DBName.value = dbName;
+    formSend.TableName.value = tableName;
+    formSend.submit();
+  }
+
+  function displayProfile(obj, dbName, tableName, prfURI) {
+    if (currentTableImg) {
+      currentTableImg.className = "lot-table-container";
+    }
+    obj.className = "lot-table-container-active";
+    currentTableImg = obj;
+
+    var formSend = document.forms.send;
+    formSend.DBName.value        = dbName;
+    formSend.TableName.value     = tableName;
+    formSend.ContextParams.value = "${ContextParams};R.ProfileURI=" + prfURI + ";R.ProfileContext=<if ServiceCSS != "">${ServiceCSS}<else>PRF</if>,searchMulti";
+
+    formSend.submit();
+  }
+
+    $(document).ready(function() {
+        $(".tooltip").tooltipster();
+    });
+    
+    function newSearch(){
+        var vURL = "ShowPage?UseFM=yes&Template=Search/frmSearchAndRecords.htm&Mode=searchMulti&ContextParams=R.UsePRF=yes";
+        var vTar = window.parent.parent.parent;
+        if (vTar.name == "targetSubMenu"){
+            //dans un context standard frameset.htm
+            vTar.parent.document.getElementById("targetSubMenu").src = vURL;
+        }else{
+            //dans un context de popup depuis l'index
+            window.open(vURL,"_top");
+        }
+    }
+  </script>
+  </head>
+
+  <body>
+    <table  style = "display:none;background-color: #C5C5C5"
+            id = "tableExpand"
+            border = "0"
+            cellpadding = "0"
+            cellspacing = "0"
+            height = "100%"
+            width = "100%">
+      <tr>
+        <td><img src="images/Records/arrow.gif" title=""></td>
+      </tr>
+      <tr>
+        <td><img src="images/Records/arrow.gif" title=""></td>
+      </tr>
+    </table>
+    <div id="divALL">
+        <div class="toolbar_container" width="100%" style="float: left; margin-bottom: 5px;">
+            <div class="toolbar_center" style="color:#99999a;width:230px;">${tr.NumberHits_} ${ESADOM.root.Lots.TotalCount._text}</div>
+        </div>
+        <input type="button" value="${tr.NewSearch}" onclick="newSearch();" style="padding:3px;width:197px;"/>
+        <list ESADOM.root.Lots.Lot as lot>
+            <if lot.Records>
+                <div class="tooltip lot-table-container" onclick = "javascript:displayTable(this, '${lot.DBName._text}', '${lot.TableName._text}');" title= "${tr.Table Description}&nbsp;:&nbsp;${lot.TableDesc._text}">
+                  <i>${lot.TableDesc._text}</i>&nbsp;(${lot.Records.@Number._text})
+                </div>
+            </if>
+            <list lot.Profiles.Profile as objPrf>
+                <div class="tooltip lot-table-container" onclick = "javascript:displayProfile(this, '${objPrf.ProfileDBName._text}', '${objPrf.ProfileTBName._text}','${objPrf.ProfileURI._text}');" title = "${tr.Profile}&nbsp;:&nbsp;${objPrf.ProfileLabel._text}">
+                    <i>${objPrf.ProfileLabel._text}</i>
+                    <if objPrf.Records>&nbsp;(${objPrf.Records.@Number._text})</if>
+                </div>
+            </list>
+        </list>
+    </div>
+    <form id="send" method="POST" action="ShowPage" target="frmIdentsMulti_container">
+      <input name="UseFM" type="hidden" value="yes" />
+      <input name="Query"         type="hidden" value="${Value?web_safe}" />
+      <input name="Template"      type="hidden" value="Records/frmRecords.htm" />
+      <input name="UseFM"         type="hidden" value="yes" />
+      <input name="DBName"        type="hidden" value="" />
+      <input name="TableName"     type="hidden" value="" />
+      <input name="Page"          type="hidden" value="1" />
+      <input name="BasketType"    type="hidden" value="${BasketType}" />
+      <input name="ContextParams" type="hidden" value="${ContextParams}" />
+      <input name="ServiceName"   type="hidden" value="${decode(ContextParams, R.SERVICENAME)}" />
+    </form>
+  </body>
+</html>

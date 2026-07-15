@@ -1,0 +1,487 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+  <!-- Version : $Revision$ -->
+  <!-- Template : ${Template} -->
+<html>
+<head>
+<title>Untitled</title>
+<link rel="stylesheet"  id="csslink" type="text/css" href="css/default.css" />
+<link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}">
+<link rel="stylesheet" type="text/css" href="css/winThemes/default.css" />
+<link rel="stylesheet" type="text/css" href="css/winThemes/alphacube.css" />
+ <script type="text/javascript" src="scripts/xmlextras.js"></script>
+
+  <script type="text/javascript" src="scripts/dynamic.js"></script> 
+  <script type="text/javascript" src="scripts/encoder.js"></script>
+  <script type="text/javascript" src="scripts/window.js"></script>
+  <script type="text/javascript" src="scripts/HtmlArea/htmlarea.js"></script>
+  <script type="text/javascript" src="scripts/HtmlArea/htmlarea-lang-en.js"></script>
+  <script type="text/javascript" src="scripts/HtmlArea/dialog.js"></script>
+  <script type="text/javascript" src="scripts/assistants/genUtils.js"></script>
+  <script type="text/javascript" src="scripts/assistants/Assistants.js"></script>
+  <script type="text/javascript" src="scripts/assistants/pointer.js"></script>
+  <script type="text/javascript" src="scripts/assistants/showHelp.js"></script>
+  <script type="text/javascript" src="scripts/buttonStyle.js"></script>
+  <script type="text/javascript" src="ShowPage?Template=scripts/Records/genInsert.js"></script>
+  <script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+  <script type="text/javascript" src="scripts/Records/Context.js"></script>
+  <script type="text/javascript" src="scripts/Records/tabs.js"></script>
+  <script type="text/javascript" src="scripts/date.js"></script>
+  <script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+  <script type="text/javascript" src="scripts/ajax/prototype.js"></script>
+  <script type="text/javascript" src="scripts/window/window.js"></script>
+  <script type="text/javascript" src="scripts/scriptaculous/scriptaculous.js"></script>
+  <if "${sd.AppScript}" != "">
+    <script type="text/javascript" src="${sd.AppScript}"></script>
+  </if>  
+<script language="javascript">
+
+var folderID = "${esfld.FOLDER.@id._text}";
+var ISLAST = "${esfld.FOLDER.@_islast._text}";
+var ISFIRST = "${esfld.FOLDER.@_isfirst._text}";
+var _DBName="${esfld.FOLDER.@DBName._text}";
+var _TableName="${esfld.FOLDER.@TableName._text}";
+
+window.parent.frames.plitoolbar.enableButtons(ISFIRST,ISLAST);
+
+function MergePiece(){
+	url="ShowPage?UseFM=yes&DBName=${sd.fldDBName}&TableName=${sd.fldDBTable}&Template=Search/frmSearchAndRecords.htm&ContextParams=R.HIDE_TLB.ADDON=ShowPage?Template=apps/fld/templates/addons/addon_merge_gidents.htm&folderID="+folderID;
+	window.open (url, "mywindow", "location=0,status=0,scrollbars=1"); 
+}
+function openPiece(DBName,TableName,Code){
+ window.parent.parent.frames["piece"].location="ShowPage?CSRFId=${CSRFId}&UseFM=yes&Template=apps/fld/templates/pli/frmOneRecord.htm&ViewThumbnails="+parent.parent.frames['pref'].getViewThumbnails()+"&ViewCode=NOLIST&Mode=VIEW&DBName="+DBName+"&TableName="+TableName+"&Code="+Code+"&itemDisplay="+parent.parent.frames['pref'].getpieceDisplay()+"&ContextParams=R.VIEW_TLB.ADDON=ShowPage?Template=apps/fld/templates/addons/button_hide.htm";
+ window.parent.parent.ManageSection('piece')
+ window.parent.parent.rubState_pref = "";
+ //window.parent.parent.ManageSection('pref')
+}
+function addPiece(){
+ var win = new Window('window_id', {className: "alphacube", title: "${tr.FLDAddItem}", width:400, height:270, opacity: 1, 
+  showEffect: Element.show, hideEffect: Element.hide}); 
+  new Ajax.Updater(win.getContent(), "GetRecords", {method: "post", parameters: "Template=apps/fld/templates/pli/chooseDB.htm&DBName=dPortal&TableName=CSDATABASES"});
+  win.setDestroyOnClose(); 
+  win.showCenter(true); 
+}
+function isNumberKey(evt)
+      {
+         var charCode = (evt.which) ? evt.which : event.keyCode
+         if (charCode > 31 && (charCode < 48 || charCode > 57))
+            return false;
+
+         return true;
+      }
+
+function addPli() {
+	var record = document.getElementById('plitb').getElementsByTagName('INPUT');
+	var noCheckbox = 0;
+	var count = 0;
+	selected=false;
+	for (var i = 0; i < record.length ; i++) {
+		if(record[i].type == "checkbox") {
+			noCheckbox = noCheckbox + 1;
+	  	}
+	  	if(record[i].type == "checkbox" && record[i].checked){
+	  		selected=true;
+	  		count = count + 1;
+	  	}
+ 	}
+	if(!selected){
+		alert("${tr.PleaseSelectACheckboxFirst}!");
+	 	return;
+	}
+	if(count == noCheckbox){
+	 	alert("${tr.ThereMustStillBeAtLeastOneItemNotChecked}!");
+	 	return;
+	}
+	  
+	url="GetForm?Template=Records/genInsert&UseFM=yes&DBName="+_DBName+"&TableName="+_TableName+"&ContextParams=R.ServicesList=fld&UseFM=yes&Mode=SPLIT&folderID="+folderID;
+	var win= window.open (url, "mywindow","location=0,status=0,scrollbars=1");
+	win.focus();
+	
+}
+
+function chooseMergeFld(secondFldKey){
+	var frm = document.forms.Form_mergeFld;
+	frm.mergeFldId.value = secondFldKey;
+	frm.srvAction.value = "merge";
+	frm.submit();
+}
+
+function createXML(){
+    var record = document.getElementById('plitb').getElementsByTagName('INPUT');
+	var Idkey , Idbname , Itbname , Irank , Imaster , Ilabel;
+	var form;
+	xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
+  	xml += "<root _type='item'>\n";
+  	for (var i = 0; i < record.length ; i++) {
+	  	if(record[i].type == "checkbox" && record[i].checked){
+		  	Idkey = record[i].value;
+		  	Idbname = record[i].getAttribute("dbname");
+		  	Itbname = record[i].getAttribute("tbname");
+		  	Irank = record[i].getAttribute("rank");
+		  	Imaster = record[i].getAttribute("master");
+		  	Ilabel = record[i].getAttribute("Ilabel");
+			xml += "<record>\n";
+			xml += "  <DKEY>"+Idkey+"</DKEY>\n";
+			xml += "  <DBNAME>" +Idbname+"</DBNAME>\n";
+			xml += "  <TBNAME>" +Itbname+"</TBNAME>\n";
+			xml += "  <RANK>" +Irank+"</RANK>\n";
+			xml += "  <MASTER>" +Imaster+"</MASTER>\n";
+			xml += "  <ILABEL>" +Ilabel+"</ILABEL>\n";
+			xml += "</record>\n";
+		}
+	}
+  	xml += "</root>\n";
+  	return xml;
+}
+
+function setPliDesc(){
+  var plitab=document.getElementById("plidesc");
+  if(plitab){
+    plitab = '<table>'+plitab.innerHTML+'</table>';  // to work in FF
+    var objFrm = findFrame('navig');
+    if (objFrm) {
+      objFrm.setPliDesc(plitab);
+    }
+  }
+}
+
+function findFrameRec(parentFrame, frameName) {
+   if ( parentFrame ) {
+      if ( parentFrame.frames ) {
+         if ( parentFrame.frames[frameName] ) {
+            return parentFrame.frames[frameName];
+         } else {
+            for (var i=0; i<parentFrame.frames.length; i++) {
+               var frame = findFrameRec(parentFrame.frames[i], frameName);
+               if ( frame ) { return frame; }
+            }
+         }
+      }
+   }
+   return null;
+}
+
+function findFrame(fn) {
+   // cherche d'abord dans tous les enfants du parent
+   var ret = findFrameRec(parent, fn);
+
+   // si ne trouve pas, recherche a partir de top
+   if ( ! ret ) {
+      ret = findFrameRec(top, fn);
+   }
+   return ret;
+}
+
+
+function changeToText(obj,key) 
+{
+    var item_texte = document.getElementById("text_"+key+"_"+obj);
+	var item_edit=document.getElementById("update_"+key+"_"+obj);
+	item_edit.value=Encoder.htmlDecode(item_texte.innerHTML);
+	item_texte.style.display = "none";
+    item_edit.style.display = "block";
+    item_edit.focus();
+}
+
+function itemEdit(obj,key) 
+{
+	var item_texte = document.getElementById("text_"+key+"_"+obj);
+    var item_edit = document.getElementById("update_"+key+"_"+obj);
+	
+	var DBName,TableName,Code,Master;
+	
+	if(item_edit.value.replace(/^\s+|\s+$/g, '') != item_texte.innerHTML.replace(/^\s+|\s+$/g, '')){
+		var table_edit = document.getElementById("changeItemAttributes_"+key);
+		DBName = table_edit.getAttribute('dbname');
+		TableName = table_edit.getAttribute('tbname');
+		Code = table_edit.getAttribute('Icode');
+		Master = table_edit.getAttribute('master');
+		var frm = document.forms["FORM_editLabel"];//getElementById();
+		frm.DBName.value = DBName;
+		frm.TableName.value = TableName;
+		frm.masterKey.value = Master;
+		frm.key.value = Code;
+		frm.fldKey.value = "${esfld.FOLDER.@id._text}";
+		
+		if(obj == "label"){
+			if(item_edit.value == ""){
+				alert('${tr.LabelCannotBeEmpty}');
+				item_edit.focus();
+				return;
+			}
+			frm.label.value = item_edit.value;
+			frm.rank.value = table_edit.getAttribute('rank');
+		} else if(obj == "rank") {
+			frm.label.value = table_edit.getAttribute('Ilabel');
+			if(item_edit.value != ""){
+				frm.rank.value = item_edit.value;
+			} else {
+				frm.rank.value = "-1";
+			}
+		}
+		frm.submit();
+	} else {
+		item_texte.innerHTML = item_edit.value;	
+		item_edit.style.display = "none";
+		item_texte.style.display = "block";
+	}
+	
+}
+function verifyNumeric(event,id) {
+  var ret = false;
+ var filter = '0123456789';
+ var obj = document.getElementById('update_'+id+'_rank').value;
+	
+	if(obj == ""){
+		itemEdit('rank',id)
+		return;
+	}
+	for(var i=0; i<obj.length; i++){
+		if (filter.indexOf(obj.substring(i,i+1))>-1) {
+			ret =true;
+		}
+		else{
+			alert('${tr.OnlyNumericValueIsAllowed}')
+			document.getElementById('update_'+id+'_rank').focus();
+			return;
+		}
+	}
+   
+  if(ret){
+	itemEdit('rank',id)
+  }
+}
+
+
+
+</script>
+
+<script language="javascript">
+function getTableName(dBname){
+var divValue="";
+if(dBname=="<select>"){
+	divValue="<select id='cmbTable' disabled><option value='&lt;select&gt;'>&lt;select&gt;</option></select>";
+}else{
+	var url;
+	 divValue="<select id='cmbTable' ><option value='&lt;select&gt;'>&lt;select&gt;</option>";
+	var retemp;
+	url = "ESAUtilities?ESAService=Views&Command=ESTBNames&DBName="+dBname;
+	retemp = SendXmlHttp(url);   
+	var xmlDoc = XmlDocument.create();
+	xmlDoc.loadXML(retemp);
+	for(i=0;i<xmlDoc.getElementsByTagName('TBNAME').length;i++)
+	{
+		var tbn=xmlDoc.getElementsByTagName('TBNAME')[i].firstChild.nodeValue;
+		divValue +="<option value='"+tbn+"'>"+tbn+"</option>";
+	}
+	divValue+="</select>";
+}
+	
+document.getElementById("cmbTablesdiv").innerHTML=divValue;
+	
+}
+function SendXmlHttp(sURL,sData, bAsync) //it works with FIREFOX and IE
+	{
+	
+		var rtVal = "";
+		if (bAsync == null) 
+						bAsync = false;
+		var xmlHttp = XmlHttp.create();
+		xmlHttp.open("POST", sURL, bAsync);
+		var LikeNetScape = /Netscape/i;
+		if (LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) 
+		{
+			xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); // Netscape Browser
+			xmlHttp.setRequestHeader('charset','UTF8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send(sData);
+		}  
+		else
+		{
+			xmlHttp.setRequestHeader('charset', 'UTF-8');
+			xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+			xmlHttp.send();
+		}                              
+		if (!bAsync) 
+			rtVal = xmlHttp.responseText;
+		return rtVal;
+	}	
+	
+	function GoNext(){
+	var DBName=document.getElementById("cmbDatabase").value;
+	if(DBName=="<select>"||DBName==""){	alert("${tr.YouMustSelectA} ${tr.Database}!");return;}
+	var TableName=document.getElementById("cmbTable").value;
+	if(TableName=="<select>"||TableName==""){	alert("${tr.YouMustSelectA} ${tr.Table}!");return;}
+		var frmSend=document.forms["send"]
+		frmSend.action="PubTools?TableName="+TableName+"&DBName="+DBName+"&";
+		frmSend.srvAction.value="";
+		frmSend.step.value="2";
+		frmSend.submit();
+	}
+	function showLink(){
+	var dbname=document.getElementById("cmbDatabase").value;
+	var tbname=document.getElementById("cmbTable").value;
+	if(dbname=="<select>"||dbname==""||tbname=="<select>"||tbname==""){
+		alert("${tr.PleaseSelectADatabaseAndTable}");
+		return
+	}
+	url="ShowPage?UseFM=yes&DBName="+dbname+"&TableName="+tbname+"&Template=Records/frmIdents.htm&ContextParams=R.HIDE_TLB.ADDON=ShowPage?Template=apps/fld/templates/addons/addon_addpiece_gidents.htm";
+	testwindow= window.open (url, "mywindow", "location=0,status=0,scrollbars=1");
+   //testwindow.moveTo(0,0);
+}
+	function doSave(){
+		var dbname=document.getElementById("cmbDatabase").value;
+		var tbname=document.getElementById("cmbTable").value;
+		var code=document.getElementById("item_code").value;
+		var master=document.getElementById("item_master").checked;
+		var label=document.getElementById("item_label").value;
+		var rank=document.getElementById("item_rank").value;
+		if(dbname==""||tbname==""||code==""||label==""){
+		//||master==""||rank==""){
+			alert("${tr.PleaseFillAllFields}!");
+			return
+		}
+		var frm= document.forms['send'];
+		frm.srvAction.value="addItem";
+		frm.DBName.value=dbname;
+		frm.TableName.value=tbname;
+		frm.key.value=code;
+		frm.masterKey.value=master;
+		frm.label.value=label;
+		frm.rank.value=rank;
+		frm.fldKey.value="${esfld.FOLDER.@id._text}";
+		frm.submit();
+	}
+	
+	function setCode(id){
+		document.getElementById("item_code").value=id;
+	}
+	
+	function modifyPli(){
+		the_win = window.open("GetRecords?Template=Records/frmUpdate.htm&UseFM=yes&DBName="+_DBName+"&TableName="+_TableName+"&Code="+folderID+"&ContextParams=R.ServicesList=fld&UseFM=yes&Mode=update","win_modifyPli","toolbar=0,height=600px,width=800px, resizable=1,screenX=100,screenY=100");
+	}
+</script>
+ 
+</head>
+<body onLoad="setPliDesc();">
+<if esfld.FOLDER.@selectPLI._text=="true">
+ <div align="center" class="fontred"><br/><br/>${tr.PleaseSelectAFldFirst}!</div>
+<else>
+<table id="plitb" border="0" cellpadding="0" cellspacing="0" width="100%">
+
+<!-- the use is the following lines is to not display an error msg -->
+    <div id="assistDiv" class="assistDiv" style="display:none;z-Index:100; position: absolute;">
+    <div id="assist_title" style="display : block; height : 5px; cursor:move;" ></div>
+	<iframe name="assitView" id="assitView" src="ShowPage?Template=blank.htm" width="100%" height="100%"   frameborder="0" scrolling="auto" marginheight="0" marginwidth="0" class=""></iframe>
+<!-- description du pli -->
+  <tr>
+    <td colspan="4" align="right">
+      <div style="background-image:url('apps/fld/images/pli/ident_pliInfo.gif');border:1px #DFDFDF solid;margin-right:15px;padding-right:15px;background-repeat:no-repeat;background-color:#EFEFEF;margin-bottom:10px;width:40%">
+        <table width="100%"  onMouseOver="javascript:document.getElementById('ModifPliIcon').style.display='';" onMouseOut="javascript:document.getElementById('ModifPliIcon').style.display='none';">
+          <tr>
+            <td align="left" width="70px">&nbsp;</td>
+            <td align="left">
+			<b>${tr.DescriptionOfPli}</b><br />
+                <table id="plidesc" cellspacing=2 border=0><tr>
+                <assign i=0>
+                  <if esfld.FOLDER.@error >
+                      <td>${esfld.FOLDER.@error._text}</td>
+                  <else>
+                      <list esfld.FOLDER.ATTRIBUTES.ATTRIBUTE as att>
+                          <td><b>${att.@label._text} </b> ${att._text}</td>
+                          <assign i=i+1>
+                          <if i==3></tr><tr><assign i=0></if>
+                      </list>
+                  </if>
+                </table>
+            </td>
+            <td align="right">
+				<img id="ModifPliIcon" class="iconMargin" style="cursor:pointer;display:none" src="apps/fld/images/pli/tlb_modifpli.gif" onclick="modifyPli();" title="${tr.ModifyPli}" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';">
+              <!--a href="#" onClick="alert('ouvrir frmOneRecord sur le pli avec visu des pieces attach褳');">+ d'infos</a-->
+            </td>
+          </tr>
+        </table>
+      </div>
+    </td>
+  </tr>
+<!-- fin -->
+<list esfld.FOLDER.ITEMS.ITEM as item>
+<!-- d衵t d'un enregistrement -->
+  <tr>
+    <td colspan="4" style="background-image:url('apps/fld/images/pli/ident_bgtop.gif');background-repeat:repeat-x;"></td>
+  </tr>
+  <tr style="background-color:#EFEFEF;cursor:pointer;">
+    <td width="10px">
+       <input type="checkbox" style="position:relative;top:0px;left:25px" tbname="${item.@tablename._text}" dbname="${item.@dbname._text}" value="${item.@code._text}"
+	     master="${item.@master._text}" rank="${item.@rank._text}" Ilabel="${item.@label._text}"> 
+	   
+       <!--form name="${item.@code._text}" method="" action="" target="">
+	  <input type="hidden" name="dbname" value="${item.@dbname._text}" />
+	  <input type="hidden" name="tbname" value="${item.@tablename._text}" />
+      </form-->  
+	</td>
+	<td width="10px"onClick="openPiece('${item.@dbname._text}','${item.@tablename._text}','${item.@code._text}')">
+      <img src="apps/fld/images/pli/ident_pieceImg.gif" style="padding:10px;margin-left:50px;" >
+    </td>
+	<td width="190px"> <!-- onClick="openPiece('${item.@dbname._text}','${item.@tablename._text}','${item.@code._text}')">-->
+		
+		<table width="100%"id="changeItemAttributes_${item.@code._text}" tbname="${item.@tablename._text}" dbname="${item.@dbname._text}" Icode="${item.@code._text}"
+	     master="${item.@master._text}" rank="${item.@rank._text}" Ilabel="${item.@label._text}">
+		<tr>
+			<td colspan="2" align="left">
+				<if item.@master._text=="true">
+				  <img src="apps/fld/images/pli/YellowStar.gif" style="padding:10px;margin-right:10px;" title="${tr.MasterItem}">
+				</if>
+			</td>
+		</tr>
+		<tr height="25px">
+		  <td> <b>${tr.Label} </b></td>
+		  <td align="left" width="100%"><div id="text_${item.@code._text}_label" width="100%" onClick="changeToText('label','${item.@code._text}')" >${item.@label._text}</div>
+			  <input id="update_${item.@code._text}_label" width="100%" height="100%" type="text" style="display:none;" onblur="itemEdit('label','${item.@code._text}');">
+			</td>
+		</tr>
+		<tr height="25px">
+			<td><b>${tr.Rank} </b></td>
+			<td align="left"><div id="text_${item.@code._text}_rank"  onClick="changeToText('rank','${item.@code._text}')" >${item.@rank._text}</div>
+				<input id="update_${item.@code._text}_rank" type="text" style="display:none;" onblur="verifyNumeric(event,'${item.@code._text}');"><!--verifyNumeric(event,'${item.@code._text}')">-->
+			</td>
+		</tr>
+		</table>
+	</td>
+    <td style="font-size:13px" onClick="openPiece('${item.@dbname._text}','${item.@tablename._text}','${item.@code._text}')">
+		<table cellspacing=2 border=0><tr>
+			<assign i=0>
+			<list item.ATTRIBUTES.ATTRIBUTE as att>
+			<if att._text!="">
+				<td><b>${att.@label._text} </b> ${att._text}</td>
+			<assign i=i+1>
+			<if i==3></tr><tr><assign i=0></if>
+			</if>
+			</list>
+	  </table>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="4" style="background-image:url('apps/fld/images/pli/ident_bgbottom.gif');background-repeat:repeat-x;"></td>
+  </tr>
+<!-- fin -->
+</list>
+</table>
+</if>
+</body>
+<form name="FORM_editLabel" name="FORM_editLabel" action="FLDUtilities" target="pli">
+	<input type="hidden" name="srvAction" value="changelabel"/>
+	<input type="hidden" name="DBName" value=""/>
+	<input type="hidden" name="TableName" value=""/>
+	<input type="hidden" name="fldKey" value=""/>
+	<input type="hidden" name="key" value=""/>
+	<input type="hidden" name="masterKey" value=""/>
+	<input type="hidden" name="label" value=""/>
+	<input type="hidden" name="rank" value=""/>
+	<input type="hidden" name="Template" value=""/>
+</form>
+<form name="Form_mergeFld" id="Form_mergeFld" action="FLDUtilities" target="pli">
+	<input type="hidden" name="srvAction" value="">
+	<input Type="hidden" name= "mergeFldId" value ="">
+	<input Type="hidden" name= "fldKey" value ="${esfld.FOLDER.@id._text}">
+</form>
+</html>

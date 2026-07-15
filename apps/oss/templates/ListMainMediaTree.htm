@@ -1,0 +1,399 @@
+<html>
+<html>
+  <!-- template ${Template} -->
+  <head>
+  <!-- Version : $Revision: 1.4 $ -->
+
+    <title>${tr.EverSuite}</title>
+    
+    <meta http-equiv="pragma" content="no-cache"/>
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/>
+    <if "${sd.AppCSS}" != "">
+      <link rel="stylesheet" type="text/css" href="${sd.AppCSS}">
+    </if>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=/apps/oss/scripts/common.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+
+    <style>
+      .fontTitle{
+         font-family : Tahoma, Verdana, Sans-Serif;
+         font-size : 15px;
+         color : #000000;
+         font-weight:bold;
+      }
+      .fontState{
+         font-family : Tahoma, Verdana, Sans-Serif;
+         font-size : 12px;
+         color : #333333;
+         font-weight:bold;
+         font-style : italic;
+      }
+      #jaugeContainer{
+          margin-left:10px;
+          width:100px;
+          height:11px;
+          background-color:#333333;
+      }
+      .jaugeInnerContainer{
+          background-image:url('images/jauge.png');
+          background-repeat:no-repeat;
+          overflow:hidden;
+          width:1px;
+          height:11px;
+      }
+    </style>
+
+    <script>
+
+function fViewRecord( dbname, siteid, partid, mediumid )
+{
+    document.forms.ViewRecord.DBName.value = dbname;
+    document.forms.ViewRecord.SiteId.value = siteid;
+    document.forms.ViewRecord.PartId.value = partid;
+    document.forms.ViewRecord.MediumId.value = mediumid;
+    document.forms.ViewRecord.submit();
+}
+
+function fDeleteRecord( dbname, siteid, partid, mediumid )
+{
+    if (confirm( "${tr.OSSConfirmMediumDeletion}" ))
+        {
+        fSendCommand_Form( "Exec?TransferToServer="+"${TransferToServer}"+"&MainDBName="+"${MainDBName}"+"&Action=OSSAdmin&Cmd=LocalSiteDeleteMedium&DBName=" + dbname + "&SiteId=" + siteid + "&ShowOnlyActive=" + "${ShowOnlyActive}" + "&PartId=" + partid + "&MediumId=" + mediumid, document.forms.ListMainMediaTree );
+        }
+}
+
+function fUpdateRecord( dbname, siteid, partid, mediumid )
+{
+    document.forms.UpdateRecord.DBName.value = dbname;
+    document.forms.UpdateRecord.SiteId.value = siteid;
+    document.forms.UpdateRecord.PartId.value = partid;
+    document.forms.UpdateRecord.MediumId.value = mediumid;
+    document.forms.UpdateRecord.submit();
+}
+
+function fChangeActiveState( dbname, siteid, partid, mediumid, state )
+{
+    fSendCommand_Form( "Exec?TransferToServer="+"${TransferToServer}"+"&MainDBName="+"${MainDBName}"+"&Action=OSSAdmin&Cmd=LocalSiteUpdateMedium&DBName=" + dbname + "&SiteId=" + siteid + "&ShowOnlyActive=" + "${ShowOnlyActive}" + "&PartId=" + partid + "&MediumId=" + mediumid + "&MEIsActive=" + state, document.forms.ListMainMediaTree );
+}
+
+function fChangeMediumState( dbname, siteid, partid, mediumid, state )
+{
+    fSendCommand_Form( "Exec?TransferToServer="+"${TransferToServer}"+"&MainDBName="+"${MainDBName}"+"&Action=OSSAdmin&Cmd=LocalSiteUpdateMedium&DBName=" + dbname + "&SiteId=" + siteid + "&ShowOnlyActive=" + "${ShowOnlyActive}" + "&PartId=" + partid + "&MediumId=" + mediumid + "&MEMediumState=" + state, document.forms.ListMainMediaTree );
+}
+
+function fCloseMedium( dbname, siteid, partid, mediumid )
+{
+    fSendCommand_Form( "Exec?TransferToServer="+"${TransferToServer}"+"&MainDBName="+"${MainDBName}"+"&Action=OSSLocal&Cmd=CloseMedium&DBName=" + dbname + "&SiteId=" + siteid + "&ShowOnlyActive=" + "${ShowOnlyActive}" + "&PartId=" + partid + "&MediumId=" + mediumid, document.forms.ListMainMediaTree );
+}
+
+function hideShowList(siteID)
+{
+	var ct = document.getElementById("container_"+siteID);
+	var im = document.getElementById("image_"+siteID);
+	var ms = document.getElementById("message_"+siteID);
+	
+	if (ct.style.display == "block") {
+		ct.style.display = "none";
+		im.src = "icons/icon16/arrow_hide.png";
+		if (ms) {
+			ms.style.display = "none";
+		}
+	}
+	else {
+		ct.style.display = "block";
+		im.src = "icons/icon16/arrow_show.png";
+		if (ms) {
+			ms.style.display = "block";
+		}
+	}
+}
+
+function getStorageSize(cellId,usedSize,maxSize)
+{
+    var divContainer = document.getElementById(cellId);
+    var usedSpaceRatio = (usedSize / maxSize) * 100;
+    usedSpaceRatio = Math.round(usedSpaceRatio);
+    if (usedSpaceRatio > 100) {
+        usedSpaceRatio = 100;
+    }
+    divContainer.style.width = usedSpaceRatio + "px";
+}
+
+function filterMedium(checkboxValue)
+{
+    // &MainDBName is for the template, &DBName is for the command
+    var url = "Exec?Action=OSSMain&Cmd=GetMedia&MainDBName="+"${MainDBName}"+"&DBName="+"${MainDBName}"+"&Template=/apps/oss/templates/ListMainMediaTree&UseFM=yes";
+    if (checkboxValue == true) {
+        url = url + "&ShowOnlyActive=yes";
+    }  
+    window.open( url, "_self" );
+}
+
+    </script>
+  </head>
+
+  <body>
+    <!--
+    <OSSCMD_RESPONSEHEADER>
+       <Cmd>GetMedia</Cmd>
+       <Action>OSSMain</Action>
+       <ResultMsg />
+       <ResultCode>0</ResultCode>
+       <Site>
+          <dKey>1</dKey>
+          <SIDBName>1</SIDBName>
+          <Partition>
+             <dKey>1</dKey>
+             <PAPartName>Part1</PAPartName>
+             <Medium>
+                <dKey>1</dKey>
+                <MESerialNumber>1</MESerialNumber>
+                <MEMediumBrand>A</MEMediumBrand>
+                <MEMediumType>0</MEMediumType>
+                <MEMediumState>2</MEMediumState>
+                <MEMediumSize>10000000000</MEMediumSize>
+                <MEFilesCount>1</MEFilesCount>
+                <MEReadCount>0</MEReadCount>
+                <MEUsageSize>1000</MEUsageSize>
+                <MEUsageThreshold>10000000000</MEUsageThreshold>
+                <MEInitDate />
+                <MEStoragePath>D:\data\OSSSite 1\Partition 1\1</MEStoragePath>
+                <MEIsActive>1</MEIsActive>
+                <MEClosedDate>2013-01-31 18:41:04</MEClosedDate>
+             </Medium>
+    -->
+    <form id="work">
+<if results>
+<div>
+  <if ShowOnlyActive>
+	  <assign checked="checked">
+  </if>
+  <input type="checkbox" ${checked} onclick="filterMedium(this.checked);">${tr.ShowOnlyActiveMedium}
+</div>
+      <table id="worktable" border="0" width="100%" style="margin-top:30px;">
+    
+          <tr>
+            <td>
+              <table border="0" width="100%">
+                <tbody>  
+    <foreach site in results.OSSCMD_RESPONSEHEADER.Site>
+                  <tr>
+                    <td style="font-size:1.3em;font-weight:bold;background-color:#F4F4F4;cursor:pointer;" colspan="2" onclick="hideShowList('${site.dKey._text}');">
+	                      <div style="float:left;margin:6 10 0 5;"><img src="icons/icon16/arrow_show.png" id="image_${site.dKey._text}"></div>
+	                      <div style="float:left;margin-right:20px;">${tr.SiteID} - ${site.dKey._text}</div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>&nbsp;&nbsp;&nbsp;</td>
+                    <td>
+                      <div style="display:block;" id="container_${site.dKey._text}">
+                      <table border="0" width="100%">
+                        <tbody>
+        <assign partitionCount = 0>
+        <foreach partition in site.Partition>
+        
+                          <tr>
+                            <td>
+                            <!-- -------------------------------------------------------------------- -->
+                            
+                              <table border="0" width="100%" id="partitionContainer_${partition.dKey._text}">
+				                          <tr style="font-size:20px;">
+				                            <td colspan="14">${tr.Partition} ${partition.dKey._text}</td>
+				                          </tr>
+
+                                  <tr>
+                                    <th width=20>${tr.ID}</th>
+                                    <th width=20>${tr.View}</th>
+                                    <th width=20>${tr.Modification_Abbr}</th>
+                                    <th width=20>${tr.Delete_Abbr}</th>
+                                    <assign fields = [
+                                      {"tr":"${tr.DeviceBrand}"     },
+                                      {"tr":"${tr.DeviceType}"      },
+                                      {"tr":"${tr.DeviceState}"     },
+                                      {"tr":"${tr.UsageSize}"       },
+                                      {"tr":"${tr.FileCount}"       },
+                                      {"tr":"${tr.StoragePath}"     },
+                                      {"tr":"${tr.UsedStorage}"     }]>
+                                    <foreach field in fields>
+                                    <th align="center">
+                                      <table width="100%" cellpadding="0" cellspacing="0" >
+                                        <tr><th >${field.tr}</th></tr>
+                                      </table>
+                                    </th>
+                                    </foreach>
+                                    <th width="20">&nbsp;&nbsp;&nbsp;&nbsp;</th>
+                                    <th width="20">&nbsp;&nbsp;&nbsp;&nbsp;</th>
+                                    <th width="20">&nbsp;&nbsp;&nbsp;&nbsp;</th>
+                                  </tr>
+                                
+            <foreach medium in partition.Medium>
+                <assign mediumCount = 0>
+                <if (ShowOnlyActive && medium.MEMediumState._text == 1) || !ShowOnlyActive>
+              
+                                  <tr <if medium_index % 2 == 0>class="alternation"</if>>
+                    
+                                      <td align="center" width="20">
+                                        ${medium.dKey._text}
+                                      </td>
+                                      <td width="20" class="GridContentCenter">
+                                        <a href="javascript:fViewRecord( '${site.SIDBName._text}', '${site.dKey._text}','${partition.dKey._text}','${medium.dKey._text}');"><img border="0" src="icons/icon16/doc.gif" style="cursor:pointer;" title="${tr.View}" /></a>
+                                      </td>
+                                      <td width="20" class="GridContentCenter">
+                                        <a href="javascript:fUpdateRecord( '${site.SIDBName._text}', '${site.dKey._text}','${partition.dKey._text}','${medium.dKey._text}');"><img border="0" src="icons/icon16/pencil.gif" style="cursor:pointer;" title="${tr.Edit}" /></a>
+                                      </td>
+                                      <td width="20" class="GridContentCenter">
+                                        <if medium.MEMediumState._text == "0">
+                                        <a href="javascript:fDeleteRecord( '${site.SIDBName._text}', '${site.dKey._text}','${partition.dKey._text}','${medium.dKey._text}');"><img border="0" src="icons/icon16/delete1.gif" style="cursor:pointer;" title="${tr.Delete}" /></a>
+                                        </if>
+                                      </td>
+                    
+                                      <td> ${medium.MEMediumBrand._text} </td>
+                                      <td>
+		                                      <if medium.MEMediumType._text == 0>
+		                                        ${tr.HardDisk}
+		                                      <elseif medium.MEMediumType._text == 1>
+		                                        ${tr.CDRom}
+		                                      <else>
+		                                        ${tr.DVDRom}
+		                                      </if>
+                                        </td>
+                                      <td>
+                                         <if medium.MEMediumState._text == 0>
+                                           ${tr.Free}
+                                         <elseif medium.MEMediumState._text == 1>
+                                           ${tr.Current}
+                                         <else>
+                                           ${tr.Closed}
+                                         </if>
+                                      </td>
+                                      <td> ${medium.MEUsageSize._text} </td>
+                                      <td> ${medium.MEFilesCount._text} </td>
+                                      <td> ${medium.MEStoragePath._text} </td>
+                                      
+                                      <td style="width:120px;">
+																				<if medium.MEMediumState._text == 1>                                       
+	                                        <div id="jaugeContainer">
+		                                        <div id="UsedStorageContainer_${medium.dKey._text}" class="jaugeInnerContainer"></div>
+	                                        </div>
+	                                        <script>
+	                                        getStorageSize("UsedStorageContainer_${medium.dKey._text}","${medium.MEUsageSize._text}","${medium.MEMediumSize._text}");
+	                                        </script>
+                                        </if>
+                                      </td>
+                    
+                                      <!-- start / stop -->
+                                      <td align="center">
+                                        <if medium.MEIsActive._text == "1">
+                                          <img src="icons/icon16/stop.gif" title="${tr.DisableDevice}" onclick="javascript: fChangeActiveState( '${site.SIDBName._text}', '${site.dKey._text}','${partition.dKey._text}','${medium.dKey._text}','0');" style="cursor:pointer;" />
+                                        <else>
+                                          <if medium.MEIsActive._text == "0">
+                                            <img src="icons/icon16/next.gif" title="${tr.EnableDevice}" onclick="javascript: fChangeActiveState( '${site.SIDBName._text}', '${site.dKey._text}','${partition.dKey._text}','${medium.dKey._text}','1');" style="cursor:pointer;" />
+                                          </if>
+                                        </if>
+                                      </td>
+                                      <!-- Close or attach / detach -->
+                                      <td align="center">
+                                        <if medium.MEMediumState._text == "1" && medium.MEIsActive._text == "1">
+                                          <img src="icons/icon16/delete1.gif" title="${tr.CloseDevice}" onclick="fCloseMedium( '${site.SIDBName._text}', '${site.dKey._text}','${partition.dKey._text}','${medium.dKey._text}');" style="cursor:pointer;" />
+                                        </if>
+                                      </td>
+                                      <!-- online / offline -->
+                                      <td align="center">
+                                        <if medium.MEIsActive._text == "2">
+                                          <img src="icons/icon16/plug.gif" title="${tr.ConnectDevice}" onclick="javascript: fChangeActiveState( '${site.SIDBName._text}', '${site.dKey._text}','${partition.dKey._text}','${medium.dKey._text}','1');" style="cursor:pointer;"/>
+                                        <else>
+                                          <if medium.MEMediumState._text != "1">
+                                            <img src="icons/icon16/plug_remove.gif" title="${tr.DisconnectDevice}"  onclick="javascript: fChangeActiveState( '${site.SIDBName._text}', '${site.dKey._text}','${partition.dKey._text}','${medium.dKey._text}','2');" style="cursor:pointer;"/>
+                                          </if>
+                                        </if>
+                                      </td>
+                    
+                                    </tr>
+				    <assign mediumCount = mediumCount + 1>
+				</if>
+            </foreach>
+            <script>
+              if (mediumCount == 0) {
+            	  document.getElementById('partitionContainer_${partition.dKey._text}').style.display = "none";
+              }
+            </script>
+                               
+                              </table>
+                            <!-- -------------------------------------------------------------------- -->
+                            </td>
+                          </tr>
+            <assign partitionCount = partitionCount + 1>
+        </foreach>
+                        </tbody>
+                      </table>
+                      </div>
+        <if partitionCount == 0>
+        	<div style="font-size:14px;font-style:italic;" id="message_${site.dKey._text}">
+        	  <img src="icons/icon16/alert.gif" style="margin-top:10px;margin-right:10px;position:relative;top:4px;">${tr.noPartition}
+          </div>
+        </if>
+
+                    </td>
+                  </tr>
+    </foreach>
+                </tbody>
+              </table>
+            </td>
+            
+        </tr>
+
+      </table>
+</if>
+    </form>
+
+    <!-- =============================================================================  -->
+    <!--                Form to reload itself                                           -->
+    <!-- =============================================================================  -->
+    <form id="ListMainMediaTree" name="ListMainMediaTree" method="POST" action="Exec" target="_self">
+      <input id="MainDBName" name="MainDBName" type="hidden" value="${MainDBName}" />
+      <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+      <input id="Action" name="Action" type="hidden" value="OSSMain" />
+      <input id="Cmd" name="Cmd" type="hidden" value="GetMedia" />
+      <input id="UseFM" name="UseFM" type="hidden" value="yes" />
+      <input id="ShowOnlyActive" name="ShowOnlyActive" type="hidden" value="${ShowOnlyActive}" />
+      <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/ListMainMediaTree" />
+    </form>
+
+    <!-- =============================================================================  -->
+    <!--                Form to view a record                                           -->
+    <!-- =============================================================================  -->
+    <form id="ViewRecord" name="ViewRecord" method="POST" action="Exec" target="_self">
+      <input id="TransferToServer" name="TransferToServer" type="hidden" value="${TransferToServer}" />
+      <input id="MainDBName" name="MainDBName" type="hidden" value="${MainDBName}" />
+      <input id="Action" name="Action" type="hidden" value="OSSLocal" />
+      <input id="Cmd"    name="Cmd" type="hidden" value="ReportMedia" />
+      <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+      <input id="SiteId" name="SiteId" type="hidden" value="" />
+      <input id="PartId" name="PartId" type="hidden" value="" />
+      <input id="MediumId" name="MediumId" type="hidden" value="" />
+      <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/ViewMedium" />
+    </form>
+
+    <!-- =============================================================================  -->
+    <!--                Form to Update a record                                         -->
+    <!-- =============================================================================  -->
+    <form id="UpdateRecord" name="UpdateRecord" method="POST" action="Exec" target="_self">
+      <input id="TransferToServer" name="TransferToServer" type="hidden" value="${TransferToServer}" />
+      <input id="MainDBName" name="MainDBName" type="hidden" value="${MainDBName}" />
+      <input id="Action" name="Action" type="hidden" value="OSSLocal" />
+      <input id="Cmd"    name="Cmd" type="hidden" value="ReportMedia" />
+      <input id="DBName" name="DBName" type="hidden" value="${DBName}" />
+      <input id="SiteId" name="SiteId" type="hidden" value="" />
+      <input id="PartId" name="PartId" type="hidden" value="" />
+      <input id="MediumId" name="MediumId" type="hidden" value="" />
+      <input id="OriginTemplate" name="OriginTemplate" type="hidden" value="ListMainMediaTree" />
+      <input id="Template" name="Template" type="hidden" value="/apps/oss/templates/InsertMedium" />
+    </form>
+
+
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+    <SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+    <if "${sd.AppScript}" != ""><SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT></if>
+  </body>
+
+</html>

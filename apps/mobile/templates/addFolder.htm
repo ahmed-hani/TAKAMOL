@@ -1,0 +1,149 @@
+<html>
+    <head>
+        <!-- version : $Revision: 1.5 $  -->
+        <!-- Template : ${Template} -->
+        <META http-equiv="PRAGMA" content="NO-CACHE" />
+        <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+        <script type="text/javascript" src="scripts/xmlextras.js"></script> 
+        <script>
+        function SendXmlHttp(sURL,sData, bAsync) //it works with FIREFOX and IE
+		    {
+		    
+		        var rtVal = "";
+		        if (bAsync == null) 
+		                        bAsync = false;
+		        var xmlHttp = XmlHttp.create();
+		        xmlHttp.open("POST", sURL, bAsync);
+		        var LikeNetScape = /Netscape/i;
+		        if (LikeNetScape.exec(navigator.appName) || navigator.userAgent.indexOf('Opera') != -1) 
+		        {
+		            xmlHttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); // Netscape Browser
+		            xmlHttp.setRequestHeader('charset','UTF8');
+		            xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+		            xmlHttp.send(sData);
+		        }  
+		        else
+		        {
+		            xmlHttp.setRequestHeader('charset', 'UTF-8');
+		            xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+		            xmlHttp.send();
+		        }                              
+		        if (!bAsync) 
+		            rtVal = xmlHttp.responseText;
+		        return rtVal;
+		}
+		        
+            function addFolderToMeeting(){
+            
+	             var fldLabel =document.getElementById("txtFldLabel");
+	             var fldRank = document.getElementById("txtRankLabel");
+	             if(fldLabel.value!="" && fldRank.value!=""){
+			             var url = "EFUtilities?action=addFolder&bGetFolders=true&fldLabel="+fldLabel.value+"&fldRank="+fldRank.value+"&mtngID=${mtngID}";
+			             var retemp =SendXmlHttp(url);  
+			             var xmlDoc = XmlDocument.create();
+			             try{
+			                    xmlDoc.loadXML(retemp);
+			                    var flds = xmlDoc.getElementsByTagName('Folder');
+			                    var ids="";
+			                    var where ="<CRITERIA><CRITERIA><INTEROPERATOR>OR</INTEROPERATOR>";
+			                        for(var c = 0; c < flds.length; c++){
+			                             var fldID=flds[c].getAttribute("Id");
+			                             where += "<CRITERION><FIELD>DKEY</FIELD><OPERATOR>EQ</OPERATOR><VALUE>"+fldID+"</VALUE></CRITERION>";
+			                             if(ids.length>0){
+			                                 ids += ",";
+			                             }
+			                              ids += fldID;
+			                           }
+			                    where += "</CRITERIA></CRITERIA>";   
+			                    var folderTbName="";
+	                            var tables = xmlDoc.getElementsByTagName('table');
+	                                for(var c = 0; c < tables.length; c++){
+	                                     var tbType=tables[c].getAttribute("type");
+	                                     if(tbType=="Folder"){
+	                                           folderTbName=tables[c].getAttribute("name");
+	                                     }
+	                                }
+	                                document.forms.refreshFolders.TableName.value=folderTbName;
+	                                document.forms.refreshFolders.ContextParams.value="R.LIST.Where="+where+";R.ServicesList=mobile;mtngID=${mtngID}";
+	                                document.forms.refreshFolders.submit(); 
+			                            
+			                }catch(e){
+			                    alert("${tr.Error} \""+e+"\"");    
+			                }
+			    }
+			    else{
+				    if(fldLabel.value==""){
+					   alert("${tr.LabelCannotBeEmpty}");
+					    fldLabel.focus();
+				    }
+				    if(fldRank.value==""){
+				       alert("${tr.RankCannotBeEmpty}");
+				        fldRank.focus();
+				    }
+			                    
+			   }
+		   }         
+        function isNumeric(evt)
+		  {
+		    var e = evt || window.event; //window.event is safer, thanks @ThiefMaster
+		    var charCode = e.which || e.keyCode;                        
+		    if (charCode > 31 && (charCode < 47 || charCode > 57))
+		    e.preventDefault();
+		 }
+        </script>
+        <style>
+        
+        .alternation{
+            background:#E6E6E6;
+         }
+        </style>
+    </head>
+    <!--
+      <params>   
+        <param>
+          <DBName>dPortal</DBName>
+          <TableName>CSUSER</TableName>     
+          <rs>records</rs>     
+        </param>
+      </params>
+     -->
+    <body >
+        <table border="0" cellpadding="5" cellspacing="5" style="margin-top:50px;">
+           <tr>
+                <th width="130px">${tr.AddFolderToMeeting}</th>
+                <td></td>
+            </tr>
+            </table>
+        <table border="0" cellpadding="5" cellspacing="5" width="50%" style="margin-top:50px;border-collapse: collapse;border-color:white;">
+            <tr>
+            <td align="center" >
+                    
+                </td>
+                <td>${tr.Label} : </td>
+                <td><input type="text" id="txtFldLabel" /></td>
+            </tr>
+            <tr>
+            <td align="center" class="alternation" >
+                    
+                </td>
+                <td class="alternation"  >${tr.Rank} : </td>
+              <td>  <input type="text" id="txtRankLabel" onkeypress="isNumeric(event);"/></td>
+            </tr>
+			    <if "${hasRight(DO_INSERTPERM,core,user,${se.usercode},${sd.MOBILE_DBNAME},${fldTableName})}" == "yes">
+	            <tr>
+	                <td align="center" colspan="3">
+	                    <a class="button" style="margin-left:40%;margin-top:25px;" border="0" href="#" onclick="addFolderToMeeting();" ><span ><img src="icons/icon16/icon_check.png" border="0" class="icon">${tr.Submit}</span></a>
+	                </td>
+	            </tr>
+           </if>
+        </table>
+    </body>
+</html>
+ <form name="refreshFolders" method="POST" action="ShowPage" target="main">
+        <input type="hidden" name="Mode" value="list" />
+        <input type="hidden" name="UseFM" value="yes" />
+        <input type="hidden" name="Template" value="Search/frmSearchAndRecords.htm" />
+        <input type="hidden" name="TableName" value="" />
+        <input type="hidden" name="DBName" value="${sd.MOBILE_DBNAME}" />
+        <input type="hidden" name="ContextParams" value=""/>
+    </form>

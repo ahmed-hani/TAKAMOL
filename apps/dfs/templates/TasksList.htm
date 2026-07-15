@@ -1,0 +1,456 @@
+<html>
+  <head>
+    <!-- Version : $Revision: 1.23.2.4 $ -->
+    <title>${tr.EverSuite} - ${tr.TaskList}</title>
+    <META http-equiv="PRAGMA" content="NO-CACHE">
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/>
+	<if "${sd.AppCSS}" != "">
+	  <link rel="stylesheet" type="text/css" href="${sd.AppCSS}"/>
+	</if>
+    <SCRIPT LANGUAGE="JavaScript" SRC="scripts/window.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/xmlextras.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&Template=../apps/dfs/scripts/utils.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&Template=../apps/dfs/scripts/tasksList.js"></SCRIPT>
+    <if "${sd.AppScript}">    
+    <SCRIPT LANGUAGE="JavaScript" SRC="${sd.AppScript}"></SCRIPT>
+    </if>
+    <script>
+    function transferTo() {
+        var tasksURI = new Array();
+
+        var basketCode = document.getElementById("basket").value;
+        var tableTasks = document.getElementById("TASKS");
+        var rows = tableTasks.tBodies[0].rows;
+        for (var i=0; i<rows.length; i++) {
+          var checkbox = rows[i].cells[1].getElementsByTagName("INPUT")[0];
+          if (checkbox.checked) {
+              var taskId = checkbox.value;
+              tasksURI.push("eswkf://///" + taskId);
+          }
+        }
+        if (tasksURI.length>0) {
+            var url = "BSKUtilities?BSKService=MngObj"
+                + "&Command=put"
+                + "&XML=false"
+                + "&BasketCode="+ basketCode
+                + "&InfosData="+tasksURI.join(",");
+            
+          var xmlHttp = XmlHttp.create();
+          xmlHttp.open("POST", url, false);
+          xmlHttp.send(null);
+          var responseText = xmlHttp.responseText;
+          //alert (responseText);
+          if (responseText.toUpperCase().indexOf("ERROR") != -1) {
+
+          }
+          else {
+              fRefresh()
+          }
+        }
+    }
+    
+        </script>
+    
+    
+  </head>
+
+<!--
+<params>
+  <param>
+    <methodName>selectUserTasks</methodName>
+    <Data><![CDATA[
+    <INPUT  <if TableName> dbname="${sd.DeployDBName}" tablename="${TableName}" </if>>
+      <PAGINATION>
+        <PAGE>${Page}</PAGE>
+        <IPP>${MaxPerPage}</IPP>
+      </PAGINATION>
+      <FILTERS>
+        <if Basket>
+        <FILTER>
+          <FIELD_NAME>BASKET</FIELD_NAME>
+          <OPERATOR>EQ</OPERATOR>
+          <VALUE>${Basket}</VALUE>
+        </FILTER>
+        </if>
+        <if StateTask>
+        <FILTER>
+          <FIELD_NAME>STATE</FIELD_NAME>
+          <OPERATOR>EQ</OPERATOR>
+          <VALUE type="State">${StateTask}</VALUE>
+        </FILTER>
+        </if>
+        ${FiltersXML}
+        <FILTER2>
+          <FIELD_NAME>REGISTRATION_DATE</FIELD_NAME>
+          <OPERATOR>GT</OPERATOR>
+          <VALUE type="Date">20030218</VALUE>
+        </FILTER2>
+        <FILTER2>
+          <FIELD_NAME>ID</FIELD_NAME>
+          <OPERATOR>EQ</OPERATOR>
+          <VALUE>52</VALUE>
+        </FILTER2>
+        <FILTER2>ALL</FILTER2>
+      </FILTERS>
+      <SORTS>
+        <SORT>
+          <FIELD_NAME>${SortFieldName}</FIELD_NAME>
+          <IS_ASCENDING>${SortAscending}</IS_ASCENDING>
+        </SORT>
+        <SORT>
+          <FIELD_NAME>LABEL</FIELD_NAME>
+          <IS_ASCENDING>true</IS_ASCENDING>
+        </SORT>
+      </SORTS>
+
+
+
+      <REQUIRED_ATTRIBUTES all="false">
+        <LABEL/>
+        <IS_LOCKED/>
+        <DUE_DATE/>
+        <ROLE/>
+        <REGISTRATION_DATE pattern="dd/MM/yyyy '-' hh:mm:ss"/>
+        <REGISTRATION_DATE as="REGISTRATION_DATE_ISO"/>
+      </REQUIRED_ATTRIBUTES>
+
+      <REQUIRED_CUSTOM_ATTRIBUTES all="true"/>
+
+      <REQUIRED_ATTRIBUTES2 all="false">
+        <LABEL/>
+        <IS_LOCKED/>
+        <DUE_DATE/>
+        <ROLE/>
+        <REGISTRATION_DATE pattern="dd/MM/yyyy '-' hh:mm:ss"/>
+        <REGISTRATION_DATE as="REGISTRATION_DATE_ISO"/>
+        <LOCKER/>
+        <PERFORMER>
+          <PERSON>
+            <REQUIRED_ATTRIBUTES all="false">
+              <FIRST_NAME />
+              <LAST_NAME />
+            </REQUIRED_ATTRIBUTES>
+          </PERSON>
+        </PERFORMER>
+        <PROCESS_INSTANCE>
+          <REQUIRED_ATTRIBUTES all="false">
+            <STATE/>
+            <PARENT>
+             <REQUIRED_ATTRIBUTES all="false">
+              <START_DATE/>
+              <STATE/>
+             </REQUIRED_ATTRIBUTES>
+            </PARENT>
+          </REQUIRED_ATTRIBUTES>
+        </PROCESS_INSTANCE>
+        <ACTORS>
+          <PERSON>
+            <REQUIRED_ATTRIBUTES all="false">
+              <FIRST_NAME/>
+              <LAST_NAME/>
+              <GROUPS>
+                <GROUP>
+                  <REQUIRED_ATTRIBUTES all="false">
+                    <LABEL/>
+                  </REQUIRED_ATTRIBUTES>
+                </GROUP>
+              </GROUPS>
+            </REQUIRED_ATTRIBUTES>
+          </PERSON>
+        </ACTORS>
+      </REQUIRED_ATTRIBUTES2>
+
+      
+      <REQUIRED_DATASET2>
+        <DATA2>
+          <NAME>projet_id</NAME>
+        </DATA2>
+        <DATA2>
+          <NAME>campagne_id</NAME>
+        </DATA2>
+        <DATA2>
+          <NAME>etape_id</NAME>
+        </DATA2>
+      </REQUIRED_DATASET2>
+    </INPUT>
+    ]]></Data>
+  </param>
+</params>
+-->
+<!--${WORKFLOW}-->
+  <assign Page = WORKFLOW.TASKS.PAGES.@page._plaintext?number>
+  <body csPage="${WORKFLOW.TASKS.PAGES.@page._text}" csTPP="${WORKFLOW.TASKS.PAGES.@max._text}" onload="winInit();">
+    <form id="work" onsubmit="fRefresh();return false;">
+    
+    
+    
+    
+    
+    
+    <if WORKFLOW>
+    <table width="100%" border="0" cellpadding="0" cellspacing="0">
+    <tr><td>
+
+    <div class="toolbar_main">
+    <div class="toolbar_left"></div>
+    <div class="toolbar_center">
+            <table id="worktable" width="100%" cellpadding="0" cellspacing="0" style="height:38px;">
+        <tr>
+                <td align="left"><b>${tr.NbrReplies}</b> ${WORKFLOW.TASKS.@count._text}</td>
+                <!-- Display tasks in BSK -->
+                
+                <td align="right">
+                  <table>
+                    <tr>
+                      <td>
+                        ${inc#BSKUtilities?BSKService=MngBasket&Command=GetTrsfToBskList&BskTypesCodes=STATICOBJLSTTYPE&Basket=${Basket}&Template=apps/cfs/templates/tasks/include/baskets.htm&DbgTemplateName=no#}
+                      </td>
+                      <if basketCount&gt;0>
+                      <td>
+                      <img src="icons/icon16/icon_basket.png" onclick="transferTo()" style="cursor:pointer;" title="${tr.Router}" id="btnRouter"/>
+                      &nbsp;&nbsp;
+                      <if BasketCode>
+                      <img src="icons/icon16/icon_bin.png" onclick="removeTasks('${BasketCode}', 'eswkf://///')" style="cursor:pointer;" title="${tr.RemoveTasks}" />
+                      </if>
+                      <td>  
+                      <td>
+                      </if>
+
+                      <td width="60px">&nbsp;</td>
+
+                      <td>
+                        <if Page &gt; 0>
+                          <img src="icons/icon16/icon_browsePrevious.png" style="cursor:pointer;" alt="${tr.Previous}" align="absbottom" onclick="fSetPage(${Page-1});"/>&nbsp;
+                        </if>
+                      </td>
+
+                      <td nowrap>
+                        ${tr.Pages} <if Page>${Page?number+1}<else>1</if> / ${WORKFLOW.TASKS.PAGES._plaintext}&nbsp;
+                      </td>
+                      <td>
+                        <if Page &lt; WORKFLOW.TASKS.PAGES._plaintext?number-1>
+                          <img  src="icons/icon16/icon_browseNext.png"  style="cursor:pointer;" alt="${tr.Next}" align="absbottom" onclick="fSetPage(${Page+1});"/>
+                        </if>
+                      </td>
+                      <td nowrap>
+                        <input size="4" id="TPP" value="${WORKFLOW.TASKS.PAGES.@max._text}"/>&nbsp;
+                        <img  src="icons/icon16/icon_refresh.png" style="cursor:pointer;" alt="${tr.Refresh}" align="absbottom" onclick="fRefresh();"/>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+            </table>
+           </div>
+           <div class="toolbar_right"></div>
+           </div>
+        </td></tr>
+
+        <tr><td>
+        <table width="100%" id="TASKS"   border="0" style="border-collapse: collapse;border-color:white;">
+        <thead>
+        <tr>
+
+          <th width=20>${tr.Nbr}</th>
+          <th width="20"><input title="${tr.CheckUncheckAllLines}" onclick="checkAll(this);" type="checkbox"></th>
+
+         <th align="center">
+                  <table width="100%" cellpadding="0" cellspacing="0" >
+                    <tr >
+                      <th >${tr.ID}</th>
+                      <th align="right" width="10" >
+                        <img src="images/orderedUp.gif" title="${tr.AscendingOrder}" onclick="javascript: fSort('ID', 'TRUE');" />
+                        <img src="images/orderedDown.gif" title="${tr.DescendingOrder}" onclick="javascript: fSort('ID', 'FALSE');" />
+                      </th>
+                    </tr>
+                  </table>
+         </th>
+         
+         <th align="center">
+                  <table width="100%" cellpadding="0" cellspacing="0" >
+                    <tr >
+                      <th >${tr.Label}</th>
+                      <th align="right" width="10" >
+                        <img src="images/orderedUp.gif" title="${tr.AscendingOrder}" onclick="javascript: fSort('LABEL', 'TRUE');" />
+                        <img src="images/orderedDown.gif" title="${tr.DescendingOrder}" onclick="javascript: fSort('LABEL', 'FALSE');" />
+                      </th>
+                    </tr>
+                  </table>
+         </th>
+          
+          
+         <th align="center">
+                  <table width="100%" cellpadding="0" cellspacing="0" >
+                    <tr >
+                      <th >${tr.Role}</th>
+                      <th align="right" width="10" >
+                        <img src="images/orderedUp.gif" title="${tr.AscendingOrder}" onclick="javascript: fSort('ROLE', 'TRUE');" />
+                        <img src="images/orderedDown.gif" title="${tr.DescendingOrder}" onclick="javascript: fSort('ROLE', 'FALSE');" />
+                      </th>
+                    </tr>
+                  </table>
+         </th>
+          
+
+          <th align="center" style="vertical-align:top;">
+            <table style="color:#FFFFFF;" width="100%" cellpadding="0" cellspacing="0" >
+              <tr >
+                <th >${tr.TaskDate}</th>
+                <th align="right" width="10" >
+                  <img src="images/orderedUp.gif" alt="${tr.AscendingOrder}" onclick="javascript: fSort('REGISTRATION_DATE', 'TRUE');" />
+                  <img src="images/orderedDown.gif" alt="${tr.DescendingOrder}" onclick="javascript: fSort('REGISTRATION_DATE', 'FALSE');" />
+                </th>
+              </tr>
+            </table>
+          </th>
+          <if TableName>
+          <th align="center" style="vertical-align:top;" colspan="${WORKFLOW.TASKS.TASK.RECORD.FIELDS_MIN._children?size}">${tr.Description}</th>
+          <else>
+          <th align="center" style="vertical-align:top;">${tr.CustomAttributes}</th>
+          </if>
+          <th align="center" style="vertical-align:top;"></th>
+
+        </tr>
+        </thead>
+
+        <tbody>
+            <list WORKFLOW.TASKS.TASK as TASK>
+            <assign ClassTR = "">
+            <if (TASK_index)%2==0><assign ClassTR = "alternation"></if>
+            <assign bgcolor="">
+            <tr ${bgcolor} class="${ClassTR}">
+              <td align="center">${TASK_index+1}</td>
+              
+              
+              <td width=20><input value="${TASK.ID._text}" type="checkbox"/></td>
+              <td>${TASK.ID._text}</td> 
+              <td><a href="javascript:fVisuTask('${TASK.ID._text}', '${StateTask}')">${TASK.ATTRIBUTES.LABEL._text}</a></td>
+              <td>${TASK.ATTRIBUTES.ROLE._text}</td>
+              <td>${TASK.ATTRIBUTES.REGISTRATION_DATE._text}</td>
+              <if TableName>
+              <list TASK.RECORD.FIELDS_MIN._children as FIELD>
+                  <td>${FIELD._text}</td>
+              </list>
+              <else>
+                <td>${TASK.ATTRIBUTES.ROLE._text}</td>
+              </if>
+
+              <td>
+                <table>
+                <tr>
+                <assign annots_count="">
+                <assign annots_icon = "icons/icon16/icon_postit.png">
+                
+                <td>
+                <img onclick="fLockTaskButton(this, '${TASK.ID._text}',false)" id="lock_img"
+                  <if TASK.ATTRIBUTES.IS_LOCKED._text ="true">  src="icons/icon16/icon_secu.png"
+                  <else> src="icons/icon16/icon_secu_off.png"
+                  </if>
+                />
+                </td>
+                
+                
+                
+               
+                </tr>
+                </table>
+              </td>
+            </tr>
+            </list>
+        </tbody>
+
+      </if>
+      </table>
+      </td></tr>
+      </table>
+    
+    
+    
+    
+    
+    
+    
+      
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    </form>
+
+    <form id="send" method="POST" action="Wkf" target="_self">
+      <input type="hidden" id="Template" name="Template" value="${Template}" />
+      <input type="hidden" id="TemplateError" name="TemplateError" value="${TemplateError}" />
+      <input type="hidden" id="StateTask" name="StateTask" value="${StateTask}" />
+      <input type="hidden" id="SortFieldName" name="SortFieldName" value="${SortFieldName}" />
+      <input type="hidden" id="SortAscending" name="SortAscending" value="${SortAscending}" />
+      <input type="hidden" id="Page" name="Page" value="${Page}"/>
+      <input type="hidden" id="Basket" name="Basket" value="${Basket}"/>
+      <input type="hidden" id="TableName" name="TableName" value="${TableName}"/>
+      <input type="hidden" id="MaxPerPage" name="MaxPerPage" value="${WORKFLOW.TASKS.PAGES.@max._text}"/>
+    </form>
+
+    <form id="sendVisu" method="POST" action="Wkf" target="_self">
+      <input type="hidden" id="TaskId" name="TaskId" value="" />
+      <input type="hidden" id="StateTask" name="StateTask" value="${StateTask}" />
+      <input type="hidden" id="TemplateError" name="TemplateError" value="${TemplateError}" />
+      <input type="hidden" id="Basket" name="Basket" value="${Basket}"/>
+      <input type="hidden" id="TableName" name="TableName" value="${TableName}"/>
+      <input type="hidden" id="xmlrpc" name="xmlrpc" value="" />
+    </form>
+
+    <form id="sendVisuDocs" method="POST" action="Wkf" target="_blank">
+      <input type="hidden" id="Template" name="Template" value="../apps/dfs/templates/DocumentsList.htm" />
+      <input type="hidden" id="TaskId" name="TaskId" value="" />
+      <input type="hidden" id="TemplateError" name="TemplateError" value="${TemplateError}" />
+    </form>
+
+    <form id="upload" method="POST" action="ShowPage" target="_blank">
+      <input type="hidden" id="Template" name="Template" value="../apps/dfs/templates/upload.htm" />
+      <input type="hidden" id="TaskId" name="TaskId" value="" />
+    </form>
+
+    <form id="redirect" action="javascript:alert('${tr.TaskSuccessfullyLocked}');"></form>
+
+    <div id="WndDiv" class="window" style="left:50px;top:10px;width:480px;">
+      <div class="titleBar">
+        <span class="titleBarText">${tr.Error}</span>
+        <img class="titleBarButtons" title="" src="images/xmledit/buttons.gif" usemap="#WndMap" />
+        <map id="WndMap" name="WndMap">
+          <area shape="rect" coords="0,0,15,13"  href="" title="" title="Minimize" onclick="this.parentWindow.minimize();return false;" />
+          <area shape="rect" coords="16,0,31,13" href="" title="" title="Restore"  onclick="this.parentWindow.restore();return false;" />
+          <area shape="rect" coords="34,0,49,13" href="" title="" title="Close"    onclick="this.parentWindow.close();return false;" />
+        </map>
+      </div>
+      <div id="msg" class="clientArea" style="height:200px;"/>
+    </div>
+    
+
+    
+  </body>
+</html>

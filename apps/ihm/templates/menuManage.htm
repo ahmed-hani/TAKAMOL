@@ -1,0 +1,162 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+<title>Untitled</title>
+<link rel="stylesheet" type="text/css" href="css/default.css">
+<link rel="stylesheet" type="text/css" href="apps/core/css/frameset/toolbar_default.css">
+<link rel="stylesheet" type="text/css" href="apps/ihm/css/wizard.css">
+<link rel="stylesheet" type="text/css" href="css/font/hamburger-button.css">
+<script type="text/javascript" language="JavaScript" src="GetRecords?ContentType=text/javascript&Template=apps/ihm/scripts/submenus.js&Mode=${Mode}"></script>
+<script type="text/javascript" language="JavaScript" src="apps/ihm/scripts/uiManager.js"></script>
+<!--[if IE 9]>
+<style>
+    :root .sub-iframe { height: 150px; overflow:auto; \0/IE9; }  /* IE9 + IE10pp4 */
+</style>
+<![endif]-->
+<!--
+<params>
+  <param>
+    <Mode>query</Mode>
+    <command>select * from CSMENU where PARENTMENU='${MenuName}'</command>
+    <TableName>CSMENU</TableName>
+    <rs>SUBMENUS</rs>    
+  </param>
+  <param>
+    <Mode>query</Mode>
+    <command>select * from CSMENU where NAME='${MenuName}'</command>
+    <TableName>CSMENU</TableName>
+    <rs>PARENTMENU</rs>
+  </param>
+</params>
+-->
+
+<list PARENTMENU as menu>
+    <if menu.ACTION !="">
+        <assign subdisplay="false">
+    <else>
+        <assign subdisplay="true">
+    </if>
+</list>
+
+<script>
+    function setFrameSize() {
+        /* Width : Gestion de la presence ou non de sous-menus + marges */
+        <if subdisplay = "true">
+        var winW = (screenWidth) * 1 - 261;
+        <else>
+        var winW = (screenWidth) * 1;
+        </if>
+        document.getElementById('menu_management').style.width = winW + "px";
+        document.getElementById('menu_management').style.height = screenHeight - 70 + "px";
+    }
+</script>
+<style>
+#main_container {
+    overflow: hidden;
+}
+.conf-icons img{
+   -webkit-transition: all 0.5s ease;  
+    -moz-transition: all 0.5s ease;
+    -o-transition: all 0.5s ease;
+    -ms-transition: all 0.5s ease;
+    transition: all 0.5s ease;
+    opacity:0.6;
+}
+.conf-icons img:hover{
+    opacity:1;
+}
+</style>
+</head>
+
+<body onload="setFrameSize()" onresize="setFrameSize()">
+<div id="main_container" style="display: block">
+    <assign count=0> <if subdisplay=="true">
+
+    <div style="float: left; width: 260px; height:100%; overflow:scroll;">
+        <!-- Liste des sous-menus existants -->
+        <list SUBMENUS as submenus>
+        <if submenus.ACTION=="">
+        <div style="float: left; position: relative; top: 12px;" class="conf-icons">
+            <img src="images/toolbar/icn_wizard_edit.png" style="cursor: pointer;position:relative;top:-3px;padding:2px;"
+                onclick="manageSubmenus('${submenus.PARENTMENU}','${submenus.NAME}')"><br />
+            <img src="images/toolbar/icn_wizard_delete.png" style="cursor: pointer;position:relative;top:2px;padding:2px;"
+                onclick="deleteMenu('${submenus.NAME}')">
+        </div>
+        <table title="${submenus.CAPTION}" csCount="${count}" border="0" cellpadding="0" cellspacing="0"
+            id="table_${count}"  style="float: left; cursor: pointer; margin-top: 10px; height: 38px; width:210px;">
+            <tr>
+                <td id="${submenus.NAME}_center" class="centerOFF">
+                    <a href="javascript:openSubs(this,'${count}');" id="menu_${count}" csCount="${count}" csState="close" csAction="${submenus.ACTION}">${submenus.TITLE}&nbsp;&nbsp;</a>
+                </td>
+                <td id="${submenus.NAME}_right" class="rightOFF">
+                    <img src="apps/ihm/images/arrow_sub.gif" style="position: relative; left: -5px;" id="arrowicon_${count}">
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2">
+                    <iframe style="display:block;width:240px;height:0px;" frameborder="0" id="sub_iframe_${count}"
+                            src="GetRecords?Template=apps/ihm/templates/submenu_children.htm&MenuName=${submenus.NAME}&Mode=CONF&iFrameID=${count}"
+                            csRequested="false" src="" class="sub-iframe">
+                    </iframe>
+                </td>
+            </tr>
+        </table>
+        <div style="width:210px;display:block;"><br/><br/><br/></div>
+        <else>
+        <div style="float: left; position: relative; top: 12px;" class="conf-icons">
+            <img src="images/toolbar/icn_wizard_edit.png" style="cursor: pointer;padding:2px;"
+                onclick="manageSubmenus('${submenus.PARENTMENU}','${submenus.NAME}')"><br />
+            <img src="images/toolbar/icn_wizard_delete.png" style="cursor: pointer;padding:2px;"
+                onclick="window.parent.deleteMenu('${submenus.NAME}')">
+        </div>
+        <table title="${submenus.CAPTION}" csCount="${count}" id="table_${count}" 
+               style="float: left; cursor: pointer; margin-top: 10px; height: 38px; width: 230px;"
+               border="0" cellpadding="0" cellspacing="0">
+            <tr>
+                <td id="${submenus.NAME}_center" class="centerOFF">
+                    <a href="#" onClick="doAction(this);" csTarget="menu_management" csAction="${submenus.ACTION}">${submenus.TITLE}&nbsp;&nbsp;</a>
+                </td>
+                <td id="${submenus.NAME}_right" class="rightOFF"></td>
+            </tr>
+        </table>
+        <div style="width:210px;display:block;"><br/><br/><br/></div>
+        </if>
+        <assign count=count+ 1>
+    	</list>
+
+        <!-- Création d'un nouveau sous-menu -->
+        <div style="float: left; padding:2px;" class="conf-icons">
+            <img src="images/toolbar/icn_wizard_create.png"
+                style="cursor: pointer; float: left; position: relative; top: 19px;"
+                onclick="manageMenu('${MenuName}','${MenuName}_SUB${count}','false')">
+        </div>
+        <table csCount="${count}" id="table_${count}" csAction=""
+               style="float: left; cursor: pointer; margin-top: 10px;"
+               border="0" cellpadding="0" cellspacing="0">
+            <tr>
+                <td id="newmenucreation_center">
+                    <a href="#" onclick="manageMenu('${MenuName}','${MenuName}_SUB${count}','false')">${tr.createMenu}&nbsp;&nbsp;</a>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <iframe frameborder="0"
+                            id="sub_iframe_${count}"
+                            src="UserMenus?Template=apps/ihm/templates/submenu_children.htm&UseFM=yes&Mode=${Mode}"
+                            csRequested="false" src="" class="sub-iframe">
+                    </iframe>
+                </td>
+            </tr>
+        </table>
+    </div>
+    </if> <!-- Cadre de création / modification d'un menu -->
+    <div style="float: left;width:calc(100% - 300px);">
+        <iframe name="menu_management" id="menu_management" frameborder="0" framespacing="0" zzzzonload='javascript:resizeIframe(this);'
+                src="GetRecords?Template=apps/ihm/templates/menuManage_form.htm&AppName=${AppName}&MenuName=${MenuName}&ParentMenu=${ParentMenu}&Mode=${Mode}"></iframe>
+    </div>
+</div>
+<script>
+    setFrameSize();
+</script>
+</body>
+</html>

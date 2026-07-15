@@ -1,0 +1,294 @@
+<html>
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.14 $ -->
+<title> ${tr.EverSuite}</title>
+   <link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+ <link rel="stylesheet" type="text/css" href="apps/core/css/filingPlan/default.css" />
+
+
+	<script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script>
+	<script type="text/javascript" src="ShowPage?Template=apps/core/scripts/filingPlan/contextMenuConsultTree.js"></script>
+	<script type="text/javascript" src="apps/core/scripts/filingPlan/PagingTreeLoader.js"></script>
+	<script type="text/javascript" src="ShowPage?Template=scripts/xmlextras.js"></script>
+    <script type="text/javascript" src="apps/core/scripts/filingPlan/sqlChooser.js"></script>
+    <script type="text/javascript" src="apps/core/scripts/filingPlan/tools.js"></script>
+    <script type="text/javascript" src="apps/core/scripts/filingPlan/actions.js"></script>
+
+	<script type="text/javascript">
+	
+	var trSQLPlans = "${tr.SQLPlans}";
+	var trSelectAnSQLPlan = "${tr.SelectAnSQLPlan}";
+	var trChooseAnSQLPlan = "${tr.ChooseAnSQLPlan}";
+	var trOk = "${tr.OK}";
+	var trCancel = "${tr.Cancel}";
+	var trYouDontHaveRightsOnAnyTable = "${tr.YouDontHaveRightsOnAnyTableOrNoSQLPlansHasBeenAdded}";
+	
+	 var trFirst ="${tr.FirstPage}";
+	 var trLast ="${tr.LastPage}";
+	 var trNext="${tr.NextPage}";
+	 var trPrevious ="${tr.PreviousPage}";
+	 
+	var FPLevelID="${FPLevelID}";
+	if(FPLevelID!=""){
+	    var LevelVariables = "${LevelVariables}";
+        var isConsultLevel = true;
+        var WHERE = "${WHERE}";
+	}    
+	
+	var tree, root;
+	var Tree = Ext.tree;
+	var loader;
+	
+	var treeLoaderParam;
+	Ext.BLANK_IMAGE_URL = "apps/core/scripts/lib/ext-3.4.0/resources/images/default/s.gif";
+
+    Ext.onReady(function(){
+		Ext.QuickTips.init();
+		
+		var rootLoader = new Ext.ux.tree.PagingTreeLoader({
+	                    			dataUrl:'FPlanUtilities?FPLevelID='+FPLevelID,
+	                    			baseParams:{},
+	                    			clearOnLoad:true,
+	                    			pageSize:50, //the count of the childnode to show every time,default 50
+									enableTextPaging:true, //whether to show the pagination's text
+									pagingModel:'remote' //local means client paging ,remote means server paging,default local
+	                    			
+	                    		    //createNode: onCreateNode
+	                    			});
+	   rootLoader.on("beforeload",function(treeLoader,node){
+	   					onCreateNode(node);
+	   					treeLoaderParam = treeLoader;
+	   					treeLoader.baseParams.Key = "";
+	   					treeLoader.baseParams.WHERE = "";
+	   					treeLoader.baseParams.PARAMS = "";
+	   					treeLoader.baseParams.LABEL = "";
+	   					treeLoader.baseParams.DBName = "";
+					  	   treeLoader.baseParams.TableName = "";
+                        treeLoader.baseParams.SUB_REPOSITORY_URI = "";
+                        treeLoader.baseParams.TYPE = "";
+
+					  	
+					    if(node.attributes.key){
+					   		treeLoader.baseParams.Key = node.attributes.key;
+					    }
+					    
+					    if( isConsultLevel){
+                            treeLoader.baseParams.IsConsultLevel = true;
+                            treeLoader.baseParams.LevelVariables = LevelVariables;
+                            treeLoader.baseParams.srvAction = "getNodeInTree";
+                            treeLoader.baseParams.WHERE = WHERE
+                            isConsultLevel = false;
+                        }else{
+                            treeLoader.baseParams.IsConsultLevel = false;
+                             treeLoader.baseParams.srvAction = "getFilingPlan";
+                             if(node.attributes.WHERE){
+                                treeLoader.baseParams.WHERE = unescape(node.attributes.WHERE);
+                             }
+                        }
+                        
+						treeLoader.baseParams.ParentID = node.attributes.PARENTID;
+					  	treeLoader.baseParams.TreeCode = unescape(node.attributes.CODE);
+					 	treeLoader.baseParams.TypeID = node.attributes.TYPEID;
+					 	
+					  	
+					  	if(node.attributes.PARAMS){
+					  		treeLoader.baseParams.PARAMS = unescape(node.attributes.PARAMS);
+					  	}
+					  	if(node.attributes.LABEL){
+					  		treeLoader.baseParams.LABEL = unescape(node.attributes.LABEL);
+					  	}
+					  	if(node.attributes.DBNAME){
+					  		treeLoader.baseParams.DBName = node.attributes.DBNAME;
+					  		treeLoader.baseParams.TableName = node.attributes.TABLENAME;
+					  	}
+					  	
+					  	if(node.attributes.SUB_REPOSITORY_URI){
+					  		treeLoader.baseParams.SUB_REPOSITORY_URI = node.attributes.SUB_REPOSITORY_URI;
+					  	}
+					  	
+					  	if(node.attributes.TYPE){
+					  		treeLoader.baseParams.TYPE = node.attributes.TYPE;
+					  	}
+					  	
+					  	if(node.attributes.DISTINCTFields){
+					  		treeLoader.baseParams.DISTINCTFields = node.attributes.DISTINCTFields;
+					  		treeLoader.baseParams.DISTINCTValues = node.attributes.DISTINCTValues;
+					  	}
+
+					  	
+					  	//treeLoader.baseParams.ParentTags = getRecursiveParentsTag(node);				  
+					  },this);
+	  
+	  rootLoader.on("loadexception",function(treeLoader,node, response){
+						if(response.responseText){
+                           alert("${tr.ErrorWhileLoadingTree.Reason:} " + response.responseText);
+                        }else{
+                          alert("${tr.ErrorWhileLoadingTree}");
+                        }     
+    					return true;
+						  
+					  },this);
+					  
+
+		tree=new Tree.TreePanel( {
+			region:'west',
+			id:'dbTree',
+			title:'${tr.DynamicFilingPlan}',
+			split:true,
+			width: 400,
+			minSize: 175,
+			maxSize: 400,
+			collapsible: true,
+			margins:'0 0 0 5',	             
+			// these are the config options for the tree itself				
+			autoScroll:true,
+			animate:true,
+			enableDD:false,
+			containerScroll: true, 
+			root: new Tree.AsyncTreeNode({ //create the root of the tree
+                        text:'${tr.DynamicFilingPlan}', 
+                        draggable: false, 
+                        id: "0",
+                        key: "0",
+						expanded:true,
+						iconCls: 'icon_ListPlans',
+						TYPE:'TREE',
+						CODE:'',
+                        loader: rootLoader,
+                        uiProvider: Ext.tree.customNodeUI
+            }),
+            listeners: {
+							click: onnodeClick
+			},
+			plugins: [
+                		new Ext.ux.ContextMenuTree(),
+                		new Ext.ux.tree.TreeNodeMouseoverPlugin()//must use the plugin 
+                	  ]
+			
+			});
+         
+
+
+        viewport = new Ext.Viewport({
+            layout:'border',
+            items:[
+				tree,
+				new Ext.Panel({
+					id:'centerPanel',
+					region:'center',
+					deferredRender:false,
+					html:"<iframe id='ds_container' name='ds_container' src='' noresize scrolling=no  width='100%' height='100%'  frameborder=0 />"
+				}),
+				new Ext.Toolbar({ // raw
+                    id:'tbr',
+                    region:'north',
+                    items:[
+				                new Ext.Toolbar.Button({
+					            text: '${tr.Refresh}',
+								id:'btn_refresh',
+					            handler: function (){document.location.reload()},
+					            tooltip: {text:'${tr.Refresh}', autoHide:true},
+					            iconCls: 'icon_refresh' 
+					        })
+
+					]})
+            ]
+		});
+	
+	     
+	})
+	
+function getRootNode(node){
+	if(node.attributes.TYPE == "ROOT"){
+		return node;
+	}else if(node.parentNode){
+		getRootNode(node.parentNode);
+	
+	}
+
+}
+function onnodeClick(node) {
+	var type=node.attributes.TYPE;
+	var template=node.attributes.TEMPLATE;
+	if(template){
+		window.open(template,"ds_container");
+	}else{
+		if(type == "SQL"){
+			if(node.attributes.childrenSQL){
+				//should open a template for the distinct records
+			} else{
+				var dbname = node.attributes.DBNAME;
+			    var tbname = node.attributes.TABLENAME;
+			    var code = node.attributes.key;
+			    var profileuri = "";
+			    if(node.attributes.PROFILEURI){
+			    	profileuri = node.attributes.PROFILEURI;
+			    }
+				var url = "ShowPage?Template=Templates/Records/frmRecord.htm&DBName="+dbname+"&TableName="+tbname+"&Code="+code+"&UseFM=yes&ContextParams=R.ProfileURI="+profileuri+";R.VIEW_TLB.ADDON=ShowPage?Template=apps/core/templates/addons/addon_csfplanConsultRecord.htm&UseFM=yes";
+			    window.open(url,"ds_container");
+			}
+		   
+		} else if(type == "DOCSQL"){
+			label = node.text;
+			ext = label.substring(label.lastIndexOf(".") +1, label.length );
+			url = _getStandardURL(ext, node.attributes.DOCURI);
+			var width = screen.width-10;
+		    var height = screen.height-35;
+		    window.open(url,'_blank','left=0,top=0,width='+width+',height='+height+',toolbar=no,menubar=yes,status=yes,resizable=yes');
+		    
+		}
+		else if(type == "VIRTUAL_FILE"){
+            if ( node.attributes.FILE_URI ) {
+                var url = "AisManager?Action=ViewDoc&VisuMode=Direct&Location=" + node.attributes.FILE_URI;
+                window.open(url,"ds_container");
+			}
+		}
+		else if(type == "LDAP"){
+			var sDN = node.attributes.DN;
+		    var sFilter = node.attributes.FILTER;
+		    var code = node.attributes.TYPEID;
+		    var ldapParams = "";
+		    var childrensldap = node.parentNode.attributes.childrenLDAP;
+			if(childrensldap){
+				for(var i=0; i<childrensldap.length; i++){
+					var child = childrensldap[i];
+					if(child.code == node.attributes.CODE){
+					 ldapParams= node.parentNode.attributes.PARAMS;
+					 break;
+					}
+				}
+			}
+			var url = "FPlanUtilities?Template=apps/core/templates/filingPlan/LdapViewDN.htm&srvAction=getLdapValues&Key="+code+"&LdapDN="+sDN+"&LdapFilter="+sFilter+"&UseFM=yes&PARAMS="+escape(ldapParams);
+		    window.open(url,"ds_container");
+		}
+	}
+	
+}
+
+/*function getRecursiveParentsTag(node){
+	var tags = "";
+	if(node.attributes.TYPE == "TAG"){
+		
+		tags += node.text;
+		var parentNode = node.parentNode;
+		if(tags.length >0 ){
+			tags += ",";
+		}
+		tags += getRecursiveParentsTag(parentNode);
+		
+	}
+	return tags;
+}*/
+
+	
+
+</script>
+
+
+</head>
+<body >
+ </body>
+</html>

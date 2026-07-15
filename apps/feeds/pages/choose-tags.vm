@@ -1,0 +1,126 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+
+#set($cn = ${app.getProperty("ContextName")}) 
+#set ($channel = $cm.getChannel($req.getParameter("link")))
+
+<title>Choose Channel Tags</title>
+<link rel="stylesheet" type="text/css" href="../css/default.css">
+<style>
+  .label { width: 150px; float: left; }
+  .value { width: 300px;  }
+  .term  { width: 250px; float: left; }
+  .count { width: 50px;  }
+  .selected { background-color: #ccc; }
+  div {margin-top: 2px}
+</style>
+<script type="text/javascript" src="$cn/scripts/dynamic.js"></script>
+<script>
+function init() {
+  document.getElementById("digestMode").value = $F("hid-digestMode");
+  showHideDigestDiv();
+}
+
+function showHideDigestDiv() {
+  var elt = document.getElementById("byMail");
+  var div = document.getElementById("digest");
+  if (elt.checked) {
+    div.style.display = "";
+  } else {
+    div.style.display = "none";
+  }
+}
+
+function setByMail() {
+  var elt = document.getElementById("byMail");
+  var hid = document.getElementById("hid-byMail");
+  if (elt.checked) {
+    hid.value = "1";
+  } else {
+    hid.value = "0";
+  }
+}
+
+
+</script>
+</head>
+<body onload="init()">
+<h1>Choose Channel Tags</h1>
+
+#set($desc = "") 
+#set($procRate = "60") 
+#set($isNewChannel = "true") 
+#set($tags = "")
+#set($byMail = 0)
+#set($digestMode = 0)
+#set($digestRate = 1)
+
+#if ($channel)
+  #set($desc = ${channel.desc}) 
+  #set($procRate = ${channel.procRate}) 
+  #set($isNewChannel = "false") 
+  #set($tags = ${channel.tags}) 
+  #set($uc = ${ucm.getCurrentUserChannel($channel.id)})
+  #if ($uc) 
+    #set($byMail = ${uc.byMail}) 
+    #set($digestMode = ${uc.digestMode}) 
+    #set($digestRate = ${uc.digestRate}) 
+  #end
+#end
+
+<form method="post" action="../pages/addChannel.jsp" onsubmit="setByMail()">
+<input name="isNewChannel" type="hidden" value="$isNewChannel" />
+<input id="hid-digestMode" type="hidden" value="$digestMode" />
+<input id="hid-byMail" name="byMail" type="hidden" value="$byMail" />
+
+<div><span class="label">Link</span><input id="link" name="link" type="text" size="50" value="$req.getParameter('link')" /></div>
+<div><span class="label">Site URL</span><input id="url" name="url" type="text" size="50" value="$req.getParameter('url')" /></div>
+<div><span class="label">Title</span><input id="title" name="title" type="text" size="50" value="$req.getParameter('title')" /></div>
+<div><span class="label">Type</span><input id="type" name="type" type="text" size="50" value="$req.getParameter('type')" /></div>
+<div><span class="label">Description</span><textarea id="desc" name="desc" cols="50" rows="4">$desc</textarea></div>
+<p />
+<div><span class="label">Parsing Rate</span><input id="procRate" name="procRate" type="text" size="10" value="$procRate" /><span style="font-size: 80%"> (in minutes)</span></div>
+<div><span class="label">Tags</span>
+<div style="display: inline;">
+<script>
+  Dynamic.require('$cn/scripts/ajax/prototype.js');
+  Dynamic.require('$cn/scripts/scriptaculous/scriptaculous.js');
+</script>
+<div><input id="tags" name="tags" type="text" autocomplete="off" style="width: 350px" value="$tags" /></div>
+<div id="tags-auto-complete" style="border:1px solid silver; background-color:white;"></div>
+
+<script type="text/javascript" language="javascript" charset="utf-8">
+// <![CDATA[
+  new Ajax.Autocompleter('tags','tags-auto-complete','getIndexContent.jsp?IndexName=FeedServerChannels&FieldName=CH_TAGS&TFN=tags', {select:'term', tokens: [',', ' ']});
+// ]]>
+</script>
+
+
+<p />
+<div><span class="label">Conservation</span><input id="conserv" name="conserv" type="text" size="10" value="10" /><span style="font-size: 80%"> (in days)</span></div>
+<div><span class="label">Template</span><input id="template" name="template" type="text" size="50" value="" /></div>
+<p />
+
+<div><span class="label">By Mail</span><input id="byMail" type="checkbox" #if ($byMail == 1)checked="checked" #end value="${byMail}" onclick="showHideDigestDiv()" /></div>
+
+<div id="digest">
+<div><span class="label">Digest Mode</span> 
+<select id="digestMode" name="digestMode">
+  <option value="0" selected="selected"></option>
+  <option value="1">One Mail by Channel</option>
+  <option value="2">One Mail for all Channels</option>
+</select>
+</div>
+<div>
+  <span class="label">Digest Rate</span><input id="digestRate" name="digestRate" type="text" value="${digestRate}" /><span style="font-size: 80%"> (in hours)</span>
+</div>
+
+</div>
+<p></p>
+<div><input type="submit" value="submit" /></div>
+</form>
+$cm.close();
+$ucm.close();
+</body>
+</html>

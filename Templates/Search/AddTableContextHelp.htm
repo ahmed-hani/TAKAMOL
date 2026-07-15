@@ -1,0 +1,151 @@
+<html>
+  <head>
+  <!-- Version : $Revision: 1.7.2.2 $ -->
+  <!-- Template : ${Template} -->
+  <title>${tr.EverSuite} - ${tr.InsertContextHelp}</title>
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+  
+  <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}">
+  <script type="text/javascript" src="scripts/xmlextras.js"></script>
+<!--
+<params>
+  <param>
+    <DBName>dPortal</DBName>
+    <TableName>CSNEWDICO</TableName>
+    <ProfileURI></ProfileURI>
+    <ProfileContext></ProfileContext>
+    <Mode>insert</Mode>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+  </param>
+  <if editMode = "UPDATE">
+  <param>
+    <DBName>dPortal</DBName>
+    <TableName>CSNEWDICO</TableName>
+    <command>Select * FROM CSNEWDICO WHERE KEYWORD = '${DBName}_${TableName}_${ContextMode}_contexthelp'</command>
+    <rs>record</rs>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+  </param>
+  </if>
+</params>
+-->
+  <script>
+
+  function insertDico(){
+    document.getElementById('content').style.display = "none";
+    document.getElementById('wait').style.display = "block";
+    
+    var keyword    = document.getElementById("KEYWORD").value;
+    var zLangValue = document.getElementById("lang").value;
+		
+    var xmlModify = '<?xml version="1.0"?>\n'
+                    +'<methodCall>\n'
+                    +'<methodName>INSERTDATA</methodName>\n'
+                    +'  <'+'params>\n'
+                    +'    <param>\n'
+                    +'      <value>\n'
+                    +'      <struct>\n'
+                    +'        <member>\n'
+                    +'          <name>Data</name>\n'
+                    +'          <value><string><![CDATA[\n'
+                    +'<CSNEWDICO>\n'
+                    +'  <record UniqueKeyValue="<if record>${record[0].DKEY}</if>">\n'
+                    +'    <APPLIC>es</APPLIC>\n'
+                    +'    <KEYWORD>[[[[[['+ keyword +']]]]]]</KEYWORD>\n'
+                    +'    <${se.language}>[[[[[['+ zLangValue +']]]]]]</${se.language}>\n'
+                    +'   </record>\n'
+                    +'</CSNEWDICO>\n'
+                    +'          ]]></string></value>\n'
+                    +'        </member>\n'
+                    +'        <member>\n'
+                    +'          <name>TableName</name>\n'
+                    +'	        <value><string>CSNEWDICO</string></value>\n'
+                    +'        </member>\n'
+                    +'        <member>\n'
+                    +'          <name>DBName</name>\n'
+                    +'          <value><string>dPortal</string></value>\n'
+                    +'        </member>\n'
+                    +'      </struct>\n'
+                    +'	    </value>\n'
+                    +'    </param>\n'
+                    +'  </params>\n'
+                    +'</methodCall>\n';
+    var xmlHttp = XmlHttp.create();
+    var servlet="Modify?";
+    
+    xmlHttp.open('POST', servlet + 'DBName=dPortal&Mode=${editMode}&TableName=CSNEWDICO' , false);
+    xmlHttp.setRequestHeader('charset', 'UTF-8');
+    xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+    
+    xmlHttp.send(xmlModify);
+    var responseText = xmlHttp.responseText;
+    if (responseText.substr(0, 2) == 'OK' || responseText.substr(0, 6) == 'NewKey') {
+      reloadDico('Reload?Object=Dico');      
+    } else {
+      document.write(responseText);
+    }
+    window.opener.location.reload();
+    window.close();
+}
+
+  var xmlHttpTmp = XmlHttp.create();
+  function reloadDico(sURL,data, role) {
+    xmlHttpTmp.open('POST', sURL , false);
+    xmlHttpTmp.setRequestHeader('charset', 'UTF-8');
+    xmlHttpTmp.setRequestHeader('RequestType', 'XmlHttpStream');
+    if (data) {
+      xmlHttpTmp.send(data);
+    } else {
+      xmlHttpTmp.send('');
+    }
+    var responseText = xmlHttpTmp.responseText;
+    return responseText;
+  }
+  </script>
+</head>
+<body>
+<div id="content" style="display:block"> 
+  <input type="hidden" size="60" id="KEYWORD" name="KEYWORD" value="${DBName}_${TableName}_${ContextMode}_contexthelp">
+  <div style="color:#515151;font-size:11px;font-style:italic;position:relative;float:right;margin-right:20px">
+    ${tr.DBName}&nbsp;:&nbsp;<b>${DBName}</b><br />
+    ${tr.TableName}&nbsp;:&nbsp;<b>${TableName}</b><br />
+    ${tr.Mode}&nbsp;:&nbsp;<b>${ContextMode}</b><br />
+  </div>
+  <center>
+  <table border="0" cellpadding="0" cellspacing="0" width="500px" style="margin-top:50px" class="tablecontainer">
+    <tr>
+      <th class="frameheader">
+	      <h1>${tr.EnterYourContextHelp}</h1>
+      </th>
+    </tr>
+    <tr>
+    <td align="center">
+      <br />
+      <textarea type="text" cols="45" rows="5" id="lang" name="lang"><assign text = "${tr.${DBName}_${TableName}_${ContextMode}_contexthelp}"><if text != "${DBName}_${TableName}_${ContextMode}_contexthelp">${text}</if></textarea>
+      <br /><br />
+      <i>${tr.HTMLisAllowed}</i>
+      <br /><br />
+      <table cellpadding="10">
+        <tr>
+          <td>
+                <a class="button" border="0" href="#" onclick="insertDico();"><span>${tr.Save}</span></a>      
+          </td>
+          <td>
+	           <a class="button" border="0" href="#" onclick="window.close();" style="background-color:#99999a;"><span>${tr.Cancel}</span></a>     
+          </td>
+        </tr>
+      </table>  
+    </td>
+    </tr>
+  </table>
+  <br />
+</center>
+</div>
+<div id="wait" style="display:none">
+  <center>
+    <img src="images/loading.gif" style="margin-top:90px">
+  </center>
+</div>
+</body>
+</html>

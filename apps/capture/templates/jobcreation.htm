@@ -1,0 +1,825 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+  <HEAD>
+    <!-- Version : $Revision: 1.44 $ -->
+    <!-- Template : ${Template} -->
+    
+    <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+    <link rel="stylesheet" type="text/css" href="apps/capture/css/capture.css" />
+    <TITLE>${tr.ES-Capture}</TITLE>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=../scripts/xmlextras.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=/apps/capture/scripts/common.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=/apps/capture/scripts/jobcreation.js"></SCRIPT>
+    <SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?Template=/apps/capture/scripts/header.js&ContentType=text/javascript&UseFM=yes"></SCRIPT>
+    <style>
+      .dialogBox{
+         display:none;
+         background: #ffffff;
+         position:fixed;
+         z-index:100;
+         left:25%;
+         top:10%;
+         width:50%;
+         min-width:400px;
+      }
+      .dialogBoxBg{
+         display:none;
+         position:fixed;
+         z-index:99;
+         left:0;
+         top:0;
+         width:100%;
+         height:100%;
+         opacity:0.7;
+         background: #ffffff;
+      }
+      .stepDTUPropHeader{
+        background: #ffffff;
+        height:30px;
+        padding-left:10px;
+        -webkit-border-radius: 5px;
+        -moz-border-radius: 5px;
+        border-radius: 5px;
+      }
+      .stepDTUPropInner{
+      }
+      .stepDTUPropContainer{
+        background: #ffff;
+        -webkit-border-radius: 5px;
+        -moz-border-radius: 5px;
+        border-radius: 5px;
+        -webkit-box-shadow: 0px 0px 8px rgba(20, 20, 20, 0.75);
+        -moz-box-shadow:    0px 0px 8px rgba(20, 20, 20, 0.75);
+        box-shadow:         0px 0px 8px rgba(20, 20, 20, 0.75);
+        height:auto;
+        max-height:700px;
+        min-height:200px;
+        width:100%;
+        min-width:400px;
+        padding-bottom:20px;
+      }
+    </style>
+  </HEAD>
+
+<!-- 
+<Job>
+    <ValidationMessage />
+    <Modified>false</Modified>
+    <Properties>
+        <Name Label="Cpt_AttrName" Display="edit">Scan wait</Name>
+        <Description Label="Cpt_AttrDescription" Display="edit">Click to add a description...</Description>
+        <StartPriority Label="Launch priority:" Display="edit">0</StartPriority>
+        <ThreadPriority Label="Run priority:" Possible="1|2|3|4|5|6|7|8|9|10" Display="combo">5</ThreadPriority>
+    </Properties>
+    <Steps>
+        <Step>
+            <Index>0</Index>
+            <ValidationMessage />
+            <Properties>
+                <Name Label="Cpt_AttrName" Display="edit">Wait</Name>
+                <StopOnError Label="Stop the job if error" Display="check">true</StopOnError>
+                <DeleteInputOnSuccess Label="Delete input Dataset if success" Display="check">false</DeleteInputOnSuccess>
+                <DeleteOutputOnError Label="Delete output Dataset if error" Display="check">false</DeleteOutputOnError>
+            </Properties>
+            <Input>
+                <Dataset>
+                    <Name>ScanWait</Name>
+                    <ClassName>es.cls.dts.dataset.impl.DSWait</ClassName>
+                    <ValidationMessage />
+                    <Properties>
+                        <URI Label="Cpt_AttrURI" Display="edit">D:\data\ES-SCP</URI>
+                    </Properties>
+                    <PossibleTypes>
+                        <Type Name="ScanWait" Class="es.cls.dts.dataset.impl.DSWait" />
+                        <Type Name="PreIndexingWait" Class="es.cls.dts.dataset.impl.DSPreIndexingWait" />
+                        <Type Name="Batch SCP" Class="es.cls.dts.dataset.impl.DSESSCPBatch" />
+                        <Type Name="ZIP" Class="es.cls.dts.dataset.impl.DSZIP" />
+                        <Type Name="ES-Lad" Class="es.cls.dts.dataset.impl.DSESLad" />
+                        <Type Name="ExcelSimple" Class="es.cls.dts.dataset.impl.DSExcelSimple" />
+                        <Type Name="ES-Rad" Class="es.cls.dts.dataset.impl.DSESRad" />
+                        <Type Name="Pivot" Class="es.cls.dts.dataset.impl.DSPivot" />
+                    </PossibleTypes>
+                </Dataset>
+            </Input>
+            <DTU>
+                <Name>Wait</Name>
+                <ClassName>es.cls.dts.dtu.impl.DTUWait</ClassName>
+                <ValidationMessage />
+                <Properties>
+                    <DefDBName Label="Cpt_AttrDefDBName" Display="edit"></DefDBName>
+                    <DefTableName Label="Cpt_AttrDefTableName" Display="edit"></DefTableName>
+                    <DefProfileName Label="Cpt_AttrDefProfileName" Display="edit"></DefProfileName>
+                </Properties>
+                <PossibleTypes>
+                    <Type Name="Wait" Class="es.cls.dts.dtu.impl.DTUWait" />
+                </PossibleTypes>
+            </DTU>
+            <Output>
+                <Dataset>
+                    <Name>Batch SCP</Name>
+                    <ClassName>es.cls.dts.dataset.impl.DSESSCPBatch</ClassName>
+                    <ValidationMessage />
+                    <Properties>
+                        <URI Label="Cpt_AttrURI" Display="edit"></URI>
+                    </Properties>
+                    <PossibleTypes>
+                        <Type Name="Batch SCP" Class="es.cls.dts.dataset.impl.DSESSCPBatch" />
+                    </PossibleTypes>
+                </Dataset>
+            </Output>
+        </Step>
+    </Steps>
+</Job>
+-->
+  <BODY onLoad="">
+      
+  <if !FMRoot.CaptureResult>
+    <div align="center" class="fontred">${tr.EmptyResultSet}</div>
+  <else>
+      <if FMRoot.CaptureResult.ResultCode._text != "0">
+        <div align="center" class="fontred">${tr.Action}: ${FMRoot.CaptureResult.Action._text}</div>
+        <div align="center" class="fontred">${tr.Command}: ${FMRoot.CaptureResult.Cmd._text}</div>
+        <div align="center" class="fontred">${ResultCode}: ${FMRoot.CaptureResult.ResultCode._text}</div>
+        <div align="center" class="fontred">${tr.Message}: ${FMRoot.CaptureResult.ResultMsg._text}</div>
+      <else>
+      <assign JOB = FMRoot.CaptureResult.Job>
+  
+        <if JOB.ValidationMessage._Text != "">
+            <div align="center" class="fontred">${JOB.ValidationMessage._Text}</div>
+        </if>
+
+                    <!--------------------------- Job -->
+
+			        <table border="0" width="100%">
+        <call SetSUFFIX( "", "" )>
+			          <tr>
+			            <td width="150px">
+			              <!-- **
+			                   **** Job Property ****
+			                   ** -->
+			              <!------------------------------------------------------------------>
+			              <call DisplayPropertyButton( "Job", JOB.Properties.Name._text, SUFFIX )>
+			              <!------------------------------------------------------------------>
+			              <!------------------------------------------------------------------>
+			              <call DisplayDialog_JobProperties( JOB )>
+			              <!------------------------------------------------------------------>
+			            </td>
+			            <td align="right">
+            			<!-- bouton haut de page -->
+			            <div style="display:block" id="genButtonDisplayUp">
+			              <table border="0" cellpadding="5" cellspacing="0">
+			                <tr>
+			                  <td>
+			                    <div id="But_SaveJobDef_up" style=<if JOB.Modified._text == "true">"display:block;"<else>"display:none;"</if>>
+			                      <a class="button" id="buttonUp" style="float:right" border="0" href="#" onclick="fSaveCurrentJobDef()"><span><img src="icons/icon16/floppy.gif" border="0" class="icon">${tr.SaveCurrentJobDef}</span></a>
+			                    </div>
+			                  </td>
+			                  <td>
+			                    <a class="button" id="buttonExecUp" style="float:right" border="0" href="#" onclick="fTestJobAndLaunch()"><span><img src="icons/icon16/forward2.gif" border="0" class="icon">${tr.SimulateJobAndExecute}</span></a>
+			                  </td>
+			                </tr>
+			              </table>
+			            </div>
+			            <!-- fin -->
+			            </td>
+			          </tr>
+                      <tr>
+                        <td width="100%" align="left" colspan="10">
+                          <!------------------------------------------------------------------>
+                          <call DisplayInputText( JOB.Properties.@Display._text, "Job", "", "Description", JOB.Properties.Description._text, "", "", "fullWidth" )>
+                          <!------------------------------------------------------------------>
+                        </td>
+                      </tr>
+			        </table> 
+			        
+			        <table height="" border="0" cellpadding="0" cellspacing="0" width="100%">
+        <list JOB.Steps._children as step>
+        <call SetSUFFIX( step.Index._text, "" )>
+
+                      <!-------------- Step -->
+
+                      <if step.ValidationMessage._Text != "">
+                        <div align="center" class="fontred">${step.ValidationMessage._Text}</div>
+                      </if>
+              
+              
+                      <tr height="20px">
+                        <td colspan="10"><hr/></td>
+                      </tr>
+                      
+                        <!-- **
+                             **** Step Property ****
+                             ** -->
+                      <tr height="20px">
+                        <td colspan="10" align="center">
+                          <table border="0" cellpadding="0" cellspacing="0">
+                            <tr>
+                              <td width="100px">
+						        <!------------------------------------------------------------------>
+						        <call DisplayPropertyButton( "Step", step.Properties.Name._text, SUFFIX )>
+						        <!------------------------------------------------------------------>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                      
+                      <tr>
+                        <td colspan="10" align="center">
+				        <!------------------------------------------------------------------>
+				        <call DisplayDialog_StepProperties( step )>
+				        <!------------------------------------------------------------------>
+                        </td>
+                      </tr>
+                      
+                      
+                      <tr class="StepRow" style="vertical-align:top;">
+                
+                        <!-------- Input Dataset -->
+                        <td align="center" style="vertical-align:middle;">
+        <if step.Input.Dataset>
+                          <div class="Arrow" onClick="fInsertNewStep( '${step.Index._text}', 'BeforeInput' );" title="${tr.Cpt_ClickHereToInsertAStep}" onMouseOver="this.className = 'Arrow_over';" onMouseOut="this.className = 'Arrow';">&nbsp;</div>
+		  <if step_has_next>
+                          <br/>
+                          <div class="Cross" onClick="fDeleteStep( '${step.Index._text}', 'BeforeInput' );" title="${tr.Cpt_ClickHereToDeleteAStep}" onMouseOver="this.className = 'Cross_over';" onMouseOut="this.className = 'Cross';">&nbsp;</div>
+          </if>
+        </if>
+                        </td>
+                
+                        <td align="center" width="">
+        <if step.Input.Dataset>
+                          <br/>
+                              <!------------------------------------------------------------------>
+                              <call DisplayDataset( step, step.Input.Dataset, "In" )>
+                              <!------------------------------------------------------------------>
+        </if>
+                        </td>
+                
+                        <!-------- Data Transformation Unit -->
+                        <td align="center" style="vertical-align:middle;">
+        <if step.Input.Dataset>
+                          <div class="Arrow" onClick="fInsertNewStep( '${step.Index._text}', 'BeforeDTU' );" title="${tr.Cpt_ClickHereToInsertAStep}" onMouseOver="this.className = 'Arrow_over';" onMouseOut="this.className = 'Arrow';">&nbsp;</div>
+		  <if step_has_next>
+                          <br/>
+                          <div class="Cross" onClick="fDeleteStep( '${step.Index._text}', 'BeforeDTU' );" title="${tr.Cpt_ClickHereToDeleteAStep}" onMouseOver="this.className = 'Cross_over';" onMouseOut="this.className = 'Cross';">&nbsp;</div>
+          </if>
+        </if>
+                        </td>
+                        
+                        <td align="center" width="">
+                          <br/>
+                              <!------------------------------------------------------------------>
+                              <call DisplayDTU( step, step.DTU )>
+                              <!------------------------------------------------------------------>
+                        </td>
+
+                        
+                        <!-------- Output Dataset -->
+                        <td align="center" style="vertical-align:middle;">
+                          <div class="Arrow" onClick="fInsertNewStep( '${step.Index._text}', 'BeforeOutput' );" title="${tr.Cpt_ClickHereToInsertAStep}" onMouseOver="this.className = 'Arrow_over';" onMouseOut="this.className = 'Arrow';">&nbsp;</div>
+		  <if step_has_next>
+                          <br/>
+                          <div class="Cross" onClick="fDeleteStep( '${step.Index._text}', 'BeforeOutput' );" title="${tr.Cpt_ClickHereToDeleteAStep}" onMouseOver="this.className = 'Cross_over';" onMouseOut="this.className = 'Cross';">&nbsp;</div>
+          </if>
+                        </td>
+                        
+                        <td align="center" width="">
+                          <br/>
+                              <!------------------------------------------------------------------>
+                              <call DisplayDataset( step, step.Output.Dataset, "Out" )>
+                              <!------------------------------------------------------------------>
+                        </td>
+
+                        <td align="center" width="" style="vertical-align:middle;">
+                          <div class="Arrow" onClick="fInsertNewStep( '${step.Index._text}', 'AfterOutput' );" title="${tr.Cpt_ClickHereToInsertAStep}" onMouseOver="this.className = 'Arrow_over';" onMouseOut="this.className = 'Arrow';">&nbsp;</div>
+		  <if step_has_next>
+                          <br/>
+                          <div class="Cross" onClick="fDeleteStep( '${step.Index._text}', 'AfterOutput' );" title="${tr.Cpt_ClickHereToDeleteAStep}" onMouseOver="this.className = 'Cross_over';" onMouseOut="this.className = 'Cross';">&nbsp;</div>
+          </if>
+                        </td>
+              
+        </list>
+
+
+                      </tr>
+                      <tr height="20px">
+                        <td colspan="10"><hr/></td>
+                      </tr>
+        </table>
+        
+        
+        <table align="center" width="100%">
+                      <tr height="5px">
+                      </tr>
+                      <tr>
+                        <td align="right">
+<!-- bouton bas de page -->
+<div style="display:block" id="genButtonDisplayDown">
+                          <table border="0" cellpadding="5" cellspacing="0">
+                            <tr>
+                              <td>
+                                <div id="But_SaveJobDef_down" style=<if JOB.Modified._text == "true">"display:block;"<else>"display:none;"</if>>
+                                  <a class="button" id="buttonDown" style="float:right" border="0" href="#" onclick="fSaveCurrentJobDef()"><span><img src="icons/icon16/floppy.gif" border="0" class="icon">${tr.SaveCurrentJobDef}</span></a>
+                                </div>
+                              </td>
+                              <td>
+                                <a class="button" id="buttonExecDown" style="float:right" border="0" href="#" onclick="fTestJobAndLaunch()"><span><img src="icons/icon16/forward2.gif" border="0" class="icon">${tr.SimulateJobAndExecute}</span></a>
+                              </td>
+                            </tr>
+                          </table>
+</div>
+<div style="display:none" id="genButtonConfirm">
+  <img src="images/success.gif">&nbsp;${tr.JobSentForExecution} !
+</div>
+<!-- fin -->
+                        </td>
+                      </tr>
+        </table>
+
+      </if>
+  </if>
+  
+    <!-- ============================================================= -->
+    <!--                Form to reload itself                          -->
+    <!-- ============================================================= -->
+    <form id="Form_GetCurrentJob" name="Form_GetCurrentJob" method="POST" action="Capture" target="_self">
+      <input id="Action" name="Action" type="hidden" value="Build" />
+      <input id="Cmd" name="Cmd" type="hidden" value="GetCurrentJob" />
+      <input id="FM" name="FM" type="hidden" value="yes" />
+      <input id="Template" name="Template" type="hidden" value="/apps/capture/templates/jobcreation" />
+    </form>
+
+    <!-- ============================================================= -->
+    <!--                Form to insert a new step                      -->
+    <!-- ============================================================= -->
+    <form id="Form_InsertStep" name="Form_InsertStep" method="POST" action="Capture" target="_self">
+      <input id="Action" name="Action" type="hidden" value="Build" />
+      <input id="Cmd" name="Cmd" type="hidden" value="InsertStep" />
+      <input id="StepIndex" name="StepIndex" type="hidden" value="-1" />
+      <input id="Location" name="Location" type="hidden" value="Nowhere" />
+      <input id="FM" name="FM" type="hidden" value="yes" />
+      <input id="Template" name="Template" type="hidden" value="/apps/capture/templates/jobcreation" />
+    </form>
+
+    <!-- ============================================================= -->
+    <!--                Form to delete a step                          -->
+    <!-- ============================================================= -->
+    <form id="Form_DeleteStep" name="Form_DeleteStep" method="POST" action="Capture" target="_self">
+      <input id="Action" name="Action" type="hidden" value="Build" />
+      <input id="Cmd" name="Cmd" type="hidden" value="DeleteStep" />
+      <input id="StepIndex" name="StepIndex" type="hidden" value="-1" />
+      <input id="Location" name="Location" type="hidden" value="Nowhere" />
+      <input id="FM" name="FM" type="hidden" value="yes" />
+      <input id="Template" name="Template" type="hidden" value="/apps/capture/templates/jobcreation" />
+    </form>
+
+  </BODY>
+</HTML>
+
+
+
+<function DisplayPropertyButton( owner, tag_value, suffix )>
+
+  <assign DIALOGID = "Dialog_" + owner + "Properties" + suffix>
+  <assign BUTTONID = "Button_" + DIALOGID>
+  <assign DISPID = "Disp_" + owner + "Name" + suffix>
+  <assign DIVDISPID = "Div" + DISPID>
+  <assign INPUTID = "Input_" + owner + "Name" + suffix>
+  <assign DIVINPUTID = "Div" + INPUTID>
+  
+            <input type="button" id="${BUTTONID}"
+                    style="cursor:pointer;color:#FFFFFF;background-color:#99999a;font-size:12px;display:block;border-width:0px;width:200px;"
+                    value="${tag_value}" 
+                    onClick="
+                        if (IsWindowOpen('${DIALOGID}')) {
+                        	fCloseWindow('${DIALOGID}');
+		                }
+		                else {
+                            fOpenWindow('${DIALOGID}'); 
+                            getElementById('${DIVDISPID}').style.display='none';
+                            getElementById('${DIVINPUTID}').style.display='block';
+                            getElementById('${INPUTID}').focus();
+		                }
+		             "/>
+</function>
+
+
+
+<function DisplayDTU( step, dtu )>
+    <call SetSUFFIX( step.Index._text, "" )>
+    
+    <assign DIALOGID = "Dialog_DTUProperties" + SUFFIX>
+    
+    <assign MSG_TITLE = "${tr.Cpt_DataTransformationUnit}">
+    <if dtu.Name._text == "" || dtu.ClassName._text == "">
+        <assign IMG_CLASS = "DTU_Grey">
+        <assign DISPLAY = "none">
+    <else>
+        <if dtu.ValidationMessage._plaintext?length == 0>
+            <assign IMG_CLASS = "DTU_Blue">
+        <else>
+            <assign IMG_CLASS = "DTU_Blue_Error">
+            <assign MSG_TITLE = dtu.ValidationMessage._plaintext>
+        </if>
+        <assign DISPLAY = "block">
+    </if>
+    
+                <div class="${IMG_CLASS}" id="Img_DTU${SUFFIX}" title="${MSG_TITLE}">
+                  <div align="left" class="Label_Name" id="Div_Name${SUFFIX}" style="display:block;">${dtu.Name._text}&nbsp;</div>
+                  <table border="0" class="Tlb_Icons">
+                    <tr>
+                      <td width="17px" align="center">
+                          <div id="TlbBut_Attrs${SUFFIX}" class="TlbBut_Attrs" style="display:${DISPLAY};" title="${tr.Cpt_ChangeDTUAttrs}"
+                                    onClick="if (IsWindowOpen('${DIALOGID}')) {fCloseWindow('${DIALOGID}');} else {fOpenWindow('${DIALOGID}');}"
+                          >&nbsp;</div>
+                      </td>    
+    
+    <if ! dtu.PossibleTypes._children>
+        <assign DISPLAY = "none">
+    <else>
+        <assign DISPLAY = "block">
+    </if>
+    <assign MENUID = "CtxMnu_DTU" + SUFFIX>
+    
+                      <td width="17px" align="center">
+                          <div id="TlbBut_Types${SUFFIX}" class="TlbBut_Types" style="display:${DISPLAY};" title="${tr.Cpt_ChangeDTUType}" 
+                                    onClick="if (IsWindowOpen('${MENUID}')) {fCloseWindow('${MENUID}');} else {fOpenWindow('${MENUID}');}"
+                          >&nbsp;</div>
+                      </td>
+                    </tr>
+                  </table>
+
+                  <!------------------------------------------------------------------>
+                  <call DisplayDialog_DTUProperties( step, dtu )>
+                  <!------------------------------------------------------------------>
+
+                  <div align="left" class="ContextMenu" id="${MENUID}" style="display:none;">
+                    <ul>
+    <if dtu.PossibleTypes._children>
+        <list dtu.PossibleTypes._children as type>
+                      <li><a href="javascript:fChangeDTUType( '${step.Index._text}', '${type.@Name._text}', '${type.@Class._text}' );">${type.@Name._text}</a></li>
+        </list>
+    </if>
+                    </ul>
+                  </div>
+                </div>
+</function>
+
+
+<!--
+    grey, no button        : no name or no classname, and no possible type
+    grey, "v" button       : no name or no classname, list of possible types
+    blue, "+ v" buttons    : name and classname, and no validation message, list of possible types
+    yell, "+ v" buttons    : name and classname, validation error message, list of possible types
+-->
+<function DisplayDataset( step, ds, inout )>
+    <call SetSUFFIX( step.Index._text, inout )>
+    
+    <assign DIALOGID = "Dialog_DatasetProperties" + SUFFIX>
+    
+    <assign MSG_TITLE = "${tr.Cpt_Dataset}">
+    <if ds.Name._text == "" || ds.ClassName._text == "">
+        <assign IMG_CLASS = "Dataset_Grey">
+        <assign DISPLAY = "none">
+    <else>
+        <if ds.ValidationMessage._plaintext?length == 0>
+            <assign IMG_CLASS = "Dataset_Blue">
+        <else>
+            <assign IMG_CLASS = "Dataset_Blue_Error">
+            <assign MSG_TITLE = ds.ValidationMessage._plaintext>
+        </if>
+        <assign DISPLAY = "block">
+    </if>
+                <div class="${IMG_CLASS}" id="Img_Dataset${SUFFIX}" title="${MSG_TITLE}">
+                  <div align="left" class="Label_Name" id="Div_Name${SUFFIX}" style="display:block;">${ds.Name._text}&nbsp;</div>
+                  <table border="0" class="Tlb_Icons">
+                    <tr>
+                      <td width="17px" align="center">
+                          <div id="TlbBut_Attrs${SUFFIX}" class="TlbBut_Attrs" style="display:${DISPLAY};" title="${tr.Cpt_ChangeDatasetAttrs}" 
+                                    onClick="if (IsWindowOpen('${DIALOGID}')) {fCloseWindow('${DIALOGID}');} else {fOpenWindow('${DIALOGID}');}"
+                          >&nbsp;</div>
+                      </td>                  
+
+    <if ! ds.PossibleTypes._children>
+        <assign DISPLAY = "none">
+    <else>
+        <assign DISPLAY = "block">
+    </if>
+    <assign MENUID = "CtxMnu_Dataset" + SUFFIX>
+
+                      <td width="17px" align="center">
+                          <div id="TlbBut_Types${SUFFIX}" class="TlbBut_Types" style="display:${DISPLAY};" title="${tr.Cpt_ChangeDatasetType}" 
+                                    onClick="if (IsWindowOpen('${MENUID}')) {fCloseWindow('${MENUID}');} else {fOpenWindow('${MENUID}');}"
+                          >&nbsp;</div>
+                      </td>  
+                    </tr>
+                  </table>
+
+		          <!------------------------------------------------------------------>
+			      <call DisplayDialog_DatasetProperties( step, ds, inout )>
+			      <!------------------------------------------------------------------>
+    
+                  <div align="left" class="ContextMenu" id="${MENUID}" style="display:none;">
+                    <ul>
+    <if ds.PossibleTypes._children>
+        <list ds.PossibleTypes._children as type>
+                      <li><a href="javascript:fChangeDatasetType( '${step.Index._text}', '${inout}', '${type.@Name._text}', '${type.@Class._text}' );">${type.@Name._text}</a></li>
+        </list>
+    </if>
+                    </ul>
+                  </div>
+                </div>
+</function>
+
+
+
+
+
+
+
+<function DisplayDialog_JobProperties( job )>
+    <call SetSUFFIX( "", "" )>
+    
+    <assign DIALOGID = "Dialog_JobProperties" + SUFFIX>
+    
+		                <div id="${DIALOGID}" class="dialogBox">
+                                  <!------------------------------------------------------------------>
+                                  <call Dialog_TitleBar( "Job" )>
+                                  <!------------------------------------------------------------------>
+
+                                  <br/>
+			                      <!------------------------------------------------------------------>
+			                      <call List_Properties( job.Properties, "Job", "", "" )>
+			                      <!------------------------------------------------------------------>
+
+		                      </td>
+		                    </tr>
+		                  </table>
+		                </div>
+</function>
+
+        
+<function DisplayDialog_StepProperties( step )>
+    <call SetSUFFIX( step.Index._text, "" )>
+    
+    <assign DIALOGID = "Dialog_StepProperties" + SUFFIX>
+    
+                          <div id="${DIALOGID}" class="dialogBox">
+                                  <!------------------------------------------------------------------>
+                                  <call Dialog_TitleBar( "Step" )>
+                                  <!------------------------------------------------------------------>
+                                  
+                                  <br/>
+		                          <!------------------------------------------------------------------>
+		                          <call List_Properties( step.Properties, "Step", step.Index._text, "" )>
+		                          <!------------------------------------------------------------------>
+
+                                </td>
+                              </tr>
+                            </table>
+                          </div>
+</function>
+
+
+<function DisplayDialog_DTUProperties( step, dtu )>
+    <call SetSUFFIX( step.Index._text, "" )>
+    
+    <assign DIALOGID = "Dialog_DTUProperties" + SUFFIX>
+    
+                          <div id="${DIALOGID}" class="dialogBox">
+                                  <!------------------------------------------------------------------>
+                                  <call Dialog_TitleBar( "DTU" )>
+                                  <!------------------------------------------------------------------>
+		                          
+                                  <br/>
+			                      <!------------------------------------------------------------------>
+                                  <call List_Properties( dtu.Properties, "DTU", step.Index._text, "" )>
+			                      <!------------------------------------------------------------------>
+
+                                </td>
+                              </tr>
+                            </table>
+                          </div>
+</function>
+
+
+<function DisplayDialog_DatasetProperties( step, ds, inout )>
+    <call SetSUFFIX( step.Index._text, inout )>
+    
+    <assign DIALOGID = "Dialog_DatasetProperties" + SUFFIX>
+
+                          <div id="${DIALOGID}" class="dialogBox">
+                                  <!------------------------------------------------------------------>
+                                  <call Dialog_TitleBar( "Dataset" )>
+                                  <!------------------------------------------------------------------>
+
+                                  <br/>
+                                  <!------------------------------------------------------------------>
+                                  <call List_Properties( ds.Properties, "DS", step.Index._text, inout )>
+                                  <!------------------------------------------------------------------>
+
+                                </td>
+                              </tr>
+                            </table>
+                          </div>
+</function>
+<function Dialog_TitleBar( owner )>
+<if owner == "Job"><assign LabelOwner = "${tr.Job}">
+<elseif owner == "Step"><assign LabelOwner = "${tr.Step}">
+<elseif owner == "DTU"><assign LabelOwner = "${tr.DTU}">
+<elseif owner == "Dataset"><assign LabelOwner = "${tr.Dataset}">
+</if>
+                            <table cellpadding="0" cellspacing="0" border="0" class="stepDTUPropContainer">
+                              <tr style="vertical-align:top;">
+                                <td align="left" >
+                                  <table border="0" width="100%" cellpadding="0" cellspacing="1" class="stepDTUPropHeader">
+                                    <tr>
+                                      <td align="left"><h1>${LabelOwner} - ${tr.Properties}</h1></td>
+                                      <td align="right"><img src="apps/capture/images/jobcrea/close.png" style="position:relative;top:1px;cursor:pointer;padding-right:10px;" onclick="fCloseCurrentWindow();"></td>
+                                    </tr>
+                                  </table>
+</function>
+
+
+<function List_Properties( properties, owner, step_index, inout )>
+<div style="overflow-y:auto;overflow-x:hidden;margin-top:-5px;">
+  <div style="padding-left:10px;padding-right:10px;">&nbsp;
+    <list properties._children as property>
+
+      <if property._name == "ThreadPriority">
+                           <call DisplayInputThreadPriority( property.@Display._text, owner, property.@Label._text, property._name, property._text, step_index, inout )>
+      <elseif property._name == "Description">
+      <else>
+          <if property.@Display._text == "edit">
+                  <call DisplayInputText(  property.@Display._text, owner, property.@Label._text, property._name, property._text, step_index, inout, "form" )>
+          <elseif property.@Display._text == "check">
+                           <call DisplayInputCheck( property.@Display._text, owner, property.@Label._text, property._name, property._text, step_index, inout )>
+          <elseif property.@Display._text == "combo">
+                           <!-- TODO: implement combo list -->
+                           <call DisplayInputText(  property.@Display._text, owner, property.@Label._text, property._name, property._text, step_index, inout, "form" )>
+          </if>
+      </if>
+    </list>
+  </div>
+</div>
+</function>
+
+<function DisplayInputText( disptype, owner, label_name, tag_name, tag_value, step_index, inout, expand )>
+  <call SetSUFFIX( step_index, inout )>
+
+  <if expand == "form">
+    <assign DisplayWidth = "100%"> 
+    <assign LabelWidth = "40%"> 
+    <assign ValueWidth = "60%"> 
+    <assign InputSize = "40">
+    <assign InputStyle = "InputStyle">
+    <assign LabelSize = "20">
+    <assign LabelStyle = "">
+  <else>
+    <assign DisplayWidth = ""> 
+    <assign LabelWidth = "">
+    <assign ValueWidth = ""> 
+    <assign InputSize = "100">
+    <assign InputStyle = "InputStyle">
+    <assign LabelSize = "80">
+    <assign LabelStyle = "font-weight:bold;font-size : 18px;">
+  </if>
+  
+  <assign DISPID = "Disp_" + owner + tag_name + SUFFIX>
+  <assign DIVDISPID = "Div" + DISPID>
+  <assign INPUTID = "Input_" + owner + tag_name + SUFFIX>
+  <assign DIVINPUTID = "Div" + INPUTID>
+
+		                         <!------------------------------------------------------------------>
+		                         <!--                           INPUT TEXT                         -->
+		                         <!------------------------------------------------------------------>
+				                 <div id="${DIVDISPID}" style="display:block;position:relative;top:-6px" onClick="this.style.display='none';getElementById('${DIVINPUTID}').style.display='block';getElementById('${INPUTID}').focus();">
+			                       <table width="${DisplayWidth}" border="0" cellspacing="0" cellpadding="2">
+			                         <tr>
+			                           <td width="${LabelWidth}" id="${tag_name}_readlabel">
+			      		                   <b>${label_name}&nbsp;&nbsp;</b>
+			                           </td>
+			                           <td width="${ValueWidth}" id="${tag_name}_readvalue">
+                                           <div id="${DISPID}" size="${LabelSize}" style="${LabelStyle}<if '${tag_value}' == ''>background:#f2f2f2;width:200px;height:26px;</if>">${tag_value}</div>
+                                       </td>
+			                         </tr>
+			                       </table>
+				                 </div>
+				                
+				                 <div id="${DIVINPUTID}" style="display:none;position:relative;top:-6px">
+			                       <table width="${DisplayWidth}" border="0" cellspacing="0" cellpadding="2">
+			                         <tr>
+			                           <td width="${LabelWidth}" id="${tag_name}_editlabel">
+			      		                   <b>${label_name}</b>
+			                           </td>
+			                           <td width="${ValueWidth}" id="${tag_name}_editvalue">
+			                           
+			                           
+			                           <if tag_value?length &lt; 100>
+			                           
+			      		                    <input id="${INPUTID}" type="text" size="${InputSize}"
+			      		                                value="${tag_value}" 
+			      		                                onkeypress="if (fIsReturn( event )) {onchange();}"
+			      		                                onchange="onblur(); fPropertyChanged( '${disptype}', '${owner}', '${tag_name}', '${step_index}', '${inout}' );" 
+			      		                                onblur="getElementById('${DIVINPUTID}').style.display='none'; getElementById('${DIVDISPID}').style.display='block';"/>
+			      		                                
+			      		                 <else>
+
+			      		                    <textarea id="${INPUTID}" class="${InputStyle}" cols="40" rows="10"
+			      		                                onkeypress="if (fIsReturn( event )) {onchange();}"
+			      		                                onchange="onblur(); fPropertyChanged( '${disptype}', '${owner}', '${tag_name}', '${step_index}', '${inout}' );" 
+			      		                                onblur="getElementById('${DIVINPUTID}').style.display='none'; getElementById('${DIVDISPID}').style.display='block';" >${tag_value}</textarea>
+			      		                 
+			      		                 </if>
+			      		                 
+			                           </td>
+			                         </tr>
+			                       </table>
+				                 </div>
+</function>
+
+
+<function DisplayInputCheck( disptype, owner, label_name, tag_name, tag_value, step_index, inout )>
+  <call SetSUFFIX( step_index, inout )>
+
+  <assign INPUTID = "Input_" + owner + tag_name + SUFFIX>
+  <assign DIVINPUTID = "Div" + INPUTID>
+
+		                         <!------------------------------------------------------------------>
+		                         <!--                           INPUT CHECK                        -->
+		                         <!------------------------------------------------------------------>
+                                 <div id="${DIVINPUTID}" style="display:block;" >
+                                     <input id="${INPUTID}" name="${INPUTID}" type="checkbox" style="position:relative;top:-6px"
+                                      			<if tag_value == "true">checked="checked"</if>
+                                                onclick="fPropertyChanged( '${disptype}', '${owner}', '${tag_name}', '${step_index}', '${inout}' );" />&nbsp;&nbsp;
+                                     <span style="position:relative;top:-6px"><b>${label_name}</b></span>
+                                 </div>
+</function>
+
+
+                       
+<function DisplayInputThreadPriority( disptype, owner, label_name, tag_name, tag_value, step_index, inout )>
+  <call SetSUFFIX( step_index, inout )>
+
+  <assign DISPID = "Disp_" + owner + tag_name + SUFFIX>
+  <assign DIVDISPID = "Div" + DISPID>
+  <assign INPUTID = "Input_" + owner + tag_name + SUFFIX>
+  <assign DIVINPUTID = "Div" + INPUTID>
+
+		                         <!------------------------------------------------------------------>
+		                         <!--                    INPUT ThreadPriority                      -->
+		                         <!------------------------------------------------------------------>
+		                         <div id="${DIVDISPID}" style="display:block;position:relative;top:-5px" onClick="this.style.display='none';getElementById('${DIVINPUTID}').style.display='block';getElementById('${INPUTID}').focus();">
+		                           <table width="100%" border="0" cellspacing="2">
+		                             <tr>
+		                               <td width="50%" id="Cpt_Attr${tag_name}_readlabel">
+		                                   <b>${label_name}&nbsp;&nbsp;</b>
+		                               </td>
+		                               <td width="50%" id="${tag_name}_readlabel" style="font-size:14px;">
+		                                   <div id="${DISPID}">${tag_value}</div>
+		                               </td>
+		                             </tr>
+		                           </table>
+		                         </div>
+		                         <div id="${DIVINPUTID}" style="display:none;position:relative;top:-5px" >
+		                           <table width="100%" border="0" cellspacing="2">
+		                             <tr>
+		                               <td width="50%" id="Attr${tag_name}_readlabel">                    
+		                                   <b>${label_name}</b>
+		                               </td>
+		                               <td width="50%" id="Attr${tag_name}_readlabel">
+		        <assign PRI = tag_value>
+		        <assign PRICLASS = "priority" + PRI>
+		                                   <select id="${INPUTID}" class="${PRICLASS}" 
+		                                            onblur="getElementById('${DIVINPUTID}').style.display = 'none'; getElementById('${DIVDISPID}').style.display = 'block';"
+		                                            style="font-size:14px;"
+		                                            onchange="onblur(); fPropertyChanged( '${disptype}', '${owner}', '${tag_name}', '${step_index}', '${inout}' );" >
+		                                     <option class="priority10" value="10" onMouseOver="this.className='priority10_over';" onMouseOut="this.className='priority10';" style="background-color:#E60029;">10</option>
+		                                     <option class="priority9" value="9" onMouseOver="this.className='priority9_over';" onMouseOut="this.className='priority9';" style="background-color:#E9503E;" <if PRI=="9">selected</if>>9</option>
+		                                     <option class="priority8" value="8" onMouseOver="this.className='priority8_over';" onMouseOut="this.className='priority8';" style="background-color:#EB6753;" <if PRI=="8">selected</if>>8</option>
+		                                     <option class="priority7" value="7" onMouseOver="this.className='priority7_over';" onMouseOut="this.className='priority7';" style="background-color:#ED7D6A;" <if PRI=="7">selected</if>>7</option>
+		                                     <option class="priority6" value="6" onMouseOver="this.className='priority6_over';" onMouseOut="this.className='priority6';" style="background-color:#F09584;" <if PRI=="6">selected</if>>6</option>
+		                                     <option class="priority5" value="5" onMouseOver="this.className='priority5_over';" onMouseOut="this.className='priority5';" style="background-color:#F1A091;" <if PRI=="5">selected</if>>5</option>
+		                                     <option class="priority4" value="4" onMouseOver="this.className='priority4_over';" onMouseOut="this.className='priority4';" style="background-color:#F4B7A5;" <if PRI=="4">selected</if>>4</option>
+		                                     <option class="priority3" value="3" onMouseOver="this.className='priority3_over';" onMouseOut="this.className='priority3';" style="background-color:#F5C2B3;" <if PRI=="3">selected</if>>3</option>
+		                                     <option class="priority2" value="2" onMouseOver="this.className='priority2_over';" onMouseOut="this.className='priority2';" style="background-color:#F7CDC1;" <if PRI=="2">selected</if>>2</option>
+		                                     <option class="priority1" value="1" onMouseOver="this.className='priority1_over';" onMouseOut="this.className='priority1';" style="background-color:#FAE5DF;" <if PRI=="1">selected</if>>1</option>
+		                                   </select>
+		                               </td>
+		                             </tr>
+		                           </table>
+		                         </div>
+</function>
+
+
+<function SetSUFFIX( step_index, inout )>
+    <if step_index == "">
+        <assign SUFFIX = "">
+    <elseif inout == "">
+        <assign SUFFIX = "_" + step_index>
+    <else>
+        <assign SUFFIX = "_" + step_index + "_" + inout>
+    </if>
+</function>
+
+<div id="dialogBoxBg" class="dialogBoxBg"></div>

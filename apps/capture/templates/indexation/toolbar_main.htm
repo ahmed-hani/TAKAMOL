@@ -1,0 +1,288 @@
+
+<html>
+<head>
+<title>${tr.EverSuite} - ${tr.Results}</title>
+<!-- Version : $Revision: 1.9 $ -->
+<!-- Template : ${Template} -->
+<meta http-equiv="Content-Type" content="text/html;" />
+<meta http-equiv="pragma" content="no-cache">
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" />
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script>
+	 
+			var attachments = new Array()
+			var curIdx=0;
+			var xmlDoc;
+			var totalFile="${DTSDOM.INVALIDPIVOT.FILES.@filesCount._text}"
+			var imgFirst, imgPrev, imgNext, imgLast;
+			
+			function displayImg(val1,val2,val3,val4){
+				imgFirst.style.display=val1;
+				imgPrev.style.display=val2;
+				imgNext.style.display=val3;
+				imgLast.style.display=val4;
+			}			
+            function initializeTemplates(){
+			
+			<if DTSDOM.NORECORD>
+				parent.document.getElementById("datasFrm").cols = "*,0px";
+				document.forms.frm_NoRecord.NoRecord.value="${DTSDOM.NORECORD._text}"
+				document.forms.frm_NoRecord.submit();
+			<else>
+			<if DTSDOM.INVALIDPIVOT.FILES.FILE>	
+				parent.document.getElementById("datasFrm").cols = "50%,*";	
+				
+			  <list DTSDOM.INVALIDPIVOT.FILES.FILE as pfile>
+				var docName ="${pfile.@filename._text}"
+				var docURI ="${pfile.@filepath._text}"
+				attachments.push([docName,docURI])
+			  </list>
+			    imgFirst=document.getElementById('img_first');
+				imgPrev=document.getElementById('img_previous');
+				imgNext=document.getElementById('img_next');
+				imgLast=document.getElementById('img_last');
+				if(totalFile == "1"){
+					displayImg("none","none","none","none")
+				}else if(curIdx == 0) {
+					displayImg("none","none","","")
+				}				
+			  getFile("first")
+			<else>
+				parent.document.getElementById("datasFrm").cols = "*,0px";
+			</if>
+			 document.forms.getFields.submit();
+			 </if>
+            }
+		  
+		  function getDocName(idx) {
+			curIdx=idx;			
+			return attachments[idx][0]
+		  }
+		  function getDocURI(idx) {
+			curIdx=idx;			
+			return attachments[idx][1]					
+		  }
+		  function getFile(filePos){
+			if(filePos == "first"){
+				if(totalFile == "1"){
+					displayImg("none","none","none","none")
+				}else{
+					displayImg("none","none","","")
+				}
+				
+				curIdx =0;
+			}else if(filePos == "last") {
+				displayImg("","","none","none")				
+				curIdx = attachments.length-1;
+			}else if(filePos == "next") {
+				curIdx=curIdx+1
+				document.getElementById('img_first').style.display=""
+				document.getElementById('img_previous').style.display=""
+				if(curIdx+1 == attachments.length){
+					
+					document.getElementById('img_next').style.display="none"
+					document.getElementById('img_last').style.display="none"
+				}
+			}else if(filePos == "previous"){
+				curIdx=curIdx-1
+				document.getElementById('img_next').style.display=""
+				document.getElementById('img_last').style.display=""
+				if(curIdx-1 < 0){
+					document.getElementById('img_first').style.display="none"
+					document.getElementById('img_previous').style.display="none"
+					
+				}
+			}
+			var curDocName=getDocName(curIdx)
+			var curDocURI=getDocURI(curIdx)
+			
+			if(curDocName != "" && curDocURI!= ""){
+				checkAddSecurityToken();
+					window.parent.frames.doc.location.href=window.__ESSecurity.addSecurityToken("ShowPage?UseFM=yes&Template=apps/dts/templates/indexation/frmAis.htm&Location=file:///"+curDocURI+"&Format=&Page=1&dispfilename="+curDocName+"&VisuMode=Direct&Scale_=FULLWIDTH");
+				}
+			
+			  
+		  }
+		  function checkAddSecurityToken() {
+              if (!window.__ESSecurity){
+                  window.__ESSecurity = {};
+              }
+			    if (!window.__ESSecurity.addSecurityToken) {
+			        window.__ESSecurity.addSecurityToken = donothing;
+			    }
+			  }
+			  function donothing(url) {
+			     return url;
+			  }
+          function validateAndnext(){
+            var xml = window.parent.frames[1].validateAndnext();
+			
+            if(xml==""){
+            return;
+            }
+            document.forms.saveItem.XMLFields.value=xml;
+            document.forms.saveItem.submit();
+
+            }
+             function getItem(item){
+			
+			 document.forms.getInfos.ItemPosition.value=item;
+			document.forms.getInfos.CurrentPosition.value="${DTSDOM.INVALIDPIVOT.@currentPosition._text}";
+            
+			document.forms.getInfos.submit();
+
+            }
+            function showToolBar() {
+              if (window.parent.showToolBar) {
+                window.parent.showToolBar();
+              }
+            }
+			
+      </script>
+</head>
+<body onLoad="showToolBar();initializeTemplates();">
+	<table border="0" cellpadding="0" cellspacing="0" height="40px"
+		width="100%" style="margin-left: 10px; margin-right: 10px;">
+		<tr>
+			<td width="<if DTSDOM.INVALIDPIVOT.FILES.FILE>48%<else>99%</if>">
+
+				<div class="toolbar_main">
+					<div class="toolbar_left"></div>
+					<div class="toolbar_center">
+						<table style="height: 38px" cellpadding="0" cellspacing="0"
+							border="0">
+							<tr>
+								<td>&nbsp; &nbsp; <if
+										DTSDOM.INVALIDPIVOT.@isfirst._text!="true"> <img
+										style="cursor: pointer;" class="iconMargin"
+										src="icons/icon16/arrow_absleft.gif" title="${tr.First}"
+										onMouseOver="this.className='iconOver';"
+										onMouseOut="this.className='iconMargin';"
+										onClick="<if !pivot.NORECORD>getItem('first')</if>" />&nbsp;&nbsp;
+									<img style="cursor: pointer;" class="iconMargin"
+										src="icons/icon16/arrow_left.gif" title="${tr.Previous}"
+										onMouseOver="this.className='iconOver';"
+										onMouseOut="this.className='iconMargin';"
+										onClick="<if !pivot.NORECORD>getItem('previous')</if>" />&nbsp;&nbsp;
+									</if> <if DTSDOM.INVALIDPIVOT.@islast._text!="true"> <img
+										style="cursor: pointer;" class="iconMargin"
+										src="icons/icon16/arrow_right.gif" title="${tr.Next}"
+										onMouseOver="this.className='iconOver';"
+										onMouseOut="this.className='iconMargin';"
+										onClick="<if !pivot.NORECORD>getItem('next')</if>" />&nbsp;&nbsp;
+									<img style="cursor: pointer;" class="iconMargin"
+										src="icons/icon16/arrow_absright.gif" title="${tr.Last}"
+										onMouseOver="this.className='iconOver';"
+										onMouseOut="this.className='iconMargin';"
+										onClick="<if !pivot.NORECORD>getItem('last')</if>" />&nbsp;&nbsp;
+									</if>
+								</td>
+								<td align="left" class="toolbar"><b>${DTSDOM.INVALIDPIVOT.@itemofTotals._text}
+										${tr.InvalidObjects}</b>&nbsp;&nbsp;<I>${DTSDOM.INVALIDPIVOT.@dbname._text}.${pivot.INVALIDPIVOT.@tablename._text}</I>
+								</td>
+								<td align="right" class="toolbar"><if
+										DTSDOM.INVALIDPIVOT.@tablename._text !=""> <img
+										style="cursor: pointer;" class="iconMargin"
+										src="icons/icon16/valid.gif" title="${tr.Save}"
+										onMouseOver="this.className='iconOver';"
+										onMouseOut="this.className='iconMargin';"
+										onClick="<if !DTSDOM.NORECORD>validateAndnext()</if>" />&nbsp;&nbsp;
+									</if></td>
+								<td class="toolbarCrnrRight">&nbsp;</td>
+							</tr>
+						</table>
+					</div>
+					<div class="toolbar_right"></div>
+				</div>
+			</td>
+			<if DTSDOM.INVALIDPIVOT.FILES.FILE>
+			<td width="48%"><assign
+					total=DTSDOM.INVALIDPIVOT.FILES.@filesCount._text>
+
+				<div class="toolbar_main">
+					<div class="toolbar_left"></div>
+					<div class="toolbar_center">
+						<img style="cursor: pointer; display: none;" id="img_first"
+							class="iconMargin" src="icons/icon16/arrow_absleft.gif"
+							title="${tr.First}" onMouseOver="this.className='iconOver';"
+							onMouseOut="this.className='iconMargin';"
+							onClick="getFile('first')" />&nbsp;&nbsp; <img
+							style="cursor: pointer; display: none;" id="img_previous"
+							class="iconMargin" src="icons/icon16/arrow_left.gif"
+							title="${tr.Previous}" onMouseOver="this.className='iconOver';"
+							onMouseOut="this.className='iconMargin';"
+							onClick="getFile('previous')" />&nbsp;&nbsp; <img
+							style="cursor: pointer; display: none;" id="img_next"
+							class="iconMargin" src="icons/icon16/arrow_right.gif"
+							title="${tr.Next}" onMouseOver="this.className='iconOver';"
+							onMouseOut="this.className='iconMargin';"
+							onClick="getFile('next')" />&nbsp;&nbsp; <img
+							style="cursor: pointer; display: none;" id="img_last"
+							class="iconMargin" src="icons/icon16/arrow_absright.gif"
+							title="${tr.Last}" onMouseOver="this.className='iconOver';"
+							onMouseOut="this.className='iconMargin';"
+							onClick="getFile('last')" />
+					</div>
+					<div class="toolbar_right"></div>
+				</div>
+		  </td>
+			</if>
+		</tr>
+	</table>
+
+
+	<form name="getFields" action="DTSUtilities" target="item"
+		method="post">
+		<input name="Command" Type="hidden" value="getInvalidMetadata" /> <input
+			name="PivotPath" Type="hidden"
+			value="${DTSDOM.INVALIDPIVOT.@pivotFolder._text}" /> <input
+			name="DepositID" Type="hidden"
+			value="${DTSDOM.INVALIDPIVOT.@depositId._text}" /> <input
+			name="RecordID" Type="hidden"
+			value="${DTSDOM.INVALIDPIVOT.@recordId._text}" /> <input
+			name="DBName" Type="hidden"
+			value="${DTSDOM.INVALIDPIVOT.@dbname._text}" /> <input
+			name="TableName" Type="hidden"
+			value="${DTSDOM.INVALIDPIVOT.@tablename._text}" /> <input
+			name="XMLFields" Type="hidden" value="" /> <input name="Template"
+			Type="hidden" value="apps/dts/templates/indexation/genInsert.htm" />
+	</form>
+	<form name="frm_NoRecord" action="ShowPage" target="item" method="post">
+		<input name="NoRecord" Type="hidden" value="" /> <input
+			name="Template" Type="hidden"
+			value="apps/dts/templates/indexation/genInsert.htm" /> <input
+			name="UseFM" Type="hidden" value="yes" />
+	</form>
+
+	<form name="saveItem" action="DTSUtilities" target="_parent"
+		method="post">
+		<input name="Command" Type="hidden" value="saveItemFields" /> <input
+			name="PivotPath" Type="hidden"
+			value="${DTSDOM.INVALIDPIVOT.@pivotFolder._text}" /> <input
+			name="DepositID" Type="hidden"
+			value="${DTSDOM.INVALIDPIVOT.@depositId._text}" /> <input
+			name="RecordID" Type="hidden"
+			value="${DTSDOM.INVALIDPIVOT.@recordId._text}" /> <input
+			name="DBName" Type="hidden"
+			value="${DTSDOM.INVALIDPIVOT.@dbname._text}" /> <input
+			name="TableName" Type="hidden"
+			value="${DTSDOM.INVALIDPIVOT.@tablename._text}" /> <input
+			name="XMLFields" Type="hidden" value="" /> <input
+			name="CurrentPosition" Type="hidden"
+			value="${DTSDOM.INVALIDPIVOT.@currentPosition._text}" /> <input
+			name="Template" Type="hidden"
+			value="apps/dts/templates/indexation/frm_main.htm" />
+	</form>
+	<form name="getInfos" action="DTSUtilities" target="_self"
+		method="post">
+		<input name="Command" Type="hidden" value="getInvalidPivot" /> <input
+			name="PivotPath" Type="hidden"
+			value="${DTSDOM.INVALIDPIVOT.@pivotFolder._text}" /> <input
+			name="ItemPosition" Type="hidden" value="" /> <input
+			name="CurrentPosition" Type="hidden" value="" /> <input
+			name="Template" Type="hidden"
+			value="apps/dts/templates/indexation/toolbar_main.htm" />
+
+	</form>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"> 
+
+<html>
+   
+<head>
+   <!-- version : $Revision: 1.16 $ -->
+   <!-- Template : ${Template} --> 
+
+   <meta http-equiv="pragma" content="no-cache">    
+   <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}"/> 
+	 <script type="text/javascript" src="scripts/xmlextras.js"></script>
+    <style>
+      .headerMigration{
+        width:54px;
+        height:75px
+      }
+      .headerBackground{
+        height:75px;
+      }
+    </style>
+		<script>
+		  function fOpenRub(zRub){
+			  var zRubDisp = document.getElementById("table_"+zRub).style.display;
+				if(zRubDisp == "none"){
+			    document.getElementById("table_"+zRub).style.display = "block";
+					document.getElementById("icon_"+zRub).src = "icons/icon16/toggle_minus.gif";
+				}else{
+			    document.getElementById("table_"+zRub).style.display = "none";
+					document.getElementById("icon_"+zRub).src = "icons/icon16/toggle_plus.gif";
+				}
+			}
+
+      var xmlHttpTmp = XmlHttp.create();
+      function sendURL(sURL,data) {
+        xmlHttpTmp.open('POST', sURL , false);
+        xmlHttpTmp.setRequestHeader('charset', 'UTF-8');
+        xmlHttpTmp.setRequestHeader('RequestType', 'XmlHttpStream');
+        if (data) {
+          xmlHttpTmp.send(data);
+        } else {
+          xmlHttpTmp.send('');
+        }
+        var responseText = xmlHttpTmp.responseText;
+        return responseText; 
+      }
+
+			  function deployMMS(){				
+				  document.getElementById("mailImportWait").style.display = "block";
+	          	  var sURL = "DeployManager?Action=Deploy&Command=ImportThread&Force=false&AppDepploy=true&XmlDeploy=./deploy/deploy_mmsjobs.xml";
+		          responseText = sendURL(sURL, null);
+				  var xmlDoc = XmlDocument.create();
+				  try{
+				      xmlDoc.loadXML(responseText);
+				      var ellogPath =  xmlDoc.getElementsByTagName('LogPath')[0];
+				      if(ellogPath){
+				      		var logPath = ellogPath.firstChild.nodeValue;			          
+			    			document.getElementById("mailImportPath").innerHTML = "&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"javascript:void(window.open('"+logPath+"'));\"> ${trArgs(ImportLogFile,"+ logPath+")} </a>";
+			          }
+			          var elException =  xmlDoc.getElementsByTagName('Exception')[0];
+			          if(elException){
+			          	alert(elException.firstChild.nodeValue);
+			          }
+				  }catch(e){
+			    	e=e.message?e.message:e;
+			        alert("${tr.Error} \""+e+"\"");    
+			      }
+				  
+				  document.getElementById("mailImportWait").style.display = "none";
+				  document.getElementById("mailImportResult").style.display = "block";
+			  }
+			  
+			function fDeployJOBS(){
+	          window.open('ShowPage?Template=apps/capture/templates/deploy/wait.htm','importJobs');
+	          var sURL = "DeployManager?Action=Deploy&Command=ImportThread&Force=false&AppDepploy=true&XmlDeploy=./deploy/deploy_cfsjobs.xml";
+	          responseText = sendURL(sURL, null);
+	          var xmlDoc = XmlDocument.create();
+				  try{
+				      xmlDoc.loadXML(responseText);
+				      var ellogPath =  xmlDoc.getElementsByTagName('LogPath')[0];
+				      if(ellogPath){
+				      		var logPath = ellogPath.firstChild.nodeValue;			          
+			    			document.getElementById("div_help_jobPath").innerHTML = "&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"javascript:void(window.open('"+logPath+"'));\"> ${trArgs(ImportLogFile,"+ logPath+")} </a>";
+			          }
+			          var elException =  xmlDoc.getElementsByTagName('Exception')[0];
+			          if(elException){
+			          	alert(elException.firstChild.nodeValue);
+			          }
+				  }catch(e){
+			    	e=e.message?e.message:e;
+			        alert("${tr.Error} \""+e+"\"");    
+			      }
+			  window.open('GetRecords?Template=apps/capture/templates/deploy/deployJobsResult.htm','importJobs');
+			  document.getElementById("div_help_jobresult").style.display = "block";
+		    }
+		    
+		function fImportTypeDoc(){
+          window.open('ShowPage?Template=apps/capture/templates/deploy/wait.htm','importTypeDoc');
+		  document.forms.posteur.submit();
+		  document.getElementById("div_cfs_step2").style.display = "block";
+		}
+		</script>
+</head>
+
+<body>
+<table align="center" width="600px" cellpadding="4" border="0" cellspacing="0">
+    <tr>
+        <td>
+            <table width="600px" cellpadding="0" cellspacing="0">
+                <tr>
+                    <td class="headerMigration">&nbsp;</td>
+                    <td><h1>${tr.AutomaticDeployment}</h1></td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+		<tr>
+		    <td onClick="fOpenRub('jobs');" style="cursor:pointer;">
+                <h2 style="text-align:left;">
+				  <img src="icons/icon16/toggle_plus.gif" id="icon_jobs" style="position:relative;top:4px;">&nbsp;${tr.ImportDemand}
+                </h2>
+			</td>
+		</tr>
+    <tr>
+        <td>
+				  <div id="table_jobs" style="display:none;background-color:#EDEDED;border:1px solid #9A9A9A;padding:5px;">
+  				  <table width="500px" border="0" cellpadding="8">
+          		<tr>
+          		    <td>
+									  <h2>1.${tr.Step_1}</h2>
+                    <form name="posteur" id="posteur" ENCTYPE="multipart/form-data" method="post" action="CaseManager" target="importTypeDoc" accept-charset="ISO-8859-1">
+                      <input type="image" src="icons/icon32/database_opacity.gif" 
+											       onclick="fImportTypeDoc();" 
+														 onMouseOver="this.src='icons/icon32/database.gif';" 
+														 onMouseOut="this.src='icons/icon32/database_opacity.gif';" 
+														 style="cursor:pointer;position:relative;top:0;background-color:transparent;border-width:0px">									
+											&nbsp;&nbsp;<b>${tr.ImportTypeDoc_help}</b>
+                      <input type="radio" name="ZipFile"  style="display:none;" value="apps/cfs/import/TYPEDOC.zip" checked="true"/>
+                      <input type="hidden" name="Action" value="ImportType" />
+                      <input type="hidden" name="Template" value="apps/capture/templates/deploy/deployTypeDocResult.htm" />                   
+                    </form>  
+                    <iframe name="importTypeDoc" frameborder="0" framespacing="0" src="ShowPage?Template=apps/capture/templates/deploy/blank.htm" height="70px" width="500px"></iframe>
+          	      </td>
+          		</tr>	
+  					  <tr>
+                <td>
+								  <div id="div_cfs_step2" style="display:block;">
+  								  <h2>2.${tr.Step_2}</h2>
+                    <input type="image" src="icons/icon32/wizardGroup_opacity.gif" 
+          					       onMouseOver="this.src='icons/icon32/wizardGroup.gif';" 
+          							   onMouseOut="this.src='icons/icon32/wizardGroup_opacity.gif';" 
+          							   onclick="fDeployJOBS();"
+													 style="cursor:pointer;position:relative;top:0;background-color:transparent;border-width:0px">
+                     &nbsp;&nbsp;<b>${tr.wizardCapture_importCFS_help}</b>
+  									 <br />
+                     <iframe name="importJobs" frameborder="0" framespacing="0" src="ShowPage?Template=apps/capture/templates/deploy/blank.htm" height="70px" width="500px"></iframe>
+  										<div id="div_help_jobresult" style="width:100%;text-align:center;display:none;">
+              					<br />
+              					<div id="div_help_jobPath" style="font-size:13px;font-weight:bold;"></div>
+              					<a href="ShowPage?Template=Records/frmRecords.htm&DBName=dPortal&TableName=CSDTS_JOB&UseFM=yes&ContextParams=R.ServicesList=capture;R.LIST.FieldList=all" style="font-size: 13px; font-weight: bold;">
+                        ${tr.JobResult_link}
+              					</a>
+  										</div>
+									</div>
+								</td>
+  						</tr>
+  					</table>
+					</div>
+				</td>
+    </tr>
+
+		<tr>
+		    <td onClick="fOpenRub('mms');" style="cursor:pointer;">
+                <h2 style="text-align:left;">
+				  <img src="icons/icon16/toggle_plus.gif" id="icon_mms" style="position:relative;top:4px;">&nbsp;${tr.ImportMail}
+                </h2>
+			</td>
+		</tr>
+    <tr>
+        <td>
+				  <div id="table_mms" style="display:none;background-color:#EDEDED;border:1px solid #9A9A9A;padding:5px;">
+  				  <table width="500px" border="0" cellpadding="8">
+  					  <tr>
+                <td>
+                  <img src="icons/icon32/wizardEnvelop_opacity.gif" 
+        					     onMouseOver="this.src='icons/icon32/wizardEnvelop.gif';" 
+        							 onMouseOut="this.src='icons/icon32/wizardEnvelop_opacity.gif';" 
+        							 onClick="deployMMS();"
+        							 style="cursor:pointer;">
+  								 &nbsp;&nbsp;<font style="font-weight:bold;position:relative;top:0;">${tr.wizardCapture_importMMS_help}</font>
+									 <br />
+                   <div id="mailImportWait" style="display:none;width:500px">
+									   <center>
+  									   <img src="images/loadingbar.gif" border="0">
+										 </center>
+									 </div>
+                   <div id="mailImportResult" style="display:none;width:500px">
+									   <center>
+  									   <img src="icons/icon32/anim_ok_grey.gif" border="0">
+											 <font style="font-weight:bold;font-size:13px;position:relative;top:-10px;">${tr.MMSDeploySuccess}</font><br />
+                       <div id="mailImportPath" style="font-size:13px;font-weight:bold;"></div>
+                       <a href="ShowPage?Template=Templates/Search/frmSearchAndRecords.htm&UseFM=yes&DBName=dPortal&TableName=MMSCONFIG&ContextParams=R.ProfileURI=;R.ProfileContext=MMS;R.SERVICENAME=MMS;R.ServicesList=capture" style="font-size:13px;font-weight:bold;">${tr.ClickHereToEditMailConfig}</a>
+										 </center>
+									 </div>
+                </td>
+  						</tr>
+  					</table>
+					</div>
+				</td>
+    </tr>
+</table>
+</body>
+</html>

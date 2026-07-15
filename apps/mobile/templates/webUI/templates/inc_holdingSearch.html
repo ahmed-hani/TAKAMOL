@@ -1,0 +1,63 @@
+<if companyId>
+    <assign title = "<h1>${tr.SearchCompanyDocumentHolding}</h1>">
+    <assign csType = "company">
+    <assign csValue = "${companyId}">
+<else>
+    <assign title = "<h1>${tr.SearchOrganDocumentHolding}</h1>">
+    <assign csType = "organ">
+    <assign csValue = "${organId}">
+</if>
+${title}
+<div id="mail-object-container">
+    <input type="text" style="width:90%;font-weight:bold;" csType="${csType}" csValue="${csValue}" id="search_criteria" value="${tr.EnterYourSearchCriteria}" onfocus="if(this.value=='${tr.EnterYourSearchCriteria}')this.value='';" onblur="if(this.value=='')this.value='${tr.EnterYourSearchCriteria}';">
+</div>
+<center style="margin-top:20px;">
+    <input type="button" value="${tr.Search}" onclick="searchDocuments();">
+    <input type="button" value="${tr.Cancel}" onclick="closemodal();" style="background-color:#99999a;">
+</center>
+<script>
+$("#search_criteria")
+.focus()
+.keypress(function(e) {
+    var sType = $( this ).attr('csType');
+    var sId = $( this ).attr('csValue');
+    if (!e) e = window.event;
+    var keyCode = e.keyCode || e.which;
+    if (keyCode == '13'){
+      searchDocuments(sType,sId);
+    }
+});
+function searchDocuments(){
+    var sType = $("#search_criteria").attr('csType');
+    var sId = $("#search_criteria").attr('csValue');
+    var search_criteria = $("#search_criteria").val();
+    if(search_criteria != "" && search_criteria != "${tr.EnterYourSearchCriteria}"){
+        if(sType == "company"){
+            var sURL = "IBUtilities?action=companysearch&companyId="+sId+"&keyword="+search_criteria+"&Template=apps/mobile/templates/webUI/templates/inc_meetingSearchResult.html";
+        }else{
+            var sURL = "IBUtilities?action=organsearch&organId="+sId+"&keyword="+search_criteria+"&Template=apps/mobile/templates/webUI/templates/inc_meetingSearchResult.html";
+        }
+        
+        $.ajax( {
+            type : 'POST',
+            url : sURL,
+            success : function(result){
+                $( "#modal-window-frame" ).animate({
+                    top: 0,
+                    bottom: 0
+                  }, 500, function() {
+                        $("#modal-window-frame").html(result);
+                  });
+            },
+            dataType : "html"
+        });
+    }else{
+        <if "${companyId}" != "">
+            openmodal("noSearchCriteria",sType,"${companyId}");
+        <else>
+            openmodal("noSearchCriteria",sType,"${organId}");
+        </if>
+        
+    }
+}
+</script>

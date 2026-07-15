@@ -1,0 +1,148 @@
+<assign root=fmroot.el.Wikis>
+<assign right=root.@userRight._text>
+<assign user=root.@userCode._text>
+<assign space=root.SpaceImpl>
+
+
+<html>
+	<head>
+        <!-- version : $Revision: 1.1 $  -->
+        <!-- Template : ${Template} -->
+        <META http-equiv="PRAGMA" content="NO-CACHE" />
+		<title>${tr.Wiki} - ${tr.Links}</title>
+		<link id="page-skin-1" rel="stylesheet" type="text/css" href="${fmroot.el.@css._text}" />
+		<script type="text/javascript" src="apps/everlinked/scripts/document/documentsList.js"></script>
+		<script type="text/javascript" src="ShowPage?Template=apps/everlinked/scripts/wiki/viewEdition/viewEdition.js&UseFM=yes"></script>
+		<script>
+			function refreshAfterUploadDoc(){
+				window.location.reload();
+			}
+		
+			function alternateBG(id){
+				document.getElementById(id).style.backgroundColor  ="#CEDFF2";
+			}
+			
+			function addAndAttachNewDoc(){
+				try{
+					var CKEDITOR=parent.CKEDITOR;
+					editor = CKEDITOR.dialog.getCurrent()._.editor
+					var selectedText = ''; 
+					try{
+						var selection = editor.getSelection(); 
+						if (selection.getType() == CKEDITOR.SELECTION_TEXT) { 
+							if (CKEDITOR.env.ie) { 
+								selection.unlock(true); 
+								selectedText = selection.getNative().createRange().text; 
+							} else { 
+								selectedText = selection.getNative(); 
+							} 
+						}
+					}catch(ex){
+						selectedText="";
+					} 
+				}catch(e){
+					alert(e.message)
+				} 
+				<if "${sd.ModeUpdFile}" == "JApplet">
+					url="ShowPage?Template=applets/uploadSelectedFiles.htm&UseFM=yes&ObjectURI=esdb:///${sd.EverLinked_DBNAME}/CSSPACE/${SpaceId}" 
+				<else>
+					url="ELUtilities?SpaceId=${SpaceId}&Service=Category&action=list&removeSysCat=false&Template=apps/everlinked/templates/wiki/viewEdition/wikiInsertdocument.htm&UseFM=yes&CKEDITOR="+editor.name+"&selectedText="+selectedText;
+				</if>
+				
+				openWindow(url,"Attach",450,410);	
+			}
+			
+			function fsetPrevious(){
+				fSetPage('${fmroot.el.Documents.PAGES.@page._plaintext?number-1}')
+			}
+
+			function fsetNext(){
+				fSetPage('${fmroot.el.Documents.PAGES.@page._plaintext?number+1}')
+			}
+			
+		</script>
+		<style>
+			.alternation {
+				background-color:#F2F2F2;
+			}
+			.error-div {
+				margin:10px 0px 10px 0px;
+				padding:2px 2px;
+				border:1px dotted #2956CB;
+				border-width:1px ;
+				background-color:rgb(247,255,117);
+			}
+			body {
+				font-family: Trebuchet MS, Arial, sans-serif;
+				font-size:12px;
+				padding:0px;
+				background-color:#F5FFFA
+			}
+			.bb {
+				border-bottom: solid 1px #AAAAAA;
+			}
+
+			a.more-link:link {font-size: 12px;color: #3B5998;text-decoration:none}
+			a.more-link:visited {font-size: 12px;color: #3B5998;text-decoration:none;}
+			a.more-link:hover {font-size: 12px;color: #3B5998;text-decoration:underline}
+			a.more-link:active {font-size: 12px;color: #3B5998;text-decoration:underline}
+		</style>
+	</head>
+	<body>
+		<div class="error-div">${tr.ClickOnTheDocumentYouWantToAttach,Or}&nbsp;<a style="color:blue;cursor:pointer" href="javascript:addAndAttachNewDoc()">${tr.ClickHere}</a> ${tr.toAddANewOne}</div>
+		<table width="100%" align="left" style="border: solid 1px;border-color:#AAAAAA" cellspacing=0 cellpadding=0>
+			<tr  align="left" bgcolor="#CEF2E0">
+				<th class="bb">${tr.Name}&nbsp;</th>
+				<th class="bb">${tr.Description}&nbsp;</th>
+				<th class="bb">${tr.author}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+				<th class="bb">${tr.Version}</th>
+			</tr>
+			<tbody id="rows">
+				<assign ctr=0>
+				<list fmroot.el.Documents.DocFile as document>
+					<tr id="rec_${document.id._text}" align="left" style="cursor:pointer;font-size:12px;" docName="${document.name._text}" onclick='setdocLink("${document.Document.Revisions.Revision.File.Extension._text}","${document.Document.Revisions.Revision.URI._text}","${document.Document.Revisions.Revision.ID._text}","none")'
+						<if ctr%2!=0>class="alternation"</if> onmouseover="this.style.backgroundColor='#CEDFF2'" onmouseout="this.style.backgroundColor=''" >
+						<td>${document.name._plaintext}</td>
+						<td>${document.description._text}</td>
+						<td>${document.userCode._text}</td>
+						<td>${document.Document.Revisions.Revision.Version._text} ${document.Document.Revisions.Revision.creDate._text}</td>
+					</tr>
+					<assign ctr=ctr+1>
+				</list>
+			</tbody>
+			<!-- documents pagination -->
+		<div width="100%" style="border: solid 1px;border-color:#AAAAAA;" align="center">
+		
+			<if fmroot.el.Documents.PAGES.@page._plaintext?number &gt; 0>	
+				<a href="javascript:fsetPrevious()" class="more-link">${tr.Previous}</a>
+				<img src="icons/icon16/previous.gif" border="0" id="attachCt"  onclick="fsetPrevious()" style="cursor:pointer"/>
+			<else>
+				<span style="font-size: 12px;">${tr.Previous}</span>
+				<img src="icons/icon16/previous.gif" border="0" id="attachCt"/>
+			</if>&nbsp;
+			<if fmroot.el.Documents.PAGES.@page._plaintext>${fmroot.el.Documents.PAGES.@page._plaintext?number+1}<else>1</if> / ${fmroot.el.Documents.PAGES._plaintext}&nbsp;
+			<if fmroot.el.Documents.PAGES.@page._plaintext?number &lt; fmroot.el.Documents.PAGES._plaintext?number-1>
+				<img src="icons/icon16/next.gif" border="0" id="notifyCt"  onclick="fsetNext()" style="cursor:pointer" />		
+				<a href="javascript:fsetNext()" class="more-link">${tr.Next}</a>		
+			<else>
+				<img src="icons/icon16/next.gif" border="0" id="attachCt"/>		
+				<span style="font-size: 12px;">${tr.Next}</span>
+			</if>
+			&nbsp;&nbsp;
+			<input maxlength="5" size="1" id="TPP" type="textbox" onkeypress="return verifyNum(event)" value="${fmroot.el.Documents.PAGES.@max._text}"/>
+		</div>
+		</table>
+		
+		
+	</body>
+	<form id="send" method="POST" action="ELUtilities" target="_self">
+      <input type="hidden" name="Service" value="Documents" />	
+      <input type="hidden" name="action" value="getDocuments" />
+      <input type="hidden" name="Template" value="apps/everlinked/templates/wiki/viewEdition/listDocLinks.htm" />
+      <input type="hidden" name="SpaceId" value="${fmroot.el.Documents.@SpaceId._text}" />
+      <input type="hidden" name="Category" value="${fmroot.el.@filter._text}" />
+	  <input type="hidden" name="CategoryLabel" value="" />
+      <input type="hidden" name="Page" value="" />
+      <input type="hidden" name="Limit" value="" />
+    </form>
+</html>

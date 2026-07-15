@@ -1,0 +1,152 @@
+<html>
+<head>
+   <!-- Version  : $Revision$ -->
+   <!-- Template : ${Template}           -->
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<title>${tr.EverSuite} - ${tr.UserRoles}</title>
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script>
+function fMakeXml() {
+
+  var xml = '';
+
+  xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
+  xml += "<root _type='role'>\n";
+
+  for (var i = 1; i < document.forms.work.elements.length; i++) {
+    var vElt = document.forms.work.elements[i];
+    var vFName = vElt.getAttribute('csFieldName');
+    if (vElt.checked == true &&  vFName != undefined) {
+      xml += "<record>\n";
+      xml += "  <ConfigKey>${Code}</ConfigKey>\n";
+      xml += "  <RecordKey>" + vElt.getAttribute('csRoleKey') + "</RecordKey>\n";
+      xml += "  <Perm>" + vElt.value +"</Perm>\n";
+      xml += "</record>\n";
+	  
+    }
+  }
+
+  xml += "</root>\n";
+  document.forms.send.xmldata.value = xml;
+  document.forms.send.submit();
+}
+
+</script>
+<style>
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+  }
+  #wrapper {
+    height: 100%;
+    width: 100%;
+    overflow: auto;
+  }
+</style>
+</head>
+<!--
+<params>
+  <param>
+    <mode>query</mode>
+    <command>Select a.dKey as RLKEY, NAME, DESCRIPTION, b.mcadKey as PERMKEY 
+             From CSROLE a, MMSCFGACCESS b ,MMSCONFIG c Where a.dKey = b.mcaid and MCATYPE ='role' and b.MCAMCFCODE=c.mcfcode  and MCFDKEY=${Code}
+    </command>
+    <TableName>MMSCFGACCESS</TableName>
+    <rs>MMSCFGACCESS1</rs>
+  </param>
+  <param>
+    <mode>query</mode>
+    <command>Select a.dKey as RLKEY, NAME, DESCRIPTION From CSROLE a
+             Where a.dKey not in (Select mcaid From MMSCFGACCESS,MMSCONFIG Where MCAMCFCODE=MCFCODE and  MCFDKEY= ${Code})
+    </command>
+    <TableName>MMSCFGACCESS</TableName>
+    <rs>MMSCFGACCESS2</rs>
+  </param>
+  <param>
+    <mode>query</mode>
+    <command>Select MCFCODE, MCFLABEL from MMSCONFIG where MCFDKEY=${Code}</command>
+    <TableName>MMSCONFIG</TableName>
+    <rs>MMSCONFIG</rs>
+  </param>
+</params>
+-->
+
+<body csTableName="MMSCFGACCESS" csDBName="">
+<div id="wrapper">
+<form id="work" method="POST" action="Mailsrv">
+
+<if MMSCFGACCESS1>
+  <br/>
+	<table id="t1" width="100%" border="1" style="border-collapse: collapse">
+		<caption><b>${tr.Configuration} ${MMSCONFIG[0].MCFCODE}</b></caption>
+    <thead>
+	  <tr>
+			<th><input type="checkbox" title="${tr.CheckUncheckAllLines}}" onclick="checkAll(this);" /></th>
+			<th>${tr.Name}</th>
+			<th>${tr.Description}</th>
+	</tr>
+  </thead>
+  <tbody>
+	<foreach record in MMSCFGACCESS1>
+	  <tr csUKValue="">
+	  <td width="10%" class="GridContentCenter"><input id="Perm" name="Perm" type="checkbox" csRoleKey="${record.RLKEY}" csFieldName="Perm" value="no" csAction="select"/></td>
+      <td width="30%" valign="top">${record.NAME}</td>
+      <td width="60%" valign="top">${record.DESCRIPTION}</td>
+	</tr>
+	</foreach>
+  </tbody>
+</table>
+<else>
+    <h1>${tr.NoRolesforConfig} ${MMSCONFIG[0].MCFCODE}</h1>
+</if>
+
+<if MMSCFGACCESS2>
+  <br/>
+	<table id="t1" width="100%" border="1" style="border-collapse: collapse">
+    <caption style="font-size: 120%"><b>${tr.OtherRolesAvailableforConfig}</b></caption>
+    <thead>
+	  <tr>
+			<th><input type="checkbox" title="${tr.CheckUncheckAllLines}" onclick="checkAll(this);" /></th>
+			<th>${tr.Name}</th>
+			<th>${tr.Description}</th>
+	</tr>
+  </thead>
+  <tbody>
+	<foreach record in MMSCFGACCESS2>
+	  <tr csUKValue="">
+			<td width="10%" class="GridContentCenter"><input id="Perm" name="Perm" type="checkbox" csRoleKey="${record.RLKEY}" csFieldName="Perm" value="yes" csAction="select"/></td>
+      <td width="30%" valign="top">${record.NAME}</td>
+      <td width="60%" valign="top">${record.DESCRIPTION}</td>
+		</tr>
+	</foreach>
+  </tbody>
+</table>
+<else>
+    <h1>${tr.NoOtherRolesforConfig}</h1>
+</if>
+
+  <p align="center">
+    <if "${hasRight(GLOBALRIGHT.MANAGE,mms,user,${se.usercode})}" == "yes">
+        <input type="button" value="${tr.Submit}" name="submit" class="CommandButton" onclick="fMakeXml();">&nbsp;&nbsp;
+    </if> 
+    <input type="reset" value="${tr.Reset}" name="resetCmd" class="CommandButton">
+  </p>
+</form>
+
+  <form id="send" method="post" action="Mailsrv">
+    <input id="redirect" name ="redirect" type="hidden" value="GetRecords?Template=apps/mms/templates/emails/MMSconfigRoles&Code=${Code}"/>
+    <input id="xmldata" name="xmlrpc" type="hidden" value="">
+    <input type="hidden" name="TableName" value="MMSCFGACCESS" />
+    <input type="hidden" name="MasterField" value="MMSCONFIG" />
+	<input type="hidden" name="ConfigCode" value="${MMSCONFIG[0].MCFCODE}" />
+    <input type="hidden" name="Key" value="${Code}" />
+	 <input type="hidden" name="srvAction" value="modifyperm" />
+  </form>
+
+
+<SCRIPT type="text/javascript" LANGUAGE="JavaScript" SRC="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/TTFunctions.js"></SCRIPT>
+<SCRIPT language=JavaScript src="scripts/XMLFunctions.js"></SCRIPT>
+</div>
+</body>
+</html>

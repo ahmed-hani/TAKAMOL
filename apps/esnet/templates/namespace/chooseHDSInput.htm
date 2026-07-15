@@ -1,0 +1,203 @@
+<html>
+<assign root=PRFDOM.MngProfilesService>
+  <head>
+  <!-- Version : $Revision: 1.19.2.3 $ -->
+  <!-- Template : ${Template} -->
+  <title>${tr.EverSuite} - ${tr.RecordAdd}</title>
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+   <link rel="stylesheet"  id="csslink" type="text/css" href="css/${se.stylesheet}" />
+    <script type="text/javascript" src="scripts/xmlextras.js"></script> 
+    <script type="text/javascript" src="scripts/XMLFunctions.js"></script>
+  <script>
+  function $(id){return document.getElementById(id);}
+
+  function refreshIdent(){
+	  checkAddSecurityToken();
+	  var cmb=$("cmbInput");
+	  if(cmb.selectedIndex>=0){
+	  	var chosenOption=cmb.options[cmb.selectedIndex];
+	  
+	  	var dbname=chosenOption.getAttribute("DBName");
+	  	var vue=chosenOption.getAttribute("TableName");
+	  	var sUrl="ShowPage?UseFM=yes&DBName="+dbname+"&TableName="+vue+"&Template=apps/esnet/templates/namespace/frmInsert.htm&ContextParams=R.HIDE_TLB.ADDON=ShowPage?Template=apps/esnet/templates/addons/addon_hideTlb.htm&mappingsCollection="+parent.mapping;
+	  	parent.document.getElementById("frmNSInsert").src=window.__ESSecurity.addSecurityToken(sUrl);
+	  }
+	  
+  }
+  function checkAddSecurityToken() {
+        if (!window.__ESSecurity){
+            window.__ESSecurity = {};
+        }
+        if (!window.__ESSecurity.addSecurityToken) {
+            window.__ESSecurity.addSecurityToken = donothing;
+         }
+  }
+  
+  function donothing(url) {
+        return url;
+  }  
+  
+  function getXml(){
+  		var doc=parent.frames["frmNSInsert"];		
+		
+		var rec= doc.RECORD;
+	  
+	   	var xml='';
+	    var key = "";
+	    var fields;
+	    if (rec.getMode() == "UPDATE") {
+	    	key =  rec.getCleanKey();
+	      	fields =  rec.getModifiedFields(true);
+	    }
+	    else {
+	        fields =  rec.getNonEmptyFields(true);
+	    }   
+	
+	    xml = rec.getXmlPrcHeader("XMLValue");
+		xml +='    <FIELDS UniqueKeyValue="'+key+'">\n';
+		for (var i=0; i<fields.length; i++) 
+		{
+			var field =  fields[i];
+			xml+= '        <FIELD>\n';
+			xml+= '            <NAME>' + field.getName() + '</NAME>\n';
+			xml+= '            <VALUE>'+ field.getXMLValue()+'</VALUE>\n';
+			xml+= '        </FIELD>\n';
+		}
+		xml+= '    </FIELDS>\n';
+		xml+= rec.getXmlPrcFooter();
+	   return xml;
+	    }
+	    
+  function sendAndConfirmOK(){
+  	try{
+  	var cmb=$("cmbInput");
+	  if(cmb.selectedIndex>=0){
+	  	var chosenOption=cmb.options[cmb.selectedIndex];
+	  	
+	  	var dbname=chosenOption.getAttribute("DBName");
+	  	var vue=chosenOption.getAttribute("TableName");
+	  	var dbtable=chosenOption.getAttribute("DBTable");
+	  	var prfuri=chosenOption.getAttribute("ProfileURI");
+	  	var xml=getXml();
+  		document.forms.send.XMLValue.value=xml;
+  		document.forms.send.DBName.value=dbname;  		
+  		document.forms.send.TableName.value=dbtable;
+  		document.forms.send.PrfURI.value=prfuri;  
+        var bContinue = true;
+        var url="ClientFramework?action=updateRecord&DBName="+dbname+"&TableName="+vue+"&PrfURI="+prfuri+"&id=${parentID}&recordURI=${recordURI}&checkUnicity=true";
+        var retemp = SendXmlHttp(url, xml);
+        var xmlDoc = XmlDocument.create();
+        xmlDoc.loadXML(retemp);
+        var root=xmlDoc.getElementsByTagName('ActionResponse')[0];
+        if(root){
+            var status=root.getAttribute('status');
+            if(status=='error'){
+                var response = root.firstChild.nodeValue;
+                if(response.indexOf("RecordUnicityException") >0){
+                    bContinue = confirm(response + "\n\n${tr.PleaseConfirmToContinue}");
+                    if(bContinue){
+                        document.forms.send.submit();
+                    }
+                }else{
+                    alert(response);
+                }
+            }else{
+            	document.forms.done.submit();
+            }
+        }
+      }
+    }catch(e){
+        if(e.message){
+            alert(e.message)
+        }else{
+            alert(e)
+        }
+    }
+        
+  }
+  
+  function SendXmlHttp(sURL,sData, bAsync) //it works with FIREFOX and IE
+  {
+      var rtVal = "";
+      if (bAsync == null) {
+         bAsync = false;
+      }
+      var xmlHttp = XmlHttp.create();
+      xmlHttp.open("POST", sURL, bAsync);
+          xmlHttp.setRequestHeader('charset', 'UTF-8');
+          xmlHttp.setRequestHeader('RequestType', 'XmlHttpStream');
+          xmlHttp.send(sData);
+      if (!bAsync) {
+          rtVal = xmlHttp.responseText;
+      }
+      return rtVal;
+  }
+
+  </script>
+    <style>
+     .iconMargin{
+        margin : 1px;
+        cursor:pointer;
+     }
+     .iconOver{
+        border-style : solid;
+        border-color : #333333;
+        border-width : 1px; 
+        cursor:pointer;
+     }
+  </style>
+  </head>
+
+  <body onload="refreshIdent()">
+<div class="toolbar_main">
+<div class="toolbar_left"></div>
+<div class="toolbar_center">  
+  			            <table border="0" cellspacing="2" cellpadding="2" style="margin-top:5px;height:38px;">
+				                <tr id="tlbRow">
+				                	<td><b>${tr.DocumentType}:</b>&nbsp;
+					                	<select id="cmbInput" onChange="refreshIdent()">
+										<list root.ProfilesServiceList.ProfileService as prfsrv>
+											<if prfsrv.@PRFService._text=="OK">
+											<assign prf=prfsrv.Profile>										
+											<option 
+												DBName="${prf.ProfileDBName._text}" 
+												TableName="${prfsrv.PrfServTableName._text}" 
+												DBTable="${prf.ProfileDBTable._text}" 
+												ProfileURI="${prf.ProfileURI._text}"
+												<if "${defaultPRF}"==prf.ProfileURI._text>selected="selected"</if>>
+												${prf.ProfileLabel._text}</option>
+											</if>
+										</list>
+										</select>
+				                	</td>
+							 		<td>
+				                        <img src="icons/icon16/icon_check.png" class="iconMargin" onMouseOver="this.className='iconOver';" onMouseOut="this.className='iconMargin';"
+				                         title="${tr.Submit}" onclick="sendAndConfirmOK()" id="submit">&nbsp;
+				                     </td>
+				                </tr>
+				            </table>
+</div>
+<div class="toolbar_right"></div>
+</div>
+				         
+  	
+	<form name="send" action="ClientFramework" method="post" target="_parent">   
+		<input type="hidden" name="action" value="updateRecord"/>	
+		<input type="hidden" name="DBName" value=""/>
+		<input type="hidden" name="TableName" value=""/>
+		<input type="hidden" name="PrfURI" value=""/>	
+		<input type="hidden" name="XMLValue" value=""/>
+		<input type="hidden" name="id" value="${parentID}"/>
+		<input type="hidden" name="bClose" value="true"/>
+		<input type="hidden" name="recordURI" value="${recordURI}"/>
+		<input type="hidden" name="Template" value="apps/esnet/templates/namespace/done.htm"/>
+        <input type="hidden" name="keyword" value="SuccessfuledSaved"/>
+   	</form>
+    <form name="done" action="ShowPage" method="post" target="_parent">   
+        <input type="hidden" name="bClose" value="true"/>
+        <input type="hidden" name="Template" value="apps/esnet/templates/namespace/done.htm"/>
+        <input type="hidden" name="keyword" value="SuccessfuledSaved"/>
+    </form>
+   	
+  </body>
+</html>

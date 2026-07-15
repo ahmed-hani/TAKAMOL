@@ -1,0 +1,249 @@
+<assign userRight = fmroot.el.@right._text>
+<html>
+	<head>
+		<!-- version : $Revision$  -->
+		<!-- Template : ${Template} -->
+		<title>${tr.createAndModify}</title>
+		<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />	
+		<if "${se.ELStylesheet}"!="">
+			<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+		</if>
+		${inc#ShowPage?Template=apps/everlinked/css/icons.htm#}
+		<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script>
+		<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>
+		<script type="text/javascript" src="apps/everlinked/scripts/tools.js"></script>
+		<script>
+			var store,Field,grid,btnSubmit,sm,cm;
+			Ext.onReady(function(){
+				Ext.QuickTips.init();
+				var xg = Ext.grid;
+				Field = Ext.data.Record.create([
+					<assign cols = 0>
+					<list fmroot.el.fields.field as column>
+						<if cols == 0>
+							{
+						<else>
+							,{
+						</if>
+							name: '${column.fieldName._text}',
+							type:
+								<if column.fieldType._text == "NUMERIC">
+									'int'
+								<elseif column.fieldType._text == "DATE">
+									'date', dateFormat:'d/m/Y'
+								<else>
+									'string'
+								</if>	
+						}
+						<assign cols = cols + 1>
+					</list>
+				]);
+				
+				
+				store = new Ext.data.Store({
+					url: 'ELUtilities?Service=DataStructure&action=loadXmlTableData&SpaceId=${SpaceId}',
+					reader: new Ext.data.XmlReader({ record: 'record'}, Field)
+				});
+				
+				
+				sm = new xg.CheckboxSelectionModel();
+				cm = new xg.ColumnModel([
+					sm
+					<list fmroot.el.fields.field as column>
+						<if column.mandatory._text == "true">
+							<assign allowBlank = "false">
+						<else>
+							<assign allowBlank = "true">
+						</if>	
+						,{
+							header: "${column.fieldName._text}", 
+							width: 200,
+							dataIndex: "${column.fieldName._text}", 
+							sortable: true,
+							fixed:${column.mandatory._text}
+							<if column.fieldType._text == "NUMERIC">
+								<if userRight != "3" && "${TableTreeId}" == "NAN">
+									,editor:new Ext.form.NumberField({allowBlank:${allowBlank}, minLength:"${column.sizeMin._plaintext?number}", maxLength:"${column.sizeMax._plaintext?number}", allowDecimals:false, allowNegative:false})
+								</if>
+							<elseif column.fieldType._text == "DATE">
+								<if userRight != "3" && "${TableTreeId}" == "NAN">
+									,editor:new Ext.form.DateField({allowBlank:${allowBlank}, format: 'd/m/Y'})
+								</if>	
+								,renderer:returnDate
+							<else>
+								<if userRight != "3" && "${TableTreeId}" == "NAN">
+									,editor:new Ext.form.TextField({allowBlank:${allowBlank}, minLength:"${column.sizeMin._plaintext?number}", maxLength:"${column.sizeMax._plaintext?number}"})
+								</if>	
+								,renderer:returnText
+							</if>
+						}
+					</list>
+				]);
+				
+				
+				grid = new xg.EditorGridPanel({
+					id:'xmlTablesGrid',
+					region:'center',
+					store: store,
+					cm: cm,
+					sm: sm,
+					clicksToEdit:1
+				});
+			 
+				
+				btnSubmit = new Ext.Button({
+					text:'${tr.Submit}',
+					id:'btn_Submit',
+					iconCls: 'icon_submit',
+					handler: saveGrid
+				});
+				
+				
+				var toolbar= new Ext.Toolbar({
+					id:'tbr',
+					region:'north',                   
+					items:[
+						<if userRight != "3" && "${TableTreeId}" == "NAN">
+							{text:'${tr.AddNewRow}', id:'btn_Add',	iconCls: 'icon_add', handler : addNewRow},
+							{text:'${tr.DeleteRow}', id:'btn_Delete', iconCls: 'icon_delete', handler: deleteIDS},
+							btnSubmit,
+						</if>
+						<if "${TableTreeId}" != "NAN">
+							{text:'${tr.OpenTable}', id:'btn_OpenTable', iconCls:'editgrid', handler : openXMLTable},
+						</if>
+						'-',
+						'${tableName}'
+					]
+				});
+				
+				store.load({params:{tableName:'${tableName}', recIds:'${recIds}'}});
+				viewport = new Ext.Viewport({layout:'border', items:[toolbar,grid]});
+			});
+				
+			function addNewRow(){
+				var p = new Field({
+					<assign listCols = 0>
+					<list fmroot.el.fields.field as column>
+						<if listCols != 0>,</if>
+						${column.fieldName._text}:''
+						<assign listCols = listCols + 1>
+					</list>
+				});
+				grid.stopEditing();
+				store.insert(store.getCount(), p);
+				grid.startEditing(store.getCount() - 1, 0);
+				btnSubmit.enable();
+			}
+			
+			function deleteIDS(){
+				if(sm.getCount()>0){
+					if(confirm("${tr.AreYouSureYouWantToDelete?}")){
+						var recs=sm.getSelections();
+						for(var i=0;i<recs.length;i++){
+							store.remove(recs[i]);
+						}
+						
+					}
+				}
+			}
+			
+			function isFieldMandatory(dataindex){
+				var colCount=cm.getColumnCount();
+				for(j=0;j<colCount;j++){
+					var colname=cm.getDataIndex(j)
+					if(colname==dataindex){					
+						var colid=cm.getColumnId(j);
+						var col=cm.getColumnById( colid ) 
+						return col.fixed;
+					}
+				}						
+			}	
+			
+			function saveGrid(){
+				var validate = 0;
+				var dskey = 0;
+				xml = [];
+				xml.push("<records>");
+				//loop over records
+				store.each(function (record) {
+					dskey++;
+					xml.push("<record DSDKEY='"+dskey+"'>");
+					//loop over fields
+					record.fields.each(function(field) {	
+						var fieldMandatory = isFieldMandatory(field.name);
+						if(fieldMandatory == true && record.data[field.name] == ""){
+							validate = 1;
+						}
+						xml.push("<"+field.name+">");
+						var v=record.data[field.name];						
+						if(v.format){
+							v=v.format('d/m/Y');
+						}
+						xml.push("<![CDATA["+v+"]]>");
+						xml.push("</"+field.name+">");
+					});
+					//end loop fields
+					xml.push("</record>");
+				});
+				//end loop records
+				xml.push("</records>");
+				if(validate == 1){
+					Ext.MessageBox.show({
+						title:"${tr.WrongInput}",
+						msg: "${tr.SomeFieldsAreMandatory}",
+						buttons:  Ext.MessageBox.OK,
+						icon: Ext.MessageBox.ERROR
+					});
+					return;
+				}
+				var str = xml.join("");
+				document.forms.fieldform.XMLTableData.value = str;
+				document.forms.fieldform.submit();
+			}
+			
+			function returnDate(value, p, r){
+				if(value.format){
+					return value.format('d/m/Y');
+				}else{
+					return value;
+				}
+				
+			}
+			
+			function returnText(value, p, r){
+				return value.replace(/</g,"&lt;").replace(/>/g,"&gt;");
+			}
+			
+			function openXMLTable(){
+				var vURL = "ELUtilities?Service=DataStructure&action=loadXmlTableDesc&SpaceId=${SpaceId}&tableName=${tableName}&Template=apps/everlinked/templates/datastructure/showAndUpdate.htm&TableTreeId=NAN&UseFM=yes";
+				document.location.href=vURL;
+			}
+			
+		</script>
+		<style>
+			.icon_add {
+				background-image:url(apps/everlinked/images/add.gif) !important;
+			}
+			.icon_submit {
+				background-image:url(apps/everlinked/images/Done.gif) !important;
+			}
+			.icon_delete {
+				background-image:url(apps/everlinked/images/delete.gif) !important;
+			}
+			.icon_refresh {
+				background-image:url(apps/everlinked/images/table_refresh.png)!important;
+			}
+		</style>
+	</head>
+
+	<body>
+		<form name="fieldform" action="ELUtilities" method="post" Target="">
+			<input type="hidden" name="Service" value="DataStructure"/>
+			<input type="hidden" name="action" value="saveXmlTableData"/>
+			<input type="hidden" name="SpaceId" value="${SpaceId}"/>
+			<input type="hidden" name="tableName" value="${tableName}"/>
+			<input type="hidden" name="XMLTableData" value=""/>
+			<input type="hidden" name="Template" value="apps/everlinked/templates/datastructure/showAndUpdate.htm"/>
+		</form>
+	</body>
+</html>

@@ -1,0 +1,524 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html >
+<head>
+<!-- Template : ${Template} -->
+<!-- Version : $Revision: 1.4 $ -->
+	<meta http-equiv="Content-Type" content="text/html;" />
+	<meta http-equiv="pragma" content="no-cache">
+	<link rel="stylesheet" type="text/css" href="css/default.css" />
+	<link rel="stylesheet" id="csslink" type="text/css" href="css/${se.stylesheet}">
+	<link rel="stylesheet" type="text/css" href="apps/everlinked/css/default.css" />
+	<if "${se.ELStylesheet}"!="">
+	<link rel="stylesheet" type="text/css" href="apps/everlinked/css/${se.ELStylesheet}.css" />
+	</if>
+<style>
+	.Events{
+
+		background-image:url('apps/everlinked/images/calendar.gif');
+		background-repeat:no-repeat;
+	}
+	.Categories{
+		background-image:url('apps/everlinked/images/folder_wrench.png');
+		background-repeat:no-repeat;
+	}
+	.Wikis{
+		background-image:url('icons/icon16/doc_write.gif');
+		background-repeat:no-repeat;
+	}
+	.Chats{
+		background-image:url('apps/everlinked/images/user_comment.png');
+		background-repeat:no-repeat;
+	}
+	.Blogs{
+		background-image:url('icons/icon16/rssIcon.png');
+		background-repeat:no-repeat;
+	}
+	.DataStructure{
+		background-image:url('icons/icon16/cab.gif');
+		background-repeat:no-repeat;
+	}
+	.RSS{
+		background-image:url('icons/icon16/rssIcon.png');
+		background-repeat:no-repeat;
+	}
+	.Documents{
+		background-image:url('icons/icon16/doc_view.gif');
+		background-repeat:no-repeat;
+	}
+	.Tasks{
+		background-image:url('apps/everlinked/images/list-items.gif');
+		background-repeat:no-repeat;
+	}
+	  font{
+    color : black;
+    font-family : Verdana,Arial;
+    font-size : 11px;
+  }
+  .icon_refresh1 {
+	background-image:url(apps/everlinked/css/images/default/dd/drop-yes.gif)!important;
+}
+
+     .icon_fix{
+	background-image:url(apps/everlinked/images/Done.gif)!important;
+}
+</style>
+<script type="text/javascript" src="apps/everlinked/scripts/ext-base.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/ext-all.js"></script>  
+<script type="text/javascript" src="apps/everlinked/scripts/tools.js"></script> 
+<script type="text/javascript" src="apps/everlinked/scripts/tasks/listTasks.js"></script>
+
+
+<script>
+function init(){
+ Ext.QuickTips.init();
+ var tr_CheckAllDelete="Check/UncheckAll (${tr.delete})";
+ var tr_CheckAllNone="Check/UncheckAll (${tr.none})";
+ var tr_Fix="&nbsp;${tr.FixProblems}&nbsp;";
+
+var tb = new Ext.Toolbar("toolbar");
+	tb.addButton({text:tr_CheckAllNone ,iconCls :'icon_refresh1',handler:function(){checkAllNone()}});
+    tb.addSpacer();
+    tb.addSeparator();
+	tb.addButton({text:tr_CheckAllDelete ,iconCls :'icon_refresh1',handler:function(){checkAllDelete()}});
+	tb.addSeparator();
+    tb.addSpacer();
+     span = document.createElement("span");
+    span.innerHTML='<b>${tr.YouHave}&nbsp;${fmroot.el.PROBLEMS.@AllProbCtr._text}&nbsp;${tr.ProblemsFoundInYourSystem}!';
+     tb.addElement(span);
+     tb.addSpacer();
+     tb.addSeparator();
+	 tb.addSpacer();tb.addSpacer();tb.addSpacer();
+	 tb.addButton({text:tr_Fix ,iconCls :'icon_fix',handler:function(){GetTrash()}});
+	 tb.addSeparator();tb.addSpacer();tb.addSpacer();
+  }
+  function checkAllNone(){
+  var radios = document.forms.trashAction.getElementsByTagName('INPUT');
+  for(var i=0;i<radios.length;i++){
+	if(radios[i].type == "radio"){
+		if(radios[i].id.indexOf("none") != -1){
+			radios[i].checked = true;
+			}
+		}
+	}
+	hideUpdateDiv();
+  }
+function checkAllDelete(){
+  var radios = document.forms.trashAction.getElementsByTagName('INPUT');
+  for(var i=0;i<radios.length;i++){
+	if(radios[i].type == "radio"){
+		if(radios[i].id.indexOf("del") != -1){
+			radios[i].checked = true;
+			}
+		}
+	}
+	hideUpdateDiv();
+  }
+  
+  function hideUpdateDiv(){
+	var divs = document.forms.trashAction.getElementsByTagName('DIV');
+	for(var i = 0 ; i < divs.length ; i++){
+		divs[i].style.display="none";
+	}
+  }
+ function OpenList(div){
+
+ if(document.getElementById(div)){
+	document.getElementById(div).style.display="block";
+}
+ }
+ 
+  function CloseList(div){
+  if(document.getElementById(div)){
+	document.getElementById(div).style.display="none";
+	}
+ }
+ 
+ 
+ function getXml() {
+        var sXml="";
+		var spaceID="";
+		var spaceIDdel="";
+		var bActionSelected = false;
+		var radios = document.forms.trashAction.getElementsByTagName('INPUT');
+				  sXml += "    	<ACTIONS>\n";
+				  for(var i=0;i<radios.length;i++){
+					  if (radios[i].checked == true && radios[i].getAttribute('trashAction') != 'none'){
+					 
+					 bActionSelected = true;
+					 if(radios[i].parentNode.parentNode.getElementsByTagName('SELECT')[0]){
+						spaceID = radios[i].parentNode.parentNode.getElementsByTagName('SELECT')[0].value;
+					 }
+					  sXml += "    			<ACTION module=\""+radios[i].getAttribute('module')+"\" query=\""+radios[i].getAttribute('query')+"\" spaceID=\""+spaceID+"\" spaceIDdel = \""+radios[i].getAttribute('spaceIDdel')+"\" DsFileName = \""+radios[i].getAttribute('DsFileName')+"\" SpaceDkey = \""+radios[i].getAttribute('SpaceDkey')+"\" RssTitle = \""+radios[i].getAttribute('RssTitle')+"\">"+radios[i].getAttribute('trashAction')+"</ACTION>\n";
+					  }
+					}
+				  sXml += "    	</ACTIONS>\n";
+				 
+				 if(bActionSelected == false){
+				  sXml ="";
+				 }
+        return sXml;
+      }
+	  function GetTrash(){
+	     var sXml = getXml();
+		  if(sXml != ""){
+			var msg = ('${tr.AreYouSureYouWAntToFixThisProblem(s)}?');
+			var Return = confirm(msg);
+			if(Return){
+				
+				document.forms.trashAction.XmlTrashInfo.value=sXml;
+				document.forms.trashAction.submit();
+				}
+			}else{
+				alert('${tr.ChooseProblem(s)ToFixFirst}!');
+			}
+		}
+</script>
+</head>
+<body scroll="true" onload="javascript:init();">
+<div><div id="toolbar"></div></div>
+
+	<form id="trashAction" action="ELUtilities" method="post">
+	<if fmroot.el.PROBLEMS.@AllProbCtr._text=="0">
+		<br>
+		<center style="color:green"><b>${tr.YourSystemIsClean}!</b></center>
+		<br>
+	<else>
+	<br>
+	<table width="100%" cellpadding="0" cellspacing="0" border=1>
+
+	<table  id='tab' width="100%" cellpadding="0" cellspacing="0" border=0>
+		<list fmroot.el.PROBLEMS.CATEGORY as categories>
+				<if categories.@ProblemCounter._text!="0">
+			<tr class="task_Done"  height="20px" >
+				<td width="20px">
+					<img id="img_${categories.@name._text}" src="apps/everlinked/images/plus.gif" onClick="showHideDiv(this,'tr_${categories.@name._text}')" style="cursor:pointer"> 
+				</td>
+				<td width=35px class="${categories.@name._text}">
+				</td>
+				<td align="left" width="300px" onClick="showHideDiv('img_${categories.@name._text}','tr_${categories.@name._text}')" style="cursor:pointer"> 
+						<font><b>&nbsp;${categories.@name._text}</b>&nbsp<b> (${categories.@ProblemCounter._text})</b></font>
+				</td>
+				<td width="1200">&nbsp;</td>
+			</tr>
+			<tr style="display:none" id="tr_${categories.@name._text}" >
+				<td width=5px></td>
+				<td colspan="4" >
+					<table border=0 cellspacing=0 cellpadding=0 width=100%>
+						<thead>
+							<tr>
+								<th>&nbsp;${tr.Name}</th>
+								<th>&nbsp;${tr.Problem}</th>
+								<th>&nbsp;${tr.Solution}</th>
+							</tr>
+						</thead>
+					<tbody>
+						<list categories.CASES.CASE as case>
+						<assign ctr = 0>
+						<list case.WIKIS.WIKI as wiki>
+						<tr class=<if (ctr?number)%2==0>"alternation" </if>>
+							<td width="25%"><font>&nbsp;${wiki.@WIKI_NAME._text}</font></td>
+							<td width="40%"><font>&nbsp;${case.@name._text}</font></td>
+							<td width="38%">
+								<table id="WikiSelection">
+									<tr>
+										<td width=50>
+											<input type="radio" id= "none_${wiki.@dkey._text}" dkey= "${wiki.@dkey._text}" module="wiki" name= "${case.@name._text}_${wiki.@dkey._text}" onclick= "CloseList('div_${case.@name._text}_${wiki.@dkey._text}')" trashAction="none" checked><font>${tr.None}</font>
+										</td>
+										<td width=50>
+											<input type="radio" id= "del_${wiki.@dkey._text}" dkey= "${wiki.@dkey._text}" module="wiki" query="${wiki.SOLUTIONS.DELETE.@sql._text}" name= "${case.@name._text}_${wiki.@dkey._text}" onclick= "CloseList('div_${case.@name._text}_${wiki.@dkey._text}')" trashAction="delete" trashAction="delete"><font>${tr.Delete}</font>
+										</td>
+										<if wiki.SOLUTIONS.UPDATE.ARGS.ARG>
+											<td>
+												<input type="radio" id= "upd_${wiki.@dkey._text}" dkey= "${wiki.@dkey._text}" module="wiki" query="${wiki.SOLUTIONS.UPDATE.@sql._text}" name= "${case.@name._text}_${wiki.@dkey._text}" onclick= "OpenList('div_${case.@name._text}_${wiki.@dkey._text}')" trashAction="update"><font>${tr.Update}</font>
+											</td>
+											<td>
+												<div id= "div_${case.@name._text}_${wiki.@dkey._text}" style="display:none">
+													<select id = "${wiki.@dkey._text}">
+														<list wiki.SOLUTIONS.UPDATE.ARGS.ARG as arg>
+															<option value="${arg.@SpaceId._text}" >&nbsp;${arg._text}</option>
+														</list>
+													</select>
+												</div>
+											</td>
+										</if>
+									</tr>
+								</table>
+							</td>
+						</tr>
+						<assign ctr=ctr+1>
+						</list>
+						
+						<assign ctr = 0>
+						<list case.BLOGS.BLOG as blog>
+						<tr class=<if (ctr?number)%2==0>"alternation" </if>>
+							<td width="25%"><font>&nbsp;${blog.@BLOG_TITLE._text}</font></td>
+							<td width="40%"><font>&nbsp;${case.@name._text}</font></td>
+							<td width="38%">
+								<table id="BlogSelection" border=0>
+									<tr>
+										<td>
+											<input type="radio" id= "none_${blog.@dkey._text}" dkey= "${blog.@dkey._text}" module="blog" name= "${case.@name._text}_${blog.@dkey._text}" onclick= "CloseList('div_${case.@name._text}_${blog.@dkey._text}')" trashAction="none" checked><font>${tr.None}</font>
+										</td>
+										<td>
+											<input type="radio" id= "del_${blog.@dkey._text}" dkey= "${blog.@dkey._text}" module="blog" query="${blog.SOLUTIONS.DELETE.@sql._text}" name= "${case.@name._text}_${blog.@dkey._text}" onclick= "CloseList('div_${case.@name._text}_${blog.@dkey._text}')" trashAction="delete"><font>${tr.Delete}</font>
+										</td>
+										<if blog.SOLUTIONS.UPDATE.ARGS.ARG>
+											<td>
+												<input type="radio" id= "upd_${blog.@dkey._text}" dkey= "${blog.@dkey._text}" module="blog" query="${blog.SOLUTIONS.UPDATE.@sql._text}" name= "${case.@name._text}_${blog.@dkey._text}" onclick= "OpenList('div_${case.@name._text}_${blog.@dkey._text}')" trashAction="update"><font>${tr.Update}</font>
+											</td>
+											<td>
+												<div id= "div_${case.@name._text}_${blog.@dkey._text}" style="display:none">
+													<select id = "${blog.@dkey._text}">
+														<list blog.SOLUTIONS.UPDATE.ARGS.ARG as arg>
+															<option value="${arg.@SpaceId._text}">&nbsp;${arg._text}</option>
+														</list>
+													</select>
+												</div>
+											</td>	
+										</if>
+									</tr>
+								</tr>
+							</table>
+						</td>
+						</tr>
+						<assign ctr=ctr+1>
+						</list>
+						
+						<assign ctr = 0>
+						<list case.CATEGORIES.CATEGORY as category>
+						<tr class=<if (ctr?number)%2==0>"alternation" </if>>
+							<td width="25%"><font>&nbsp;${category.@CATEGORY_NAME._text}</font></td>
+							<td width="40%"><font>&nbsp;${case.@name._text}</font></td>
+							<td width="38%">
+								<table id="CategorySelection">
+									<tr>
+										<td>
+											<input type="radio" id= "none_${category.@dkey._text}" dkey= "${category.@dkey._text}" module="category" name= "${case.@name._text}_${category.@dkey._text}" onclick= "CloseList('div_${case.@name._text}_${category.@dkey._text}')" trashAction="none" checked><font>${tr.None}</font>
+										</td>
+										<td>
+											<input type="radio" id= "del_${category.@dkey._text}" dkey= "${category.@dkey._text}" module="category" query="${category.SOLUTIONS.DELETE.@sql._text}" name= "${case.@name._text}_${category.@dkey._text}" onclick= "CloseList('div_${case.@name._text}_${category.@dkey._text}')" trashAction="delete"><font>${tr.Delete}</font>
+										</td>
+										<if category.SOLUTIONS.UPDATE.ARGS.ARG>
+											<td>
+												<input type="radio" id= "upd_${category.@dkey._text}" dkey= "${category.@dkey._text}" module="category" query="${category.SOLUTIONS.UPDATE.@sql._text}" name= "${case.@name._text}_${category.@dkey._text}" onclick= "OpenList('div_${case.@name._text}_${category.@dkey._text}')" trashAction="update"><font>${tr.Update}</font>
+											</td>
+											<td>
+												<div id= "div_${case.@name._text}_${category.@dkey._text}" style="display:none">
+													<select id = "${category.@dkey._text}">
+														<list category.SOLUTIONS.UPDATE.ARGS.ARG as arg>
+															<option value="${arg.@SpaceId._text}">&nbsp;${arg._text}</option>
+														</list>
+													</select>
+												</div>
+											</td>	
+										</if>
+									</tr>
+								</table>
+							</td>
+						</tr>
+						<assign ctr=ctr+1>
+						</list>
+						
+						<assign ctr = 0>
+						<list case.EVENTS.EVENT as event>
+						<tr class=<if (ctr?number)%2==0>"alternation" </if>>
+							<td width="25%"><font>&nbsp;${event.@EVENT_NAME._text}</font></td>
+							<td width="40%"><font>&nbsp;${case.@name._text}</font></td>
+							<td width="38%">
+								<table id="EventSelection">
+									<tr>
+										<td>
+											<input type="radio" id= "none_${event.@dkey._text}" dkey= "${event.@dkey._text}" module="event" name= "${case.@name._text}_${event.@dkey._text}" onclick= "CloseList('div_${case.@name._text}_${event.@dkey._text}')" trashAction="none" checked><font>${tr.None}</font>
+										</td>
+										<td>
+											<input type="radio" id= "del_${event.@dkey._text}" dkey= "${event.@dkey._text}" module="event" query="${event.SOLUTIONS.DELETE.@sql._text}" name= "${case.@name._text}_${event.@dkey._text}" onclick= "CloseList('div_${case.@name._text}_${event.@dkey._text}')" trashAction="delete"><font>${tr.Delete}</font>
+										</td>
+										<if event.SOLUTIONS.UPDATE.ARGS.ARG>
+											<td>
+												<input type="radio" id= "upd_${event.@dkey._text}" dkey= "${event.@dkey._text}" module="event" query="${event.SOLUTIONS.UPDATE.@sql._text}" name= "${case.@name._text}_${event.@dkey._text}" onclick= "OpenList('div_${case.@name._text}_${event.@dkey._text}')" trashAction="update"><font>${tr.Update}</font>
+											</td>
+											<td>
+												<div id= "div_${case.@name._text}_${event.@dkey._text}" style="display:none">
+													<select id = "${event.@dkey._text}">
+														<list event.SOLUTIONS.UPDATE.ARGS.ARG as arg>
+															<if event.SOLUTIONS.UPDATE.ARGS.ARG.@SpaceId>
+																<option value="${arg.@SpaceId._text}">&nbsp;${arg._text}</option>
+															<else>
+																<option value="${arg.@EventId._text}">&nbsp;${arg._text}</option>
+															</if>
+														</list>
+													</select>
+												</div>
+											</td>	
+										</if>
+									</tr>
+								</table>
+							</td>
+						</tr>
+						<assign ctr=ctr+1>
+						</list>
+						
+						<assign ctr = 0>
+						<list case.TASKS.TASK as task>
+						<tr class=<if (ctr?number)%2==0>"alternation" </if>>
+							<td width="25%"><font>&nbsp;${task.@TASK_NAME._text}</font></td>
+							<td width="40%"><font>&nbsp;${case.@name._text}</font></td>
+							<td width="38%">
+								<table id="TaskSelection">
+									<tr>
+										<td>
+											<input type="radio" id= "none_${task.@dkey._text}" dkey= "${task.@dkey._text}" module="task" name= "${case.@name._text}_${task.@dkey._text}" onclick= "CloseList('div_${case.@name._text}_${task.@dkey._text}')" trashAction="none" checked><font>${tr.None}</font>
+										</td>
+										<td>
+											<input type="radio" id= "del_${task.@dkey._text}" dkey= "${task.@dkey._text}" module="task" query="${task.SOLUTIONS.DELETE.@sql._text}" name= "${case.@name._text}_${task.@dkey._text}" onclick= "CloseList('div_${case.@name._text}_${task.@dkey._text}')" trashAction="delete"><font>${tr.Delete}</font>
+										</td>
+										<if task.SOLUTIONS.UPDATE.ARGS.ARG>
+											<td>
+												<input type="radio" id= "upd_${task.@dkey._text}" dkey= "${task.@dkey._text}" module="task" query="${task.SOLUTIONS.UPDATE.@sql._text}" name= "${case.@name._text}_${task.@dkey._text}" onclick= "OpenList('div_${case.@name._text}_${task.@dkey._text}')" trashAction="update"><font>${tr.Update}</font>
+											</td>
+											<td>
+												<div id= "div_${case.@name._text}_${task.@dkey._text}" style="display:none">
+													<select id = "${task.@dkey._text}">
+														<list task.SOLUTIONS.UPDATE.ARGS.ARG as arg>
+															<option value="${arg.@SpaceId._text}">&nbsp;${arg._text}</option>
+														</list>
+													</select>
+												</div>
+											</td>
+										</if>
+									</tr>
+								</table>
+							</td>
+						</tr>
+						<assign ctr=ctr+1>
+						</list>
+						
+						<assign ctr = 0>
+						<list case.CHATS.CHAT as chat>
+						<tr class=<if (ctr?number)%2==0>"alternation" </if>>
+							<td width="25%"><font>&nbsp;${chat.@CHAT_NAME._text}</font></td>
+							<td width="40%"><font>&nbsp;${case.@name._text}</font></td>
+							<td width="38%">
+								<table id="ChatSelection">
+									<tr>
+										<td>
+											<input type="radio" id= "none_${chat.@dkey._text}" dkey= "${chat.@dkey._text}" module="chat" name= "${case.@name._text}_${chat.@dkey._text}" onclick= "CloseList('div_${case.@name._text}_${chat.@dkey._text}')" trashAction="none" checked><font>${tr.None}</font>
+										</td>
+										<td>
+											<input type="radio" id= "del_${chat.@dkey._text}" dkey= "${chat.@dkey._text}" module="chat" query="${chat.SOLUTIONS.DELETE.@sql._text}" name= "${case.@name._text}_${chat.@dkey._text}" onclick= "CloseList('div_${case.@name._text}_${chat.@dkey._text}')" trashAction="delete"><font>${tr.Delete}</font>
+										</td>
+										<if chat.SOLUTIONS.UPDATE.ARGS.ARG>
+											<td>
+												<input type="radio" id= "upd_${chat.@dkey._text}" dkey= "${chat.@dkey._text}" module="chat" query="${chat.SOLUTIONS.UPDATE.@sql._text}" name= "${case.@name._text}_${chat.@dkey._text}" onclick= "OpenList('div_${case.@name._text}_${chat.@dkey._text}')" trashAction="update"><font>${tr.Update}</font>
+											</td>
+											<td>
+												<div id= "div_${case.@name._text}_${chat.@dkey._text}" style="display:none">
+													<select id = "${chat.@dkey._text}">
+														<list chat.SOLUTIONS.UPDATE.ARGS.ARG as arg>
+															<option value="${arg.@SpaceId._text}">&nbsp;${arg._text}</option>
+														</list>
+													</select>
+												</div>
+											</td>
+										</if>
+									</tr>
+								</table>
+							</td>
+						</tr>
+						<assign ctr=ctr+1>
+						</list>
+						
+						<assign ctr = 0>
+						<list case.DATASTRUCTURES.DATASTRUCTURE as dataStructure>
+						<tr class=<if (ctr?number)%2==0>"alternation" </if>>
+							<td width="25%"><font>&nbsp;${dataStructure.@FIELD_NAME._text}</font></td>
+							<td width="40%"><font>&nbsp;${case.@name._text}</font></td>
+							<td width="38%">
+								<table id="DataStructureSelection" border=0>
+									<tr>
+										<td>
+											<input type="radio" id= "none_${dataStructure.@dkey._text}" spaceIDdel = "${dataStructure.@SpaceId._text}" DsFileName = "${dataStructure.@FIELD_NAME._text}" dkey= "${dataStructure.@FileKey._text}" module="dataStructure" name= "${dataStructure.@name._text}_${dataStructure.@FIELD_NAME._text}" onclick= "" trashAction="none" checked><font>${tr.None}</font>
+										</td>
+										<td>
+											<input type="radio" id= "del_${dataStructure.@dkey._text}" spaceIDdel = "${dataStructure.@SpaceId._text}" DsFileName = "${dataStructure.@FIELD_NAME._text}" dkey= "${dataStructure.@FileKey._text}" module="dataStructure" query="${dataStructure.SOLUTIONS.DELETE.@sql._text}" name= "${dataStructure.@name._text}_${dataStructure.@FIELD_NAME._text}" onclick= "" trashAction="${case.@action._text}"><font>${tr.Delete}</font>
+										</td>
+									</tr>
+								</table>
+							</td>
+						</tr>
+						<assign ctr=ctr+1>
+						</list>
+						
+						<assign ctr = 0>
+						<list case.RSSs.RSS as rss>
+						<tr class=<if (ctr?number)%2==0>"alternation" </if>>
+							<td width="25%"><font>&nbsp;${case.RSSs.@name._text}</font></td>
+							<td width="40%"><font>&nbsp;${case.@name._text}</font></td>
+							<td width="38%">
+								<table id="RssSelection" border=0>
+									<tr>
+										<td>
+											<input type="radio" id= "none_${rss._text}" RssTitle = "${case.RSSs.@name._text}" SpaceDkey= "${rss._text}" module="Rss" name= "${case.RSSs.@name._text}_${rss._text}" onclick= "" trashAction="none" checked><font>${tr.None}</font>
+										</td>
+										<td>
+											<input type="radio" id= "del_${rss._text}" RssTitle = "${case.RSSs.@name._text}" SpaceDkey= "${rss._text}" module="Rss" query="" name= "${case.RSSs.@name._text}_${rss._text}" onclick= "" trashAction="${case.@action._text}"><font>${tr.Delete}</font>
+										</td>
+									</tr>
+								</table>
+							</td>
+						</tr>
+						<assign ctr=ctr+1>
+						</list>
+					
+					<if case.DOCUMENTS.DOCUMENT>
+					<assign ctr = 0>
+						<list case.DOCUMENTS.DOCUMENT as document>
+							<tr class=<if (ctr?number)%2==0>"alternation" </if>>
+								<td width="25%"><font>&nbsp;${document.@DOC_NAME._text}</font></td>
+								<td width="40%"><font>&nbsp;${case.@name._text}</font></td>
+								<td width="38%">
+									<table id="DocumentSelection">
+										<tr>
+											<td>
+												<input type="radio" id= "none_${document.@dkey._text}" dkey= "${document.@dkey._text}" module="document" name= "${case.@name._text}_${document.@dkey._text}" onclick= "CloseList('div_${case.@name._text}_${document.@dkey._text}')" trashAction="none" checked><font>${tr.None}</font>
+											</td>
+											<td>
+												<input type="radio" id= "del_${document.@dkey._text}" dkey= "${document.@dkey._text}" module="document" query="${document.SOLUTIONS.DELETE.@sql._text}" name= "${case.@name._text}_${document.@dkey._text}" onclick= "CloseList('div_${case.@name._text}_${document.@dkey._text}')" trashAction="delete"><font>${tr.Delete}</font>
+											</td>
+											<if document.SOLUTIONS.UPDATE.ARGS.ARG>
+												<td>
+													<input type="radio" id= "upd_${document.@dkey._text}" dkey= "${document.@dkey._text}" query="${document.SOLUTIONS.UPDATE.@sql._text}" module="document" name= "${case.@name._text}_${document.@dkey._text}" onclick= "OpenList('div_${case.@name._text}_${document.@dkey._text}')" trashAction="update"><font>${tr.Update}</font>
+												</td>
+												<td>
+													<div id= "div_${case.@name._text}_${document.@dkey._text}" style="display:none">
+														<select id = "${document.@dkey._text}">
+															<list document.SOLUTIONS.UPDATE.ARGS.ARG as arg>
+																<option value="${arg.@SpaceId._text}">&nbsp;${arg._text}</option>
+															</list>
+														</select>
+													</div>
+												</td>
+											</if>
+										</tr>
+									</table>
+								</td>				
+							</tr>
+						<assign ctr=ctr+1>
+					</list>
+					</if>
+					</list>
+					</tbody>
+					</table>
+					</if>
+				</td>
+			</tr>
+			<tr height="5"><td colspan="5"></td></tr>
+		</list>
+	</table>
+	</if>
+	<input type="hidden" id="XmlTrashInfo" 	name="XmlTrashInfo" value="">
+	<input type="hidden" id="Service" 		name="Service" value="Trash">
+	<input type="hidden" id="action"	 	name="action" value="DeleteTrash">
+	</form>
+</body>
+</html>

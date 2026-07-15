@@ -1,0 +1,177 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+<!-- Version  : $Revision: 1.16 $ -->
+<!-- Template : ${Template}          -->
+<title>${tr.EverSuite} - ${tr.AttachedDocuments}</title>
+<meta http-equiv="Content-Transfer-Encoding" content="8bit">
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<link rel="stylesheet" type="text/css" href="css/default.css">
+<style>
+    #role_name {
+        max-width:120px;
+    }
+</style>
+<script>
+    function doAdd() {
+      var vTable = document.getElementById('tblwork');
+      var vNbr   = document.getElementById('toadd').cells.length;
+      var vRow   = vTable.insertRow(vTable.rows.length);
+      var vAdd   = document.getElementById('toadd');
+      for (var i = 0; i < vAdd.cells.length; i++) {
+        var vCell       = vRow.insertCell(vRow.cells.length);
+        vCell.innerHTML = vAdd.cells[i].innerHTML;
+        vCell.align     = vAdd.cells[i].align;
+      }
+      vRow.id = 'new'
+      return vRow;
+    }
+
+    //
+    // Because Mozilla and IE don't have the same number of children
+    //
+    function getInputNodeType (aNode) {
+      var aNodeInputType;
+
+      if (aNode.childNodes[0].nodeType == 1) {
+         aNodeInputType = aNode.childNodes [0];
+      }
+      else {
+         aNodeInputType = aNode.childNodes [1];
+      }
+
+      return aNodeInputType;
+    }
+
+    function updateRow (roleName, rightName, value) {
+       var vRoleRow;
+
+       vRoleRow = document.getElementById (roleName);
+       if (vRoleRow == null) {
+          vRoleRow = doAdd ();
+          vRoleRow.id = roleName;
+       }
+       getInputNodeType (vRoleRow.childNodes [1]).value = roleName;
+       if (     rightName == "DOCUMENT.READ") {
+          getInputNodeType (vRoleRow.childNodes [2]).checked = value;
+       }
+       else if (rightName == "DOCUMENT.WRITE") {
+          getInputNodeType (vRoleRow.childNodes [3]).checked = value;
+       }
+       else if (rightName == "DOCUMENT.DELETE") {
+          getInputNodeType (vRoleRow.childNodes [4]).checked = value;
+       }
+    }
+
+    function updateWholeTable () {
+       var strXML;
+       var strRead   = "";
+       var strWrite  = "";
+       var strDelete = "" ;
+
+       vTable = document.getElementById('tblwork');
+
+       for (var i = 0 ; i < vTable.rows.length ; i++) {
+          var vRow;
+
+          vRow = vTable.rows [i];
+          if (vRow.id != '' || vRow.id == 'new') {
+             var vRoleName;
+
+             vRoleName = getInputNodeType (vRow.childNodes [1]).value
+
+             var vReadValue   = getInputNodeType (vRow.childNodes [2]).checked;
+             strRead         += "<RoleName Value=\"" + vReadValue + "\">"   + vRoleName + "</RoleName>";
+
+             var vWriteValue  = getInputNodeType (vRow.childNodes [3]).checked;
+             strWrite        += "<RoleName Value=\"" + vWriteValue + "\">"  + vRoleName + "</RoleName>";
+
+             var vDeleteValue = getInputNodeType (vRow.childNodes [4]).checked;
+             strDelete       += "<RoleName Value=\"" + vDeleteValue + "\">" + vRoleName + "</RoleName>";
+          }
+       }
+
+       strXML  = "<?xml version=\"1.0\" encoding=\"ISO-8859-1\" ?>";
+       strXML += "<AisRightElement>";
+       strXML += "<URI value=\"${AisRightElement.AisRightElement.URI.@Value._text}\">"
+       strXML += "<DOCUMENT.READ>"   + strRead + "</DOCUMENT.READ>";
+       strXML += "<DOCUMENT.WRITE>"  + strWrite + "</DOCUMENT.WRITE>";
+       strXML += "<DOCUMENT.DELETE>" + strDelete + "</DOCUMENT.DELETE>";
+       strXML += "</URI>"
+       strXML += "</AisRightElement>";
+
+       var form;
+
+       form                 = document.forms.submit_change;
+       form.RightList.value = strXML;
+       form.submit ();
+    }
+
+    function doDelete(vObj) {
+       var a = vObj.parentNode.parentNode;
+       a.parentNode.removeChild(a);
+    }
+
+    </script>
+
+</head>
+
+<body class="defaulttabgrey">
+    <form name="submit_change" action="AisManager" method="post">
+        <input type="hidden" name="Action" value="SetRightList" />
+        <input type="hidden" name="Format" value="image/jpeg" />
+        <input type="hidden" name="MaxSize" value="100" />
+        <input type="hidden" name="Location" value="${Location}" />
+        <input type="hidden" name="RightList" value="" />
+        <input type="hidden" name="Template" value="Records/docRights.htm" />
+    </form>
+    <center>
+        <table id="tblwork" border="0" width="98%">
+            <thead>
+                <tr>
+                    <td colspan="5">
+                        <h3>${tr.DocumentRights}</h3>
+                    </td>
+                </tr>
+                <tr>
+                    <th align="center" width="30"></th>
+                    <th align="center">${tr.Actor} </th>
+                    <th align="center" name="Document.Read">${tr.Show_Abbr}</th>
+                    <th align="center" name="Document.Write">${tr.Modification_Abbr} </th>
+                    <th align="center" name="Document.Delete">${tr.Delete_Abbr} </th>
+                </tr>
+            </thead>
+            <tbody id="tbodywork"></tbody>
+        </table>
+    
+        <div style="display: none">
+            <table>
+                <tr id="toadd">
+                    <td align="center" width="30">
+                        <img border="0" src="icons/icon16/icon_bin.png" style="cursor: pointer" onclick="doDelete(this)"></td>
+                    <td>
+                        <select id="role_name">
+                            ${inc#GetRecords?Template=webcomp/rolelist#}
+                        </select>
+                    </td>
+                    <td align="center" width="20"><input type="checkbox" /></td>
+                    <td align="center" width="20"><input type="checkbox" /></td>
+                    <td align="center" width="20"><input type="checkbox" /></td>
+                </tr>
+            </table>
+        </div>
+    
+        <script>
+          <list AisRightElement.AisRightElement.URI._children as right>
+             <list right._children as role>
+                updateRow ('${role._text}', '${right._name}', ${role.@Value._text});
+             </list>
+          </list>
+        </script>
+
+        <input type="button" value="${tr.Add}" onclick="doAdd();" />
+        <input type="button" id="divBtn_valid" onclick="updateWholeTable()" value="${tr.Update}" />
+    </center>
+
+</body>
+</html>

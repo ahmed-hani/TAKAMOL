@@ -1,0 +1,621 @@
+<html>
+<head>
+<!-- Version : $Revision: 1.39.2.1 $ -->
+<!-- Template : ${Template} -->
+<title>${tr.EverSuite}</title>
+<META http-equiv="PRAGMA" content="NO-CACHE">
+<link rel="stylesheet" type="text/css" href="css/${se.stylesheet}">
+<script type="text/javascript" src="scripts/jquery/jquery-1.9.0.js"></script>
+<script type="text/javascript" src="ShowPage?Template=scripts/xmlextras.js"></script>
+<script type="text/javascript" src="scripts/dynamic.js"></script>
+<script type="text/javascript" src="scripts/Records/RecordSet.js"></script>
+<script type="text/javascript" src="scripts/date.js"></script>
+<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+<script type="text/javascript" src="ShowPage?Template=scripts/Records/recordSetUtils.js"></script>
+
+<script>
+    var RECORD = null;
+    var RECORDSETS = null;
+    var ISLOADED = false;
+
+    function doOnload() {
+        RECORD = new Record();
+        RECORD.init('R0', Record.MODE_SEARCH_SQL);
+
+        RECORDSETS = new Array();
+        RECORDSETS['RS1'] = new RecordSet('RS1');
+        RECORDSETS['RS1'].setMode(Record.MODE_SEARCH_SQL);
+
+        RECORDSETS['RS2'] = new RecordSet('RS2');
+        RECORDSETS['RS2'].setMode(Record.MODE_REPLACE);
+
+        addcriteria();
+        ISLOADED = true;
+
+        initadAdvancedFields();
+
+    }
+
+    function initadAdvancedFields() {
+        var advancedFields = [];
+        var fields = RECORD.getAllFields();
+        for (var i = 0; i < fields.length; i++) {
+            var field = fields[i];
+            var ctr = field.getControl(ControlLink);
+            if (!ctr) {
+                ctr = field.getControl(ControlList);
+            }
+            if (!ctr) {
+                ctr = field.getControl(ControlDate);
+            }
+            if (!ctr) {
+                advancedFields.push(field);
+            }
+        }
+        var select = document.getElementById("fielsdExpert");
+        fillAdvancedSelect(select, advancedFields);
+        select = document.getElementById("fielsdAdvanced");
+        fillAdvancedSelect(select, advancedFields);
+    }
+
+    function fillAdvancedSelect(select, advancedFields) {
+        var options = select.options;
+        for (var i = 0; i < advancedFields.length; i++) {
+            var field = advancedFields[i];
+            var option = new Option(field.getDesc(), field.getName());
+            select.add(option);
+        }
+    }
+
+    function getRecordSet(rsId) {
+        return RECORDSETS[rsId];
+    }
+
+    function addcriteria() {
+        var criteria = document.getElementById("RecordSet.FROM.R1").cloneNode(true);
+        var lastRecordIndex = RECORDSETS['RS1'].getLastRecordIndex(true) + 1;
+        changeCriteriaIds(criteria, lastRecordIndex);
+        RECORDSETS['RS1'].getObj().tBodies[0].appendChild(criteria);
+        var recordFrom = RECORDSETS['RS1'].getRecord(lastRecordIndex);
+        recordFrom.setAttribute("GlobalUpdateOperation", "Replace");
+        replaceHTMLElementFromRecord(recordFrom);
+    }
+
+    function removeCriteria(obj) {
+        var objId = obj.id;
+        var idx = objId.lastIndexOf('.');
+        var recordId = objId.substr(0, idx);
+        var record = Record.getFromId(recordId);
+        if (record.getIndex() == RECORDSETS['RS1'].getFirstRecordIndex()) {
+            var nextRecord = RECORDSETS['RS1'].getNextRecordFromStartRecord(record, false);
+            if (nextRecord) {
+                RECORDSETS['RS1'].setFirstRecordIndex(nextRecord.getIndex());
+            }
+        }
+        var tbody = record.getObj().parentNode;
+        tbody.removeChild(record.getObj());
+    }
+
+    function changeOperation(obj) {
+        var objId = obj.id;
+        var idx = objId.lastIndexOf('.');
+        var operation = objId.substr(idx + 1);
+        var recordId = objId.substr(0, idx);
+        var record = Record.getFromId(recordId);
+        record.setAttribute("GlobalUpdateOperation", operation);
+
+        var fieldToDisabled = record.getFirstField();
+        updateButtons(objId, recordId);
+    }
+
+    function updateButtons(objId, recordId) {
+        var obj = document.getElementById(recordId + ".Replace");
+        enableButton(obj, objId);
+        obj = document.getElementById(recordId + ".Add");
+        enableButton(obj, objId);
+        obj = document.getElementById(recordId + ".Force");
+        enableButton(obj, objId);
+        obj = document.getElementById(recordId + ".Remove");
+        enableButton(obj, objId);
+    }
+
+    function enableButton(obj, objId) {
+        if (obj.id == objId) {
+            obj.src = obj.src.substr(0, (obj.src.length - 8)) + '__on.gif';
+        } else {
+            obj.src = obj.src.substr(0, (obj.src.length - 8)) + '_off.gif';
+        }
+    }
+
+    function enableField(field, state) {
+        var fieldObj = field.getObj();
+        if (fieldObj) {
+            fieldObj.style.display = state ? "block" : "none";
+        }
+    }
+
+    function changeGlobalUpdateOperation(obj) {
+        var objId = obj.id;
+        var idx = objId.lastIndexOf('.');
+        var recordId = objId.substr(0, idx);
+        var operation = objId.substr(idx + 1);
+        var record = Record.getFromId(recordId);
+        record.setAttribute("GlobalUpdateOperation", operation);
+    }
+
+    function replaceHTMLElementFromRecord(recordFrom) {
+        var fieldsContainerId = recordFrom.getId() + ".FieldsContainer";
+        var obj = document.getElementById(fieldsContainerId);
+        replaceHTMLElement(obj, recordFrom);
+    }
+
+    function replaceHTMLElement(obj, recordFrom) {
+        var fieldName = obj.value;
+        var newField = RECORD.getField(fieldName);
+        if (!recordFrom) {
+            var objId = obj.id;
+            var idx = objId.lastIndexOf('.');
+            var recordId = objId.substr(0, idx);
+            recordFrom = Record.getFromId(recordId);
+        }
+
+        var recordFromIndex = recordFrom.getIndex();
+        var recordTo = RECORDSETS['RS2'].getRecord(recordFromIndex);
+
+        var newFieldObjFrom = newField.getObj().cloneNode(true);
+        newFieldObjFrom.id = recordFrom.getId() + ".F1";
+
+        var newFieldObjTo = newField.getObj().cloneNode(true);
+        newFieldObjTo.id = recordTo.getId() + ".F1";
+
+        var oldfieldFrom = recordFrom.getFirstField();
+        var oldfieldTo = recordTo.getFirstField();
+
+        recordFrom.getObj().replaceChild(newFieldObjFrom, oldfieldFrom.getObj());
+        recordTo.getObj().replaceChild(newFieldObjTo, oldfieldTo.getObj());
+    }
+
+    function changeCriteriaIds(obj, recordIndex) {
+        if (obj.id) {
+            obj.id = obj.id.replace("RecordSet.FROM.R1", "RecordSet.RS1.R" + recordIndex);
+            obj.id = obj.id.replace("RecordSet.TO.R1", "RecordSet.RS2.R" + recordIndex);
+        }
+        var child = obj.firstChild;
+        while (child) {
+            changeCriteriaIds(child, recordIndex);
+            child = child.nextSibling;
+        }
+    }
+
+    function send() {
+        window.open('ShowPage?Template=Records/wait.htm&UseFM=yes','frmUpdateMultiple_result');
+        var formSend = document.forms.send;
+        var recordSet = window.parent.parent.getRecordSet();
+        var selectedCount = recordSet.getSelectedCount();
+        var keys = "";
+        var where = "";
+
+var lUpdateMultipleLimit = parent.getlimit();
+        if (selectedCount) {
+            // check limit and the selected records
+            if(selectedCount > lUpdateMultipleLimit){
+                alert( "${trArgs(UpdateMultipleLimitSelected,${UpdateMultipleLimit})}" );
+                return;
+            }
+            if (confirm("${tr.DoYouWantUpdateSelectedRecords}")) {
+                keys = recordSet.getSelectedKeys();
+            } else
+                return;
+        } else {
+            // check limit and the resulset size
+            if(recordSet.getCount() > lUpdateMultipleLimit){
+                alert( "${trArgs(UpdateMultipleLimitSearch,${UpdateMultipleLimit})}" );
+                return;
+            }
+            if (confirm("${tr.UpdateMultipleForAllRecords}")) {
+                keys = recordSet.getKeys();
+                where = recordSet.getWhere();
+            } else {
+                return;
+            }
+        }
+
+        var data = RecordSet.updateGlobal(RECORDSETS['RS1'], RECORDSETS['RS2'], where, keys);
+        formSend.Data.value = data;
+
+        formSend.submit();
+
+        var frmset = window.parent.document.getElementById('frmUpdateMultiple_main');
+
+        frmset.setAttribute("rows", "*,0");
+        window.parent.parent.refresh(null,false);
+    }
+
+    function showMode(name) {
+        var cla = document.getElementById('classic');
+        var adv = document.getElementById('advanced');
+        var exp = document.getElementById('expert');
+        var toshow = document.getElementById(name);
+
+        if (name == "classic") {
+            vHeight = "160";
+        } else if (name == "advanced") {
+            vHeight = "260";
+        } else if (name == "expert") {
+            vHeight = "189";
+        }
+
+        cla.style.display = "none";
+        adv.style.display = "none";
+        exp.style.display = "none";
+        toshow.style.display = "block";
+
+        var frmIdents_main = parent.parent.document.getElementById('frmIdents_main');
+
+        if (frmIdents_main) {
+            frmIdents_main.setAttribute("rows", vHeight + ",*,0");
+        }
+    }
+
+    function sendAdvanced() {
+        window.open('ShowPage?Template=Records/wait.htm&UseFM=yes','frmUpdateMultiple_result');
+        var formSend = document.forms.send;
+        var recordSet = window.parent.parent.getRecordSet();
+        var selectedCount = recordSet.getSelectedCount();
+        var keys = "";
+        var where = "";
+
+        var datas = "<Updates><Target><DBName>${DBName}</DBName><TableName>${TableName}</TableName>";
+        if (selectedCount) {
+            if (confirm("${tr.DoYouWantUpdateSelectedRecords}")) {
+                keys = recordSet.getSelectedKeys();
+                datas += "<Keys>" + keys + "</Keys>";
+            } else
+                return;
+        } else {
+            if (confirm("${tr.UpdateMultipleForAllRecords}")) {
+                keys = recordSet.getKeys();
+                where = recordSet.getWhere();
+                datas += "<Where>" + where + "</Where>";
+            } else
+                return;
+        }
+
+        datas += "    <ProfileURI>${decode(ContextParams, R.ProfileURI)}</ProfileURI>\n";
+        datas += "</Target>";
+
+        datas += "<Update><Command>Replace</Command>";
+        var field = document.getElementById('fielsdAdvanced').value;
+        var oldVal = document.getElementById('advOldVal').value;
+        var newVal = document.getElementById('advNewVal').value;
+        var casesensitive = document.getElementById('advCaseSensitive').checked;
+        var wholeword = document.getElementById('advWholeWord').checked;
+
+        var repl = "ReplaceFirstOccurence";
+
+        if (document.getElementById('advRdallOcc').checked) {
+            repl = "ReplaceAllOccurences";
+        }
+
+        datas += "<Field><![CDATA[" + field + "]]></Field>";
+        datas += "<SearchValue><![CDATA[" + oldVal + "]]></SearchValue>";
+        datas += "<FullWord>" + wholeword + "</FullWord>";
+        datas += "<CaseSensitive>" + casesensitive + "</CaseSensitive>";
+        datas += "<ReplaceValue><![CDATA[" + newVal + "]]></ReplaceValue>";
+        datas += "<ReplaceAction>" + repl + "</ReplaceAction>";
+
+        datas += "</Update>";
+        datas += "</Updates>";
+
+        formSend.Data.value = datas;
+        formSend.submit();
+
+        var frmset = window.parent.document.getElementById('frmUpdateMultiple_main');
+
+        frmset.setAttribute("rows", "*,0");
+        window.parent.parent.refresh();
+    }
+
+    function sendExpert() {
+        window.open('ShowPage?Template=Records/wait.htm&UseFM=yes','frmUpdateMultiple_result');
+        var formSend = document.forms.send;
+        var recordSet = window.parent.parent.getRecordSet();
+        var selectedCount = recordSet.getSelectedCount();
+        var keys = "";
+        var where = "";
+
+        var datas = "<Updates><Target><DBName>${DBName}</DBName><TableName>${TableName}</TableName>";
+        if (selectedCount) {
+            if (confirm("${tr.DoYouWantUpdateSelectedRecords}")) {
+                keys = recordSet.getSelectedKeys();
+                datas += "<Keys>" + keys + "</Keys>";
+            } else
+                return;
+        } else {
+            if (confirm("${tr.UpdateMultipleForAllRecords}")) {
+                keys = recordSet.getKeys();
+                where = recordSet.getWhere();
+                datas += "<Where>" + where + "</Where>";
+            } else
+                return;
+        }
+
+        datas += "    <ProfileURI>${decode(ContextParams, R.ProfileURI)}</ProfileURI>\n";
+        datas += "</Target>";
+
+        datas += "<Update><Command>Replace</Command>";
+        var field = document.getElementById('fielsdExpert').value;
+        var oldVal = document.getElementById('expRegExp').value;
+        var newVal = document.getElementById('expNewVal').value;
+
+        var repl = "ReplaceFirstOccurence";
+
+        if (document.getElementById('expRdallOcc').checked) {
+            repl = "ReplaceAllOccurences";
+        }
+
+        datas += "<Field><![CDATA[" + field + "]]></Field>";
+        datas += "<RegularExpression><![CDATA[" + oldVal + "]]></RegularExpression>";
+        datas += "<ReplaceValue><![CDATA[" + newVal + "]]></ReplaceValue>";
+        datas += "<ReplaceAction>" + repl + "</ReplaceAction>";
+
+        datas += "</Update>";
+        datas += "</Updates>";
+
+        formSend.Data.value = datas;
+
+        formSend.submit();
+
+        var frmset = window.parent.document.getElementById('frmUpdateMultiple_main');
+
+        frmset.setAttribute("rows", "*,0");
+        window.parent.parent.refresh();
+    }
+</script>
+<style>
+body {
+    background:#f2f2f2;
+}
+.update_container {
+    display: table;
+    margin: 5px;
+    width: 90%;
+}
+</style>
+
+</head>
+<!--
+<params>
+  <param>
+    <DBName>${DBName}</DBName>
+    <TableName>${TableName}</TableName>
+    <ProfileURI>${decode(ContextParams, R.ProfileURI)}</ProfileURI>
+    <ProfileContext>${decode(ContextParams, R.ProfileContext)}</ProfileContext>
+    <Mode>update</Mode>
+    <MultipleUpdate>yes</MultipleUpdate>
+    <FieldList>all</FieldList>
+    <generic>yes</generic>
+  </param>
+</params>
+<assign sHelpKey="${sd.HelpKey}">
+-->
+
+<body onload="doOnload()" onkeyup="genericOnkeyup(event);">
+    <form id="work" method="POST" action="Modify">
+        <div class="update_container">
+        <div id="classic">
+            <!--Div Error message -->
+            <div id="MsgDiv" onclick="this.style.display='none'" style="display: none"></div>
+            <table cellpadding="0" width="100%">
+                <tr>
+                    <td>
+                        <font>${tr.Simple}</font> | 
+                        <a href="javascript:showMode('advanced')">${tr.Advanced}</a> |
+                        <a href="javascript:showMode('expert')">${tr.Expert}</a> |  
+                    </td>
+                    <td>
+                        <input type="button" value="${tr.AddOneRow}" onclick="addcriteria()">
+                        <input type="button" value="${tr.Update}" onclick="send()">
+                    </td>
+                    <td>
+                        <h1>${tr.GlobalUpdate}</h1>
+                    </td>
+                </tr>
+            </table>
+            <table id="RecordSet.RS1" csDBName="${DBName}"
+                csTableName="${TableName}" csDBTable="${DBTable}"
+                csProfileURI="${decode(ContextParams, R.ProfileURI)}"
+                border="0" width="100%">
+                <tr>
+                    <th colspan="4"></th>
+                    <th>${tr.FieldName}</th>
+                    <th>${tr.FieldValue}</th>
+                    <th>${tr.NewValue}</th>
+                    <th>&nbsp;</th>
+                </tr>
+            </table>
+            ${inc#ShowPage?UseFM=yes;Template=webcomp/inc_assistants.htm;#}
+            <div style="display: none">
+                <!--HTMLELEMENT CONTAINER-->
+                <table id="Record.R0" csDBName="${DBName}"
+                    csTableName="${TableName}" csDBTable="${DBTable}"
+                    csProfileURI="${decode(ContextParams, R.ProfileURI)}"
+                    style="border-collapse: collapse;" cellspacing="2"
+                    width="100%">
+                    <list fields as field>
+                    <tr>
+                        <td id="Record.R0.F${field_index+1}"
+                            csDesc="${field.desc}"
+                            csName="${field.name}"
+                            csGroup="${field.group}"
+                            csControl="${field.control}"
+                            csType="${field.type}" csMulti="unchecked"
+                            csSep="${field.separ}"
+                            csSqlType="${field.sqlType}"
+                            csMandatory="${field.mandatory}">${field.htmlElement}
+                        </td>
+                    </tr>
+                    </list>
+                </table>
+
+                <!--CRITERIA CONTAINER-->
+                <table width="100%" border="0" cellspacing="2">
+                    <tr id="RecordSet.FROM.R1">
+                        <td>
+                            <img id="RecordSet.FROM.R1.Replace" 
+                            src="icons/icon16/globMod_replace__on.gif"
+                            onclick="changeOperation(this);"
+                            style="cursor: pointer;"
+                            title="${tr.OperationReplace}" />
+                        </td>
+                        <td>
+                            <img id="RecordSet.FROM.R1.Add"
+                            src="icons/icon16/globMod_add_off.gif"
+                            onclick="changeOperation(this)"
+                            style="cursor: pointer;"
+                            title="${tr.OperationAdd}" />
+                        </td>
+                        <td>
+                            <img id="RecordSet.FROM.R1.Force"
+                            src="icons/icon16/globMod_force_off.gif"
+                            onclick="changeOperation(this)"
+                            style="cursor: pointer;"
+                            title="${tr.OperationForce}" />
+                        </td>
+                        <td>
+                            <img id="RecordSet.FROM.R1.Remove"
+                            src="icons/icon16/globMod_remove_off.gif"
+                            onclick="changeOperation(this)"
+                            style="cursor: pointer;"
+                            title="${tr.OperationDelete}" />
+                        </td>
+                        <td>
+                            <select
+                            id="RecordSet.FROM.R1.FieldsContainer"
+                            size="1" onchange="replaceHTMLElement(this)">
+                                <list fields as field>
+                                <option value="${field.name}">${field.desc}</option>
+                                </list>
+                            </select>
+                        </td>
+                        <td id="RecordSet.FROM.R1.F1"></td>
+                        <td>
+                            <table id="RecordSet.RS2"
+                                csDBName="${DBName}"
+                                csTableName="${TableName}"
+                                csDBTable="${DBTable}"
+                                csProfileURI="${decode(ContextParams, R.ProfileURI)}"
+                                cellspacing="2">
+                                <tr id="RecordSet.TO.R1">
+                                    <td id="RecordSet.TO.R1.F1"></td>
+                                </tr>
+                            </table>
+                        </td>
+                        <td align="center">
+                            <img
+                            id="RecordSet.FROM.R1.RemoveCriteria"
+                            src="icons/icon16/delete1.gif"
+                            onclick="removeCriteria(this)" />
+                        </td>
+                    </tr>
+                </table>
+            </div>
+    </form>
+    <form id="send" method="post" action="Exec" target="frmUpdateMultiple_result">
+        <input type="hidden" name="DataFlow" value="core/db/GlobalUpdate.dfl" />
+        <input type="hidden" name="Template" value="Records/updateMultiple_result.htm" />
+        <input type="hidden" name="Data" value="" />
+    </form>
+    </div>
+
+    <div id="advanced" style="display: none">
+        <table cellpadding="0" cellspacing="2" width="100%">
+            <thead>
+                <tr>
+                    <td>
+                        <a href="javascript:showMode('classic')">${tr.Simple}</a> | 
+                        <font>${tr.Advanced}</font> | 
+                        <a href="javascript:showMode('expert')">${tr.Expert}</a> |
+                    </td>
+                    <td>
+                        <input type="button" onclick="sendAdvanced()" value="${tr.Update}" />
+                    </td>
+                    <td colspan="2">
+                        <h1>${tr.GlobalUpdateAdvanced_desc} </h1>
+                    </td>
+                </tr>
+                <tr>
+                    <th>${tr.FieldName}</th>
+                    <th>${tr.ValueToFind}</th>
+                    <th>${tr.NewValue}</th>
+                    <th>${tr.Option}</th>
+                </tr>
+            </thead>
+            <tbody style="vertical-align: top">
+                <tr>
+                    <td>
+                        <select id="fielsdAdvanced" size="1"></select>
+                    </td>
+                    <td>
+                        <input type="text" id="advOldVal" size="40"><br />
+                        <input type="checkbox" id="advWholeWord">${tr.WholeWord}<br />
+                        <input type="checkbox" id="advCaseSensitive">${tr.CaseSensitive}
+                    </td>
+                    <td><input type="text" id="advNewVal" size="40"></td>
+                    <td>
+                        ${tr.Replace} <br />
+                        <input type="radio" id="advRdFistOcc" name="advRd" size="40">${tr.firstOccurence}<br />
+                        <input type="radio" id="advRdallOcc" checked="checked" name="advRd" size="40">${tr.AllOccurences}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div id="expert" style="display: none">
+        <table cellpadding="0" cellspacing="2" width="100%">
+            <thead>
+                <tr>
+                    <td>
+                        <a href="javascript:showMode('classic')">${tr.Simple}</a> | 
+                        <a href="javascript:showMode('advanced')">${tr.Advanced}</a> | 
+                        <font>${tr.Expert}</font>
+                    </td>
+                    <td>
+                        <input type="button" onclick="sendExpert()" value="${tr.Update}" />
+                    </td>
+                    <td colspan="2">
+                        <h1>${tr.GlobalUpdateExpert_desc}</h1>
+                    </td>
+                </tr>
+                <tr>
+                    <th>${tr.FieldName}</th>
+                    <th>${tr.SearchRegExp}</th>
+                    <th>${tr.ReplaceRegExp}</th>
+                    <th>${tr.Option}</th>
+                </tr>
+            </thead>
+            <tbody style="vertical-align: top">
+                <tr>
+                    <td>
+                        <select id="fielsdExpert" size="1"></select>
+                    </td>
+                    <td><input type="text" id="expRegExp" size="40"></td>
+                    <td><input type="text" id="expNewVal" size="40"></td>
+                    <td>
+                        ${tr.Replace} <br />
+                        <input type="radio" id="expRdFistOcc" name="expRd" size="40">${tr.firstOccurence}<br />
+                        <input type="radio" id="expRdallOcc" checked="checked" name="expRd" size="40">${tr.AllOccurences}
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="4">
+                        <b>${tr.Sample} </b> ${tr.LiteralSearchWithRegExpExample}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>
+
+

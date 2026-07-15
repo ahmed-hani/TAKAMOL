@@ -1,0 +1,181 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html>
+<head>
+<title>Untitled</title>
+<link rel="stylesheet" type="text/css" href="css/default.css">
+<link rel="stylesheet" type="text/css" href="apps/core/css/frameset/toolbar_default.css">
+<script type="text/javascript" src="scripts/xmlextras.js"></script>
+<script language=JavaScript src="scripts/XMLFunctions.js"></script>
+<link rel="stylesheet" type="text/css" href="apps/ihm/css/wizard.css" />
+
+<script>
+function showPross(obj){
+  if(obj.checked == true){
+    document.getElementById('prossNameLab').style.display = 'block';
+    document.getElementById('prossNameIn').style.display = 'block';
+  }else{
+    document.getElementById('prossNameLab').style.display = 'none';
+    document.getElementById('prossNameIn').style.display = 'none';
+  }
+}
+
+function fAnim(state, img, obj){
+  if(state == "over"){
+    obj.className = img+"_on";
+  }else{
+    obj.className = img+"_off";
+  }
+}
+
+
+function OpenXmlHttpRpcSync(vServlet,vParam) {
+  var xmlHttpTpl = XmlHttp.create();
+  xmlHttpTpl.open("POST", vServlet, false);
+  xmlHttpTpl.setRequestHeader('charset', "UTF-8");
+  xmlHttpTpl.setRequestHeader('RequestType', 'XmlHttpStream');
+  if (vParam) {
+    xmlHttpTpl.send(vParam);
+  } else {
+    xmlHttpTpl.send('');
+  }
+}
+
+function CreateMenuSync() {
+        var vForm = document.forms.appCreate;
+        var AppName = vForm.AppName.value;
+        var AppTitle = vForm.AppTitle.value;
+        var AppDesc = vForm.AppDesc.value;
+        var CreationError = false;
+        var vIcon = document.forms.icon.MenuIcon.value;
+        if (vIcon == "") {
+            alert("${tr.iconIsMandatory}");
+            CreationError = true;
+        }
+        if (AppName.indexOf(" ") != -1) {
+            alert("${tr.NoSpaceinAppName}");
+            CreationError = true;
+        }
+        if (AppName.indexOf("-") != -1) {
+            alert("${tr.PRJAppNameNoSpecialChar}");
+            CreationError = true;
+        }
+
+        if (CreationError == false) {
+            var xml = '';
+
+            xml = '<?xml version="1.0"?>\n';
+            xml += '<methodCall>\n';
+            xml += '   <methodName>insertapplication</methodName>\n';
+            xml += '   <param'+'s>\n';
+            xml += '      <param>\n';
+            xml += '         <value>\n';
+            xml += '           <struct>\n';
+            xml += '       <member>\n';
+            xml += '         <name>XmlParams</name>\n';
+            xml += '         <value><string><![CDATA[\n';
+            xml += '<Application>\n';
+            xml += '  <AppName>' + AppName + '</AppName>\n';
+            xml += '  <AppDesc>' + AppDesc + '</AppDesc>\n';
+            xml += '  <AppCaption>' + AppName + '</AppCaption>\n';
+            xml += '  <AppTitle>' + AppTitle + '</AppTitle>\n';
+            xml += '  <AppMenuName>' + AppName + '</AppMenuName>\n';
+            xml += '</Application>\n';
+            xml += ']]></string></value>\n';
+            xml += '                     </member>\n';
+            xml += '                     <member>\n';
+            xml += '                       <name>insertapplication</name>\n';
+            xml += '                       <value><string>insertapplication</string></value>\n';
+            xml += '                     </member>\n';
+            xml += '           </struct>\n';
+            xml += '                </value>\n';
+            xml += '      </param>\n';
+            xml += '   </param'+'s>\n';
+            xml += '</methodCall>\n';
+
+            var sURL = "CoreMng?Category=Application&Action=Create";
+            OpenXmlHttpRpcSync(sURL, xml);
+
+            var vUrl = "ShowPage?Template=apps/ihm/templates/wizard/step_2.htm&Mode=${Mode}&UseFM=yes&AppName=" + AppName + "&MenuIcon=" + vIcon;
+            window.open(vUrl,"_self");
+        }
+    }
+</script>
+</head>
+<body>
+<center>
+<div style="display:none;" id="loader_div">
+  <img src="images/loadingbar.gif" style="margin-top:10%">
+</div>
+<div style="display:block;" id="main_div">
+      <FORM NAME="appCreate" ACTION="CoreMng" method="post">
+      <table cellpadding="10" border="0">
+        <tr>
+          <td colspan="2" align="center">
+            <h1>${tr.CreateApp}</h1>
+          </td>
+        </tr>
+        <tr>
+          <td align="center">
+            <i>${tr.PRJ_Wizard_startExpl}</i>
+          </td>
+        </tr>
+        <tr> 
+          <td>
+            <table class="table-wizard" border="0" cellpadding="20">
+              <tr>
+                <td>
+                  ${tr.AppName}&nbsp;*&nbsp;:
+                </td>
+                <td> 
+                  <input type="text" id="AppName" name="AppName" value="">
+                  &nbsp;<img src="apps/ihm/images/icn_erase.png" style="position:relative;top:2px;cursor:pointer" title="${tr.Erase}" onClick="document.getElementById('AppName').value = '';">
+                  &nbsp;${tr.PRJAppNameNoSpecialChar}
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  ${tr.AppTitle}&nbsp;*&nbsp;:
+                </td>
+                <td> 
+                  <input type="text" id="AppTitle" name="AppTitle" value="">
+                  &nbsp;<img src="apps/ihm/images/icn_erase.png" style="position:relative;top:2px;cursor:pointer" title="${tr.Erase}" onClick="document.getElementById('AppTitle').value = '';">
+                  &nbsp;${tr.PRJAppTitle}
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  ${tr.Description}&nbsp;:&nbsp;
+                </td>
+                <td>
+                  <input type="text" id="AppDesc" name="AppDesc" value="" size="50">
+                  &nbsp;<img src="apps/ihm/images/icn_erase.png" style="position:relative;top:2px;cursor:pointer" title="${tr.Erase}" onClick="document.getElementById('AppDesc').value = '';">
+                </td>
+              </tr>
+              <tr>
+                <td>${tr.Icon}&nbsp;*&nbsp;:</td>
+                <td>
+                  <iframe frameborder="0" style="width:100%;display:inline;background-color:#ffffff;height:155px;" src="ShowDir?Template=apps/ihm/templates/wizard/step_1_iconSelect.htm&UseFM=yes&AppName=${AppName}&path=apps/core/images/frameset/home/services&Mode=${Mode}&Filter=img"></iframe>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" colspan="2">
+            <div style="display:none" id="existing">
+              <iframe style="border:1px solid #000000;width:800px" src="GetRecords?Template=apps/ihm/templates/wizard/step_3_menuSelect.htm"></iframe>
+            </div>				
+              <a class="button" border="0" href="javascript:CreateMenuSync()"><span><img src="icons/icon16/floppy.gif" border="0" class="icon">${tr.CreateApplication}</span></a>
+          </td>
+        </tr>
+      </table>
+			<input type="hidden" id="Category" name="Application" value="">
+      </FORM>
+      <FORM name="icon">
+        <input type="hidden" id="MenuIcon" name="MenuIcon" value="">
+      </FORM>
+</div>
+</center>
+</body>
+</html>

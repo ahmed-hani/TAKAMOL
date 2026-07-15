@@ -1,0 +1,200 @@
+<html>
+  <head>
+  <!-- Template : ${Template} -->
+  <!-- Version : $Revision$ -->
+  <META http-equiv="PRAGMA" content="NO-CACHE">
+  <title>${tr.EverSuite} - ${tr.ToolBar}</title>
+  <link rel="stylesheet" type="text/css" href="css/${se.stylesheet}" /> 
+<script type="text/javascript" src="scripts/Records/RecordSet.js"></script>
+<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/Record.js"></script>
+<script type="text/javascript" src="ShowPage?ContentType=text/javascript&UseFM=yes&Template=../scripts/Records/recordSetUtils.js"></script>
+<script type="text/javascript" src="scripts/Records/Context.js"></script>
+<script type="text/javascript" src="scripts/date.js"></script>
+<script type="text/javascript" src="ShowPage?Template=scripts/xmlextras.js"></script>
+<script type="text/javascript" src="scripts/dynamic.js"></script>
+<script src="scripts/jquery-ui/js/jquery-1.6.2.min.js"></script>
+<if "${sd.AppScript}" != "">
+    <script type="text/javascript" src="${sd.AppScript}"></script>
+  </if>
+  <script>
+  var RS;
+  var RECORD_demand;
+
+  
+ 
+  
+function doOnload(code, mode) {
+    if(!mode){
+        mode = Record.MODE_VIEW;
+    }
+    RECORD_demand = new Record();
+    RECORD_demand.init('R1', mode);
+    
+    RS = new RecordSet("RS1");
+    RS.setMode(mode);
+
+    showDemand(); 
+    showFirstRecord(code);
+}
+
+function showDemand() {
+    showRecord(RECORD_demand, RS.getMode(), "recordViewDemande");
+}
+
+
+
+function checkAddSecurityToken() {
+    if (!window.__ESSecurity){
+        window.__ESSecurity = {};
+    }
+    if (!window.__ESSecurity.addSecurityToken) {
+        window.__ESSecurity.addSecurityToken = donothing;
+    }
+  }
+  function donothing(url) {
+     return url;
+  }
+
+ function getRecordSet(){
+  return RS;
+  }
+
+function getRecordFromCode(code){
+ var record = RS.getNextRecordFromStartRecord(null, false);
+
+    while (record) {
+      var cCode = record.getKey();
+      if (cCode == code) {
+       RS.setCurrentRecord (record) ;
+            break ;
+      }
+	record = RS.getNextRecordFromStartRecord(record, false);
+    }
+return record;
+}
+
+function refresh(code){
+var url = "CaseManager?Action=SearchDocuments&DemandKey=${DemandKey}&Type=${Type}&Template=apps/cfs/templates/task/gIdentsHide.htm&ContextParams=${URLEncode(${ContextParams})}&TableName=${TableName}&DBName=${DBName}&Mode=${Mode}&Code="+code;
+url += "&TaskId=${TaskId}";
+checkAddSecurityToken();
+window.location=window.__ESSecurity.addSecurityToken(url);
+}
+
+
+function backRefresh(){
+    var url = "CaseManager?Action=SearchDocuments&DemandKey=${DemandKey}&Type=${Type}";
+    url += "&TaskId=${TaskId}&AddDocs=true";
+    
+    $.ajax({
+        url: url,
+        async: false, 
+        success: function(data) {
+            $("#RecordSet\\.RS1").empty();
+            $(data).find('DOCUMENT').each(
+                function(index, d) {
+                    var doc = $(d);
+                    var rights = doc.find('RIGHTS');
+                    var row = $("<tr id=\"RecordSet.RS1.R" + (index+1)  + "\"></tr>")
+                  	.attr("csDBName", doc.attr("dbname"))
+                  	.attr("csDBTable", doc.attr("dbtable"))
+                  	.attr("csTableName", doc.attr("tablename"))
+                  	.attr("csCode", doc.find("ID").text())
+                  	.attr("csProfileURI", doc.attr("profileURI"))
+                  	.attr("csATTRIBUTE_ViewThumbnails", "${sd.ViewThumbnails}")
+                  	.attr("csATTRIBUTE_UpdatePerm", rights.attr("update"));
+                    
+                   $("#RecordSet\\.RS1").append(row);
+                }
+           	);
+            var mode = RS.getMode();
+            var code = RS.getCurrentRecord().getCleanKey();
+            
+            //reinit  RS
+            RS = new RecordSet("RS1");
+            RS.setMode(mode);
+            getRecordFromCode(code);
+        }
+    	
+    });
+}
+
+
+
+
+function checkDocuments(startRecord) {
+    var checked = true;
+    var record = RS.getNextRecordFromStartRecord(startRecord, false);
+    while (record && checked) {
+	    $.ajax({
+	        url: getURLCheck(record),
+	        async: false, 
+	        success: function(data) {
+	          	$('#RecordContainer').html(data);
+	          	r = new Record();
+	          	//to avoid link filter processsing  
+	            r.init('R2', Record.MODE_VIEW);
+	            try {
+	            	r.getModifiedFields(true);
+	            }
+	            catch(e) {
+	                checked = false;
+	                
+	                var mode = RS.getMode();
+	                RS.setMode(Record.MODE_UPDATE);
+	                record.getContext().setParams("R.CheckOnload", "true");
+	                showFirstRecord(record.getCleanKey());
+	                
+	                //set as initial state
+	                RS.setMode(mode);
+	                record.getContext().setParams("R.CheckOnload", "false");
+	            }
+	        }
+	    });
+	    record = RS.getNextRecordFromStartRecord(record, false);
+    }
+    return checked
+    
+}
+
+function getURLCheck(record) {
+    var url = 'GetRecords?DBName=' + record.getDBName() + '&TableName=' + record.getTableName();
+    url += '&Code=' + record.getKey() + '&Template=apps/cfs/templates/task/check/genUpdate.htm';
+    return url;
+} 
+
+</script>
+  </head>
+
+  <div 
+   id="Record.R1"  
+   csDBName="${CASE.DEMAND.@dbname._text}"
+   csDBTable="${CASE.DEMAND.@dbtable._text}"
+   csTableName="${CASE.DEMAND.@tablename._text}"
+   csCode="${CASE.DEMAND.ID._text}"
+   csATTRIBUTE_UpdatePerm="${CASE.DEMAND.RIGHTS.@update._text}"
+   csProfileURI=""
+   csTemplate="${Template}"></div>
+   
+   <div style="display:none">
+  <table id="RecordSet.RS1"  csParams = "${ContextParams}" csCount="${CASE.DEMAND.DOCUMENTS.DOCUMENT?size}">
+        <list CASE.DEMAND.DOCUMENTS.DOCUMENT as  document>
+            <tr id="RecordSet.RS1.R${document_index+1}" 
+            csDBName="${document.@dbname._text}"
+            csDBTable="${document.@dbtable._text}" 
+            csTableName="${document.@tablename._text}"  
+            csCode="${document.ID._text}"
+            
+            csProfileURI="${document.@profileURI._text}"
+            csATTRIBUTE_ViewThumbnails="${sd.ViewThumbnails}"
+            csATTRIBUTE_UpdatePerm="${document.RIGHTS.@update._text}"/>
+		<assign counter = document_index+1>
+            </list>
+   </table>
+<td id="counter" value="${counter}"></td>
+</div>
+
+<div id="RecordContainer"></div>
+<script>
+    doOnload('${Code}', '${Mode}');
+</script>
+</html>

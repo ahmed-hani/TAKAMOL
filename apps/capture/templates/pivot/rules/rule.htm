@@ -1,0 +1,206 @@
+<html>
+
+<head>
+<!-- Template : ${Template}   -->
+<!-- Version : $Revision: 1.10 $ -->
+
+    <link rel="stylesheet" type="text/css" href="apps/core/scripts/lib/ext-3.4.0/resources/css/ext-all.css" />
+ 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/adapter/ext/ext-base.js"></script>
+ 	<script type="text/javascript" src="apps/core/scripts/lib/ext-3.4.0/ext-all.js"></script> 
+	<script type="text/javascript" src="apps/capture/scripts/pivot/rules/rule.js"></script> 
+	<script type="text/javascript" src="scripts/xmlextras.js"></script>
+	<script type="text/javascript" src="scripts/XMLFunctions.js"></script>	
+<title>${tr.EverSuite}</title>
+<style>
+html,body,div,dl,dt,dd,table,ul,ol,li,h1,h2,h3,h4,h5,h6,pre,form,fieldset,input,p,blockquote,th,td{margin:0;padding:0;}
+.headinv{	
+	background-color:#c3daf9;
+}
+.cttable{
+    font:normal 12px Verdana, arial, helvetica, sans-serif;
+	border:1px solid #c3daf9;
+}
+
+.trclass{	
+	background-color:#E6E6E6;
+}
+.icon_save{
+    background-image:url(icons/icon16/floppy.gif) !important;
+	}
+
+.icon_refresh {
+	background-image:url(icons/icon16/refresh.gif)!important;
+}
+</style>
+<script>
+var ruleName="${DTSDOM.rule.rulename._text}"
+var className="${DTSDOM.rule.classname._text}"
+var dBname="${DTSDOM.rule.classparams.dbname._text}"
+var tbname="${DTSDOM.rule.classparams.tablename._text}"
+var dbtable = "${DTSDOM.rule.classparams.dbtable._text}"
+
+function getProfiles(){
+		
+		var prfcode="${DTSDOM.rule.classparams.profile._text}"
+		var divValue="";
+		
+		var url;
+		 divValue="<select id='cmbProfile' ><option value='&lt;select&gt;'>&lt;select&gt;</option>";
+		var retemp;
+		url = "PRFMngProfiles?PRFService=MngDatas&Command=GetTableAllProfiles&prfDBName="+dBname+"&prfTableName="+dbtable;
+		retemp = SendXmlHttp(url);   
+		var xmlDoc = XmlDocument.create();
+		xmlDoc.loadXML(retemp);
+		for(i=0;i<xmlDoc.getElementsByTagName('profile').length;i++)
+		{
+			var prf=xmlDoc.getElementsByTagName('profile')[i].getElementsByTagName("prfCode")[0].firstChild.nodeValue;
+			if(prf != prfcode){
+				divValue +="<option value='"+prf+"'>"+prf+"</option>";
+			}else{
+				if(prfcode!="")
+			    divValue +="<option value='"+prfcode+"' selected>"+prfcode+"</option>";
+			}
+		}
+		divValue+="</select>";
+		
+		document.getElementById("cmbProfilediv").innerHTML += divValue;
+		
+	}
+	
+
+	Ext.onReady(function(){
+			var toolbar = new Ext.Toolbar({
+			renderTo: 'toolbar',
+	    	height: 25,
+	        items:[
+	           <if "${hasRight(PIVOT.EDIT,capture,user,${se.usercode})}" == "yes">
+		                new Ext.Toolbar.Button({
+				            text: "${tr.Save}",
+							id:'id_save',
+				            handler:save,
+				            iconCls :'icon_save'
+			        }),
+				</if>	
+					    new Ext.Toolbar.Button({
+				            text:"${tr.Reset}",
+				            handler:function(){document.location.reload()},
+				            iconCls :'icon_refresh'
+					})
+	
+			]});
+		 <if DTSDOM.rule.classparams.double._text == "yes">
+						document.getElementById("rd_DOUBLON_YES").click();
+					  <else>
+						document.getElementById("rd_DOUBLON_NO").click();
+					 </if>
+		  
+		   <if DTSDOM.rule.classparams.actionondouble._text = "update">
+			document.getElementById("ACT_DOUBLON_UPDATE").click();
+		  <else>
+		 <if DTSDOM.rule.classparams.actionondouble._text = "ignore">
+			document.getElementById("ACT_DOUBLON_IGNORE").click();
+		  <else>
+			document.getElementById("ACT_DOUBLON_ERROR").click();
+		 </if>
+		 </if>
+	});
+
+	function save(){
+		var xml='';
+		var profile=document.getElementById('cmbProfile').value
+		if(profile=="<select>"){
+			profile="";
+		}
+		var acceptDbl=getAcceptDouble();
+		
+		if(!acceptDbl){
+			dblAction=getDblAction();
+			
+		}
+		
+		xml ='<?xml version="1.0" encoding="ISO-8859-1"?>'
+		xml +='<rule>\n';
+		xml +='	<rulename>'+ruleName+'</rulename>\n';
+		xml +='	<classname>'+className+'</classname>\n';
+		xml +='	<classparams>\n';
+		xml +='		<rulename>'+ruleName+'</rulename>\n';
+		xml +='		<dbname>'+dBname+'</dbname>\n';
+		xml +='		<tablename>'+tbname+'</tablename>\n';
+		xml +='		<profile>'+profile+'</profile>\n';
+		xml +='		<double>'+acceptDbl+'</double>\n';
+		xml +='		<unicityfieldcheck>'+document.getElementById('UNICITYFIELDCHECK').value+'</unicityfieldcheck>\n';
+		xml +='		<actionondouble>'+dblAction+'</actionondouble>\n';
+		xml +='	</classparams>\n';
+		xml +='</rule>\n';
+		
+		document.forms.send.RULENAME.value=ruleName;
+		document.forms.send.XMLFields.value=xml;
+		document.forms.send.submit();
+	}
+
+	
+
+</script>
+
+</head>
+
+<body onLoad="getProfiles()">
+<div><div id="toolbar"></div></div>
+
+<table border="0"  class="cttable" id="TARGET" width="90%"  >
+  <tr>
+	  <td width="45%" >${tr.RuleName}</td>
+	  <td ><input id="RULENAME" value="${RULENAME}" size="40" disabled readonly /></td>
+  </tr>
+  <tr>
+	  <td width="45%" >${tr.DBName}</td>
+	  <td><input id="DBNAME" value="${DTSDOM.rule.classparams.dbname._text}" size="40" readonly disabled /></td>
+  </tr>
+  <tr>
+	  <td width="45%" >${tr.TableName}</td>
+	  <td ><input id="TABLENAME" value="${DTSDOM.rule.classparams.tablename._text}" size="40" readonly disabled /></td>
+  </tr>
+  <tr>
+	<td width="45%">${tr.Profile}</td>
+	<td>
+		<div id="cmbProfilediv">
+		</div>
+	</td>
+ </tr>
+  <tr style="background-color:#EFEFEF">
+	  <td id="td_yesno">
+			<input id="rd_DOUBLON_YES" name="DOUBLON" type="radio" value="yes" onclick="radioDoublon( 'yes')" />${tr.AcceptDouble}<br/>
+			<input id="rd_DOUBLON_NO" name="DOUBLON" type="radio" value="no" onclick="radioDoublon('no')"  />${tr.OnDoubleDo}<br/>
+	  </td>
+	  <td>
+		<table border="0"  id="TDOUBLE_YES" width="80%" height="100%" class="cttable">
+				
+		</table>
+		<table border="0"  id="TDOUBLE_NO" width="80%" height="100%" class="cttable">
+			  <tr>
+				  <td >${tr.CheckUnicityOnField}</td>
+				  <td ><input id="UNICITYFIELDCHECK" value="${DTSDOM.rule.classparams.unicityfieldcheck._text}" size="40" /></td>
+			  </tr>
+			  <tr>
+				  <td >${tr.Action}</td>
+				  <td >
+					<input id="ACT_DOUBLON_UPDATE" name="ACT_DOUBLON" type="radio" />${tr.UpdateExisting}<br/>
+					<input id="ACT_DOUBLON_IGNORE" name="ACT_DOUBLON"  type="radio"  />${tr.IgnoreNew}<br/>
+					<input id="ACT_DOUBLON_ERROR" name="ACT_DOUBLON"  type="radio"  />${tr.ThrowsError}<br/>
+				   </td>
+			  </tr>
+		</table>
+	</td>
+  </tr>  
+</table>
+
+    		    
+   		
+<form name="send" action="PivotUtilities?Command=editRule&Template=apps/capture/templates/pivot/done.htm" method="post">
+	<input type="hidden" name="ID" value="${DTSDOM.dataset.ID._text}">
+	<input type="hidden" name="RULENAME" value="">
+	<input type="hidden" name="PivotPath" value="${PivotPath}">
+	<input type="hidden" name="XMLFields" value="">
+</form>
+</body>
+</html>
